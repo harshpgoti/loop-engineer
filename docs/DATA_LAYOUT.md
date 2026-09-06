@@ -1,103 +1,49 @@
 # Loop Engineer - Data Layout
 
-Loop Engineer separates **updatable app code** from **durable memory/data** -
-`app/` never mixes with data, in both global and local modes.
+Loop Engineer separates **updatable app code** from **durable product state** -
+the tool runtime is never a write target for product memory.
 
 Works the same on Windows, macOS, and Linux.
 
-## Global layout: `~/.loop-engineer/`
+## One workspace: the folder you run in
+
+```text
+my-product/                   # <-- run the agent here; this folder IS the workspace
+├── src/                      # your product code
+├── plan/                     # main_plan.md + step plans
+├── memories/                 # MEMORY.md, USER.md, SOUL.md
+├── skills/                   # product-specific procedural skills
+├── state.db                  # session search (SQLite FTS5)
+├── .loop/                    # session.json, pending/, active-feature.json
+├── .ai/                      # SESSION_LOG.md
+├── DOUBTS.md, TASKS.yml, GATES.yml, DECISIONS.md, EVIDENCE_LOG.md, HANDOFF.md
+└── ...
+```
+
+No detection, no registry, no global fallback: `loop session-start` uses the
+current working directory, or an explicit `--workspace <path>`. Sub-products
+are **scopes** inside this workspace (`plan/products/<slug>/`) - including one
+whose code lives in another repo. There is no second workspace and nothing to
+sync. See [`docs/SCOPES.md`](docs/SCOPES.md).
+
+```text
+my-product/
+├── plan/products/auth/      one sub-product: prd, steps, features, TASKS, GATES, DOUBTS
+├── services/auth/           its code (or another repo entirely - scope.json says where)
+└── apps/portal/
+```
+
+## Tool runtime: `~/.loop-engineer/`
 
 ```text
 ~/.loop-engineer/
 ├── app/                     # updatable tool runtime (git clone)
-├── bin/loop                 # internal bridge used by coding-agent skills
-└── data/                    # ALL global memory/data - nothing else lives loose here
-    ├── registry/
-    │   └── workspaces.json  # registered local product folders
-    ├── memories/            # global MEMORY.md, USER.md, SOUL.md
-    ├── state.db             # global session search (SQLite FTS5)
-    ├── skills/              # global procedural skills
-    ├── secrets.env          # user secrets, if any (chmod 600)
-    ├── plan/                # product plan: main_plan.md + step plans
-    ├── DOUBTS.md
-    └── ...
+└── bin/loop                 # internal bridge used by coding-agent skills
 ```
 
-## Local layout: `<product-folder>/.loop-engineer/`
-
-A local product folder gets the exact same split, just rooted one level
-deeper - `app/` doesn't apply locally (the tool runtime stays global), but
-**all** memory/data is nested under a single hidden `.loop-engineer/` folder
-so it never mixes with your actual product code:
-
-```text
-my-product/
-├── src/                     # your product code - untouched by Loop Engineer
-├── package.json
-└── .loop-engineer/          # ALL local memory/data, hidden away
-    ├── memories/
-    │   ├── MEMORY.md
-    │   ├── USER.md
-    │   └── SOUL.md
-    ├── state.db
-    ├── skills/
-    ├── plan/                # main_plan.md + step plans
-    ├── docs/
-    ├── .ai/
-    ├── DOUBTS.md, TASKS.yml, GATES.yml, DECISIONS.md, ...
-    └── .loop-workspace-version
-```
-
-## Two memory modes
-
-| Mode | Data root | When used |
-|------|-----------|-----------|
-| **Global** (default) | `~/.loop-engineer/data/` | Installer default; no local loop data in cwd |
-| **Local** | `<product-folder>/.loop-engineer/` | `/setup-loop-engine` from that product folder |
-
-### Auto-detection
-
-When you run `/plan-loop`, `/loop-engine`, or another Loop skill:
-
-1. Loop checks the **current folder** (and parents) for a `.loop-engineer/` subfolder with local loop data (`memories/`, `.loop-workspace-version`, etc.)
-2. **If found** → uses `<that-folder>/.loop-engineer/` as the data root
-3. **If not** → uses global data in `~/.loop-engineer/data/`
-
-Example: set up `H:/POC/QEAutoAI` once with local mode, close the terminal, come back later - `/plan-loop` automatically uses `H:/POC/QEAutoAI/.loop-engineer/` again, from anywhere inside that product folder (including subdirectories).
-
-## Nested products (main product + sub-products)
-
-A sub-product is a **scope** inside this workspace (`plan/products/<slug>/`) - including one whose code lives in another repo. There is no second data dir. See [`docs/SCOPES.md`](docs/SCOPES.md).
-
-
-Local workspaces nest. A main product folder can contain sub-product folders that each
-have their own `.loop-engineer/`, and resolution still picks the **nearest** one - working
-inside `auth-svc/` uses `auth-svc/.loop-engineer/`, never the parent's.
-
-```text
-main-product/
-├── .loop-engineer/            THE workspace - master plan + every sub-product's plan
-│   └── plan/products/auth/    one sub-product: prd, steps, features, TASKS, GATES, DOUBTS
-├── services/auth/             its code (or another repo entirely - scope.json says where)
-└── apps/portal/
-```
-
-The link between them lives in `<workspace>/.loop/workspace.json` and is refreshed at
-every `loop session-start`. No file means `standalone`, the unchanged single-product
-behavior. See [`docs/SCOPES.md`](docs/SCOPES.md).
-
-## Central tool + local product (multiple products)
-
-```text
-~/projects/
-├── QEAutoAI/
-│   └── .loop-engineer/      # local memories/, plan/main_plan.md, state.db
-├── OtherProduct/
-│   └── .loop-engineer/      # separate local memory
-~/.loop-engineer/app/        # shared tool runtime
-```
-
-Open the coding agent in `~/projects/QEAutoAI` and run `/setup-loop-engine`.
+Product state never lives in the app dir. Use `/upgrade-loop-engineer` to
+update deliberately and `/doctor` to check the runtime and active workspace.
+The coding agent invokes the internal runtime operations.
 
 ## Environment variables
 
@@ -127,17 +73,18 @@ except the three known Loop-Engineer-generated files under `docs/`.
 
 ## Session bootstrap read order
 
-1. `plan/SESSION_MANIFEST.md` (after `loop session-start`)
+1. `plan/SESSION_MANIFEST.md` (after `loop session-start`) - core reads first,
+   on-demand reads on their triggers, inline `## Recall` + `## Last session`
 2. `memories/SOUL.md`
 3. `memories/USER.md`
 4. `memories/MEMORY.md`
 5. `CONTEXT.md`
 6. `plan/main_plan.md`, `HANDOFF.md`, active feature `spec.md` / `tasks.md` (when set)
 7. `plan/products/<slug>/` for the active sub-product
-8. `plan/SESSION_RECALL.md`, `plan/AUTO_SKILLS.md`, `plan/AUTO_AGENT_SKILLS.md`
+8. `plan/AUTO_SKILLS.md`, `plan/AUTO_AGENT_SKILLS.md` (only when the manifest names them)
 
-All paths above are relative to the resolved data root (`~/.loop-engineer/data/`
-or `<product-folder>/.loop-engineer/`).
+All paths above are relative to the workspace: the folder you run in
+(or an explicit `--workspace <path>`).
 
 Feature specs: `plan/features/` - see `docs/FEATURE_WORKFLOW.md`
 

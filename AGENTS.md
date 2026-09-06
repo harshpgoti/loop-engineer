@@ -6,7 +6,7 @@ Run a reusable product loop that helps any user plan, validate, build, test, sec
 
 ## Non-negotiables
 
-1. **Memory first** - Auto-detect local `.loop-engineer/` data in cwd; else read global `~/.loop-engineer/data/`. Then read `DOUBTS.md`, `plan/main_plan.md`, `TASKS.yml`, `GATES.yml`, `HANDOFF.md`.
+1. **Memory first** - The folder you run in is the workspace. Read `DOUBTS.md`, `plan/main_plan.md`, `TASKS.yml`, `GATES.yml`, `HANDOFF.md` from there.
 2. **First-run initialization** - If `plan/main_plan.md` is uninitialized, `/plan-loop` must initialize product data automatically.
 3. **Evidence gate** - Product/architecture decisions require an entry in `EVIDENCE_LOG.md`.
 4. **Rules first, AI second** - Prefer deterministic parsers, validators, and rules before LLM calls. Frontend motion/3D: run `frontend_skill_router.py --write` and read `plan/AUTO_SKILLS.md`; do not ask the user to pick a library.
@@ -36,9 +36,9 @@ loop session-end --summary "<progress>"
 
 | Step | Action |
 |------|--------|
-| **Start** | Recall → bidirectional tree sync → manifest → auto-skills → read manifest |
+| **Start** | Recall → manifest (core reads first, rest on demand) → auto-skills on signal → read manifest |
 | **Work** | Follow active command (`/plan-loop`, `/develop-product`, etc.) |
-| **End** | Reconcile/converge → bidirectional tree sync → update handoff/memory → log `state.db` |
+| **End** | Reconcile/converge → update handoff/memory → log `state.db` |
 
 Details: `docs/SESSION_LIFECYCLE.md` + `skills/session-lifecycle/SKILL.md`.
 
@@ -304,30 +304,22 @@ enforcement), `living-docs-governance` (docs drift).
 ## Memory layout (tool vs data)
 
 - **App** (`~/.loop-engineer/app/`): updatable tool runtime - update with `loop update`.
-- **Global data** (`~/.loop-engineer/data/`): default memory when no local product folder is detected. Never mixed with `app/`.
-- **Local data** (`<product-folder>/.loop-engineer/`): memories/, state.db, plan/main_plan.md - **auto-detected** when you work from that folder. A single hidden folder, kept out of the product's own code.
-
-When you run `/plan-loop`, `/loop-engine`, or any loop command, Loop checks the current folder (and parents) for a `.loop-engineer/` data dir. If found, it uses `<that-folder>/.loop-engineer/`; otherwise it uses `~/.loop-engineer/data/`.
+- **Workspace** (the folder you run in): memories/, state.db, plan/main_plan.md, TASKS.yml - product state lives here, never in the app. Pass `--workspace <path>` to work elsewhere.
 
 See `docs/DATA_LAYOUT.md`.
 
 ## Product hierarchy (main product + sub-products)
 
-Local workspaces nest. A main product folder holding sub-product folders links them into
-a tree (`<workspace>/.loop/workspace.json`, refreshed at every `loop session-start`):
+Sub-products are scopes in this workspace (`plan/products/<slug>/`); their code
+lives wherever `scope.json` says, including another repo:
 
-- **Scopes** - each sub-product's plan lives at `plan/products/<slug>/`; its code lives wherever `scope.json` says, including another repo.
+- **Scopes** - each sub-product's plan lives at `plan/products/<slug>/`.
 - **Contracts** - what one sub-product provides another lives in `plan/contracts/`, checked deterministically.
 - **standalone** - the default; single-product behavior is unchanged.
 
-Sub-products under the main folder are auto-discovered; ones elsewhere use
-`/scope`. Deterministic contract checks compare what scopes declare against
-each sub-product's real plan state.
-
-**Write rule:** metadata (`.loop/workspace.json`) may be stamped into a sub-product;
-product state (`DOUBTS.md`, `HANDOFF.md`, `plan/*`) is **never** written across
-workspaces - it is staged into that sub-product's `.loop/pending/` and applied there with
-`loop pending approve`.
+Deterministic contract checks compare what scopes declare against
+each sub-product's real plan state. There is no second workspace and nothing
+to sync.
 
 See `docs/SCOPES.md`.
 
@@ -344,7 +336,7 @@ SESSION-START → READ MANIFEST → RESTATE → PLAN (one task) → BUILD → TE
 Every command must update:
 
 - Run **`loop session-start`** at the beginning and **`loop session-end`** at the end (or `/session-start` / `/session-end`).
-- `plan/SESSION_MANIFEST.md` and `plan/SESSION_CLOSEOUT.md` - lifecycle outputs (script-generated).
+- `plan/SESSION_MANIFEST.md` - lifecycle output (script-generated; carries inline recall + last-session).
 - `memories/MEMORY.md` (or `memories/MEMORY.md`): what changed, what is happening now, what is next.
 - `memories/USER.md`: user profile and durable preferences.
 - `state.db`: searchable session history for long-running loops.

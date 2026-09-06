@@ -181,16 +181,12 @@ def session_bootstrap_paths(workspace: Path, command: str | None = None) -> list
         workspace / "plan" / "PLAN_SCALE.md",
         workspace / "plan" / "IDEA.md",
         workspace / "plan" / "PRODUCT_MAP.md",
-        workspace / "plan" / "SUBPRODUCTS.md",
-        workspace / "plan" / "PARENT_CONTEXT.md",
         workspace / "plan" / "ULTRAPLAN_STATUS.md",
     ]
     ordered.extend(session_bootstrap_feature_paths(workspace, build=slice_mode))
     ordered.extend(
         [
         workspace / "COMPACT.md",
-        workspace / "plan" / "SESSION_CLOSEOUT.md",
-        workspace / "plan" / "SESSION_RECALL.md",
         workspace / "plan" / "AUTO_SKILLS.md",
         ]
     )
@@ -204,3 +200,58 @@ def session_bootstrap_paths(workspace: Path, command: str | None = None) -> list
 
 def session_read_paths(workspace: Path, command: str | None = None) -> list[Path]:
     return session_bootstrap_paths(workspace, command)
+
+
+# Manifest tiers: what the agent reads first vs fetches on demand.
+# Research shape (index-and-fetch): startup ships awareness, not contents -
+# a session fixing a bug does not need the PRD, and a planning session does
+# not need the last closeout. Most sessions need the core 7 only.
+CORE_BOOTSTRAP_NAMES = (
+    "SESSION_MANIFEST.md",
+    "SOUL.md",
+    "USER.md",
+    "MEMORY.md",
+    "CONTEXT.md",
+    "main_plan.md",
+    "HANDOFF.md",
+)
+
+# On-demand file -> when to read it. Everything not core lives here.
+ON_DEMAND_TRIGGERS = {
+    "DOUBTS.md": "planning or building against open questions (builds use BUILD_CONTEXT.md instead)",
+    "TASKS.yml": "planning sessions - builds read the BUILD_CONTEXT.md slice",
+    "GATES.yml": "planning sessions, or checking a gate before a build",
+    "PLAN_BOOTSTRAP.md": "idea-entry commands (/plan-loop, /loop-engine with fresh text)",
+    "PLAN_SCALE.md": "planning a product whose size is still unknown",
+    "IDEA.md": "recovering the original product idea",
+    "PRODUCT_MAP.md": "platform-scale planning",
+    "ULTRAPLAN_STATUS.md": "platform-scale planning, to find the next step",
+    "BUILD_CONTEXT.md": "every /develop-product session - the active task slice",
+    "spec.md": "developing the active feature",
+    "feature-plan.md": "developing the active feature",
+    "tasks.md": "developing the active feature",
+    "COMPACT.md": "when the context is heavy or you switched tools",
+    "AUTO_SKILLS.md": "only when the manifest's Auto section names frontend skills",
+    "AUTO_AGENT_SKILLS.md": "only when the manifest's Auto section names agent skills",
+    "AUTO_DOMAIN_SKILLS.md": "only when the manifest's Auto section names domain skills",
+    "AUTO_AGENTS.md": "only when the manifest's Auto section names agent roles",
+}
+
+
+def bootstrap_tiers(
+    workspace: Path, command: str | None = None
+) -> tuple[list[Path], list[tuple[Path, str]]]:
+    """Split `session_bootstrap_paths` into (core, on-demand with triggers).
+
+    Same file set, same build-slice swap - only the grouping is new, so the
+    manifest can say "read these 7, fetch the rest when its trigger fires"
+    instead of "read every file listed".
+    """
+    ordered = session_bootstrap_paths(workspace, command)
+    core = [p for p in ordered if p.name in CORE_BOOTSTRAP_NAMES]
+    on_demand = [
+        (p, ON_DEMAND_TRIGGERS.get(p.name, "when the active task needs it"))
+        for p in ordered
+        if p not in core
+    ]
+    return core, on_demand

@@ -13,17 +13,16 @@ from agent_router import run_router as run_role_router
 from domain_skill_router import run_router as run_domain_router
 from frontend_skill_router import run_router
 from feature_paths import read_active_feature
-from memory_curator import apply_report, propose_updates, render_report
-from memory_paths import ensure_memory_layout, session_bootstrap_paths, state_db
+from memory_curator import apply_report, propose_updates
+from memory_paths import ensure_memory_layout, state_db
 from pending_writes import list_pending
-from session_recall import append_handoff_pointer, build_query, extract_keywords, render_recall
+from session_recall import build_query, extract_keywords
 from session_store import init_db, log_session, recent_sessions, search_sessions
 from workspace_utils import resolve_workspace
 
 
 SESSION_META = ".loop/session.json"
 MANIFEST = "plan/SESSION_MANIFEST.md"
-CLOSEOUT = "plan/SESSION_CLOSEOUT.md"
 
 
 def _now() -> str:
@@ -56,7 +55,10 @@ def write_meta(workspace: Path, data: dict) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def run_recall(workspace: Path, query: str | None = None, limit: int = 5) -> int:
+def run_recall(workspace: Path, query: str | None = None, limit: int = 5) -> list[dict]:
+    """Search past sessions in state.db. Returns hits for the manifest's Recall
+    section - no file is written. (`loop recall` still writes
+    plan/SESSION_RECALL.md when asked explicitly.)"""
     db = state_db(workspace)
     init_db(db)
     keywords = extract_keywords(workspace)
@@ -64,10 +66,6 @@ def run_recall(workspace: Path, query: str | None = None, limit: int = 5) -> int
     hits = search_sessions(db, q, limit=limit)
     if not hits:
         hits = recent_sessions(db, limit=limit)
-    out = workspace / "plan" / "SESSION_RECALL.md"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render_recall(workspace, hits), encoding="utf-8")
-    append_handoff_pointer(workspace)
     log_session(
         db,
         workspace=str(workspace),
@@ -76,22 +74,217 @@ def run_recall(workspace: Path, query: str | None = None, limit: int = 5) -> int
         body=f"query={q!r}; hits={len(hits)}",
         tags="recall lifecycle",
     )
-    return len(hits)
+    return hits
 
 
-def _hierarchy(workspace: Path, *, stage: bool = True) -> dict:
-    """Retired. Sub-products are scopes in this workspace, so there is no second
-    workspace to sync with (`docs/SCOPES.md`). Kept as an empty result so callers and
-    the manifest shape do not have to special-case its absence."""
-    return {"enabled": False, "role": None}
+# Source-of-truth files only: generated views (SESSION_*, AUTO_*, BUILD_CONTEXT,
+# ULTRAPLAN_STATUS, archive, logs, db) are excluded, so writing them does not
+# count as "the product changed" and trigger rescans by itself.
+SOURCE_PATTERNS = (
+    "DOUBTS.md",
+    "DECISIONS.md",
+    "EVIDENCE_LOG.md",
+    "TASKS.yml",
+    "GATES.yml",
+    "HANDOFF.md",
+    "CURRENT_STATE.md",
+    "CONTEXT.md",
+    "DEPLOYMENT_PLAN.md",
+    "memories/*.md",
+    "plan/main_plan.md",
+    "plan/step_*.md",
+    "plan/PLAN_*.md",
+    "plan/PRODUCT_MAP.md",
+    "plan/IDEA.md",
+    "plan/features/**/*",
+    "plan/products/**/*",
+    "plan/steps/**/*",
+    "plan/contracts/**/*",
+    ".loop/active-feature.json",
+)
 
 
-def _parent_findings(workspace: Path) -> dict:
-    """Retired with the federated layout - a scope has no parent to disagree with."""
-    return {"parent": None, "ask": [], "report": [], "total": 0}
+# Generated files retired by earlier reforms. The tool no longer writes them
+# (recall/closeout live in the manifest, review in state.db) - but workspaces
+# created by older versions still carry them, and stale copies mislead more
+# than missing files. session-start removes them once and reports it.
+RETIRED_GENERATED = (
+    "plan/SESSION_RECALL.md",
+    "plan/SESSION_CLOSEOUT.md",
+    "plan/MEMORY_REVIEW.md",
+)
+
+# session.json keys from retired layouts. meta.update() merges, so without
+# pruning these survive forever beside the keys that replaced them.
+RETIRED_META_KEYS = (
+    "role",
+    "sub_products",
+    "open_parent_findings",
+    "parent_findings_ask",
+    "last_closeout",
+)
 
 
-def attention_block(workspace: Path) -> list[str]:
+def _retire_generated_files(workspace: Path) -> list[str]:
+    """Delete retired generated files. Only exact-match paths the harness used
+    to write - never user-authored state."""
+    actions: list[str] = []
+    for rel in RETIRED_GENERATED:
+        path = workspace / rel
+        try:
+            if path.is_file():
+                path.unlink()
+                actions.append(f"retired {rel} (folded into manifest/state.db)")
+        except OSError:
+            continue
+    return actions
+
+
+def _sync_auto_files(
+    workspace: Path,
+    picks: list[tuple[list, str]],
+) -> list[str]:
+    """Remove stale AUTO_*.md files with no current picks.
+
+    Routers write AUTO files on match only and never delete on no-match, so a
+    one-off frontend task would advertise motion skills to every future session
+    otherwise. AUTO files are generated views of router output, not hand state.
+    """
+    actions: list[str] = []
+    for current, name in picks:
+        if not current:
+            path = workspace / "plan" / name
+            try:
+                if path.is_file():
+                    path.unlink()
+                    actions.append(f"removed stale {name} (no current signals)")
+            except OSError:
+                continue
+    return actions
+
+
+def _state_fingerprint(workspace: Path) -> float:
+    """Max mtime over source-of-truth files (see SOURCE_PATTERNS).
+
+    One workspace per product, so "did anything change since last time" is a
+    single number. Session-start skips rescans and session-end skips the graph
+    rebuild when the fingerprint is unchanged - rapid back-to-back sessions
+    then cost a recall query plus a manifest render, nothing more.
+    """
+    latest = 0.0
+    for pattern in SOURCE_PATTERNS:
+        try:
+            candidates = workspace.glob(pattern)
+        except OSError:
+            continue
+        for path in candidates:
+            try:
+                if path.is_file():
+                    latest = max(latest, path.stat().st_mtime)
+            except OSError:
+                continue
+    return round(latest, 3)
+
+
+def _collect_state(workspace: Path) -> dict:
+    """Run every workspace scan once per session-start.
+
+    session-start used to scan doubts, freshness, evidence, and the reference
+    graph twice - once for maintenance actions, once for the manifest's
+    attention block. Both now read this dict; a scan that finds nothing costs
+    one pass, never two.
+    """
+    state: dict = {
+        "askable": [],
+        "waiting": 0,
+        "delegated": 0,
+        "stale": [],
+        "due": 0,
+        "loose_over": False,
+        "graph": None,
+        "dangling": 0,
+        "graph_errors": [],
+        "reconcile": [],
+        "launch": [],
+        "archive_hint": False,
+    }
+
+    # Doubts come first: an unanswered blocking question invalidates whatever would be
+    # planned or built on top of it.
+    try:
+        import doubts as _doubts
+
+        scope = _doubts.selected_scope(workspace)
+        state["askable"] = [d.id for d in _doubts.frontier(workspace, scope=scope)]
+        state["waiting"] = len(_doubts.blocked_behind(workspace, scope=scope))
+        state["delegated"] = len(_doubts.delegated_doubts(workspace, scope=scope))
+    except Exception:
+        pass
+
+    try:
+        from freshness import stale_views
+
+        state["stale"] = stale_views(workspace)
+    except Exception:
+        pass
+
+    try:
+        from evidence_review import review_due, undated
+
+        state["due"] = len(review_due(workspace))
+        state["loose_over"] = len(undated(workspace)) > 10
+    except Exception:
+        pass
+
+    try:
+        import graph_index
+        import graph_schema
+
+        graph = graph_index.build(workspace)
+        state["graph"] = graph
+        if graph["nodes"]:
+            state["dangling"] = len(graph.get("dangling") or [])
+            state["graph_errors"] = [
+                f for f in graph_schema.validate(workspace, graph)
+                if f["level"] == graph_schema.ERROR
+            ]
+    except Exception:
+        pass
+
+    try:  # a reform updated some plan files but not the others it touches
+        from plan_reconcile import check as reconcile_check
+
+        state["reconcile"] = [
+            f for f in reconcile_check(workspace) if f.get("level") == "blocker"
+        ]
+    except Exception:
+        pass
+
+    try:  # what still stands between this build and a release
+        from release_check import assess
+        from source_tree_scan import find_source_root
+
+        # Only once something is being built - a plan-stage workspace has nothing to
+        # be un-ready about, and saying so every session is noise.
+        if find_source_root(workspace) is not None:
+            state["launch"] = assess(workspace)["blockers"]
+    except Exception:
+        pass
+
+    try:
+        from state_archive import recall_stats
+        from state_archive import DECISIONS_ARCHIVE, EVIDENCE_ARCHIVE, TASKS_ARCHIVE
+
+        archived = any((workspace / rel).is_file() for rel in (TASKS_ARCHIVE, EVIDENCE_ARCHIVE, DECISIONS_ARCHIVE))
+        if archived and not recall_stats(workspace).get("searches"):
+            state["archive_hint"] = True
+    except Exception:
+        pass
+
+    return state
+
+
+def attention_block(workspace: Path, state: dict | None = None) -> list[str]:
     """Anything needing a decision, in the file every command reads first.
 
     Nobody types `loop ...`. They type a slash command, and the agent works from
@@ -105,125 +298,77 @@ def attention_block(workspace: Path) -> list[str]:
     answers it, and the block is absent entirely when there is nothing to do -
     a standing checklist teaches people to skim past it.
     """
+    if state is None:
+        state = _collect_state(workspace)
     items: list[tuple[str, str]] = []
 
     # Doubts come first: an unanswered blocking question invalidates whatever would be
     # planned or built on top of it. This block is the surface every command reads, and
     # doubts were the one thing it never mentioned - so a workspace could carry open
     # blocking questions through planning and into a build without ever being asked.
-    try:
-        import doubts as _doubts
+    askable = state.get("askable") or []
+    if askable:
+        head = ", ".join(askable[:3])
+        items.append(
+            (f"{len(askable)} blocking doubt(s) can be answered now ({head}"
+             f"{', ...' if len(askable) > 3 else ''})",
+             "`loop doubts ask` - one round, each with its recorded default as the "
+             "recommendation; `loop doubts resolve <id> \"<answer>\"` or `loop doubts defer <id> \"<reason>\"`"))
+    if state.get("waiting"):
+        items.append(
+            (f"{state['waiting']} doubt(s) wait on an earlier answer, so they are not asked yet",
+             "answer the frontier first - they become askable on their own"))
+    if state.get("delegated"):
+        items.append(
+            (f"{state['delegated']} doubt(s) are addressed to someone who is not here",
+             "`loop doubts questionnaire` - send them out; do not guess the answer"))
 
-        scope = _doubts.selected_scope(workspace)
-        askable = _doubts.frontier(workspace, scope=scope)
-        if askable:
-            head = ", ".join(d.id for d in askable[:3])
-            items.append(
-                (f"{len(askable)} blocking doubt(s) can be answered now ({head}"
-                 f"{', ...' if len(askable) > 3 else ''})",
-                 "`loop doubts ask` - one round, each with its recorded default as the "
-                 "recommendation; `loop doubts resolve <id> \"<answer>\"` or `loop doubts defer <id> \"<reason>\"`"))
-        waiting = _doubts.blocked_behind(workspace, scope=scope)
-        if waiting:
-            items.append(
-                (f"{len(waiting)} doubt(s) wait on an earlier answer, so they are not asked yet",
-                 "answer the frontier first - they become askable on their own"))
-        delegated = _doubts.delegated_doubts(workspace, scope=scope)
-        if delegated:
-            items.append(
-                (f"{len(delegated)} doubt(s) are addressed to someone who is not here",
-                 "`loop doubts questionnaire` - send them out; do not guess the answer"))
-    except Exception:
-        pass
+    stale = state.get("stale") or []
+    if stale:
+        names = ", ".join(item["view"] for item in stale[:3])
+        items.append(
+            (f"{len(stale)} generated file(s) no longer match their sources ({names}"
+             f"{', ...' if len(stale) > 3 else ''})",
+             "`loop fresh` - then re-run whatever generates them"))
 
-    try:
-        from freshness import stale_views
+    if state.get("due"):
+        items.append(
+            (f"{state['due']} evidence entr(ies) past their validity window - uncertain, not disproved",
+             "`loop evidence` - re-check, or record a fresh `Date checked`"))
+    if state.get("loose_over"):
+        items.append(
+            ("evidence entries carry no `Date checked`, so nothing can age them",
+             "`loop evidence --verbose` - add dates as you touch them"))
 
-        stale = stale_views(workspace)
-        if stale:
-            names = ", ".join(item["view"] for item in stale[:3])
-            items.append(
-                (f"{len(stale)} generated file(s) no longer match their sources ({names}"
-                 f"{', ...' if len(stale) > 3 else ''})",
-                 "`loop fresh` - then re-run whatever generates them"))
-    except Exception:
-        pass
+    if state.get("dangling"):
+        items.append(
+            (f"{state['dangling']} reference(s) point at an id nothing defines",
+             "`loop graph dangling` - fix the id, or add the record"))
+    graph_errors = state.get("graph_errors") or []
+    if graph_errors:
+        items.append(
+            (f"{len(graph_errors)} reference-graph rule violation(s) - e.g. {graph_errors[0]['rule']}",
+             "`loop graph check` - each finding names its fix"))
 
-    try:
-        from evidence_review import review_due, undated
+    reconcile_blockers = state.get("reconcile") or []
+    if reconcile_blockers:
+        head = reconcile_blockers[0]["message"][:100]
+        items.append(
+            (f"{len(reconcile_blockers)} plan-reconcile blocker(s) - live files still cite dead planning ({head}...)",
+             "`loop plan-reconcile check` - fix or retire each one in the same run"))
 
-        due = review_due(workspace)
-        if due:
-            items.append(
-                (f"{len(due)} evidence entr(ies) past their validity window - uncertain, not disproved",
-                 "`loop evidence` - re-check, or record a fresh `Date checked`"))
-        loose = undated(workspace)
-        if len(loose) > 10:
-            items.append(
-                (f"{len(loose)} evidence entr(ies) carry no `Date checked`, so nothing can age them",
-                 "`loop evidence --verbose` - add dates as you touch them"))
-    except Exception:
-        pass
+    launch = state.get("launch") or []
+    if launch:
+        head = "; ".join(b.split(" - ")[0] for b in launch[:2])
+        items.append(
+            (f"{len(launch)} launch blocker(s) remain ({head}"
+             f"{', ...' if len(launch) > 2 else ''})",
+             "`loop release-check` - the full report, with warnings"))
 
-    try:
-        import graph_index
-        import graph_schema
-
-        graph = graph_index.build(workspace)
-        if graph["nodes"]:
-            broken = graph.get("dangling") or []
-            if broken:
-                items.append(
-                    (f"{len(broken)} reference(s) point at an id nothing defines",
-                     "`loop graph dangling` - fix the id, or add the record"))
-            errors = [f for f in graph_schema.validate(workspace, graph) if f["level"] == graph_schema.ERROR]
-            if errors:
-                items.append(
-                    (f"{len(errors)} reference-graph rule violation(s) - e.g. {errors[0]['rule']}",
-                     "`loop graph check` - each finding names its fix"))
-    except Exception:
-        pass
-
-    try:  # a reform updated some plan files but not the others it touches
-        from plan_reconcile import check as reconcile_check
-
-        reconcile_blockers = [f for f in reconcile_check(workspace) if f.get("level") == "blocker"]
-        if reconcile_blockers:
-            head = reconcile_blockers[0]["message"][:100]
-            items.append(
-                (f"{len(reconcile_blockers)} plan-reconcile blocker(s) - live files still cite dead planning ({head}...)",
-                 "`loop plan-reconcile check` - fix or retire each one in the same run"))
-    except Exception:
-        pass
-
-    try:  # what still stands between this build and a release
-        from release_check import assess
-        from source_tree_scan import find_source_root
-
-        # Only once something is being built - a plan-stage workspace has nothing to
-        # be un-ready about, and saying so every session is noise.
-        if find_source_root(workspace) is not None:
-            state = assess(workspace)
-            if state["blockers"]:
-                head = "; ".join(b.split(" - ")[0] for b in state["blockers"][:2])
-                items.append(
-                    (f"{len(state['blockers'])} launch blocker(s) remain ({head}"
-                     f"{', ...' if len(state['blockers']) > 2 else ''})",
-                     "`loop release-check` - the full report, with warnings"))
-    except Exception:
-        pass
-
-    try:
-        from state_archive import recall_stats
-        from state_archive import DECISIONS_ARCHIVE, EVIDENCE_ARCHIVE, TASKS_ARCHIVE
-
-        archived = any((workspace / rel).is_file() for rel in (TASKS_ARCHIVE, EVIDENCE_ARCHIVE, DECISIONS_ARCHIVE))
-        if archived and not recall_stats(workspace).get("searches"):
-            items.append(
-                ("Detail has been archived but never read back, so compaction may be losing it in practice",
-                 "`loop archive --search \"<term>\"` when you need why a finished thing was done that way"))
-    except Exception:
-        pass
+    if state.get("archive_hint"):
+        items.append(
+            ("Detail has been archived but never read back, so compaction may be losing it in practice",
+             "`loop archive --search \"<term>\"` when you need why a finished thing was done that way"))
 
     if not items:
         return []
@@ -310,8 +455,8 @@ def render_manifest(
     auto_domain_skills: list[str] | None = None,
     auto_agents: list[str] | None = None,
     update_status: dict | None = None,
-    hierarchy: dict | None = None,
-    findings: dict | None = None,
+    state: dict | None = None,
+    recall: list[dict] | None = None,
 ) -> str:
     auto_agent_skills = auto_agent_skills or []
     auto_domain_skills = auto_domain_skills or []
@@ -336,6 +481,17 @@ def render_manifest(
     if tool:
         lines.append(f"- **Tool hint:** `{tool}`")
     lines.append(f"- **Session recall hits:** {hits}")
+    last = read_meta(workspace)
+    if last.get("last_summary"):
+        lines.extend(
+            [
+                "",
+                "## Last session",
+                "",
+                f"- Ended `{last.get('ended_at', 'unknown')}`: {(last.get('last_summary') or '')[:200]}",
+                f"- Pending writes at close: {last.get('last_pending', 0)}",
+            ]
+        )
     if update_status:
         if update_status.get("updated"):
             lines.append(f"- **App auto-updated:** {update_status['updated']} commit(s) pulled; routers refreshed")
@@ -343,10 +499,13 @@ def render_manifest(
             lines.append(f"- **App update:** {update_status['notice']}")
     lines.append("")
 
-    lines.extend(["## Read order", ""])
+    lines.extend(["## Read first (core - every session)", ""])
     lines.append(f"1. `{MANIFEST}` (this file)")
     idx = 2
-    for path in session_bootstrap_paths(workspace, command):
+    from memory_paths import bootstrap_tiers
+
+    core, on_demand = bootstrap_tiers(workspace, command)
+    for path in core:
         if path.name == "SESSION_MANIFEST.md":
             continue
         try:
@@ -356,6 +515,26 @@ def render_manifest(
         exists = "ok" if path.exists() else "missing"
         lines.append(f"{idx}. `{rel}` ({exists})")
         idx += 1
+
+    if on_demand:
+        lines.extend(["", "## On demand (fetch when its trigger fires - not upfront)", ""])
+        for path, trigger in on_demand:
+            try:
+                rel = path.relative_to(workspace).as_posix()
+            except ValueError:
+                rel = str(path)
+            lines.append(f"- `{rel}` - {trigger}")
+
+    if recall:
+        lines.extend(["", "## Recall (past sessions - do not re-ask settled decisions)", ""])
+        for row in recall[:5]:
+            excerpt = (row.get("body") or "").strip().replace("\n", " ")
+            if len(excerpt) > 160:
+                excerpt = excerpt[:160].rstrip() + "..."
+            lines.append(
+                f"- `{row.get('created_at', '?')}` `{row.get('command', '?')}` "
+                f"{row.get('title', 'session')}: {excerpt}"
+            )
 
     if auto_skills:
         lines.extend(["", "## Auto frontend skills", ""])
@@ -399,7 +578,7 @@ def render_manifest(
         pass
 
     try:
-        lines.extend(attention_block(workspace))
+        lines.extend(attention_block(workspace, state))
     except Exception:
         pass
 
@@ -456,16 +635,16 @@ def render_manifest(
             "",
             "## Rules",
             "",
-            "- Reuse `plan/SESSION_RECALL.md` - do not re-ask settled decisions.",
+            "- Reuse the manifest's ## Recall - do not re-ask settled decisions.",
             "- Update `HANDOFF.md`, `DOUBTS.md`, `memories/MEMORY.md` before `loop session-end`.",
-            "- Memory curator writes this workspace's memory directly; only cross-workspace and skill writes wait for `loop pending approve`.",
+            "- Memory curator writes this workspace's memory directly; only agent-authored skill writes wait for `loop pending approve`.",
             "",
         ]
     )
     return "\n".join(lines)
 
 
-def _auto_maintenance(workspace: Path) -> list[str]:
+def _auto_maintenance(workspace: Path, state: dict, *, changed: bool) -> list[str]:
     """Chores that used to be separate commands the user had to remember.
 
     Only work that is deterministic, idempotent, and creates no new plan content
@@ -474,23 +653,28 @@ def _auto_maintenance(workspace: Path) -> list[str]:
     `loop plan-loop decompose` (it creates a step pack per map row, including rows
     the plan has deliberately deferred) and `loop sync` (it appends dated notes to
     MEMORY.md and HANDOFF.md). Both stay explicit.
+
+    Scans come from `_collect_state` (run once, shared with the manifest) - this
+    function only acts on them. Rebuilds run only when product state changed
+    since the last session-start; a repeat start with no edits costs reads only.
     """
     actions: list[str] = []
 
-    try:  # was: loop plan-loop ultraplan status
-        from plan_paths import product_map_file
-        from ultraplan_harness import update_ultraplan_status
+    if changed:
+        try:  # was: loop plan-loop ultraplan status
+            from plan_paths import product_map_file
+            from ultraplan_harness import update_ultraplan_status
 
-        if product_map_file(workspace).exists():
-            update_ultraplan_status(workspace)
-            actions.append("ultraplan status refreshed")
-    except Exception:
-        pass
+            if product_map_file(workspace).exists():
+                update_ultraplan_status(workspace)
+                actions.append("ultraplan status refreshed")
+        except Exception:
+            pass
 
     try:  # the task-scoped slice a build session reads instead of the whole files
         from task_context import write_context
 
-        if write_context(workspace) is not None:
+        if changed and write_context(workspace) is not None:
             actions.append("build context refreshed for the active task")
     except Exception:
         pass
@@ -504,43 +688,36 @@ def _auto_maintenance(workspace: Path) -> list[str]:
     except Exception:
         pass
 
-    try:  # claims whose validity window has closed - epistemic, not mechanical
-        from evidence_review import review_due
+    if state.get("due"):
+        actions.append(
+            f"{state['due']} evidence entr(ies) past their validity window - `loop evidence`"
+        )
 
-        due = review_due(workspace)
-        if due:
-            actions.append(
-                f"{len(due)} evidence entr(ies) past their validity window - `loop evidence`"
-            )
-    except Exception:
-        pass
+    stale = state.get("stale") or []
+    if stale:
+        names = ", ".join(item["view"] for item in stale[:3])
+        actions.append(
+            f"{len(stale)} generated file(s) out of date ({names}"
+            f"{', ...' if len(stale) > 3 else ''}) - `loop fresh`"
+        )
 
-    try:  # generated files that no longer match what they were generated from
-        from freshness import stale_views
+    if changed:
+        try:  # the reference index, and one more day of edge history
+            import graph_index
 
-        stale = stale_views(workspace)
-        if stale:
-            names = ", ".join(item["view"] for item in stale[:3])
-            actions.append(
-                f"{len(stale)} generated file(s) out of date ({names}"
-                f"{', ...' if len(stale) > 3 else ''}) - `loop fresh`"
-            )
-    except Exception:
-        pass
-
-    try:  # the reference index, and one more day of edge history
-        import graph_index
-
-        graph = graph_index.build(workspace)
-        if graph["nodes"]:
-            graph_index.write(workspace, graph)
-            graph_index.record_history(workspace, graph)
-            broken = len(graph.get("dangling", []))
-            if broken:
-                actions.append(f"{broken} dangling reference(s) - run `loop graph dangling`")
-    except Exception:
-        pass
-
+            graph = state.get("graph") or graph_index.build(workspace)
+            if graph["nodes"]:
+                graph_index.write(workspace, graph)
+                graph_index.record_history(workspace, graph)
+                broken = state.get("dangling", 0)
+                if broken:
+                    actions.append(f"{broken} dangling reference(s) - run `loop graph dangling`")
+        except Exception:
+            pass
+    elif state.get("dangling"):
+        actions.append(
+            f"{state['dangling']} dangling reference(s) - run `loop graph dangling`"
+        )
 
     return actions
 
@@ -596,23 +773,62 @@ def session_start(
 ) -> dict:
     ensure_memory_layout(workspace)
     update_status = _auto_update()
-    hits = 0
+    prev_meta = read_meta(workspace)
+    fingerprint = _state_fingerprint(workspace)
+    changed = fingerprint != prev_meta.get("fingerprint")
+    text = text.strip()
+    hits: list[dict] = []
     if not skip_recall:
         hits = run_recall(workspace)
 
-    picks = run_router(workspace, extra=text, write=True)
-    auto_names = [name for name, _ in picks]
+    # Routers detect product signals - but re-running all four on an unchanged
+    # workspace with no new user text just rewrites the same AUTO files. Reuse
+    # the previous picks instead. The role router only runs when domain or
+    # agent skills matched, since roles review that work.
+    auto_names: list[str] = []
+    auto_agent_names: list[str] = []
+    auto_domain_names: list[str] = []
+    auto_agents: list[str] = []
+    stale_auto = any(
+        picks and not (workspace / "plan" / name).is_file()
+        for picks, name in (
+            (prev_meta.get("auto_skills"), "AUTO_SKILLS.md"),
+            (prev_meta.get("auto_agent_skills"), "AUTO_AGENT_SKILLS.md"),
+            (prev_meta.get("auto_domain_skills"), "AUTO_DOMAIN_SKILLS.md"),
+            (prev_meta.get("auto_agents"), "AUTO_AGENTS.md"),
+        )
+    )
+    if text or changed or stale_auto:
+        picks = run_router(workspace, extra=text, write=True)
+        auto_names = [name for name, _ in picks]
 
-    agent_picks = run_agent_router(workspace, extra=text, write=True)
-    auto_agent_names = [name for name, _ in agent_picks]
+        agent_picks = run_agent_router(workspace, extra=text, write=True)
+        auto_agent_names = [name for name, _ in agent_picks]
 
-    domain_picks = run_domain_router(workspace, extra=text, write=True)
-    auto_domain_names = [name for name, _ in domain_picks]
-    auto_agents = run_role_router(workspace, command=command or "", text=text, domain_skills=auto_domain_names, write=True)
+        domain_picks = run_domain_router(workspace, extra=text, write=True)
+        auto_domain_names = [name for name, _ in domain_picks]
+        if auto_domain_names or auto_agent_names:
+            auto_agents = run_role_router(workspace, command=command or "", text=text, domain_skills=auto_domain_names, write=True)
+    else:
+        auto_names = prev_meta.get("auto_skills") or []
+        auto_agent_names = prev_meta.get("auto_agent_skills") or []
+        auto_domain_names = prev_meta.get("auto_domain_skills") or []
+        auto_agents = prev_meta.get("auto_agents") or []
 
-    hierarchy = _hierarchy(workspace)
-    findings = _parent_findings(workspace)
-    maintenance = _auto_maintenance(workspace)
+    state = _collect_state(workspace)
+    maintenance = _auto_maintenance(workspace, state, changed=changed)
+    maintenance.extend(_retire_generated_files(workspace))
+    maintenance.extend(
+        _sync_auto_files(
+            workspace,
+            [
+                (auto_names, "AUTO_SKILLS.md"),
+                (auto_agent_names, "AUTO_AGENT_SKILLS.md"),
+                (auto_domain_names, "AUTO_DOMAIN_SKILLS.md"),
+                (auto_agents, "AUTO_AGENTS.md"),
+            ],
+        )
+    )
 
     plan_bootstrap = None
     if text.strip() and _command_bootstraps_plan(command) and _plan_needs_bootstrap(workspace):
@@ -630,38 +846,36 @@ def session_start(
             workspace,
             command=command,
             tool=tool,
-            hits=hits,
+            hits=len(hits),
             auto_skills=auto_names,
             auto_agent_skills=auto_agent_names,
             auto_domain_skills=auto_domain_names,
             auto_agents=auto_agents,
             update_status=update_status,
-            hierarchy=hierarchy,
-            findings=findings,
+            state=state,
+            recall=hits,
         ),
         encoding="utf-8",
     )
 
     meta = read_meta(workspace)
+    for dead in RETIRED_META_KEYS:
+        meta.pop(dead, None)
     meta.update(
         {
             "started_at": _now(),
             "ended_at": None,
             "command": command,
             "tool": tool,
-            "recall_hits": hits,
+            "recall_hits": len(hits),
             "auto_skills": auto_names,
             "auto_agent_skills": auto_agent_names,
             "auto_domain_skills": auto_domain_names,
             "auto_agents": auto_agents,
             "manifest": MANIFEST,
-            "role": hierarchy.get("role"),
-            "sub_products": hierarchy.get("children", 0),
             "maintenance": maintenance,
-            # Read by plan_phase to route the parent-findings phase without
-            # re-running the drift checks.
-            "open_parent_findings": findings.get("total", 0),
-            "parent_findings_ask": len(findings.get("ask") or []),
+            "fingerprint": fingerprint,
+            "start_fingerprint": fingerprint,
         }
     )
     write_meta(workspace, meta)
@@ -687,63 +901,36 @@ def session_start(
         command=command or "session-start",
         title="Session started",
         body=(
-            f"manifest={MANIFEST}; recall_hits={hits}; auto_skills={auto_names}; "
-            f"auto_agent_skills={auto_agent_names}; auto_domain_skills={auto_domain_names}; auto_agents={auto_agents}; role={hierarchy.get('role')}; "
-            f"sub_products={hierarchy.get('children', 0)}; drift={hierarchy.get('counts')}"
+            f"manifest={MANIFEST}; recall_hits={len(hits)}; auto_skills={auto_names}; "
+            f"auto_agent_skills={auto_agent_names}; auto_domain_skills={auto_domain_names}; auto_agents={auto_agents}"
         ),
-        tags="lifecycle start hierarchy",
+        tags="lifecycle start",
     )
 
     return {
-        "hits": hits,
+        "hits": len(hits),
         "auto_skills": auto_names,
         "auto_agent_skills": auto_agent_names,
         "auto_domain_skills": auto_domain_names,
         "auto_agents": auto_agents,
         "manifest": str(manifest_path),
-        "hierarchy": hierarchy,
         "maintenance": maintenance,
-        "findings": findings,
+        "fingerprint": fingerprint,
+        "changed": changed,
     }
 
 
-def render_closeout(workspace: Path, report: dict, actions: list[str], pending: int) -> str:
-    lines = [
-        "# Session Closeout",
-        "",
-        f"**Generated:** {_now()}",
-        f"**Workspace:** `{workspace}`",
-        "",
-        "Always-on memory closeout from `loop session-end`. Read `plan/MEMORY_REVIEW.md` for details.",
-        "",
-        "## Memory usage",
-        "",
-        f"- Memory: {report['memory_usage']['chars']}/{report['memory_usage']['limit']} chars",
-        f"- User: {report['user_usage']['chars']}/{report['user_usage']['limit']} chars",
-        "",
-        "## Actions",
-        "",
-    ]
-    if actions:
-        lines.extend(f"- {a}" for a in actions)
-    else:
-        lines.append("- Memory within limits; nothing to curate.")
-    lines.extend(
-        [
-            "",
-            f"## Pending writes: {pending}",
-            "",
-        ]
+def _review_line(report: dict) -> str:
+    """One-line memory-review summary. The full report used to be written to
+    plan/MEMORY_REVIEW.md; the numbers now travel in state.db and session
+    metadata instead. (`loop memory review` still writes the file explicitly.)"""
+    mu = report["memory_usage"]
+    uu = report["user_usage"]
+    return (
+        f"memory {mu['chars']}/{mu['limit']} chars ({mu['percent']}%), "
+        f"user {uu['chars']}/{uu['limit']} chars ({uu['percent']}%), "
+        f"entries {report['memory_entries_before']}->{report['memory_entries_after']}"
     )
-    if pending:
-        lines.append(
-            "These need a human decision (cross-workspace or skill writes). "
-            "Run `loop pending list`, then approve or reject by id."
-        )
-    else:
-        lines.append("Nothing waiting on a human.")
-    lines.extend(["", "## Next agent", "", "Read `plan/SESSION_MANIFEST.md` after the next `loop session-start`.", ""])
-    return "\n".join(lines)
 
 
 def session_end(
@@ -756,12 +943,10 @@ def session_end(
 ) -> dict:
     ensure_memory_layout(workspace)
     report = propose_updates(workspace)
-    review_path = workspace / "plan" / "MEMORY_REVIEW.md"
-    review_path.parent.mkdir(parents=True, exist_ok=True)
-    review_path.write_text(render_report(workspace, report), encoding="utf-8")
+    review_line = _review_line(report)
 
     # This workspace's own memory applies directly - see apply_report(). Only
-    # cross-workspace and skill writes go through the approval queue, so a
+    # agent-authored skill writes go through the approval queue, so a
     # closeout no longer leaves work for the user to remember to do.
     actions = apply_report(workspace, report, stage_only=stage)
 
@@ -796,17 +981,22 @@ def session_end(
     # Building only at session-start recorded the state the session *inherited*, so a
     # retraction made during the session stayed invisible until the next one began -
     # the history lagged by a session, which is the one thing a history must not do.
+    # Skipped when the session changed no source files: the start-of-session index
+    # still describes the workspace, and rebuilding it would only rewrite identical
+    # bytes.
     try:
-        import graph_index
+        start_fingerprint = read_meta(workspace).get("start_fingerprint")
+        if _state_fingerprint(workspace) != start_fingerprint:
+            import graph_index
 
-        graph = graph_index.build(workspace)
-        if graph["nodes"]:
-            graph_index.write(workspace, graph)
-            closed = graph_index.record_history(workspace, graph)
-            graph_index.prune_history(workspace)
-            withdrawn = sum(1 for e in closed["edges"].values() if e.get("closed_at") == _today())
-            if withdrawn:
-                actions.append(f"graph: {withdrawn} reference(s) withdrawn this session")
+            graph = graph_index.build(workspace)
+            if graph["nodes"]:
+                graph_index.write(workspace, graph)
+                closed = graph_index.record_history(workspace, graph)
+                graph_index.prune_history(workspace)
+                withdrawn = sum(1 for e in closed["edges"].values() if e.get("closed_at") == _today())
+                if withdrawn:
+                    actions.append(f"graph: {withdrawn} reference(s) withdrawn this session")
     except Exception:
         pass
 
@@ -826,29 +1016,16 @@ def session_end(
     except Exception:
         pass
 
-    # Refresh the roll-up so the next agent inherits a current view of the tree.
-    hierarchy = _hierarchy(workspace, stage=False)
-    if hierarchy.get("children"):
-        counts = hierarchy.get("counts", {})
-        actions.append(
-            f"hierarchy: {hierarchy['children']} sub-product(s), "
-            f"{counts.get('error', 0)} error / {counts.get('warn', 0)} warning finding(s) "
-            "in plan/SUBPRODUCTS.md"
-        )
-    elif hierarchy.get("parent"):
-        actions.append(f"hierarchy: sub-product of `{hierarchy['parent']}` (plan/PARENT_CONTEXT.md refreshed)")
-
     pending = len(list_pending(workspace))
-
-    closeout_path = workspace / CLOSEOUT
-    closeout_path.write_text(render_closeout(workspace, report, actions, pending), encoding="utf-8")
 
     handoff_excerpt = ""
     handoff = workspace / "HANDOFF.md"
     if handoff.exists():
         handoff_excerpt = handoff.read_text(encoding="utf-8", errors="ignore")[:800]
 
-    body = summary.strip() or handoff_excerpt or review_path.read_text(encoding="utf-8")[:1200]
+    # No closeout/review files: the summary and review line travel in state.db
+    # and session metadata, and the next manifest renders them inline.
+    body = summary.strip() or handoff_excerpt or review_line
     db = state_db(workspace)
     init_db(db)
     log_session(
@@ -856,13 +1033,23 @@ def session_end(
         workspace=str(workspace),
         command=command or "session-end",
         title="Session ended",
-        body=body[:2000],
+        body=f"{body[:1500]}\n\nReview: {review_line}\nActions: {'; '.join(actions[:8])}",
         tags="lifecycle end memory-review",
     )
+    try:
+        from session_store import prune_sessions
+
+        pruned = prune_sessions(db)
+        if pruned:
+            actions.append(f"sessions: pruned {pruned} row(s) past retention")
+    except Exception:
+        pass
 
     meta = read_meta(workspace)
     meta["ended_at"] = _now()
-    meta["last_closeout"] = CLOSEOUT
+    meta["last_summary"] = body[:500]
+    meta["last_pending"] = pending
+    meta["last_review"] = review_line
     meta["pending_writes"] = pending
     write_meta(workspace, meta)
 
@@ -878,11 +1065,10 @@ def session_end(
         actions.append(f"event store skipped: {exc}")
 
     return {
-        "review": str(review_path),
-        "closeout": str(closeout_path),
         "pending": pending,
         "actions": actions,
-        "hierarchy": hierarchy,
+        "summary": body[:500],
+        "review": review_line,
     }
 
 
@@ -944,16 +1130,16 @@ def main() -> int:
             print(f"  auto agent roles: {', '.join(result['auto_agents'])}")
         for action in result.get("maintenance", []):
             print(f"  auto: {action}")
-        # Sub-products are scopes in this workspace, so there is no hierarchy to report
-        # and no parent findings to drain. Which scope this session is about is stated
-        # in the manifest's `## Scope` block instead.
+        # One workspace per product: nothing to sync, nothing to report beyond
+        # the manifest. Which scope this session is about is stated in the
+        # manifest's `## Scope` block instead.
         print("  read plan/SESSION_MANIFEST.md first")
         return 0
 
     result = session_end(workspace, command=args.command, summary=args.summary, stage=args.stage)
     print("session-end ok")
+    print(f"  summary: {result['summary']}")
     print(f"  review: {result['review']}")
-    print(f"  closeout: {result['closeout']}")
     print(f"  pending writes: {result['pending']}")
     for action in result["actions"]:
         print(f"  - {action}")

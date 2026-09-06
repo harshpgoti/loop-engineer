@@ -7,7 +7,6 @@ from datetime import date
 from pathlib import Path
 
 from loop_home import registry_path
-from workspace_resolver import resolve_effective_workspace
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,12 +48,23 @@ def bullet(items: list[str], empty: str = "- None.") -> str:
     return "\n".join(f"- {item}" for item in items) if items else empty
 
 
+SESSION_LOG_MAX_LINES = 300
+
+
 def append_session_log(workspace: Path, title: str, lines: list[str]) -> None:
     log_path = workspace / ".ai" / "SESSION_LOG.md"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     body = "\n".join(f"- {line}" for line in lines)
     with log_path.open("a", encoding="utf-8") as handle:
         handle.write(f"\n## {date.today().isoformat()} - {title}\n\n{body}\n")
+    # Per-command diary blocks accumulate forever; MEMORY.md and HANDOFF.md are
+    # the sources of truth, so the log keeps a bounded tail only.
+    try:
+        kept = log_path.read_text(encoding="utf-8").splitlines()
+        if len(kept) > SESSION_LOG_MAX_LINES:
+            log_path.write_text("\n".join(kept[-SESSION_LOG_MAX_LINES:]) + "\n", encoding="utf-8")
+    except OSError:
+        pass
 
 
 def console_utf8() -> None:
@@ -92,13 +102,6 @@ def config_path() -> Path:
 CONFIG_PATH = config_path()
 
 
-def _resolve_from_root(path_value: str) -> Path:
-    path = Path(path_value)
-    if path.is_absolute():
-        return path.resolve()
-    return (ROOT / path).resolve()
-
-
 def load_config() -> dict:
     path = config_path()
     if not path.exists():
@@ -113,41 +116,14 @@ def save_config(config: dict) -> None:
 
 
 def resolve_workspace(workspace: str | None = None) -> Path:
-    """Resolve workspace with auto-detection.
+    """Resolve the product workspace.
 
-    Priority:
-    1. Explicit --workspace argument
-    2. Local loop data in cwd or a parent folder (excluding tool runtime)
-    3. Registered current workspace (when set)
-    4. Global data home (~/.loop-engineer)
+    One workspace per product: the folder the agent runs in. An explicit
+    `--workspace` path wins; otherwise the current working directory is the
+    workspace. There is no global/local detection and no registry lookup -
+    product state (plan/, memories/, TASKS.yml, ...) lives directly in that
+    folder.
     """
     if workspace:
-        resolved, _ = resolve_effective_workspace(workspace)
-        return resolved
-
-    auto_path, mode = resolve_effective_workspace(None)
-    if mode == "local":
-        return auto_path
-
-    config = load_config()
-    current = config.get("current")
-    workspaces = config.get("workspaces", {})
-    if current and current in workspaces:
-        entry = workspaces[current]
-        raw_path = entry.get("path", "")
-        if raw_path:
-            resolved = _resolve_from_root(raw_path) if not Path(raw_path).is_absolute() else Path(raw_path).resolve()
-            if entry.get("memory_mode") == "local" and resolved.exists():
-                # Registry entries name the product folder. Local product state is
-                # nested beneath it; returning the product root silently creates a
-                # second, flat workspace beside the canonical `.loop-engineer/` one.
-                nested = resolved / ".loop-engineer"
-                return nested if nested.is_dir() else resolved
-
-    return auto_path
-
-
-def get_workspace_mode(workspace: Path | None = None) -> str:
-    path = workspace or resolve_workspace()
-    _, mode = resolve_effective_workspace(str(path))
-    return mode
+        return Path(workspace).expanduser().resolve()
+    return Path.cwd().resolve()

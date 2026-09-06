@@ -112,7 +112,13 @@ Every unresolved layer leaves this phase as a doubt with a recorded
 
 ## Grill areas
 
-Coverage, not a checklist - reach for whichever the current plan leaves soft:
+Coverage, not a checklist - reach for whichever the current plan leaves soft.
+For `convenient` scale (single wedge), cover only: buyer + user, problem +
+first-session outcome, tech stack table, data/sensitivity, kill criterion.
+Skip operations/on-call, security deep-dive, localization, vendor SLAs unless
+the product signals need them. The full catalog below is for `platform` scale
+or when a signal (regulated data, multi-tenant, LLM-heavy, multi-vendor)
+requires it:
 
 target user and buyer · urgency and budget · workflow frequency · data access ·
 differentiation · risk and compliance posture · cloud provider and deployment · tech stack

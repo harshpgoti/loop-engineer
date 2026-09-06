@@ -12,6 +12,13 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Append-only log with a bounded tail: session lifecycle appends twice per
+# session, so an uncapped file grows forever. Oldest events drop first;
+# pruning never fails the append. Note: an idempotency key older than the
+# window re-appends on retry instead of deduplicating - acceptable for a
+# diagnostic log, and the window (~1000 sessions) makes it rare.
+MAX_EVENTS = 2000
+
 
 def _policy(root: Path = ROOT) -> dict[str, Any]:
     return json.loads((root / "manifests" / "events.json").read_text(encoding="utf-8"))
@@ -52,6 +59,12 @@ def append(workspace: Path, event_type: str, payload: dict[str, Any] | None = No
              "idempotency_key": idempotency_key, "payload": clean}
     with destination.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(event, sort_keys=True) + "\n")
+    try:
+        lines = destination.read_text(encoding="utf-8").splitlines()
+        if len(lines) > MAX_EVENTS:
+            destination.write_text("\n".join(lines[-MAX_EVENTS:]) + "\n", encoding="utf-8")
+    except OSError:
+        pass
     return event
 
 

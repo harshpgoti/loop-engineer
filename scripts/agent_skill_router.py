@@ -93,6 +93,26 @@ def _read(path: Path, limit: int = 12000) -> str:
     return path.read_text(encoding="utf-8", errors="ignore")[:limit]
 
 
+def _recent_sessions_chunk(workspace: Path, limit: int = 4000) -> str:
+    """Last sessions from state.db - replaces the retired SESSION_RECALL.md input."""
+    try:
+        from memory_paths import state_db
+        from session_store import init_db, recent_sessions
+
+        db = state_db(workspace)
+        if not db.exists():
+            return ""
+        init_db(db)
+        rows = recent_sessions(db, limit=3)
+    except Exception:
+        return ""
+    parts = []
+    for row in rows:
+        body = (row.get("body") or "").strip().replace("\n", " ")[:500]
+        parts.append(f"{row.get('command', '?')} {row.get('title', 'session')}: {body}")
+    return "\n".join(parts)[:limit]
+
+
 def gather_context(workspace: Path, extra: str = "") -> str:
     chunks: list[str] = []
     from memory_paths import main_plan_file
@@ -104,7 +124,7 @@ def gather_context(workspace: Path, extra: str = "") -> str:
     if plan_dir.is_dir():
         for step in sorted(plan_dir.glob("step_*.md")):
             chunks.append(_read(step))
-        chunks.append(_read(plan_dir / "SESSION_RECALL.md", 4000))
+        chunks.append(_recent_sessions_chunk(workspace))
     try:
         from feature_paths import read_active_feature
 

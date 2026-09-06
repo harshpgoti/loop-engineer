@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recall relevant past sessions at loop start and write plan/SESSION_RECALL.md."""
+"""Recall relevant past sessions from state.db (explicit `loop recall` writes plan/SESSION_RECALL.md)."""
 
 from __future__ import annotations
 

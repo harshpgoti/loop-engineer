@@ -9,7 +9,7 @@ documented here for maintainers and harness integrations, not as user steps. See
 
 ## Principle
 
-Memory lives in the **product workspace** (`~/.loop-engineer/data/` or `<product-folder>/.loop-engineer/`), not in chat history. Every tool reads and writes the same files.
+Memory lives in the **workspace folder** (the folder you run in), not in chat history. Every tool reads and writes the same files.
 
 ## Two commands (agents run these - not users)
 
@@ -28,10 +28,12 @@ Produces:
 
 | File | Purpose |
 |------|---------|
-| `plan/SESSION_MANIFEST.md` | **Read first** - ordered bootstrap list |
-| `plan/SESSION_RECALL.md` | Past decisions from `state.db` |
-| `plan/AUTO_SKILLS.md` | Frontend motion skills (if applicable) |
-| `.loop/session.json` | Session metadata |
+| `plan/SESSION_MANIFEST.md` | **Read first** - core reads + on-demand triggers, `## Recall`, `## Last session` |
+| `plan/AUTO_SKILLS.md` | Frontend motion skills (on match only) |
+| `.loop/session.json` | Session metadata (fingerprints, last summary/review) |
+
+`state.db` carries recall hits and closeout summaries - no session files beyond
+the manifest.
 
 ## Session end
 
@@ -43,13 +45,12 @@ Produces:
 
 | File | Purpose |
 |------|---------|
-| `plan/MEMORY_REVIEW.md` | Curator report, usage vs limits |
-| `plan/SESSION_CLOSEOUT.md` | What closeout wrote, what still needs a human |
+| `state.db` | Closeout row (summary + memory-review line) |
 | `.loop/pending/**` | Writes awaiting a human decision - **not** this workspace's own memory |
 
 Closeout writes this workspace's `memories/MEMORY.md` itself. The queue holds
-only writes a human must judge: a parent workspace proposing into a sub-product,
-and agent-authored skill files. A normal single-product loop never fills it.
+only agent-authored skill files a human must judge. A normal single-product
+loop never fills it.
 
 ```bash
 loop pending list             # what is actually waiting
@@ -95,8 +96,12 @@ Adjust paths if `loop` is not on PATH (use full path to `~/.loop-engineer/bin/lo
 After `session-start`, read files in order from `plan/SESSION_MANIFEST.md`:
 
 ```text
-SESSION_MANIFEST → SOUL → USER → MEMORY → CONTEXT → … → SESSION_RECALL
+SESSION_MANIFEST (core 7) → SOUL → USER → MEMORY → CONTEXT → main_plan → HANDOFF
 ```
+
+On demand per the manifest's triggers: DOUBTS, TASKS/GATES or BUILD_CONTEXT,
+feature spec/plan/tasks, AUTO_*. `loop recall` writes `plan/SESSION_RECALL.md`
+explicitly; `loop memory review` writes `plan/MEMORY_REVIEW.md` explicitly.
 
 Verify: `loop bootstrap`
 

@@ -568,13 +568,13 @@ def apply_report(workspace: Path, report: dict, stage_only: bool = False) -> lis
             # no auto-trim. The review report carries the trim suggestion.
             actions.append(
                 f"note: `memories/MEMORY.md` is {char_count(memory_output)}/{MEMORY_CHAR_LIMIT} chars "
-                f"(over budget; see trim suggestions in `plan/MEMORY_REVIEW.md`)"
+                f"(over budget; trim oldest entries by hand)"
             )
     before = mem_path.read_text(encoding="utf-8") if mem_path.exists() else ""
     errors = validate_memory_output(before, memory_output)
     if errors:
         actions.append("memory write withheld: " + "; ".join(errors))
-        actions.append("left `memories/MEMORY.md` untouched; see `plan/MEMORY_REVIEW.md`")
+        actions.append("left `memories/MEMORY.md` untouched")
         return actions
     backup_memory_file(mem_path, workspace)
     mem_path.write_text(memory_output, encoding="utf-8")

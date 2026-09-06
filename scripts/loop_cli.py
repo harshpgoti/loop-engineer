@@ -653,13 +653,11 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
     sys.path.insert(0, str(SCRIPTS))
     from memory_paths import ensure_memory_layout, session_bootstrap_paths
     from skill_resolver import bootstrap_skill_paths
-    from workspace_resolver import describe_resolution, resolve_effective_workspace
     from workspace_utils import resolve_workspace
 
     workspace = resolve_workspace(args.workspace)
     ensure_memory_layout(workspace)
-    auto_path, mode = resolve_effective_workspace(getattr(args, "workspace", None))
-    print(describe_resolution(auto_path, mode))
+    print(f"Using product workspace `{workspace}` (the folder you run in).")
     print()
     print("Session bootstrap read order:")
     for path in session_bootstrap_paths(workspace):

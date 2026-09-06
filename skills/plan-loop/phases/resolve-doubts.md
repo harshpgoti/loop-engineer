@@ -37,7 +37,7 @@ so an unrelated sibling cannot stop the current build.
 3. `GATES.yml` (pre-development gates and their unmet criteria)
 4. `TASKS.yml`, `plan/main_plan.md`, active `plan/step_*.md`
 5. `.loop/active-feature.json` -> active feature `spec.md`, `clarifications.md`
-6. `plan/PROD-GAP.md` and `plan/SESSION_RECALL.md` when present
+6. `plan/PROD-GAP.md` and the manifest's `## Recall` when present
 
 ## Steps
 
@@ -71,7 +71,7 @@ so an unrelated sibling cannot stop the current build.
    that, from the entry's own wording. Do not re-derive it by judgement each
    session; if a classification is wrong, fix the field so it stays fixed.
 3. **Reuse, don't re-ask.** If `DECISIONS.md`, resolved `DOUBTS.md`,
-   `clarifications.md`, or `SESSION_RECALL.md` already answers an item, resolve it
+   `clarifications.md`, or the manifest's `## Recall` already answers an item, resolve it
    with that answer and inform the user - do not ask again.
 
    When a decision does not *answer* a question but removes the reason it was asked,

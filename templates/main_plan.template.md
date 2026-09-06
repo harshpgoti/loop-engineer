@@ -1,5 +1,9 @@
 # Main Plan - {{PRODUCT_NAME}}
 
+> Budget: <= 60 lines for a new plan. Single source for product strategy,
+> stack, and deployment. Step/feature files link here - never copy from here.
+> See `skills/_shared/concise-output.md`.
+
 Status: **INITIALIZED**
 
 ## Product

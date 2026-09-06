@@ -8,10 +8,11 @@ Always-on memory bootstrap - run **before** any loop work in any tool.
 loop session-start --command "<active-command>" --tool "<tool-name>"
 ```
 
-This automatically syncs both ends of the product hierarchy. Then read
-**`plan/SESSION_MANIFEST.md`** and every file listed there. In a sub-product,
-The `## Scope` block names which sub-product this session is about; it is read during the
-active command, not a manual follow-up.
+The workspace is the folder you run in - no detection, no registry. Then read
+**`plan/SESSION_MANIFEST.md`**: core reads first, on-demand reads only on their
+trigger. In a scoped workspace, the `## Scope` block names which sub-product
+this session is about; it is read during the active command, not a manual
+follow-up.
 
 ## Tool names
 

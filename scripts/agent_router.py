@@ -60,7 +60,7 @@ def render(roles: list[str], root: Path = ROOT) -> str:
 
 def run_router(workspace: Path, *, command: str = "", text: str = "", domain_skills: list[str] | None = None, write: bool = False) -> list[str]:
     roles = select(command, text, domain_skills)
-    if write:
+    if write and roles:
         path = workspace / "plan" / "AUTO_AGENTS.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(render(roles), encoding="utf-8")

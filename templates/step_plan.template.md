@@ -1,5 +1,8 @@
 # Step {{STEP_NUMBER}} - {{STEP_NAME}}
 
+> Budget: <= 60 lines. Link `plan/main_plan.md` for strategy/stack/deployment -
+> do not repeat it. Acceptance lives here; feature `spec.md` links to it.
+
 ## Status
 
 Planning.

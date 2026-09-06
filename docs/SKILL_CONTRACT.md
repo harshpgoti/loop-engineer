@@ -43,9 +43,19 @@ skill cannot silently bypass the operating model.
 ## Output and closeout
 
 - Return the result, files changed, validation evidence, residual risk, and any human blocker.
+- Chat output is a summary (<= 15 lines): status, files touched, next action.
+  Full detail lives in the files changed, not the reply. See
+  `docs/shared/concise-output.md`.
+- One fact lives in one canonical file; everywhere else links to it
+  (reference, never restate). See `docs/shared/concise-output.md`.
+- Touch only files the run actually changed. Heavy artifacts
+  (`DEPLOYMENT_PLAN.md`, `PROD-GAP.md`, `COMPACT.md`, release checks) run only
+  on their trigger, not every closeout.
 - Persist durable decisions in canonical product state, not chat-only memory.
 - Reconcile tasks, gates, generated artifacts, handoff, and memory invalidated by the work.
 - Stop only at the skill's terminus or a named Stop Condition.
+- Stop/rollback text lives once in `docs/shared/stop-rollback.md` - skills
+  reference it, never paste it.
 
 ## Skill classes
 

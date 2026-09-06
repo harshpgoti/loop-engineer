@@ -1,5 +1,8 @@
 # Feature Plan: {{FEATURE_TITLE}}
 
+> Budget: <= 60 lines. Technical approach only. Strategy stays in
+> `plan/main_plan.md` and step plans - link, do not repeat.
+
 **ID:** {{FEATURE_ID}}  
 **Updated:** {{DATE}}
 

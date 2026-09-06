@@ -24,8 +24,7 @@ loop session-end --stage
 ## Required reads
 
 1. `skills/session-lifecycle/SKILL.md`
-2. `plan/SESSION_CLOSEOUT.md` (after script runs)
-3. `plan/MEMORY_REVIEW.md`
+2. `state.db` closeout entry (the last "Session ended" row carries summary + review)
 
 ## Wired into
 
@@ -52,9 +51,9 @@ If the user says `/session-end`, the user invokes the chain's closeout, or a cod
 
 ## Output
 
-1. `state.db` row appended
+1. `state.db` row appended (summary + memory-review line)
 2. `HANDOFF.md` updated
-3. `plan/MEMORY_REVIEW.md` written (or staged)
+3. Memory applied directly (or staged with `--stage`)
 4. Next command
 
 ## Continuation

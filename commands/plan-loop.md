@@ -50,7 +50,7 @@ Plus `skills/codebase-onboarding/SKILL.md` - and for hand-written legacy code
 `skills/inherit-legacy-style/SKILL.md` - when planning targets an existing product repo
 that has not been onboarded yet.
 
-Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read and write product-state files in the **active workspace** (local `.loop-engineer/` auto-detected from cwd, else `~/.loop-engineer/data/`). See `docs/DATA_LAYOUT.md`.
+Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read and write product-state files in the folder you run in - that folder is the workspace. See `docs/DATA_LAYOUT.md`.
 
 1. `AGENTS.md`
 2. `memories/SOUL.md`
@@ -74,7 +74,7 @@ Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clon
 19. `plan/` and `plan/step_*.md`
 20. `.loop/active-feature.json` (when present)
 21. `plan/SESSION_MANIFEST.md`
-22. `plan/SESSION_RECALL.md`
+22. Manifest `## Recall` (past sessions, inline)
 23. `CURRENT_STATE.md`
 24. `TASKS.yml`
 25. `GATES.yml`
@@ -104,7 +104,7 @@ SESSION-START â†’ RECALL â†’ PLAN â†’ GRILL â†’ EVIDENCE â�
 | Start | Session lifecycle | `loop session-start --command /plan-loop --text "<idea>"` |
 | Hierarchy | Assimilate parent context | Automatic sync; accepted findings are folded into this workspace's plan/spec/tasks |
 | Bootstrap | **Auto plan from idea** | `plan/PLAN_BOOTSTRAP.md` (scale + map + ultraplan route) |
-| Bootstrap | Recall + manifest | `plan/SESSION_MANIFEST.md`, `SESSION_RECALL.md` |
+| Bootstrap | Recall + manifest | `plan/SESSION_MANIFEST.md` (`## Recall`) |
 | Plan | Product grill + council | `product-grill`, `product-council` |
 | Plan | Step plan | `plan/step_XX_*.md` (index; ultraplan for platform) |
 | Plan | Feature spec | `loop feature new` â†’ `/spec-clarify` â†’ `/spec-checklist` â†’ `feature-plan.md` |
@@ -241,36 +241,33 @@ session. When several steps or sub-products must advance together, sequence them
    python scripts/validate_outputs.py
    ```
 21. **Update `DECISIONS.md`** for any strategy or architecture decision.
-22. **Update `memories/MEMORY.md`, `DOUBTS.md`, `CURRENT_STATE.md`, `HANDOFF.md`, and `.ai/SESSION_LOG.md`.**
+22. **Update only files this run changed** (`DECISIONS.md`, `memories/MEMORY.md`, `DOUBTS.md`, `CURRENT_STATE.md`, `HANDOFF.md`, `.ai/SESSION_LOG.md`) - pointers only, 3-5 lines each.
 23. **Run `/memory-review` at closeout** (applies directly to this workspace's
-    memory; `--stage` only when the user explicitly asks for approval-gated writes):
-    ```bash
-    python scripts/memory_curator.py
-    loop memory review
-    ```
-24. **Run `/compact-loop` when planning is long, many files changed, the user may switch tools, or the context is getting heavy.** At minimum, ensure `COMPACT.md` is current before ending a large `/plan-loop` session.
+   memory; `--stage` only when the user explicitly asks for approval-gated writes):
+   ```bash
+   python scripts/memory_curator.py
+   loop memory review
+   ```
+24. **Run `/compact-loop` only on its trigger** (long planning, many files changed, tool switch, heavy context). At minimum, ensure `COMPACT.md` is current before ending a large `/plan-loop` session.
 25. **Session end** (mandatory - runs memory-review staging):
     ```bash
     loop session-end --command /plan-loop --summary "<progress>"
     ```
 
-## Output
+## Output (summary only, <= 15 lines)
 
 Return:
 
-1. Plan summary
-2. Product grill questions answered/open
-3. Evidence added
-4. Plan files created/updated
-5. Product council verdict
-6. Task compiler summary
-7. Active feature spec status (`plan/features/`, `.loop/active-feature.json`)
-8. Plan scale (`plan/PLAN_SCALE.md`) and ultraplan status if platform
-9. Deployment decisions captured/reused and `DEPLOYMENT_PLAN.md` status
-10. Gate status
-11. Compact status (`COMPACT.md` updated or why not needed)
-12. Memory review status (`plan/MEMORY_REVIEW.md`, pending writes if staged)
-13. Next command: `/plan-loop`, `/ultraplan-loop`, `/develop-product`, or `/loop-engine`
+1. What changed + plan files created/updated (paths only)
+2. Grill questions answered/open (`DQ-xxx`); evidence added (`E-xxx`)
+3. Council verdict (verdict + max 3 must-fix) - only if council ran
+4. Task compiler summary (new/changed ids only)
+5. Active feature spec status + plan scale / ultraplan status (changed only)
+6. Deployment / gate / compact / memory status - only steps that ran on trigger
+7. Next command: `/plan-loop`, `/ultraplan-loop`, `/develop-product`, or `/loop-engine`
+
+Full detail lives in the files. Do not reprint plan sections, task lists, or
+role-by-role council dumps. See `docs/shared/concise-output.md`.
 
 ## Continuation
 

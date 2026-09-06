@@ -43,13 +43,16 @@ Make planning decisions sharper by forcing multiple senior perspectives before t
 4. Add open questions to `DOUBTS.md`.
 5. Add durable decisions to `DECISIONS.md`.
 
-## Output
+## Output (summary only)
 
-- Council verdict
+- Council verdict (proceed / proceed with constraints / block and ask / kill)
 - Role-by-role concerns
 - Required changes
 - Open questions
-- Gate recommendation
+- Gate recommendation (changed only)
+
+Role-by-role detail lives in `DECISIONS.md`, not chat. See
+`docs/shared/concise-output.md`.
 
 ## Continue automatically
 

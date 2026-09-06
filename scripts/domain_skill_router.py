@@ -47,7 +47,7 @@ def render(picks: list[tuple[str, list[str]]]) -> str:
 
 def run_router(workspace: Path, *, extra: str = "", write: bool = False) -> list[tuple[str, list[str]]]:
     picks = select(workspace, extra)
-    if write:
+    if write and picks:
         path = workspace / "plan" / "AUTO_DOMAIN_SKILLS.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(render(picks), encoding="utf-8")

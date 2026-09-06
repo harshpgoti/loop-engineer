@@ -135,44 +135,25 @@ class TestResolveEffectiveWorkspace(LoopHomeSandbox):
         shutil.rmtree(self.product, ignore_errors=True)
         super().tearDown()
 
-    def test_explicit_global_home_root_redirects_to_data(self) -> None:
-        path, mode = wr.resolve_effective_workspace(str(self.tmp))
-        self.assertEqual(mode, "global")
-        self.assertEqual(path, self.tmp / "data")
-
-    def test_explicit_global_data_dir_stays_global(self) -> None:
-        path, mode = wr.resolve_effective_workspace(str(self.tmp / "data"))
-        self.assertEqual(mode, "global")
-        self.assertEqual(path, self.tmp / "data")
-
-    def test_explicit_raw_product_folder_appends_dot_loop_engineer(self) -> None:
+    def test_explicit_path_resolves_as_is(self) -> None:
         path, mode = wr.resolve_effective_workspace(str(self.product))
         self.assertEqual(mode, "local")
-        self.assertEqual(path, self.product / ".loop-engineer")
+        self.assertEqual(path, self.product.resolve())
 
-    def test_explicit_already_nested_path_not_double_appended(self) -> None:
-        nested = str(self.product / ".loop-engineer")
-        path, mode = wr.resolve_effective_workspace(nested)
+    def test_no_explicit_path_resolves_to_cwd(self) -> None:
+        path, mode = wr.resolve_effective_workspace(None, cwd=self.product)
         self.assertEqual(mode, "local")
-        self.assertEqual(path, self.product / ".loop-engineer")
+        self.assertEqual(path, self.product.resolve())
 
 
 class TestRegisteredWorkspaceResolution(unittest.TestCase):
-    def test_registered_local_product_resolves_to_nested_data_root(self) -> None:
-        root = Path(tempfile.mkdtemp(prefix="loop-registered-workspace-"))
+    def test_no_detection_explicit_path_wins(self) -> None:
+        root = Path(tempfile.mkdtemp(prefix="loop-explicit-workspace-"))
         self.addCleanup(shutil.rmtree, root, True)
-        nested = root / ".loop-engineer"
-        nested.mkdir()
-        config = {
-            "current": "product",
-            "workspaces": {
-                "product": {"path": str(root), "memory_mode": "local"},
-            },
-        }
-        with patch.object(wu, "resolve_effective_workspace", return_value=(Path("/global"), "global")), patch.object(
-            wu, "load_config", return_value=config
-        ):
-            self.assertEqual(nested.resolve(), wu.resolve_workspace())
+        self.assertEqual(root.resolve(), wu.resolve_workspace(str(root)))
+
+    def test_no_detection_defaults_to_cwd(self) -> None:
+        self.assertEqual(Path.cwd().resolve(), wu.resolve_workspace())
 
 class TestMigrateLegacyLayout(unittest.TestCase):
     def setUp(self) -> None:
@@ -353,8 +334,6 @@ class TestWorkspaceMigration(unittest.TestCase):
                 "DOCTOR.md",
                 "SYNC_REPORT.md",
                 "DEPLOYMENT_PLAN.md",
-                "plan/SESSION_RECALL.md",
-                "plan/MEMORY_REVIEW.md",
             },
             {rel for rel, _source in requested},
         )
@@ -426,6 +405,81 @@ class CommandReachability(unittest.TestCase):
     def test_every_exemption_states_a_reason(self) -> None:
         for name, reason in self.vt.MANUAL_BY_DESIGN.items():
             self.assertTrue(reason.strip(), f"{name} is exempt with no reason given")
+
+
+class TestWorkspaceHygiene(unittest.TestCase):
+    """Session lifecycle must shrink workspace mess, not just add to it."""
+
+    def test_start_retires_folded_generated_files(self) -> None:
+        from session_lifecycle import RETIRED_GENERATED, session_start
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            (ws / "plan").mkdir()
+            for rel in RETIRED_GENERATED:
+                (ws / rel).write_text("stale", encoding="utf-8")
+            result = session_start(ws, command="/plan-loop", tool="test", text="")
+            for rel in RETIRED_GENERATED:
+                self.assertFalse((ws / rel).exists(), rel)
+            self.assertTrue(any("retired" in a for a in result["maintenance"]))
+
+    def test_start_prunes_retired_meta_keys(self) -> None:
+        import json
+
+        from session_lifecycle import RETIRED_META_KEYS, session_start
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            meta_dir = ws / ".loop"
+            meta_dir.mkdir()
+            (meta_dir / "session.json").write_text(
+                json.dumps({"role": None, "sub_products": 0, "last_closeout": "x"}),
+                encoding="utf-8",
+            )
+            session_start(ws, command="/plan-loop", tool="test", text="")
+            meta = json.loads((meta_dir / "session.json").read_text(encoding="utf-8"))
+            for dead in RETIRED_META_KEYS:
+                self.assertNotIn(dead, meta)
+
+    def test_start_removes_stale_auto_files_without_signals(self) -> None:
+        from session_lifecycle import session_start
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            (ws / "plan").mkdir()
+            stale = ws / "plan" / "AUTO_SKILLS.md"
+            stale.write_text("stale", encoding="utf-8")
+            session_start(ws, command="/plan-loop", tool="test", text="")
+            self.assertFalse(stale.exists())
+
+    def test_session_rows_are_bounded(self) -> None:
+        from memory_paths import state_db
+        from session_store import init_db, log_session, prune_sessions, recent_sessions
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            db = state_db(ws)
+            init_db(db)
+            for i in range(10):
+                log_session(db, workspace=str(ws), title=f"s{i}", body="b")
+            self.assertEqual(6, prune_sessions(db, keep=4))
+            self.assertEqual(4, len(recent_sessions(db, limit=100)))
+
+    def test_session_log_keeps_a_bounded_tail(self) -> None:
+        import workspace_utils as wu
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            old_max, wu.SESSION_LOG_MAX_LINES = wu.SESSION_LOG_MAX_LINES, 10
+            try:
+                for i in range(8):
+                    wu.append_session_log(ws, f"t{i}", [f"line{i}"])
+            finally:
+                wu.SESSION_LOG_MAX_LINES = old_max
+            kept = (ws / ".ai" / "SESSION_LOG.md").read_text(encoding="utf-8").splitlines()
+            self.assertLessEqual(len(kept), 10)
+            self.assertIn("line7", "\n".join(kept))
+
 
 if __name__ == "__main__":
     unittest.main()

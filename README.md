@@ -34,7 +34,7 @@ Initialize the product, grill assumptions, run the council, lock architecture, c
 ```text
 0. SESSION-START          session-lifecycle
         ↓
-1. MANIFEST + RECALL      SESSION_MANIFEST.md, SESSION_RECALL.md, session-recall
+1. MANIFEST + RECALL      SESSION_MANIFEST.md (inline ## Recall + ## Last session)
         ↓
 2. SCOPE RESOLVE          scope (on demand: plan/products/ exists), product-tree
         ↓
@@ -72,7 +72,7 @@ Initialize the product, grill assumptions, run the council, lock architecture, c
 13. CLOSEOUT              validate_outputs, memory-review, compact-loop
                           handoff, conversation-analyzer, learn-curator
         ↓
-SESSION-END              (tree sync + feature converge run automatically)
+SESSION-END              (feature converge runs automatically)
 ```
 
 ### 2. `/develop-product` - build and release (92 skills reachable)
@@ -82,7 +82,7 @@ Build from the approved plan one task at a time, then take the slice through rev
 ```text
 0. SESSION-START          session-lifecycle
         ↓
-1. MANIFEST + RECALL      SESSION_MANIFEST.md, SESSION_RECALL.md, session-recall
+1. MANIFEST + RECALL      SESSION_MANIFEST.md (inline ## Recall + ## Last session)
                           frontend-animation (on demand: motion/3D signals),
                           agent-development (on demand: AUTO_AGENT_SKILLS.md)
         ↓
@@ -134,7 +134,7 @@ Build from the approved plan one task at a time, then take the slice through rev
 12. CLOSEOUT              memory-review, compact-loop, handoff,
                           conversation-analyzer, learn-curator
         ↓
-SESSION-END              (converge + tree sync run automatically)
+SESSION-END              (converge runs automatically)
 ```
 
 ### 3. `/loop-engine` - all-in-one, the primary entry point (93 skills reachable)
@@ -144,7 +144,7 @@ Routes between the two branches from state, then cascades plan into develop when
 ```text
 0. SESSION-START          session-lifecycle
         ↓
-1. MANIFEST + RECALL      SESSION_MANIFEST.md, SESSION_RECALL.md, session-recall,
+1. MANIFEST + RECALL      SESSION_MANIFEST.md (inline ## Recall + ## Last session),
                           loop-engine (the router), auto-skills (frontend / agent)
         ↓
 2. SCOPE + DOUBTS         scope, product-tree, loop doubts ask
@@ -277,7 +277,7 @@ For data layout and auto-detection, see [`docs/DATA_LAYOUT.md`](docs/DATA_LAYOUT
 
 ## Memory layer
 
-These live in the **workspace data root** (`~/.loop-engineer/data/` or `<product-folder>/.loop-engineer/`) - created at setup from [`templates/starter/`](templates/starter/). The tool repo carries no live state files.
+These live in the **workspace** (the folder you run in) - created at setup from [`templates/starter/`](templates/starter/). The tool repo carries no live state files.
 
 | File | Purpose |
 |------|---------|

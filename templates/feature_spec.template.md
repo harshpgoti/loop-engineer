@@ -1,5 +1,8 @@
 # Feature Spec: {{FEATURE_TITLE}}
 
+> Budget: <= 60 lines. Canonical home for requirements. Link the step plan and
+> `EVIDENCE_LOG.md` - do not copy them.
+
 **ID:** {{FEATURE_ID}}  
 **Step:** {{STEP_REF}}  
 **Status:** draft  

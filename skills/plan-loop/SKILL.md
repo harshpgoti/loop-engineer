@@ -5,7 +5,9 @@ description: Orchestrates product planning end to end - initialize a fresh produ
 
 # Plan (orchestrator)
 
-Inherits `docs/SKILL_CONTRACT.md`.
+Inherits `docs/SKILL_CONTRACT.md` and `docs/shared/concise-output.md`
+(budgets, single-source + pointers, conditional work). Stop/rollback: see
+`docs/shared/stop-rollback.md`.
 
 Turn a product idea into a validated, buildable plan. This skill is a **thin orchestrator**: it holds the loop, the read order, and a phase router. Each planning phase lives in its own file under `phases/` and is **loaded only when its trigger fires** - never preload all phases.
 
@@ -95,10 +97,11 @@ say, and report what changed (`docs/CONTINUATION.md`).
 SESSION-START -> READ PHASE -> [grill -> (parent-findings) -> (hierarchy) -> council] -> (platform: ultraplan/step) -> spec-clarify -> spec-checklist -> resolve-doubts -> task-compiler -> SESSION-END
 ```
 
-`SESSION-START` and `SESSION-END` perform the product-tree sync automatically. In a
-sub-product, parent findings are not merely acknowledged: accepted constraints are folded
-into this workspace's plan/spec/tasks before the phase pipeline continues. Closeout converges
-the active feature. Never return `loop scope check` or `/feature-converge` as user chores.
+`SESSION-START` and `SESSION-END` are thin bookends (recall + manifest in,
+converge + memory out). In a scoped workspace, sibling findings are not merely
+acknowledged: accepted constraints are folded into this scope's plan/spec/tasks
+before the phase pipeline continues. Never return `loop scope check` or
+`/feature-converge` as user chores.
 
 ## Instructions
 
@@ -123,10 +126,12 @@ the active feature. Never return `loop scope check` or `/feature-converge` as us
     listed file, `loop plan-reconcile retire --id <old> --by <new> --reason "<why>"`,
     then `loop plan-reconcile check` to 0 blockers. A reform is not done until no
     live file still tells the old story (see `commands/plan-reconcile.md`).
-8. Draft `DEPLOYMENT_PLAN.md` with `python scripts/deployment_plan.py --source plan`.
-9. Update `memories/MEMORY.md`, `DOUBTS.md`, `HANDOFF.md`, and `.ai/SESSION_LOG.md`.
+8. Draft `DEPLOYMENT_PLAN.md` only when deployment inputs changed or no draft
+   exists (`python scripts/deployment_plan.py --source plan`). Never
+   blind-regenerate over a hand-maintained file.
+9. Update `memories/MEMORY.md`, `DOUBTS.md`, `HANDOFF.md`, and `.ai/SESSION_LOG.md` - pointers only (3-5 lines each), and only files this run changed.
 10. Run `memory-review` at closeout (applies directly; `--stage` only when the user asks for approval-gated writes).
-11. Run `compact-loop` when planning is long, many files changed, the user may switch tools, or the context is getting heavy.
+11. Run `compact-loop` only on its trigger (long planning, many files changed, tool switch, heavy context) - not every run.
 12. Run `loop session-end --command /plan-loop` (mandatory closeout).
 
 ## Optional Initializer
@@ -135,17 +140,16 @@ the active feature. Never return `loop scope check` or `/feature-converge` as us
 python scripts/init_product.py --name "<product>" --first-step "<step>" --cloud-provider "<cloud>" --cloud-strategy "<single|multi>" --llm-provider "<provider>" --llm-models "<models>"
 ```
 
-## Output
+## Output (summary only, <= 15 lines)
 
-- Product plan summary
-- Deployment decisions captured or reused
-- Open user questions; evidence added
-- Step files created/updated
-- Active feature spec status (`plan/features/`)
-- Plan scale and ultraplan status (`plan/PLAN_SCALE.md`, `plan/ULTRAPLAN_STATUS.md`)
-- Phase(s) run this session and next `PHASE:`
-- `DEPLOYMENT_PLAN.md` draft status; gate status; compact status
+- What changed + files touched (paths, not pasted content)
+- Open user questions (`DQ-xxx`); evidence added (`E-xxx`)
+- Active feature spec status + next `PHASE:`
+- Gate status (changed gates only)
 - Next command
+
+Full detail lives in the files. Do not reprint plan sections, task lists, or
+council verdicts into chat.
 
 ## After the plan exists
 

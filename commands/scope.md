@@ -8,7 +8,7 @@ If the user says `/scope`, `scopes`, `list sub products`, `switch to <sub-produc
 
 ## Required Reads
 
-Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read and write product-state files in the **active workspace** (local `.loop-engineer/` auto-detected from cwd).
+Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read and write product-state files in the folder you run in.
 
 1. `AGENTS.md`
 2. `skills/scope/SKILL.md`

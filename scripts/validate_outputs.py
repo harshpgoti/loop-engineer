@@ -86,7 +86,11 @@ def main() -> int:
     check_sections(main_plan, MAIN_PLAN_SECTIONS, errors)
 
     step_files = sorted((workspace / "plan").glob("step_*.md"))
-    if "Status: **UNINITIALIZED**" not in main_plan.read_text(encoding="utf-8", errors="ignore"):
+    try:
+        initialized = "Status: **UNINITIALIZED**" not in main_plan.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        initialized = False
+    if initialized:
         if not step_files:
             errors.append("initialized product needs at least one plan/step_*.md file")
         for step_file in step_files:

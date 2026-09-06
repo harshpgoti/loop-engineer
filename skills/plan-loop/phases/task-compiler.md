@@ -67,14 +67,15 @@ block a final integrate-and-verify task - green is promised there, and only ther
 
 ## Output Files
 
-Update or create:
+Update or create (touch-only):
 
 - `TASKS.yml`
 - active feature `tasks.md` (when `.loop/active-feature.json` exists)
-- `GATES.yml`
-- `docs/ACCEPTANCE_CRITERIA.md`
-- `docs/TEST_PLAN.md`
-- `HANDOFF.md`
+- `GATES.yml` (changed gates only)
+- `docs/ACCEPTANCE_CRITERIA.md` and `docs/TEST_PLAN.md` - only when
+  acceptance/tests changed this run (generated views of `tasks.md`/`TASKS.yml`,
+  never a second hand-maintained copy)
+- `HANDOFF.md` (3-5 line pointer)
 
 ## Task Shape
 
@@ -90,12 +91,12 @@ Each task should include:
 - acceptance
 - the seam its tests observe from
 
-## Output
+## Output (summary only)
 
-- New/updated tasks
-- New/updated gates
-- Acceptance criteria summary
-- Next build task
+- New/updated tasks (ids + titles only, not full YAML)
+- New/updated gates (changed only)
+- Acceptance criteria summary (one line + link)
+- Next build task (`T-xxx`)
 
 ## Continue automatically
 

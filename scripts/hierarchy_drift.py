@@ -334,8 +334,6 @@ def is_uninitialized(workspace: Path) -> bool:
 # back made every dependency check pass on the harness's own output.
 CORPUS_EXCLUDED = {
     "SESSION_MANIFEST.md",
-    "SESSION_RECALL.md",
-    "SESSION_CLOSEOUT.md",
     "PARENT_CONTEXT.md",
     "SUBPRODUCTS.md",
     "BUILD_CONTEXT.md",

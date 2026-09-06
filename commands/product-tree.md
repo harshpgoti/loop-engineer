@@ -8,7 +8,7 @@ If the user says `/product-tree`, `product tree`, `show sub products`, `how do m
 
 ## Required Reads
 
-Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read product-state files in the **active unified workspace** (local `.loop-engineer/` auto-detected from cwd).
+Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read product-state files in the folder you run in.
 
 1. `AGENTS.md`
 2. `skills/product-tree/SKILL.md`

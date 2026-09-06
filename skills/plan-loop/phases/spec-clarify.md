@@ -18,7 +18,7 @@ Turn open questions in the active feature `spec.md` into answered rows in `clari
 
 1. If no active feature, run `loop feature new "<title>"` or ask which feature to clarify.
 2. List every open question from `spec.md` and step plan.
-3. Reuse answers from `clarifications.md`, `DOUBTS.md`, `DECISIONS.md`, `SESSION_RECALL.md` - inform the user; do not re-ask.
+3. Reuse answers from `clarifications.md`, `DOUBTS.md`, `DECISIONS.md`, manifest `## Recall` - inform the user; do not re-ask.
 4. Ask only blocking unknowns. Record the rest in `DOUBTS.md`.
 5. Update `clarifications.md` with question / answer / source table.
 6. Update `spec.md` open questions section - remove resolved items.

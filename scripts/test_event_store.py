@@ -33,6 +33,19 @@ class EventStoreTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 append(workspace, "session.ended", {}, idempotency_key="same")
 
+    def test_log_is_bounded(self) -> None:
+        import event_store
+
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            old_max, event_store.MAX_EVENTS = event_store.MAX_EVENTS, 5
+            try:
+                for i in range(8):
+                    append(workspace, "session.started", {"n": i}, idempotency_key=f"k{i}")
+            finally:
+                event_store.MAX_EVENTS = old_max
+            self.assertEqual(5, len(read(workspace)))
+
 
 if __name__ == "__main__":
     unittest.main()

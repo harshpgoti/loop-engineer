@@ -351,9 +351,8 @@ def render_router(name: str, target: str | None = None) -> str:
         f"1. `{app}/AGENTS.md` (routing + non-negotiable rules)\n"
         f"2. `{app}/commands/{target}.md`\n"
         f"{skill_line}"
-        "\nRun the command against the **active product workspace**: a local "
-        "`.loop-engineer/` data dir auto-detected from the current directory, "
-        "else the global `~/.loop-engineer/data/`. Do not ask the user to paste "
+        "\nRun the command against the **active product workspace**: the folder "
+        "you run in. Do not ask the user to paste "
         "boot prompts.\n"
     )
 

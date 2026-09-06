@@ -18,7 +18,7 @@ Read `plan/PLAN_BOOTSTRAP.md` first when present.
 
 ## Required Reads
 
-Read command/skill files from the tool app. Product-state files come from the **active workspace** (local `.loop-engineer/` auto-detected from cwd, else `~/.loop-engineer/data/`).
+Read command/skill files from the tool app. Product-state files live in the folder you run in - that folder is the workspace.
 
 1. `plan/SESSION_MANIFEST.md` (after session-start - **read first**)
 2. `AGENTS.md`
@@ -51,7 +51,7 @@ Read command/skill files from the tool app. Product-state files come from the **
 29. `plan/main_plan.md`
 30. `plan/` and `plan/step_*.md`
 31. `.loop/active-feature.json` and active feature folder when present
-32. `plan/SESSION_RECALL.md`
+32. Manifest `## Recall` (past sessions, inline)
 33. `plan/AUTO_SKILLS.md` (if present)
 34. `plan/AUTO_AGENT_SKILLS.md` and `skills/agent-development/SKILL.md` (when agent signals match)
 35. `CURRENT_STATE.md`
@@ -67,7 +67,7 @@ Product-state files must come from the product workspace, not from the reusable 
 
 ```text
 SESSION-START
-  → SESSION_MANIFEST + SESSION_RECALL
+  → SESSION_MANIFEST (manifest carries inline recall)
   → AUTO-SKILLS (frontend router, if signals match)
   → ROUTE (plan branch | develop branch)
   → FEATURE SPEC (new → clarify → checklist → feature-plan → tasks)
@@ -84,7 +84,7 @@ SESSION-END
 |------|---------|------|
 | Start | Session lifecycle | `loop session-start --command /loop-engine` |
 | Hierarchy | Sync + assimilate | Automatic at lifecycle; accepted parent findings become local plan/spec/tasks before routing |
-| Bootstrap | Manifest + recall | `SESSION_MANIFEST.md`, `SESSION_RECALL.md` |
+| Bootstrap | Manifest + inline recall | `SESSION_MANIFEST.md` (`## Recall`) |
 | Bootstrap | Auto frontend skills | `AUTO_SKILLS.md` when motion/3D signals |
 | Bootstrap | Auto agent capabilities | `AUTO_AGENT_SKILLS.md` -> `skills/agent-development/SKILL.md` when agent signals match |
 | Route | Pick branch | See routing table below |
@@ -103,8 +103,8 @@ SESSION-END
 | End | Memory review | via `loop session-end` (applies directly) |
 | End | Session lifecycle | `loop session-end --command /loop-engine` |
 
-The lifecycle performs tree sync at both ends and feature convergence at closeout. These
-are internal stages of this command, not follow-up commands for the user.
+The lifecycle runs feature convergence at closeout. This is an internal stage
+of this command, not a follow-up command for the user.
 
 ## Always-on lifecycle (mandatory bookends)
 
@@ -219,22 +219,20 @@ routing table above is a router, not a menu to read out.
 - An action needing approval, or a blocker that is human-owned
 - A failing eval case that needs a product decision rather than a fix
 
-## Output
+## Output (summary only, <= 15 lines)
 
 Return:
 
-1. Which branch ran (`plan`, `develop`, or both)
-2. Why that branch was chosen (gate + feature state)
-3. Session lifecycle status (manifest, session-end)
-4. Active feature status (`plan/features/`, converge if develop ran)
-5. Auto-skills applied (if any)
-6. Gate status
-7. Work completed
-8. Open doubts
-9. Production gap status
-10. Deployment plan status
-11. Human-required blockers
-12. Next action: `/loop-engine`, `/plan-loop`, or `/develop-product`
+1. Which branch ran (`plan`, `develop`, or both) + why (gate + feature state)
+2. Work completed + files touched (paths only)
+3. Active feature status (changed only; converge only if develop ran)
+4. Auto-skills applied (if any)
+5. Changed gates (`G-xxx`) + open doubts (`DQ-xxx`)
+6. Production gap / deployment plan status - only steps that ran on trigger
+7. Human-required blockers (if any)
+8. Next action: `/loop-engine`, `/plan-loop`, or `/develop-product`
+
+Full detail lives in the files. See `docs/shared/concise-output.md`.
 
 ## Loop
 

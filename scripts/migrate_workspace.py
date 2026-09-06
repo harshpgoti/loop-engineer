@@ -44,8 +44,6 @@ def apply_workspace_v8(
         ("DOCTOR.md", "templates/doctor.template.md"),
         ("SYNC_REPORT.md", "templates/sync_loop_state.template.md"),
         ("DEPLOYMENT_PLAN.md", "templates/deployment_plan.template.md"),
-        ("plan/SESSION_RECALL.md", "templates/session_recall.template.md"),
-        ("plan/MEMORY_REVIEW.md", "templates/memory_review.template.md"),
     ):
         created = seed(workspace, rel, source)
         if created:

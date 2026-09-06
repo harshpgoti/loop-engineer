@@ -38,12 +38,19 @@ When the user's message contains a product idea, bootstrap already ran. Verify `
    otherwise run `loop plan-loop ultraplan next` to pick the next incomplete root-owned step.
 2. Use the printed `Folder:` as the only write target. For a scope-owned sub-product it
    is `plan/products/<slug>/`; for root-owned work it is `plan/steps/NN-slug/`.
-3. Fill **every** ultraplan artifact in that folder:
-   - `overview.md` - role in platform, metrics
-   - `prd.md` - requirements, stories, NFRs
-   - `architecture.md` - components, APIs, ADRs
-   - `agents.md` - required for type `agent`; else N/A
-   - `data-model.md`, `integrations.md`, `risks.md`, `acceptance.md`
+3. Fill the ultraplan artifacts in that folder - **core 3 always, extended 5
+   only on signal** (single-source rule: link the step index and spec, never
+   copy them):
+   - Core (every step): `overview.md` (role in platform, metrics, <= 60 lines),
+     `prd.md` (numbered requirements + NFRs), `architecture.md` (components,
+     boundaries, ADRs by id).
+   - Extended (only when the step signals need them): `data-model.md` (new
+     schema/migration), `integrations.md` (new vendor/contract),
+     `agents.md` (required for type `agent`, else N/A), `risks.md` (new
+     material risk), `acceptance.md` (only if acceptance differs from the
+     feature spec - otherwise link `spec.md`).
+   - Each file <= 60 lines. Facts already in `plan/main_plan.md`, the step
+     index, or `spec.md` are linked (`D-xxx`, `FR-x`), not restated.
 4. When the owner is a sub-product, decompose its build into authored step indexes and
    deep packs under `plan/products/<slug>/steps/`; create its feature workflow under
    `plan/products/<slug>/features/`. Never recreate the sub-product pack under root

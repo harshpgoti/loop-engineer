@@ -32,7 +32,7 @@ A workspace with no scopes skips this entirely and behaves exactly as before.
 
 Plus `skills/scope/SKILL.md` whenever `plan/products/` exists.
 
-In central-tool setup, read command/skill files from `loop-engineer/`, but read and write product-state files and product code in the registered product workspace.
+In central-tool setup, read command/skill files from `loop-engineer/`, but read and write product-state files and product code in the folder you run in.
 
 1. `AGENTS.md`
 2. `memories/SOUL.md`
@@ -58,7 +58,7 @@ In central-tool setup, read command/skill files from `loop-engineer/`, but read 
 22. `plan/main_plan.md`
 23. relevant `plan/step_*.md`
 24. `.loop/active-feature.json` and active feature `spec.md`, `feature-plan.md`, `tasks.md`
-25. `plan/SESSION_RECALL.md`
+25. Manifest `## Recall` (past sessions, inline)
 26. `plan/AUTO_SKILLS.md` (if present - read before frontend work)
 27. `CURRENT_STATE.md`
 28. `TASKS.yml`
@@ -124,8 +124,8 @@ At closeout:
 loop session-end --command /develop-product --summary "<progress>"
 ```
 
-Session closeout runs feature convergence and tree sync automatically. The agent may run
-them earlier to re-check after a risky edit, but never leaves either as a user chore.
+Session closeout runs feature convergence automatically. The agent may run
+it earlier to re-check after a risky edit, but never leaves it as a user chore.
 
 ## Development Scope
 
@@ -152,20 +152,20 @@ For each task:
    against the other.
 5. Run `skills/qa-validation/SKILL.md` when behavior changes.
 6. Run `skills/security-compliance/SKILL.md` when data, auth, external calls, or risk changes.
-7. Update docs and handoff.
-8. Run `/prod-gap` after a task or build loop completes to identify production-readiness blockers.
+7. Update docs and handoff (touch-only, pointers).
+8. Run `/prod-gap` only after a build slice lands or the release phase is reached - not after every task.
 9. If `/prod-gap` finds P0/P1 technical blockers that are safe and in scope, add/update tasks and continue fixing them.
 10. If `/prod-gap` finds human-required blockers, list them in `plan/PROD-GAP.md`, `DOUBTS.md`, and `HANDOFF.md`, then ask the user at the end.
 11. At loop closeout, run `/feature-converge` (or rely on `loop session-end` which runs converge for `/develop-product`):
     ```bash
     loop feature converge
     ```
-12. At loop closeout, run `/deployment-plan` (or `scripts/deployment_plan.py`) to write `DEPLOYMENT_PLAN.md`. Reuse cloud, LLM, and deployment answers already recorded in `DECISIONS.md`, resolved `DOUBTS.md`, or `plan/main_plan.md`. Ask the user only for unresolved deployment questions.
+12. At loop closeout, run `/deployment-plan` only when deployment inputs changed or no draft exists (`scripts/deployment_plan.py`). Reuse cloud, LLM, and deployment answers already recorded in `DECISIONS.md`, resolved `DOUBTS.md`, or `plan/main_plan.md`. Ask the user only for unresolved deployment questions.
 13. Run `/memory-review` at closeout (applies directly; `--stage` only when the user explicitly asks for approval-gated writes):
-    ```bash
-    loop memory review
-    ```
-14. Run `/compact-loop` when development is long, many files changed, tests generated substantial context, the user may switch tools, or the context is getting heavy. At minimum, ensure `COMPACT.md` is current before ending a large `/develop-product` session.
+   ```bash
+   loop memory review
+   ```
+14. Run `/compact-loop` only on its trigger (long dev, many files changed, heavy context, tool switch).
 15. **Session end** (mandatory - runs memory-review + feature converge):
     ```bash
     loop session-end --command /develop-product --summary "<progress>"
@@ -203,33 +203,31 @@ if it is spec-shaped), sensitive-data boundary, failing checks you cannot fix
 without a product decision, or context exhaustion (`/compact-loop` first). Name
 the condition and what you need. See `docs/CONTINUATION.md`.
 
-## Output
+## Output (summary only, <= 15 lines)
 
 Return:
 
-1. What was built
-2. Implementation plan summary
-3. Tests/checks run
-4. Code review findings
-5. Security/compliance status
-6. Files changed
-7. Feature converge status (`converge-report.md`)
-8. Production gap status (`plan/PROD-GAP.md` updated, top blockers)
+1. What was built + files changed (paths only)
+2. Implementation plan summary (one line + link)
+3. Tests/checks run (command + result)
+4. Code review findings (must-fix only, by file:line)
+5. Security/compliance status (changed only)
+6. Feature converge status - only if converge ran
+7. Production gap / deployment plan / compact / memory status - only steps that ran on trigger
+8. Human-required blockers to ask user (if any)
+9. Next task (`T-xxx`)
 
 The release phase runs `security-compliance`, `loop deployment-plan` and
-`loop release-check` itself - they are steps 2, 3 and 5 of `phases/release.md`, not
-follow-up work. Do not end a run by listing them as next steps; either the phase ran
-them and you report their results, or you stopped at a named Stop Condition before
-reaching it.
-9. Deployment plan status (`DEPLOYMENT_PLAN.md` updated, reused decisions, open deployment questions)
-10. Human-required blockers to ask user
-11. Compact status (`COMPACT.md` updated or why not needed)
-12. Memory review status (`plan/MEMORY_REVIEW.md`, pending writes if staged)
-13. Next task (from active feature `tasks.md`)
+`loop release-check` itself - they are steps of `phases/release.md`, not
+follow-up work. Do not end a run by listing them as next steps; either the
+phase ran them and you report their results, or you stopped at a named Stop
+Condition before reaching it.
+
+Full detail lives in the files. See `docs/shared/concise-output.md`.
 
 ## Auto Update
 
-Always update:
+Always update (touch-only, pointers - only files this run changed):
 
 - `memories/MEMORY.md`
 - `DOUBTS.md`

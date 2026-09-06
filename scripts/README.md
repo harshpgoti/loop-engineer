@@ -89,7 +89,7 @@
 | `scope_state.py` | Tasks, gates and doubts unioned across the platform and every scope |
 | `self_audit.py` | Self-audit the Loop Engineer chain's own state |
 | `session_lifecycle.py` | Always-on session lifecycle: start recall + end memory review (tool-agnostic) |
-| `session_recall.py` | Recall relevant past sessions at loop start and write plan/SESSION_RECALL.md |
+| `session_recall.py` | Recall relevant past sessions from state.db (explicit runs write plan/SESSION_RECALL.md) |
 | `session_search.py` | Search past Loop Engineering OS sessions stored in workspace state.db |
 | `session_store.py` | SQLite session store with FTS5 search for past session recall |
 | `setup_loop_engine.py` | First-time setup for Loop Engineering OS |
@@ -109,7 +109,7 @@
 | `validate_outputs.py` | Validate product-loop outputs after /plan-loop or /develop-product |
 | `validate_template.py` | Validate the Loop Engineering OS template before publishing |
 | `workspace_registry.py` | Register and switch product workspaces |
-| `workspace_resolver.py` | Resolve product workspace: local folder vs global ~/.loop-engineer data |
+| `workspace_resolver.py` | Resolve product workspace: explicit path or the folder you run in |
 | `workspace_tree.py` | Product hierarchy: a main product workspace and its sub-product workspaces |
 | `workspace_utils.py` | Shared workspace helpers for Loop Engineering OS scripts |
 

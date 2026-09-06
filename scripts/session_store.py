@@ -139,3 +139,27 @@ def recent_sessions(db_path: Path, limit: int = 10) -> list[dict]:
         return [dict(row) for row in rows]
     finally:
         conn.close()
+
+
+SESSION_RETENTION_ROWS = 500
+
+
+def prune_sessions(db_path: Path, keep: int = SESSION_RETENTION_ROWS) -> int:
+    """Delete sessions older than the newest `keep` rows. The FTS delete
+    trigger keeps the index in sync. Recall ranks by relevance/recency, so
+    dropped rows are the ones recall would never surface."""
+    if not db_path.exists():
+        return 0
+    conn = connect(db_path)
+    try:
+        cur = conn.execute(
+            """
+            DELETE FROM sessions
+            WHERE id NOT IN (SELECT id FROM sessions ORDER BY id DESC LIMIT ?)
+            """,
+            (keep,),
+        )
+        conn.commit()
+        return cur.rowcount or 0
+    finally:
+        conn.close()
