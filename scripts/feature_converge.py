@@ -92,22 +92,29 @@ def converge(workspace: Path) -> tuple[Path | None, list[str]]:
         return None, ["No active feature. Run `loop feature new \"<title>\"` first."]
     feat = Path(feature["abs_path"])
     artifacts = feature_artifact_paths(feat)
+    # A feature is one document with `##` sections now; `feature_sections` reads it
+    # from there, or from the legacy folder on a workspace that has not migrated.
+    # Checking sections rather than files also stops an empty scaffold file from
+    # reading as present, which is how a blank `research.md` used to report "(ok)".
+    from feature_paths import feature_sections
+
+    part = feature_sections(feat)
     gaps: list[str] = []
     suggestions: list[str] = []
 
-    if not artifacts["spec"].exists():
-        gaps.append("Missing spec.md - run `/feature-new` or complete spec during `/plan-loop`.")
-    if not artifacts["tasks"].exists():
-        gaps.append("Missing tasks.md - run `skills/plan-loop/phases/task-compiler.md` after feature-plan.")
-    if artifacts["spec"].exists() and not artifacts["clarifications"].exists():
-        suggestions.append("Run `/spec-clarify` before locking feature-plan.")
-    if artifacts["spec"].exists() and not artifacts["checklist"].exists():
+    if not part["spec"]:
+        gaps.append("Missing spec - run `/feature-new` or complete the spec during `/plan-loop`.")
+    if not part["tasks"]:
+        gaps.append("Missing tasks - run `skills/plan-loop/phases/task-compiler.md` after the plan.")
+    if part["spec"] and not part["clarifications"]:
+        suggestions.append("Run `/spec-clarify` before locking the plan.")
+    if part["spec"] and not part["checklist"]:
         suggestions.append("Run `/spec-checklist` to validate requirement quality.")
 
-    tasks_md = read_text(artifacts["tasks"])
+    tasks_md = part["tasks"]
     open_tasks = unchecked_feature_tasks(tasks_md)
     if tasks_md and open_tasks:
-        suggestions.append(f"{len(open_tasks)} unchecked task(s) in tasks.md - continue `/develop-product`.")
+        suggestions.append(f"{len(open_tasks)} unchecked task(s) - continue `/develop-product`.")
     elif tasks_md:
         suggestions.append("All feature tasks checked - run `/prod-gap` for release readiness.")
 
@@ -115,14 +122,20 @@ def converge(workspace: Path) -> tuple[Path | None, list[str]]:
     if tasks_md and tasks_yml:
         yaml_ids = extract_task_ids(tasks_yml)
         if yaml_ids and not any("TASK-" in ln for ln in extract_feature_task_lines(tasks_md)):
-            gaps.append("tasks.md does not reference TASKS.yml ids - sync via task-compiler.")
+            gaps.append("feature tasks do not reference TASKS.yml ids - sync via task-compiler.")
 
     report_path = artifacts["converge"]
-    report_path.write_text(
-        render_report(workspace, feature, artifacts, gaps, suggestions),
-        encoding="utf-8",
-    )
-    return report_path, gaps + suggestions
+    findings = gaps + suggestions
+    if gaps:
+        report_path.write_text(
+            render_report(workspace, feature, artifacts, gaps, suggestions),
+            encoding="utf-8",
+        )
+    elif report_path.exists():
+        # Converged since the last run: the report described gaps that are now closed,
+        # and leaving it would keep asserting them.
+        report_path.unlink()
+    return (report_path if gaps else None), findings
 
 
 def main() -> int:
@@ -132,13 +145,12 @@ def main() -> int:
 
     workspace = resolve_workspace(args.workspace)
     report, messages = converge(workspace)
-    if report is None:
-        for msg in messages:
-            print(msg)
-        return 1
     for msg in messages:
         print(msg)
-    print(f"Wrote {report}")
+    if report is not None:
+        print(f"Wrote {report}")
+    elif not messages:
+        print("Feature converged - nothing outstanding, no report written.")
     return 0
 
 

@@ -838,6 +838,23 @@ def session_start(
     except Exception as exc:  # noqa: BLE001 - housekeeping never blocks a session
         maintenance.append(f"backups: prune skipped ({exc})")
 
+    # Step and feature packs written as folders-of-files fold into one document each.
+    # They are read together - the files cite each other 94 times, and the overview is
+    # an index pointing at all six siblings - so the split cost a header and a routing
+    # decision per file and returned nothing. One-time, like the record shape.
+    try:
+        from merge_packs import merge_all
+
+        packs = merge_all(workspace)
+        if packs:
+            moved = sum(r["files"] for r in packs)
+            maintenance.append(
+                f"packs: {moved} file(s) in {len(packs)} pack(s) folded into "
+                f"{len(packs)} document(s)"
+            )
+    except Exception as exc:  # noqa: BLE001 - a migration never blocks a session
+        maintenance.append(f"packs: merge skipped ({exc})")
+
     # Records written before `loop record` existed still carry their argument inline.
     # Normalizing is the same operation the writer performs - keep the claim, move the
     # argument, leave a pointer - applied to what is already on disk. Version-gated, so

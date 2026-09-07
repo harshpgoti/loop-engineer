@@ -49,13 +49,35 @@ def create_feature(workspace: Path, title: str, feature_id: str | None, step: st
         "DATE": today,
     }
 
-    for key, tmpl in TEMPLATES.items():
-        dest = feature_artifact_paths(feat)[key if key != "feature_plan" else "feature_plan"]
-        if key == "checklist":
-            dest = feature_artifact_paths(feat)["checklist"]
-        if dest.exists() and not force:
-            continue
-        dest.write_text(render(load_template(tmpl), values), encoding="utf-8")
+    # One document, not a folder of six. The old scaffold wrote every template
+    # whether or not it would be used, and five of the six were still bare on most
+    # features - a header, one blank bullet, one empty table row - which every
+    # converge check then reported as present because the file existed.
+    #
+    # Only spec and tasks are scaffolded, because only those two are required to
+    # converge. `/spec-clarify`, `/spec-checklist` and research add their section
+    # when they have something to write.
+    from pack_doc import FEATURE_SECTIONS, doc_path, render as render_pack
+
+    doc = doc_path(feat)
+    if not doc.exists() or force:
+        from merge_packs import _demote, _split_head
+
+        bodies = {}
+        for key in ("spec", "tasks"):
+            if key not in TEMPLATES:
+                continue
+            filled = render(load_template(TEMPLATES[key]), values)
+            # The template is a standalone document with its own `#` title. Inside a
+            # section that title would outrank the section it sits under, so the body
+            # is demoted and the title dropped - the `##` heading already names it.
+            _, preamble, body = _split_head(filled)
+            bodies[key] = "\n\n".join(x for x in (preamble, _demote(body).strip()) if x)
+        doc.parent.mkdir(parents=True, exist_ok=True)
+        doc.write_text(
+            render_pack(f"{fid} {title}", f"**Updated:** {today}", FEATURE_SECTIONS, bodies),
+            encoding="utf-8",
+        )
 
     rel = feat.relative_to(workspace).as_posix()
     set_active_feature(workspace, rel, title, fid)
@@ -98,7 +120,7 @@ def main() -> int:
     rel = feat.relative_to(workspace)
     print(f"Created {rel}")
     print(f"Active feature: {workspace / '.loop' / 'active-feature.json'}")
-    print("Next: fill spec.md -> /spec-clarify -> /spec-checklist -> feature-plan.md -> /develop-product")
+    print("Next: fill the ## Spec section -> /spec-clarify -> /spec-checklist -> ## Plan -> /develop-product")
     return 0
 
 

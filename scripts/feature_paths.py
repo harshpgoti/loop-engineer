@@ -71,7 +71,21 @@ def set_active_feature(workspace: Path, feature_rel: str, title: str, feature_id
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
+def feature_sections(feature_root: Path) -> dict[str, str]:
+    """Each part of a feature, read from the merged document or the legacy folder."""
+    from pack_doc import FEATURE_SECTIONS, sections
+
+    return sections(feature_root, FEATURE_SECTIONS)
+
+
 def feature_artifact_paths(feature_root: Path) -> dict[str, Path]:
+    """Legacy per-file paths.
+
+    A feature is one document now (`002-voice-channel.md` with `##` sections); these
+    paths are what it used to be. Kept because `converge` still reports a location and
+    un-migrated workspaces still have the folder - read content through
+    `feature_sections`, not by opening these.
+    """
     return {
         "spec": feature_root / "spec.md",
         "clarifications": feature_root / "clarifications.md",

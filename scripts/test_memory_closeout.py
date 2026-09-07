@@ -73,13 +73,35 @@ class LoopClosesItself(unittest.TestCase):
             "001",
         )
 
+        # A gap is what makes convergence observable now: the report is written when
+        # there is a finding to carry, and removed when there is not. A converged
+        # feature correctly leaves no file, so the fixture creates a gap.
+        (feature / "tasks.md").unlink()
+
         for command in ("/plan-loop", "/revise-plan", "/develop-product", "/loop-engine"):
             with self.subTest(command=command):
                 report = feature / "converge-report.md"
                 report.unlink(missing_ok=True)
                 result = session_end(self.tmp, command=command, summary="t")
-                self.assertTrue(report.exists())
+                self.assertTrue(report.exists(), "a feature with gaps must leave its report")
                 self.assertTrue(any("feature converge:" in action for action in result["actions"]))
+
+    def test_a_converged_feature_leaves_no_report(self):
+        """A clean check is printed, not filed.
+
+        Twelve of these accumulated in the product workspace, one per feature, each
+        listing its own paths with "(ok)" beside them, read by nothing.
+        """
+        feature = self.tmp / "plan" / "features" / "002-clean"
+        feature.mkdir(parents=True)
+        (feature / "spec.md").write_text("# Spec\n", encoding="utf-8")
+        (feature / "tasks.md").write_text("- [x] TASK-001 done\n", encoding="utf-8")
+        (self.tmp / "TASKS.yml").write_text("tasks:\n  - id: TASK-001\n", encoding="utf-8")
+        set_active_feature(self.tmp, "plan/features/002-clean", "Clean", "002")
+        report = feature / "converge-report.md"
+        report.write_text("# stale gaps from a previous run\n", encoding="utf-8")
+        session_end(self.tmp, command="/develop-product", summary="t")
+        self.assertFalse(report.exists(), "a stale report must not keep asserting closed gaps")
 
     def test_read_only_command_does_not_converge(self):
         feature = self.tmp / "plan" / "features" / "001-read-only"
