@@ -24,7 +24,7 @@ Add this hook to `hooks/hooks.json` to remind the agent to self-evaluate at the 
 
 ## Integration with the Python Evaluator
 
-The `scripts/evaluate.py` script can be used as a standalone tool:
+The `skills/agent-self-evaluation/scripts/evaluate.py` script can be used as a standalone tool:
 
 ```bash
 # Pipe agent output directly

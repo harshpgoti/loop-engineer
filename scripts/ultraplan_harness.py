@@ -29,18 +29,6 @@ from workspace_utils import load_template, render_template as render, resolve_wo
 from scope_paths import list_scopes
 
 
-def read_scale(workspace: Path) -> str:
-    path = scale_file(workspace)
-    if not path.exists():
-        return "convenient"
-    text = path.read_text(encoding="utf-8", errors="ignore")
-    if "**Scale:** `platform`" in text or "Scale:** `platform`" in text:
-        return SCALE_PLATFORM
-    if "scale: platform" in text.lower():
-        return SCALE_PLATFORM
-    return "convenient"
-
-
 MAP_COLUMNS = {
     "id": "id",
     "step file": "step",

@@ -458,6 +458,15 @@ def cmd_archive(args: argparse.Namespace) -> int:
     return run_script("state_archive.py", extra)
 
 
+def cmd_budget(args: argparse.Namespace) -> int:
+    extra = _workspace_args(args)
+    if args.enforce:
+        extra = ["--enforce"] + extra
+        if args.dry_run:
+            extra = ["--dry-run"] + extra
+    return run_script("state_budget.py", extra)
+
+
 def cmd_plan_reconcile(args: argparse.Namespace) -> int:
     cmd = getattr(args, "reconcile_cmd", None) or "check"
     extra = _workspace_args(args)
@@ -1066,6 +1075,14 @@ def build_parser() -> argparse.ArgumentParser:
     archive.add_argument("--dry-run", action="store_true", help="Report what would compact.")
     archive.add_argument("--search", default=None, help="Find an archived answer without loading the file.")
     archive.set_defaults(func=cmd_archive)
+
+    budget = sub.add_parser(
+        "budget", help="Check every canonical state file against its size ceiling."
+    )
+    budget.add_argument("--workspace", default=argparse.SUPPRESS)
+    budget.add_argument("--enforce", action="store_true", help="Rotate dated ledgers back under ceiling.")
+    budget.add_argument("--dry-run", action="store_true", help="With --enforce, report without writing.")
+    budget.set_defaults(func=cmd_budget)
 
     reconcile = sub.add_parser(
         "plan-reconcile", help="Reconcile a planning reform across every file it touches."

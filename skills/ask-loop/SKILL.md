@@ -1,6 +1,6 @@
 ---
 name: ask-loop
-description: Answer a free-form question about a plan or build that already exists. The user asks in plain language; the agent - because it loads the full plan surface and, when needed, the product code - answers with citations instead of making the user hunt through files. Read-only: never edits plan/state/code. Use when the user types /ask-loop, or (once plan/main_plan.md is initialized) asks "why did we...", "what is the...", "how does X work", "where is Y", "what's built vs pending", "explain the plan/architecture/decision".
+description: "Answer a free-form question about a plan or build that already exists. The user asks in plain language; the agent - because it loads the full plan surface and, when needed, the product code - answers with citations instead of making the user hunt through files. Read-only: never edits plan/state/code. Use when the user types /ask-loop, or (once plan/main_plan.md is initialized) asks \"why did we...\", \"what is the...\", \"how does X work\", \"where is Y\", \"what's built vs pending\", \"explain the plan/architecture/decision\"."
 ---
 
 # Ask Loop

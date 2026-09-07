@@ -384,7 +384,6 @@
         "autonomous-loops",
         "context-budget",
         "continuous-agent-loop",
-        "continuous-learning",
         "continuous-learning-v2",
         "council",
         "council-multi-model",

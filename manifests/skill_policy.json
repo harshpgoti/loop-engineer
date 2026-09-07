@@ -51,7 +51,6 @@
     "autonomous-loops": "stateful",
     "context-budget": "assurance",
     "continuous-agent-loop": "mutating",
-    "continuous-learning": "stateful",
     "continuous-learning-v2": "mutating",
     "council": "stateful",
     "council-multi-model": "read-only",

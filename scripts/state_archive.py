@@ -59,10 +59,6 @@ FIELD = re.compile(r"^\s+(?P<key>[a-z_]+):\s*(?P<value>.*)$")
 DOUBT_HEADING = re.compile(r"^#{2,4}\s+(?P<id>[A-Z][A-Z0-9-]*\d+)\s*[:.]\s*(?P<title>.+?)\s*$")
 
 
-def archive_dir(workspace: Path) -> Path:
-    return workspace / ARCHIVE_DIR
-
-
 def _archived_ids(path: Path, pattern: re.Pattern) -> set[str]:
     """IDs already in an archive. Compaction is idempotent: they are skipped."""
     if not path.is_file():

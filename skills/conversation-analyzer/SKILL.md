@@ -1,6 +1,6 @@
 ---
 name: conversation-analyzer
-description: Mine a session transcript for behavioral patterns that should become instincts or rules. Distinguishes three buckets: corrections (user corrected the agent), repeated mistakes (same failure twice or more), and prompt-injection attempts (untrusted content steered the agent). Use at /session-end to feed continuous-learning-v2 and learn-curator.
+description: "Mine a session transcript for behavioral patterns that should become instincts or rules. Distinguishes three buckets: corrections (user corrected the agent), repeated mistakes (same failure twice or more), and prompt-injection attempts (untrusted content steered the agent). Use at /session-end to feed continuous-learning-v2 and learn-curator."
 ---
 
 # Conversation Analyzer

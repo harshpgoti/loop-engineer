@@ -292,21 +292,6 @@ def find_topic_value(topic: DeploymentTopic, corpus: dict[str, str]) -> tuple[st
     return "", ""
 
 
-def deployment_table_markdown(values: dict[str, str]) -> str:
-    lines = [
-        "## Deployment & Infrastructure",
-        "",
-        "Captured during `/plan-loop`. Reused by `/deployment-plan` unless the user changes it.",
-        "",
-        "| Item | Choice |",
-        "|------|--------|",
-    ]
-    for topic in TOPICS:
-        value = values.get(topic.key, "TBD")
-        lines.append(f"| {topic.main_plan_label} | {value} |")
-    return "\n".join(lines) + "\n"
-
-
 def append_decisions(workspace: Path, decisions: dict[str, str]) -> None:
     if not decisions:
         return
@@ -322,12 +307,3 @@ def append_decisions(workspace: Path, decisions: dict[str, str]) -> None:
         handle.writelines(lines)
 
 
-def planning_questions_markdown() -> str:
-    lines = ["## Deployment Questions To Capture During /plan-loop", ""]
-    for key in PLANNING_QUESTION_KEYS:
-        topic = topic_by_key(key)
-        if topic:
-            lines.append(f"- **{topic.label}:** {topic.question}")
-    lines.append("")
-    lines.append("If already answered in `DECISIONS.md` or resolved `DOUBTS.md`, reuse the same answer and inform the user.")
-    return "\n".join(lines) + "\n"

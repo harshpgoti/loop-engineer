@@ -1,6 +1,6 @@
 ---
 name: qa-validation
-description: Runs product QA and auto-validation: unit tests, integration tests, E2E tests, golden cases, schema checks, tenant isolation checks, and post-development validation. Use after building or before release gates.
+description: "Runs product QA and auto-validation: unit tests, integration tests, E2E tests, golden cases, schema checks, tenant isolation checks, and post-development validation. Use after building or before release gates."
 ---
 
 # QA Validation

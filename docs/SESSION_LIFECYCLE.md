@@ -28,9 +28,15 @@ Produces:
 
 | File | Purpose |
 |------|---------|
-| `plan/SESSION_MANIFEST.md` | **Read first** - core reads + on-demand triggers, `## Recall`, `## Last session` |
-| `plan/AUTO_SKILLS.md` | Frontend motion skills (on match only) |
+| `plan/SESSION_MANIFEST.md` | **Read first** - core reads + on-demand triggers, `## Recall`, `## Auto-selected`, `## Last session` |
 | `.loop/session.json` | Session metadata (fingerprints, last summary/review) |
+
+Auto-selected skills are named inline in the manifest's `## Auto-selected` block.
+Session start no longer writes the four `plan/AUTO_*.md` files - the manifest
+already listed every selected skill by name, so they cost four files and ~4.7KB of
+duplicate context per session for the matched signal words alone. `loop auto-skills
+--write` (and the agent/domain equivalents) still writes one on request, and a
+stale one with no current signals is swept at the next start.
 
 `state.db` carries recall hits and closeout summaries - no session files beyond
 the manifest.
@@ -47,6 +53,13 @@ Produces:
 |------|---------|
 | `state.db` | Closeout row (summary + memory-review line) |
 | `.loop/pending/**` | Writes awaiting a human decision - **not** this workspace's own memory |
+| `plan/archive/**` | Ledger entries rotated out by the state budget (full text, nothing summarized) |
+
+Closeout enforces the **state budget**: every canonical state file has a declared
+byte ceiling in `scripts/state_budget.py`. Dated ledgers (`HANDOFF.md`,
+`CURRENT_STATE.md`) rotate their oldest entries out; entry-shaped files
+(`DECISIONS.md`, `EVIDENCE_LOG.md`, `TASKS.yml`, `DOUBTS.md`) are reported for
+`loop archive`. Check any time with `loop budget`.
 
 Closeout writes this workspace's `memories/MEMORY.md` itself. The queue holds
 only agent-authored skill files a human must judge. A normal single-product
@@ -100,10 +113,16 @@ SESSION_MANIFEST (core 7) → SOUL → USER → MEMORY → CONTEXT → main_plan
 ```
 
 On demand per the manifest's triggers: DOUBTS, TASKS/GATES or BUILD_CONTEXT,
-feature spec/plan/tasks, AUTO_*. `loop recall` writes `plan/SESSION_RECALL.md`
+feature spec/plan/tasks. `loop recall` writes `plan/SESSION_RECALL.md`
 explicitly; `loop memory review` writes `plan/MEMORY_REVIEW.md` explicitly.
 
 Verify: `loop bootstrap`
+
+## Keeping the boot cost flat
+
+`loop budget` reports every state file against its ceiling and prints the session
+boot cost. The core read order is budgeted at ~55KB (~14K tokens); the point of the
+ceilings is that this number does not drift upward as the product grows.
 
 ## Related
 

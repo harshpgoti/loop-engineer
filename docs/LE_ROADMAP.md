@@ -196,7 +196,7 @@ Common False Positives) to the assurance skills.
     `scripts/automation_audit.py`, `scripts/dashboard.py` —
     runtimes for the round-12 skills that had no scripts.
 - **E7 hook-side enforcement** wired into the harness layer via
-  `scripts/safeguard_hook.py` (round 11) and `harnesses/hooks.example.json`
+  `scripts/safeguard_hook.py` (round 11) and `docs/per-stack-hooks.json`
   (per-stack sample configs for Claude, Cursor, Codex, generic).
 - **Living-docs as PostToolUse hook** — the per-stack-hooks.json shows
   the PostToolUse pattern that auto-runs

@@ -77,15 +77,6 @@ def check_edge_types(graph: dict) -> list[dict]:
     return findings
 
 
-def supersession_chains(graph: dict) -> dict[str, list[str]]:
-    """`superseded id -> the decisions that superseded it`."""
-    chains: dict[str, list[str]] = {}
-    for src, rel, dst in graph["edges"]:
-        if rel == "supersedes":
-            chains.setdefault(dst, []).append(src)
-    return chains
-
-
 def check_supersession(graph: dict) -> list[dict]:
     """A supersession chain must be acyclic and end in exactly one live head."""
     findings = []

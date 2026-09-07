@@ -125,12 +125,6 @@ def get_role(workspace: Path) -> str:
     return role if role in ROLES else ROLE_STANDALONE
 
 
-def role_is_pinned(workspace: Path) -> bool:
-    """True when a role was pinned explicitly. Legacy: roles came from the federated
-    layout and nothing sets them now."""
-    return read_meta(workspace).get("role_source") == "user"
-
-
 def set_role(workspace: Path, role: str, *, pinned: bool = True) -> dict:
     if role not in ROLES:
         raise ValueError(f"unknown role: {role} (expected one of {', '.join(ROLES)})")

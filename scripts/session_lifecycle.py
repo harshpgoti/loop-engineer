@@ -536,25 +536,21 @@ def render_manifest(
                 f"{row.get('title', 'session')}: {excerpt}"
             )
 
-    if auto_skills:
-        lines.extend(["", "## Auto frontend skills", ""])
-        for name in auto_skills:
-            lines.append(f"- `{name}` - see `plan/AUTO_SKILLS.md`")
-
-    if auto_agent_skills:
-        lines.extend(["", "## Auto agent-development skills", ""])
-        for name in auto_agent_skills:
-            lines.append(f"- `{name}` - see `plan/AUTO_AGENT_SKILLS.md`")
-
-    if auto_domain_skills:
-        lines.extend(["", "## Auto domain skills", ""])
-        for name in auto_domain_skills:
-            lines.append(f"- `{name}` - see `plan/AUTO_DOMAIN_SKILLS.md`")
-
-    if auto_agents:
-        lines.extend(["", "## Auto agent roles", ""])
-        for name in auto_agents:
-            lines.append(f"- `{name}` - see `plan/AUTO_AGENTS.md`")
+    # One `## Auto` section, not four, and no pointer to a generated file: the
+    # skill name IS the actionable content, and `skills/<name>/SKILL.md` is where
+    # it lives. Four headed sections each pointing at a file that repeated these
+    # same names was the manifest's own contribution to the file sprawl.
+    auto = [
+        ("frontend", auto_skills),
+        ("agent-development", auto_agent_skills),
+        ("domain", auto_domain_skills),
+        ("role", auto_agents),
+    ]
+    selected = [(kind, names) for kind, names in auto if names]
+    if selected:
+        lines.extend(["", "## Auto-selected (read `skills/<name>/SKILL.md` on match)", ""])
+        for kind, names in selected:
+            lines.append(f"- **{kind}:** {', '.join(f'`{n}`' for n in names)}")
 
     try:
         from eval_suite import manifest_block as evals_block
@@ -795,20 +791,25 @@ def session_start(
             (prev_meta.get("auto_skills"), "AUTO_SKILLS.md"),
             (prev_meta.get("auto_agent_skills"), "AUTO_AGENT_SKILLS.md"),
             (prev_meta.get("auto_domain_skills"), "AUTO_DOMAIN_SKILLS.md"),
-            (prev_meta.get("auto_agents"), "AUTO_AGENTS.md"),
+            (prev_meta.get("auto_agents"), "AUTO_AGENTS.md"),  # noqa: E501 - kept: names the router re-runs on
         )
     )
     if text or changed or stale_auto:
-        picks = run_router(workspace, extra=text, write=True)
+        # write=False: the four AUTO_*.md files carried nothing the manifest did
+        # not already carry. The manifest listed every selected skill by name and
+        # then pointed at a file whose only extra content was the signal words that
+        # matched - debug output for the router, not context for the agent. Four
+        # files and 4.7KB per session to say what four manifest lines say.
+        picks = run_router(workspace, extra=text, write=False)
         auto_names = [name for name, _ in picks]
 
-        agent_picks = run_agent_router(workspace, extra=text, write=True)
+        agent_picks = run_agent_router(workspace, extra=text, write=False)
         auto_agent_names = [name for name, _ in agent_picks]
 
-        domain_picks = run_domain_router(workspace, extra=text, write=True)
+        domain_picks = run_domain_router(workspace, extra=text, write=False)
         auto_domain_names = [name for name, _ in domain_picks]
         if auto_domain_names or auto_agent_names:
-            auto_agents = run_role_router(workspace, command=command or "", text=text, domain_skills=auto_domain_names, write=True)
+            auto_agents = run_role_router(workspace, command=command or "", text=text, domain_skills=auto_domain_names, write=False)
     else:
         auto_names = prev_meta.get("auto_skills") or []
         auto_agent_names = prev_meta.get("auto_agent_skills") or []
@@ -949,6 +950,26 @@ def session_end(
     # agent-authored skill writes go through the approval queue, so a
     # closeout no longer leaves work for the user to remember to do.
     actions = apply_report(workspace, report, stage_only=stage)
+
+    # Enforce the state-file ceilings before anything else reconciles, because
+    # every other closeout step reads these files. A ceiling that only exists in a
+    # doc is how DECISIONS.md reached 220KB while carrying its own written warning
+    # to compact at 180KB - the note was true, and nothing ran it. Ledgers rotate
+    # here; entry-shaped files are reported for `loop archive`, which is a
+    # judgement call about what is settled and stays deliberate.
+    try:
+        from state_budget import enforce as enforce_budget
+
+        for row in enforce_budget(workspace, apply=apply):
+            if row["action"] == "rotate":
+                actions.append(
+                    f"state budget: {row['file']} {row['before']:,}->{row['after']:,} bytes "
+                    f"({row['moved']} entries to {row['sink']})"
+                )
+            elif row["action"] == "defer":
+                actions.append(f"state budget: {row['file']} over ceiling - run `{row['hint']}`")
+    except Exception as exc:  # never let housekeeping fail a closeout
+        actions.append(f"state budget: skipped ({exc})")
 
     # State drift is reconciled here rather than left for the user to notice.
     # `/sync-loop-state` existed as a command the user had to think to run, which meant

@@ -19,12 +19,13 @@ Three.js, WebGL - or types `/frontend-animation`.
    not installed - surface its catalog entry in the handoff instead of inventing its guidance.
 4. Implement. Do not ask which library unless **Ambiguous** in AUTO_SKILLS and `DECISIONS.md` is empty.
 
-## Required reads
+## Required Reads
 
-- `skills/frontend-animation/SKILL.md`
-- `plan/AUTO_SKILLS.md` (after router runs)
-- Topic references listed in AUTO_SKILLS
-- External skill/reference paths listed as available in AUTO_SKILLS
+1. `AGENTS.md`
+2. `commands/frontend-animation.md` (this file)
+3. `skills/frontend-animation/SKILL.md`
+4. `plan/AUTO_SKILLS.md` when the manifest lists it, plus the topic and external
+   references it names
 
 ## Output
 
@@ -33,13 +34,6 @@ Three.js, WebGL - or types `/frontend-animation`.
 - Motion acceptance checklist
 - External layers selected, available, and actually used
 - `DECISIONS.md` update if stack was new
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `commands/frontend-animation.md` (this file)
-3. `skills/frontend-animation/SKILL.md`
-4. `plan/AUTO_SKILLS.md` when the manifest lists it
 
 ## Loop
 

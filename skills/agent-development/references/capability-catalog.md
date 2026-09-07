@@ -32,7 +32,7 @@ default execution order, not permission to perform external or destructive actio
 | `enterprise-agent-ops` | operate | long-lived production workload | observability, least privilege, lifecycle, SLOs, incident and rollback plan |
 | `unified-memory` | memory | state must survive tools or sessions | scoped durable record, provenance, retention, correction precedence |
 | `continuous-learning-v2` | learn | repeated sessions reveal reusable behavior | atomic project-scoped learning with evidence and confidence |
-| `continuous-learning` | compatibility | old plans use the former name | route to `continuous-learning-v2`; do not maintain a second learner |
+| `continuous-learning` | compatibility | old plans use the former name | alias only - resolves to `continuous-learning-v2`; the v1 skill was removed, not kept as a stub |
 | `context-budget` | compact | context growth needs an audit | inventory, duplicate detection, prioritized reductions |
 | `strategic-compact` | compact | a phase boundary approaches the context limit | durable summary preserving decisions, evidence, state, and next action |
 

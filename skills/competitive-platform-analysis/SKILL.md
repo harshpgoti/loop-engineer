@@ -1,6 +1,6 @@
 ---
 name: competitive-platform-analysis
-description: Run a structured competitive analysis: identify direct / indirect / substitute competitors, map wedges and advantages, surface positioning. Use during early planning, before a pivot, or when the chain needs the market view alongside the technical view.
+description: "Run a structured competitive analysis: identify direct / indirect / substitute competitors, map wedges and advantages, surface positioning. Use during early planning, before a pivot, or when the chain needs the market view alongside the technical view."
 ---
 
 # Competitive Platform Analysis

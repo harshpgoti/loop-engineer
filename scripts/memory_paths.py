@@ -198,10 +198,6 @@ def session_bootstrap_paths(workspace: Path, command: str | None = None) -> list
     return [path for path in ordered if path.exists()]
 
 
-def session_read_paths(workspace: Path, command: str | None = None) -> list[Path]:
-    return session_bootstrap_paths(workspace, command)
-
-
 # Manifest tiers: what the agent reads first vs fetches on demand.
 # Research shape (index-and-fetch): startup ships awareness, not contents -
 # a session fixing a bug does not need the PRD, and a planning session does

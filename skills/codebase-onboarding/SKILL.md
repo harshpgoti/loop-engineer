@@ -1,6 +1,6 @@
 ---
 name: codebase-onboarding
-description: 4-phase onboarding for a fresh project: Reconnaissance -> Architecture mapping -> Convention detection -> Generate onboarding guide + enhance (not replace) an existing CLAUDE.md. Use when adopting Loop Engineer on a project that has not been onboarded yet, or when the repo has changed enough that the prior onboarding is stale.
+description: "4-phase onboarding for a fresh project: Reconnaissance -> Architecture mapping -> Convention detection -> Generate onboarding guide + enhance (not replace) an existing CLAUDE.md. Use when adopting Loop Engineer on a project that has not been onboarded yet, or when the repo has changed enough that the prior onboarding is stale."
 ---
 
 # Codebase Onboarding

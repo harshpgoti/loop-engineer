@@ -32,9 +32,9 @@ loop session-end --summary "Built hero section; next: API wiring"
 
 1. Ensures memory layout (`memories/`, `state.db`, etc.) in the folder you run in - that folder is the workspace, no detection
 2. Recalls past sessions from `state.db` → inline `## Recall` in the manifest (top 5, one line each)
-3. Auto-selects skills only when product signals match (`plan/AUTO_*.md` written on match only, stale ones removed); reuses previous picks when nothing changed and there is no new user text
+3. Auto-selects skills only when product signals match, rendered inline in the manifest's `## Auto-selected` block; reuses previous picks when nothing changed and there is no new user text
 4. Runs each workspace scan once (doubts, freshness, evidence, graph, reconcile, release) and shares the result between maintenance and the manifest
-5. Retires folded generated files (`SESSION_RECALL.md`, `SESSION_CLOSEOUT.md`, `MEMORY_REVIEW.md`) left by older versions, and prunes retired metadata keys
+5. Retires folded generated files (`SESSION_RECALL.md`, `SESSION_CLOSEOUT.md`, `MEMORY_REVIEW.md`, `AUTO_*.md`) left by older versions, and prunes retired metadata keys
 6. Writes **`plan/SESSION_MANIFEST.md`** - core reads first (7 files), everything else on demand with its trigger
 7. Logs to `state.db`
 
@@ -42,14 +42,20 @@ Skips rescans and rebuilds when product state is unchanged since the last start 
 
 ## What session-end does
 
-1. Curates memory (dedupe, trim, closeout proposals)
-2. Mines the session transcript for corrections, repeated mistakes, and injection attempts (`skills/conversation-analyzer/SKILL.md`), promoting eligible observations to staged records (`skills/learn-curator/SKILL.md`) when `.loop/learning/` has candidates
-3. Records the memory-review line (usage vs limits) in `state.db` + session metadata - no review file
-4. **Writes** `memories/MEMORY.md` for this workspace - no approval step
-5. Runs `feature converge` for mutating planning/development commands when an active feature exists
-6. Rebuilds the reference graph only when the session changed source files (fingerprint-gated)
-7. Records the closeout summary in `state.db` + session metadata - the next manifest renders it as `## Last session`
-8. Logs closeout to `state.db` (sessions pruned past retention; events log and session log keep bounded tails)
+1. **Enforces the state budget** (`loop budget`) - every canonical state file has a
+   declared byte ceiling in `scripts/state_budget.py`. Dated ledgers (`HANDOFF.md`,
+   `CURRENT_STATE.md`) rotate their oldest entries to `plan/archive/` with a pointer;
+   entry-shaped files (`DECISIONS.md`, `EVIDENCE_LOG.md`, `TASKS.yml`, `DOUBTS.md`) are
+   reported for `loop archive`, which stays deliberate because *settled* is a judgement.
+   Nothing is ever summarized - whole blocks move, so the full text is always one file away.
+2. Curates memory (dedupe, trim, closeout proposals)
+3. Mines the session transcript for corrections, repeated mistakes, and injection attempts (`skills/conversation-analyzer/SKILL.md`), promoting eligible observations to staged records (`skills/learn-curator/SKILL.md`) when `.loop/learning/` has candidates
+4. Records the memory-review line (usage vs limits) in `state.db` + session metadata - no review file
+5. **Writes** `memories/MEMORY.md` for this workspace - no approval step
+6. Runs `feature converge` for mutating planning/development commands when an active feature exists
+7. Rebuilds the reference graph only when the session changed source files (fingerprint-gated)
+8. Records the closeout summary in `state.db` + session metadata - the next manifest renders it as `## Last session`
+9. Logs closeout to `state.db` (sessions pruned past retention; events log and session log keep bounded tails)
 
 Nothing is left for the user to run. `.loop/pending/` collects only
 agent-authored skill files waiting for a human decision - a single-product

@@ -1,6 +1,6 @@
 ---
 name: comment-analyzer
-description: Verify comment accuracy and staleness. Distinguishes four buckets: Inaccurate (does not match code), Stale (was true, no longer), Incomplete (true but partial), Low-value (true but trivial). Read-only. Use in code review or as a periodic documentation-quality signal.
+description: "Verify comment accuracy and staleness. Distinguishes four buckets: Inaccurate (does not match code), Stale (was true, no longer), Incomplete (true but partial), Low-value (true but trivial). Read-only. Use in code review or as a periodic documentation-quality signal."
 ---
 
 # Comment Analyzer

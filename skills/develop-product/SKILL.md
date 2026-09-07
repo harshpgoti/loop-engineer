@@ -1,6 +1,6 @@
 ---
 name: develop-product
-description: Runs product engineering from the approved plan: frontend, backend, database, agent loops, QA, auto-validation, docs, security, compliance, CI/CD, and deployment readiness. Use when the user types /develop-product or asks to start development.
+description: "Runs product engineering from the approved plan: frontend, backend, database, agent loops, QA, auto-validation, docs, security, compliance, CI/CD, and deployment readiness. Use when the user types /develop-product or asks to start development."
 ---
 
 # Product Develop

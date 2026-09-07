@@ -1,6 +1,6 @@
 ---
 name: network-architect
-description: Design the network topology for a deployment: subnets, firewall rules, DNS, load balancers, VPN/zero-trust, ingress, observability. Read-only design review, then implementation through /develop-product. Use when adding a new environment, changing the topology, or auditing an existing topology.
+description: "Design the network topology for a deployment: subnets, firewall rules, DNS, load balancers, VPN/zero-trust, ingress, observability. Read-only design review, then implementation through /develop-product. Use when adding a new environment, changing the topology, or auditing an existing topology."
 ---
 
 # Network Architect

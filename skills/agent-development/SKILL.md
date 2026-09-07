@@ -80,7 +80,7 @@ The router selects from these canonical skills. Read only those named in
 - `skills/autonomous-loops/SKILL.md`
 - `skills/context-budget/SKILL.md`
 - `skills/continuous-agent-loop/SKILL.md`
-- `skills/continuous-learning/SKILL.md`
+- `skills/continuous-learning-v2/SKILL.md`
 - `skills/continuous-learning-v2/SKILL.md`
 - `skills/council/SKILL.md`
 - `skills/council-multi-model/SKILL.md`

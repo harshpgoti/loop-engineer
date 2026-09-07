@@ -53,6 +53,28 @@ skill cannot silently bypass the operating model.
   on their trigger, not every closeout.
 - Persist durable decisions in canonical product state, not chat-only memory.
 - Reconcile tasks, gates, generated artifacts, handoff, and memory invalidated by the work.
+
+## Write budget
+
+Every canonical state file has a declared byte ceiling in
+`scripts/state_budget.py`. `loop session-end` enforces it; `loop budget` reports it.
+Three rules govern what a skill may write:
+
+- **Amend, do not append.** A state file describes what is true now. Adding a new
+  dated section for work that changes an existing one leaves both, and the reader
+  cannot tell which is live. `HANDOFF.md` reached 77 dated sections and 40K tokens
+  in the boot path this way.
+- **One handoff entry is at most ~1,500 bytes**: what changed, what it blocks, what
+  is next. The argument that produced it belongs in the decision or evidence entry
+  it cites, which is where a reader looks for an argument.
+- **A one-shot report is not durable state.** A command that analyses and reports
+  prints its finding and updates the canonical file it affects. It does not leave a
+  new `plan/*.md` behind for every run - 49 top-level plan files, a third of them
+  untouched for a week, is what that habit produces.
+
+Overflow is never summarized. `state_budget.py` moves whole blocks to a declared
+sink and leaves a pointer, because a model asked to condense memory drops facts
+silently (arXiv:2607.26637). If a fact must leave a file, it moves; it is not rewritten.
 - Stop only at the skill's terminus or a named Stop Condition.
 - Stop/rollback text lives once in `docs/shared/stop-rollback.md` - skills
   reference it, never paste it.

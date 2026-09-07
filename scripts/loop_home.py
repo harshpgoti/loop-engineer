@@ -34,14 +34,6 @@ def app_path() -> Path:
     return loop_home() / "app"
 
 
-def runtime_path() -> Path:
-    return app_path()
-
-
-def bin_path() -> Path:
-    return loop_home() / "bin"
-
-
 def data_home() -> Path:
     """Directory holding ALL global memory/data - sibling of app/, never mixed with it."""
     return loop_home() / "data"

@@ -128,10 +128,6 @@ def _deployment_section(workspace: Path) -> str:
     return match.group(1) if match else ""
 
 
-def deployment_table(workspace: Path) -> dict[str, str]:
-    return table_pairs(_deployment_section(workspace))
-
-
 def deployment_labels(workspace: Path) -> dict[str, tuple[str, str]]:
     return labelled_pairs(_deployment_section(workspace))
 
@@ -237,10 +233,6 @@ def decision_entries(text: str, *, skip_sections: tuple[str, ...] = ()) -> dict[
                 pairs.setdefault(key, (qualifier or topic, bullet.group("value").strip()))
 
     return pairs
-
-
-def decisions_table(workspace: Path) -> dict[str, str]:
-    return {key: value for key, (_label, value) in decisions_labels(workspace).items()}
 
 
 ABSORBED_MARKER = "<!-- absorbed:"

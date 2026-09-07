@@ -33,8 +33,14 @@ class DomainSkillRouterTests(unittest.TestCase):
                 Path(tmp), command="/develop-product", tool="test", hits=0,
                 auto_skills=[], auto_agent_skills=[], auto_domain_skills=["ml-engineering"]
             )
-            self.assertIn("## Auto domain skills", rendered)
-            self.assertIn("plan/AUTO_DOMAIN_SKILLS.md", rendered)
+            self.assertIn("## Auto-selected", rendered)
+            self.assertIn("**domain:**", rendered)
+            self.assertIn("ml-engineering", rendered)
+            self.assertNotIn(
+                "plan/AUTO_DOMAIN_SKILLS.md",
+                rendered,
+                "the manifest names the skill; it must not point at a generated file that repeats it",
+            )
 
 
 if __name__ == "__main__":

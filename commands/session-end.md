@@ -21,10 +21,13 @@ Stage for approval instead (only when the user asks):
 loop session-end --stage
 ```
 
-## Required reads
+## Required Reads
 
-1. `skills/session-lifecycle/SKILL.md`
-2. `state.db` closeout entry (the last "Session ended" row carries summary + review)
+1. `AGENTS.md`
+2. `commands/session-end.md` (this file)
+3. `skills/session-lifecycle/SKILL.md`
+4. `state.db` closeout entry (the last "Session ended" row carries summary + review)
+5. the active feature pointer and the in-flight task
 
 ## Wired into
 
@@ -33,13 +36,6 @@ Every `/plan-loop`, `/develop-product`, `/loop-engine` closeout - always run thi
 ## How To Interpret
 
 If the user says `/session-end`, the user invokes the chain's closeout, or a coding agent reaches the natural end of a session, execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `commands/session-end.md` (this file)
-3. `skills/session-lifecycle/SKILL.md`
-4. `state.db`, the active feature pointer, the in-flight task
 
 ## Loop
 

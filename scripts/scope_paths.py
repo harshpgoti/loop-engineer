@@ -291,21 +291,6 @@ def workspace_mode(workspace: Path) -> str:
     return "unified" if list_scopes(workspace) else "federated"
 
 
-def set_workspace_mode(workspace: Path, mode: str) -> None:
-    if mode not in {"unified", "federated"}:
-        raise ValueError(f"unknown mode: {mode}")
-    meta = Path(workspace) / ".loop" / "workspace.json"
-    meta.parent.mkdir(parents=True, exist_ok=True)
-    data = {}
-    if meta.exists():
-        try:
-            data = json.loads(meta.read_text(encoding="utf-8")) or {}
-        except (json.JSONDecodeError, OSError):
-            data = {}
-    data["mode"] = mode
-    meta.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-
-
 # ---------------------------------------------------------------------------
 # addressing: slug, map id, name, alias, code dir
 # ---------------------------------------------------------------------------

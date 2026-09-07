@@ -1,6 +1,6 @@
 ---
 name: safeguard
-description: The Prompt Defense Baseline: a 6-bullet preamble that every assurance-class skill embeds or references. Guards against prompt injection, secret leakage, role override, unicode/homoglyph tricks, untrusted external data, and harmful content. Use as the single source of truth when designing or reviewing any skill, agent, or prompt.
+description: "The Prompt Defense Baseline: a 6-bullet preamble that every assurance-class skill embeds or references. Guards against prompt injection, secret leakage, role override, unicode/homoglyph tricks, untrusted external data, and harmful content. Use as the single source of truth when designing or reviewing any skill, agent, or prompt."
 ---
 
 # Safeguard (Prompt Defense Baseline)

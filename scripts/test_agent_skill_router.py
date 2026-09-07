@@ -98,9 +98,16 @@ class TestCapabilitySelection(unittest.TestCase):
         self.assertEqual(30, len(names))
 
     def test_every_capability_has_a_complete_skill_entrypoint(self) -> None:
+        """Resolved capability names, not alias keys.
+
+        A COMPATIBILITY_ALIASES key is an old name kept so existing plans still
+        route; it exists *so that* no second skill has to be maintained under it.
+        Requiring a `skills/<old-name>/SKILL.md` made the alias pointless - it forced
+        the duplicate the alias was introduced to remove.
+        """
         root = Path(__file__).resolve().parents[1]
         names = {name for name, _signals in router.CAPABILITY_RULES}
-        names.update(router.COMPATIBILITY_ALIASES)
+        names.update(router.COMPATIBILITY_ALIASES.values())
         for name in names:
             skill = root / "skills" / name / "SKILL.md"
             self.assertTrue(skill.is_file(), f"missing capability entrypoint: {name}")

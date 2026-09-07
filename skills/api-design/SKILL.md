@@ -1,6 +1,6 @@
 ---
 name: api-design
-description: REST/HTTP API design conventions: resource naming, method semantics, status codes, error envelopes, rate-limit headers, pagination, and versioning. Use when designing, reviewing, or migrating an API surface. Stack-agnostic; pairs with the product's data-engineering and security-compliance reviews.
+description: "REST/HTTP API design conventions: resource naming, method semantics, status codes, error envelopes, rate-limit headers, pagination, and versioning. Use when designing, reviewing, or migrating an API surface. Stack-agnostic; pairs with the product's data-engineering and security-compliance reviews."
 ---
 
 # API Design

@@ -18,10 +18,13 @@ follow-up.
 
 Use `--tool` hint when known: `cursor`, `claude`, `codex`, `opencode`, `grok`, `api`, `other`.
 
-## Required reads
+## Required Reads
 
-1. `skills/session-lifecycle/SKILL.md`
-2. `plan/SESSION_MANIFEST.md` (after script runs)
+1. `AGENTS.md`
+2. `commands/session-start.md` (this file)
+3. `skills/session-lifecycle/SKILL.md`
+4. `plan/SESSION_MANIFEST.md` (after the script runs)
+5. the previous `state.db` rows and `HANDOFF.md` from the last session
 
 ## Wired into
 
@@ -36,13 +39,6 @@ carry it to its terminus. See `docs/CONTINUATION.md`.
 ## How To Interpret
 
 If the user says `/session-start`, the user resumes the chain, or a coding agent begins a new session, execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `commands/session-start.md` (this file)
-3. `skills/session-lifecycle/SKILL.md`
-4. the previous `state.db` and `HANDOFF.md` (from the last session)
 
 ## Loop
 

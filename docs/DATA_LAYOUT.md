@@ -81,7 +81,8 @@ except the three known Loop-Engineer-generated files under `docs/`.
 5. `CONTEXT.md`
 6. `plan/main_plan.md`, `HANDOFF.md`, active feature `spec.md` / `tasks.md` (when set)
 7. `plan/products/<slug>/` for the active sub-product
-8. `plan/AUTO_SKILLS.md`, `plan/AUTO_AGENT_SKILLS.md` (only when the manifest names them)
+8. Auto-selected skills are named in the manifest's `## Auto-selected` block -
+   read `skills/<name>/SKILL.md` for the ones that match
 
 All paths above are relative to the workspace: the folder you run in
 (or an explicit `--workspace <path>`).

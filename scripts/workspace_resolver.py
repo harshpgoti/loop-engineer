@@ -107,5 +107,3 @@ def resolve_effective_workspace(
     return (cwd or Path.cwd()).resolve(), "local"
 
 
-def describe_resolution(workspace: Path, mode: str) -> str:
-    return f"Using product workspace `{workspace}` (the folder you run in)."
