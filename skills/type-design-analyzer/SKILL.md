@@ -132,3 +132,34 @@ The skill is read-only; rollback is N/A. The chain halts when:
 - The user asks to stop.
 - The score is inconsistent with a prior pass (a signal the skill
   needs more context).
+
+## How To Interpret
+
+If the user says `/type-design-analyzer`, `score the type design`, `is this
+type well-designed`, or asks for a design-quality review, execute this file
+directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/type-design-analyzer/SKILL.md`
+3. the type or interface under review
+4. the type's callers
+
+## Loop
+
+```text
+READ the type and its callers -> SCORE each of 4 axes (Encapsulation, Invariant Expression, Usefulness, Enforcement) -> EMIT a report with score, findings, and remediation
+```
+
+<!-- merged from the /type-design-analyzer command -->
+
+### Output (invocation)
+
+A Markdown report with the four scores, the total, and a per-finding list
+with file, line, axis, and one-line remediation.
+
+## Continuation
+
+The chain produces a report; the maintainer acts on the findings. A low
+score is a finding, not a stop condition.

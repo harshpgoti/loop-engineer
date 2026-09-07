@@ -49,10 +49,13 @@ skill cannot silently bypass the operating model.
 - One fact lives in one canonical file; everywhere else links to it
   (reference, never restate). See `docs/shared/concise-output.md`.
 - Touch only files the run actually changed. Heavy artifacts
-  (`DEPLOYMENT_PLAN.md`, `PROD-GAP.md`, `COMPACT.md`, release checks) run only
+  (`DEPLOYMENT_PLAN.md`, `PROD-GAP.md`, `plan/SESSION_MANIFEST.md`, release checks) run only
   on their trigger, not every closeout.
 - Persist durable decisions in canonical product state, not chat-only memory.
 - Reconcile tasks, gates, generated artifacts, handoff, and memory invalidated by the work.
+- Stop only at the skill's terminus or a named Stop Condition.
+- Stop/rollback text lives once in `docs/shared/stop-rollback.md` - skills
+  reference it, never paste it.
 
 ## Write budget
 
@@ -69,15 +72,23 @@ Three rules govern what a skill may write:
   it cites, which is where a reader looks for an argument.
 - **A one-shot report is not durable state.** A command that analyses and reports
   prints its finding and updates the canonical file it affects. It does not leave a
-  new `plan/*.md` behind for every run - 49 top-level plan files, a third of them
-  untouched for a week, is what that habit produces.
+  new `plan/*.md` behind for every run. `loop budget` reports any top-level
+  `plan/*.md` that no live file references, which is what this rule looks like when
+  it is checked rather than merely written down.
 
-Overflow is never summarized. `state_budget.py` moves whole blocks to a declared
-sink and leaves a pointer, because a model asked to condense memory drops facts
-silently (arXiv:2607.26637). If a fact must leave a file, it moves; it is not rewritten.
-- Stop only at the skill's terminus or a named Stop Condition.
-- Stop/rollback text lives once in `docs/shared/stop-rollback.md` - skills
-  reference it, never paste it.
+**Write the record in its final shape.** `loop record decision` and `loop record
+evidence` put the claim inline (capped at 700 characters) and the argument in
+`plan/archive/` in one operation, and refuse an over-long claim rather than accepting
+it. A record written this way never needs compacting. Free-form appends are what let
+`DECISIONS.md` reach 225KB while `DOUBTS.md`, which has had a schema-shaped writer
+from the start, did not.
+
+Compaction remains as a backstop for records written by hand, and on a workspace that
+uses the writers it finds nothing to do. Overflow it does move is never summarized:
+whole blocks go to a declared sink with a pointer, because a model asked to condense
+memory drops facts silently (arXiv:2607.26637) - production `/compact` preserved 53%
+of safety rules in one round and 10% after five (arXiv:2608.22752). If a fact must
+leave a file, it moves; it is not rewritten.
 
 ## Skill classes
 

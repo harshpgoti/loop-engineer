@@ -7,7 +7,6 @@ import re
 from pathlib import Path
 
 
-FEATURES_DIR = "plan/features"
 ACTIVE_FILE = ".loop/active-feature.json"
 
 
@@ -37,10 +36,6 @@ def next_feature_id(workspace: Path) -> str:
 
 def feature_dir_name(feature_id: str, title: str) -> str:
     return f"{feature_id}-{slugify(title)}"
-
-
-def feature_path(workspace: Path, feature_id: str, title: str) -> Path:
-    return features_dir(workspace) / feature_dir_name(feature_id, title)
 
 
 def active_feature_meta_path(workspace: Path) -> Path:

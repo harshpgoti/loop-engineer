@@ -37,7 +37,6 @@ import re
 from datetime import date
 from pathlib import Path
 
-ARCHIVE_DIR = "plan/archive"
 TASKS_ARCHIVE = "plan/archive/TASKS_DONE.yml"
 DOUBTS_ARCHIVE = "plan/archive/DOUBTS_RESOLVED.md"
 
@@ -218,6 +217,7 @@ def _doubt_blocks(lines: list[str]) -> list[dict]:
             current = {
                 "id": heading.group("id"),
                 "title": heading.group("title"),
+                "level": len(stripped) - len(stripped.lstrip("#")),
                 "start": index,
                 "end": len(lines),
                 "fields": {},
@@ -226,9 +226,17 @@ def _doubt_blocks(lines: list[str]) -> list[dict]:
             continue
         if current is None:
             continue
+        # A block ends at the next heading of its own level or shallower - never at a
+        # deeper one. Ending at any `#` truncated every entry that organizes itself
+        # with subheadings, and those are exactly the entries worth compacting:
+        # `D-M-053` parsed as four lines while its real body ran to 8,646 bytes,
+        # because everything under `### Consequences` fell outside the block.
+        # Compaction could not see that text, so it never moved and the entry counted
+        # as done - 24 decisions shaped this way held 70% of a 225KB file.
         if stripped.startswith("#"):
-            current["end"] = min(current["end"], index)
-            current = None
+            if len(stripped) - len(stripped.lstrip("#")) <= current["level"]:
+                current["end"] = min(current["end"], index)
+                current = None
             continue
         match = re.match(r"^[-*]\s+\*\*(?P<key>[^:*]+):?\*\*:?\s*(?P<value>.*)$", stripped)
         if match:
@@ -351,6 +359,7 @@ def _entry_blocks(lines: list[str]) -> list[dict]:
             current = {
                 "id": heading.group("id"),
                 "hashes": heading.group("hashes"),
+                "level": len(heading.group("hashes")),
                 "title": heading.group("title").strip(),
                 "start": index,
                 "end": len(lines),
@@ -360,9 +369,17 @@ def _entry_blocks(lines: list[str]) -> list[dict]:
             continue
         if current is None:
             continue
+        # A block ends at the next heading of its own level or shallower - never at a
+        # deeper one. Ending at any `#` truncated every entry that organizes itself
+        # with subheadings, and those are exactly the entries worth compacting:
+        # `D-M-053` parsed as four lines while its real body ran to 8,646 bytes,
+        # because everything under `### Consequences` fell outside the block.
+        # Compaction could not see that text, so it never moved and the entry counted
+        # as done - 24 decisions shaped this way held 70% of a 225KB file.
         if stripped.startswith("#"):
-            current["end"] = min(current["end"], index)
-            current = None
+            if len(stripped) - len(stripped.lstrip("#")) <= current["level"]:
+                current["end"] = min(current["end"], index)
+                current = None
             continue
         field = re.match(r"^[-*]\s+\*\*(?P<key>[^:*]+):?\*\*:?\s*(?P<value>.*)$", stripped)
         if field:
@@ -424,6 +441,7 @@ def _compact_entries(
     keep: int,
     keep_fields: tuple[str, ...],
     archive_header: str,
+    gate: str = "reachability",
 ) -> dict:
     path = workspace / source
     result = {"file": source, "compacted": [], "before": 0, "after": 0, "skipped": ""}
@@ -443,13 +461,31 @@ def _compact_entries(
         result["skipped"] = "no structured entries"
         return result
 
-    live = live_references(workspace)
     already = _archived_ids(workspace / archive_rel, ENTRY_HEADING)
-    settled = [b for b in blocks if b["id"] not in live]
+
+    if gate == "reachability":
+        # Evidence backing an open question is still being argued about, so it stays
+        # in full until nothing live reaches it.
+        live = live_references(workspace)
+        settled = [b for b in blocks if b["id"] not in live]
+        result["live"] = [b["id"] for b in blocks if b["id"] in live]
+    else:
+        # A decision is settled by the act of deciding. Reachability is the wrong
+        # question for it, and asking anyway disarmed this entirely: the depth-3
+        # transitive closure marked 82 of 112 decisions live - including D-M-001 from
+        # the first day - because an open task cites a doubt that cites a decision.
+        # Two entries were compactable out of 112, and DECISIONS.md grew to 225KB of
+        # which the decisions themselves were 9%.
+        #
+        # Compaction keeps the heading, `Date:`, `Decision:` and `Supersedes:` inline,
+        # so every citation still resolves, `hierarchy_drift.decision_entries()` still
+        # reads it, and supersession still works. What moves is the argument, which is
+        # what an archive is for.
+        settled = blocks
+        result["live"] = []
 
     compactable = settled[: max(len(settled) - keep, 0)]
     candidates = [b for b in compactable if b["id"] not in already]
-    result["live"] = [b["id"] for b in blocks if b["id"] in live]
     if not candidates:
         result["skipped"] = "nothing settled to compact"
         return result
@@ -522,8 +558,9 @@ def compact_decisions(workspace: Path, *, budget: int = DECISIONS_BUDGET, keep: 
             "# Decision detail - rationale, evidence and consequences\n\n"
             "Compacted out of `DECISIONS.md` by `loop archive`. The decision itself, its\n"
             "date and any `Supersedes:` stay there - drift checks and supersession read\n"
-            "them. A decision still referenced by open work is never compacted.\n"
+            "them. The newest decisions stay in full so recent context is still inline.\n"
         ),
+        gate="settled",
     )
 
 

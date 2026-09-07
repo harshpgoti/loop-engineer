@@ -27,7 +27,6 @@ STATE_FILES = [
     "GATES.yml",
     "CURRENT_STATE.md",
     "HANDOFF.md",
-    "COMPACT.md",
     "plan/PROD-GAP.md",
 ]
 

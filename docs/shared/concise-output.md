@@ -51,7 +51,7 @@ Run these only when their trigger fires. Never as unconditional closeout.
 | `DEPLOYMENT_PLAN.md` | deployment inputs changed, or first draft missing |
 | `plan/PROD-GAP.md` (`prod-gap`) | build slice landed, or release phase reached |
 | `loop release-check` | manifest reports launch blockers |
-| `COMPACT.md` (`compact-loop`) | long session, many files changed, or tool switch |
+| `plan/SESSION_MANIFEST.md` (`session-start`) | long session, many files changed, or tool switch |
 | `plan/MEMORY_REVIEW.md` | explicit `loop memory review` only - session-end records the review line in `state.db` + metadata |
 | `docs/ACCEPTANCE_CRITERIA.md`, `docs/TEST_PLAN.md` | task-compiler changed acceptance/tests |
 | Full ultraplan pack (8 files) | platform scale AND this step is the active one; otherwise core 3 only (see `phases/ultraplan.md`) |

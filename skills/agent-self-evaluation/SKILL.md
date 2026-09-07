@@ -2,6 +2,7 @@
 name: agent-self-evaluation
 description: Use after completing any non-trivial task. The agent self-rates its output on 5 axes — accuracy, completeness, clarity, actionability, conciseness — with concrete evidence per criterion. Produces a structured 1-5 scorecard with specific improvement suggestions.
 
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -202,7 +203,6 @@ FAIL: "Score: 3. I don't like Python decorators."
 - `agent-eval` — Head-to-head comparison of different coding agents on benchmark tasks
 - `verification-loop` — Systematic verification of outputs against expected results
 - `security-review` — Security-focused code review checklist
-
 
 ## Prompt Defense Baseline
 

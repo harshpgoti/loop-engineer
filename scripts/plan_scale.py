@@ -8,8 +8,8 @@ import re
 from datetime import date
 from pathlib import Path
 
-from plan_paths import SCALE_CONVENIENT, SCALE_PLATFORM, scale_file, slugify
-from workspace_utils import ROOT, resolve_workspace
+from plan_paths import SCALE_CONVENIENT, SCALE_PLATFORM, scale_file
+from workspace_utils import resolve_workspace
 
 
 PLATFORM_SIGNALS = (
@@ -45,9 +45,6 @@ MODULE_SIGNALS = (
     "second product",
     "third product",
 )
-
-AGENT_TYPE_KEYWORDS = ("agent", "bot", "copilot", "assistant", "automation")
-
 
 def read_text(path: Path, limit: int = 20000) -> str:
     if not path.exists():

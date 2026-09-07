@@ -25,7 +25,7 @@ This repo is designed to work across any coding agent that can read Markdown fil
 | Any other agent | `AGENTS.md` | Portable interpretation of commands |
 ## Use
 
-In any agent, type any command from **`AGENTS.md`'s Portable Commands table** - not
+In any agent, type any command from **`loop skill-list`** - not
 duplicated here, since a second copy
 drifts stale every time a command is added.
 
@@ -72,5 +72,5 @@ SKILL.md now, so the generator, `loop commands install`, and the
 which otherwise listed every command twice in <adapter>.
 
 Portable interpretation still works everywhere: type any command from **`AGENTS.md`'s
-Portable Commands table** and the agent routes it via `commands/<name>.md`, even
+Portable Commands table** and the agent routes it via `skills/<name>/SKILL.md`, even
 without native autocomplete.

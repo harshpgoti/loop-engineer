@@ -180,13 +180,19 @@ class SlashCommandInstall(unittest.TestCase):
         self.assertNotIn("@name:", text.replace(chr(10), "@"))
 
     def test_the_body_routes_to_the_installed_app(self) -> None:
+        """One hop, not two.
+
+        The router used to name `commands/plan-loop.md` and then the skill - two
+        documents for one capability, which drifted apart. The skill is the document.
+        """
         text = self.mod.render_command("plan-loop")
-        self.assertIn("commands/plan-loop.md", text)
+        self.assertIn("skills/plan-loop/SKILL.md", text)
         self.assertIn("AGENTS.md", text)
+        self.assertNotIn("commands/", text)
 
     def test_an_alias_runs_its_target_command(self) -> None:
         text = self.mod.render_command("develop-product", "develop-product")
-        self.assertIn("commands/develop-product.md", text)
+        self.assertIn("skills/develop-product/SKILL.md", text)
 
     def test_a_hand_written_command_is_never_clobbered(self) -> None:
         mine = self.dest / "plan-loop.md"

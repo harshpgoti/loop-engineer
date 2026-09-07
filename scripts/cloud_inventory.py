@@ -21,12 +21,10 @@ from __future__ import annotations
 
 import argparse
 import re
-from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 
-
-INVENTORY_FILE = "plan/CLOUD_INVENTORY.md"
 
 ENVIRONMENTS = ("dev", "staging", "prod")
 

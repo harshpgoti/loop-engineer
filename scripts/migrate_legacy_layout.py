@@ -39,7 +39,6 @@ SAFE_ENTRIES = (
     "EVIDENCE_LOG.md",
     "HANDOFF.md",
     "CURRENT_STATE.md",
-    "COMPACT.md",
     "STARTUP_MEMORY.md",
     "STATUS.md",
     "DOCTOR.md",

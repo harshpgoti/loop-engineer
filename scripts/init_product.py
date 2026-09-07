@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 
 from deployment_topics import TOPICS, append_decisions, template_values
-from workspace_utils import resolve_workspace
+from workspace_utils import render_template as render, resolve_workspace
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,12 +27,6 @@ def slugify(value: str) -> str:
 
 def read_template(name: str) -> str:
     return (ROOT / "templates" / name).read_text(encoding="utf-8")
-
-
-def render(template: str, values: dict[str, str]) -> str:
-    for key, value in values.items():
-        template = template.replace("{{" + key + "}}", value)
-    return template
 
 
 def write_file(path: Path, content: str, force: bool) -> None:

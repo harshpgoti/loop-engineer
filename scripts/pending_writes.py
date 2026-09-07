@@ -16,7 +16,6 @@ new copy (AGENTS.md non-negotiable #8).
 from __future__ import annotations
 
 import json
-import shutil
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
@@ -105,22 +104,6 @@ def stage_memory_write(workspace: Path, *, target: str, action: str, content: st
         "status": "pending",
     }
     path = pending_memory_dir(workspace) / f"{write_id}.json"
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    return write_id
-
-
-def stage_skill_write(workspace: Path, *, relative_path: str, content: str, reason: str) -> str:
-    pending_skills_dir(workspace).mkdir(parents=True, exist_ok=True)
-    write_id = uuid4().hex[:12]
-    payload = {
-        "id": write_id,
-        "created_at": _now(),
-        "relative_path": relative_path,
-        "content": content,
-        "reason": reason,
-        "status": "pending",
-    }
-    path = pending_skills_dir(workspace) / f"{write_id}.json"
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return write_id
 

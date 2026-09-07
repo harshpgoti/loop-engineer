@@ -95,6 +95,6 @@ Do not stop and ask the user to run the next command.
 **Deliberate boundary:** fully plan **one step per session**. Ultraplan packs are
 context-heavy, so finish that step through spec clarification, checklist, doubt
 resolution and task compilation; then report progress (`plan/ULTRAPLAN_STATUS.md`)
-rather than starting another step's pack. Run `/compact-loop` and continue the next
+rather than starting another step's pack. Run `/session-start` and continue the next
 step in a fresh session. This is a context Stop Condition, not a chunking habit. See
 `docs/CONTINUATION.md`.

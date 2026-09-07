@@ -21,7 +21,7 @@ installed app. The old per-tool command-wrapper spray is opt-in legacy.
 Loop generates one ~15-line **router skill per command**. Frontmatter carries the
 command's clean `name:` and description-plus-trigger
 (`Invoke when the user types /plan-loop ...`); the body points the agent at the
-installed app (`AGENTS.md` → `commands/<name>.md` → `skills/<name>/SKILL.md`) and
+installed app (`AGENTS.md` → `skills/<name>/SKILL.md` → `skills/<name>/SKILL.md`) and
 at the active workspace. The directory is prefixed `loop-<command>` for
 collision-safety; `name:` stays clean so `/plan-loop` still resolves.
 

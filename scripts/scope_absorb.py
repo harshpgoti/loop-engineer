@@ -104,9 +104,6 @@ def child_workspace(folder: Path) -> Path | None:
     return None
 
 
-ID_PREFIX = re.compile(r"^(?P<head>[A-Z]+)-(?P<rest>.+)$")
-
-
 def _upper(slug: str) -> str:
     return re.sub(r"[^A-Z0-9]+", "-", slug.upper()).strip("-")
 

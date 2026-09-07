@@ -21,7 +21,7 @@ Adapters for Cursor, Claude Code, Codex, OpenCode, Grok Build, and every other c
 | `session-lifecycle` | Always-on session-start / session-end (any tool) |
 | `session-recall` | Past session search (included in session-start) |
 | `memory-review` | Memory curation (included in session-end) |
-| `compact-loop` | Compact long-running context into `COMPACT.md` |
+| `session-start` | Compact long-running context into `plan/SESSION_MANIFEST.md` |
 | `frontend-animation` | Core frontend design/motion/3D skill with auto-routed Motion, GSAP, and Three.js/R3F references. The router detects the project DESIGN.md (a project-local visual language file) when one is present. |
 | `feature-workflow` | Feature spec folders under `plan/features/` |
 | `spec-clarify` | Structured clarification on active feature |
@@ -75,7 +75,7 @@ large prompt. The generated `plan/AUTO_AGENT_SKILLS.md` names the exact entrypoi
 | `/sync-loop-state` | `skills/sync-loop-state/SKILL.md` |
 | `/release-check` | `skills/release-check/SKILL.md` |
 | `/deployment-plan` | `skills/deployment-plan/SKILL.md` |
-| `/compact-loop` | `skills/compact-loop/SKILL.md` |
+| `/session-start` | `plan/SESSION_MANIFEST.md` |
 | `/frontend-animation` | `skills/frontend-animation/SKILL.md` |
 | `/feature-new` | `skills/feature-workflow/SKILL.md` |
 | `/spec-clarify` | `skills/plan-loop/phases/spec-clarify.md` |

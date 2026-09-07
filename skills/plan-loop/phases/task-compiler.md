@@ -102,7 +102,7 @@ Each task should include:
 
 This is the **planning terminus**: tasks are compiled and the feature is buildable.
 
-- Invoked via `/loop-engine`: continue into `commands/develop-product.md` when the
+- Invoked via `/loop-engine`: continue into `skills/develop-product/SKILL.md` when the
   build gates pass - do not stop at the plan/build boundary.
 - Invoked via `/plan-loop` (or a phase command that cascaded here): report the
   go/no-go and the compiled tasks, then run `loop session-end`. Starting the build

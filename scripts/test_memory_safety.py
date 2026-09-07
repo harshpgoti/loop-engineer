@@ -261,7 +261,6 @@ class SyncSafety(unittest.TestCase):
             {
                 "memories/MEMORY.md": HAND_MD,
                 "HANDOFF.md": "# H\n",
-                "COMPACT.md": "# C\n",
                 "TASKS.yml": "tasks: []\n",
                 "GATES.yml": "gates: []\n",
             }

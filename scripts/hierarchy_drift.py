@@ -52,11 +52,6 @@ def is_placeholder(value: str) -> bool:
     return cleaned in PLACEHOLDERS
 
 
-def table_pairs(text: str, *, skip_sections: tuple[str, ...] = ()) -> dict[str, str]:
-    """Normalized key -> value. See `labelled_pairs` for the display labels."""
-    return {key: value for key, (_label, value) in labelled_pairs(text, skip_sections=skip_sections).items()}
-
-
 def labelled_pairs(text: str, *, skip_sections: tuple[str, ...] = ()) -> dict[str, tuple[str, str]]:
     """`| Key | Value |` rows and `- **Key:** value` bullets.
 

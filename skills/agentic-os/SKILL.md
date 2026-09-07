@@ -3,6 +3,7 @@ name: agentic-os
 description: Build persistent multi-agent operating systems on agent harness. Covers kernel architecture, specialist agents, slash commands, file-based memory, scheduled automation, and state management without external databases. Use when building a persistent multi-agent system on agent harness with its own memory, commands, and scheduling.
 metadata:
   origin: Loop Engineer
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -180,7 +181,7 @@ Run the morning briefing:
 
 ### Activating Commands
 
-Place command files in `.agents/commands/<command-name>.md`. agent harness auto-discovers them. Users invoke them with `/<command-name>`.
+Place command files in `.agents/skills/<command-name>/SKILL.md`. agent harness auto-discovers them. Users invoke them with `/<command-name>`.
 
 ## Persistent Memory
 
@@ -408,7 +409,6 @@ Keep routing declarative in `AGENTS.md` markdown tables. It is inspectable, edit
 - [ ] Scheduled tasks use external cron (LaunchAgent, systemd, pm2), not agent harness's session cron
 - [ ] Cost tracking: log API spend per session in `data/logs/<date>-costs.json`
 - [ ] One project = one Agentic OS. Do not share a single `AGENTS.md` across unrelated projects.
-
 
 ## Stop Conditions and Rollback
 

@@ -6,6 +6,12 @@ on a real workspace that is 38 tasks, every gate, and every question ever raised
 about 43KB, to implement one task. The cost is not only tokens: attention spent on
 37 irrelevant tasks and a dozen passed gates is attention not on the one being built.
 
+This file has no byte ceiling on purpose. It is ~75% blocking questions, reproduced
+whole for the reason given at `_constraints_block` - a dropped constraint is obeyed
+38% of the time against 100% when it survives. So its size tracks the number of open
+blocking doubts, which is the variable that should move it: answering or deferring a
+doubt shrinks this file, and truncating one would trade correctness for bytes.
+
 So this writes `plan/BUILD_CONTEXT.md`: the active task, what it is blocked by, the
 gate it must satisfy, and the doubts that actually block it. The full files stay on
 disk and stay the place to *write* - this only narrows what is read.

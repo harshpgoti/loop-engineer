@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -79,12 +78,17 @@ def build(root: Path) -> dict[str, Any]:
             "summary": _first_paragraph(p),
         })
 
+    # A "command" is now a skill that does not opt out of the `/` menu. There is
+    # no commands/ directory: one document per capability, and its frontmatter says
+    # whether a user can type it.
     commands: list[dict[str, Any]] = []
-    for p in sorted((root / "commands").glob("*.md")):
-        name = p.stem
+    from skill_meta import command_skills
+
+    for p in command_skills(root):
+        name = p.parent.name
         commands.append({
             "name": name,
-            "capabilities": cmd_caps.get(name, []),
+            "capabilities": cmd_caps.get(name, []) or skill_caps.get(name, []),
             "summary": _first_paragraph(p),
         })
 

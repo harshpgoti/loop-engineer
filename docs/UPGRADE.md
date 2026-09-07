@@ -43,7 +43,7 @@ If you copied Loop Engineering OS files into a product repo, use the upgrade scr
 First compact and back up:
 
 ```text
-/compact-loop
+/session-start
 ```
 
 Then run dry-run:
@@ -73,7 +73,7 @@ HANDOFF.md
 CURRENT_STATE.md
 DECISIONS.md
 EVIDENCE_LOG.md
-COMPACT.md
+plan/SESSION_MANIFEST.md
 DEPLOYMENT_PLAN.md
 memories/
 skills/

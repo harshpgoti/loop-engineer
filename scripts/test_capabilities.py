@@ -17,10 +17,13 @@ class CapabilityRegistryTests(unittest.TestCase):
     def test_repository_registry_is_valid_and_complete(self) -> None:
         self.assertEqual([], self.registry.validate())
 
-    def test_every_public_command_and_skill_has_one_owner(self) -> None:
-        commands = {path.stem for path in (ROOT / "commands").glob("*.md")}
+    def test_every_skill_has_exactly_one_owner(self) -> None:
+        """One document per capability, so one thing to own.
+
+        This used to assert over `commands/` and `skills/` separately. A command and
+        a skill of the same name were two registry entries for one capability.
+        """
         skills = {path.name for path in (ROOT / "skills").iterdir() if path.is_dir()}
-        self.assertEqual(commands, set(self.registry.command_owners))
         self.assertEqual(skills, set(self.registry.skill_owners))
 
     def test_profiles_include_dependency_closure_and_respect_budget(self) -> None:
@@ -42,7 +45,7 @@ class CapabilityRegistryTests(unittest.TestCase):
 
     def test_duplicate_ownership_is_rejected(self) -> None:
         data = copy.deepcopy(self.registry.registry_data)
-        data["capabilities"][1]["commands"].append(data["capabilities"][0]["commands"][0])
+        data["capabilities"][1]["skills"].append(data["capabilities"][0]["skills"][0])
         broken = CapabilityRegistry(ROOT, data, self.registry.profile_data)
         self.assertTrue(any("multiple owners" in item for item in broken.validate()))
 

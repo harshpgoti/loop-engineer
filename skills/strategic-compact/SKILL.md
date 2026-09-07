@@ -1,6 +1,6 @@
 ---
 name: strategic-compact
-description: Suggest /compact at phase boundaries (research -> planning, planning -> implementation, etc.) rather than arbitrary token thresholds. Reads the transcript usage and proposes the most valuable compact target. Use when a long session is approaching the context limit, when switching tools, or when planning /compact-loop.
+description: Suggest /compact at phase boundaries (research -> planning, planning -> implementation, etc.) rather than arbitrary token thresholds. Reads the transcript usage and proposes the most valuable compact target. Use when a long session is approaching the context limit or when switching tools.
 ---
 
 # Strategic Compact
@@ -15,7 +15,7 @@ working set.
 
 ## When to use
 
-- A session is approaching the context limit and `/compact-loop` is being
+- A session is approaching the context limit and the host's `/compact` is being
   considered.
 - The chain is about to switch tools (Claude Code -> Cursor, etc.).
 - The chain is moving from one phase to another (research -> planning,
@@ -110,8 +110,43 @@ to the gain.
 
 ## Related Skills
 
-- `compact-loop` - the lower-level /compact-loop skill; this skill is
-  the strategist that decides *when* to call it.
+- The host's own `/compact` does the compaction; this skill is the strategist
+  that decides *when* to call it.
 - `session-lifecycle` - the always-on session management.
 - `memory-review` - the place findings land before a compact.
 - `harness` adapters - the per-coding-agent /compact implementation.
+
+## Invocation
+
+Suggest /compact at phase boundaries rather than arbitrary token thresholds.
+Reads the transcript usage and proposes the most valuable compact target. Use
+when a long session is approaching the context limit, or when switching tools.
+
+## How To Interpret
+
+If the user says `/strategic-compact`, `when should I compact`, `is this a good
+time to compact`, or asks for compact advice, execute this file directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/strategic-compact/SKILL.md`
+3. the active session's transcript-usage signal (provided by the harness)
+
+## Loop
+
+```text
+READ transcript usage -> CHECK phase boundary -> PROPOSE compact target (or wait)
+```
+
+## Output
+
+- A yes/no recommendation: compact now, or wait for the next phase boundary.
+- The specific target file to read on resume (e.g. "compact now; the plan is in
+  `plan/main_plan.md`; the implementation tasks are in `TASKS.yml`").
+- The threshold being used (200k window: 160k; 1M window: 800k).
+
+## Continuation
+
+The user confirms. The harness runs `/compact` (or its tool-specific equivalent).
+The chain resumes with a smaller working set.

@@ -56,7 +56,6 @@ SCRIPT_IMPORTS = [
     "loop_update",
     "migrate_workspace",
     "prod_gap",
-    "compact_context",
     "source_tree_scan",
     "workspace_tree",
     "hierarchy_drift",

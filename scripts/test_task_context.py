@@ -216,22 +216,5 @@ class Phases(Sandbox):
         self.assertNotIn("skills/security-compliance/SKILL.md", build_phase.PHASE_SKILLS["implement"])
 
 
-class CompactBound(Sandbox):
-    def test_oversized_compact_is_trimmed_on_a_section_boundary(self) -> None:
-        import compact_context as cc
-
-        body = "# Compact\n\nintro\n" + "".join(f"\n## Section {i}\n\n{'x' * 900}\n" for i in range(20))
-        trimmed = cc.enforce_limit(body, limit=4000)
-        self.assertLessEqual(len(trimmed), 4600, "must be near the limit")
-        self.assertIn("## Section 0", trimmed)
-        self.assertIn("trimmed", trimmed)
-
-    def test_small_compact_is_untouched(self) -> None:
-        import compact_context as cc
-
-        body = "# Compact\n\n## One\n\nshort\n"
-        self.assertEqual(body, cc.enforce_limit(body))
-
-
 if __name__ == "__main__":
     unittest.main(verbosity=2)

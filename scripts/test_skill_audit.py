@@ -68,14 +68,34 @@ class SkillAuditTests(unittest.TestCase):
         self.assertTrue(any(item["rule_id"] == "SKILL-REFERENCE-005" and item["skill"] == "docs" for item in findings))
 
     def test_skill_without_activation_path_is_rejected(self) -> None:
+        """Only a skill nobody can type needs a parent that names it.
+
+        `docs` is user-invocable, so severing its incoming references proves
+        nothing - its own description is the trigger. The rule now guards the case
+        that can actually go dark: `user-invocable: false` and no parent.
+        """
         audit = SkillAudit(ROOT, copy.deepcopy(self.policy))
-        original = audit._activation_sources
+        original_sources = audit._activation_sources
         audit._activation_sources = lambda: {
             path: text.replace("skills/docs/SKILL.md", "")
-            for path, text in original().items()
+            for path, text in original_sources().items()
         }
+        audit.skill_text["docs"] = audit.skill_text["docs"].replace(
+            "---", "---\nuser-invocable: false", 1
+        )
         findings = audit.validate()
         self.assertTrue(any(item["rule_id"] == "SKILL-REACHABILITY-006" and item["skill"] == "docs" for item in findings))
+
+    def test_a_user_invocable_skill_needs_no_incoming_reference(self) -> None:
+        """Its frontmatter description is the activation path."""
+        audit = SkillAudit(ROOT, copy.deepcopy(self.policy))
+        original_sources = audit._activation_sources
+        audit._activation_sources = lambda: {
+            path: text.replace("skills/docs/SKILL.md", "")
+            for path, text in original_sources().items()
+        }
+        findings = audit.validate()
+        self.assertFalse(any(item["rule_id"] == "SKILL-REACHABILITY-006" and item["skill"] == "docs" for item in findings))
 
     def test_workspace_relative_path_is_not_flagged(self) -> None:
         # Skill may reference a known workspace-relative path (e.g. docs/adr/) without

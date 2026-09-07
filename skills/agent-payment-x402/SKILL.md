@@ -3,6 +3,7 @@ name: agent-payment-x402
 description: Add x402 payment execution to AI agents with per-task budgets, spending controls, and non-custodial wallets. Use when an agent must pay for something itself and needs per-task budgets, spending controls, and a non-custodial wallet.
 metadata:
   origin: community
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -242,7 +243,6 @@ main().catch((err) => {
 - **npm**: [`agentwallet-sdk`](https://www.npmjs.com/package/agentwallet-sdk)
 - **Protocol spec**: [x402.org](https://x402.org)
 - See `tools/registry.md` for the policy on adding external payment providers.
-
 
 ## Stop Conditions and Rollback
 

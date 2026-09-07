@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from deployment_topics import TOPICS, find_topic_value, template_values
+from deployment_topics import TOPICS, find_topic_value
 from workspace_utils import (
     append_session_log,
     bullet,

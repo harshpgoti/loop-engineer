@@ -49,7 +49,7 @@ Legitimate reasons to stop before the terminus:
 3. **Sensitive-data boundary** - regulated data before `G-SENSITIVE-DATA` passes.
 4. **Missing information** that cannot be safely defaulted, with no evidence
    available.
-5. **Context exhaustion** - run `/compact-loop` first, then continue.
+5. **Context exhaustion** - run `/session-start` first, then continue.
 
 When you stop, report **which condition fired and what you need** - not a bare
 "run `/x` next". A stop is a question to the user, never a chore assignment.

@@ -16,7 +16,6 @@ import loop_home
 import migrate_legacy_layout as mll
 import workspace_resolver as wr
 import workspace_utils as wu
-from unittest.mock import patch
 
 
 class LoopHomeSandbox(unittest.TestCase):
@@ -327,8 +326,7 @@ class TestWorkspaceMigration(unittest.TestCase):
         self.apply(self.tmp, record_seed)
         self.assertEqual(
             {
-                "COMPACT.md",
-                "plan/PROD-GAP.md",
+                                "plan/PROD-GAP.md",
                 "RELEASE_CHECK.md",
                 "STATUS.md",
                 "DOCTOR.md",

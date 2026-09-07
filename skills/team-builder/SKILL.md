@@ -3,6 +3,7 @@ name: team-builder
 description: Interactive agent picker for composing and dispatching parallel teams. Use when composing and dispatching a parallel team of agents for a task.
 metadata:
   origin: community
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -189,7 +190,6 @@ Both agents agree on: [...]
 Tension: Security recommends CSP that blocks inline styles, SEO needs inline schema markup. Resolution: [...]
 Next steps: [...]
 ```
-
 
 ## Stop Conditions and Rollback
 

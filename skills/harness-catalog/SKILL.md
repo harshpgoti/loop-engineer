@@ -96,3 +96,42 @@ A single Markdown page:
   per-harness subset.
 - `safeguard` - the prompt-level defence; the harness's
   `PreToolUse` hook can apply the baseline.
+
+## How To Interpret
+
+If the user says `/harness-catalog`, `harness inventory`, `what harnesses are
+supported`, `harness health`, or asks for a per-harness overview, execute this
+file directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/harness-catalog/SKILL.md`
+3. `scripts/harness_catalog.py`
+4. `harnesses/*.json` (the source data)
+
+## Loop
+
+```text
+WALK harnesses/*.json -> VALIDATE each (trust, invocation, paths) -> EMIT a single Markdown page
+```
+
+## Script
+
+```bash
+python scripts/harness_catalog.py --root <le-app>
+python scripts/harness_catalog.py --root <le-app> --out docs/HARNESS_CATALOG.md
+```
+
+<!-- merged from the /harness-catalog command -->
+
+### Output (invocation)
+
+A single Markdown page with one row per harness. Structural issues
+(missing trust level, broken paths) are surfaced as a "## Issues"
+section at the bottom.
+
+## Continuation
+
+The catalog is the maintainer view; the maintainer triages the issues.
+A clean catalog is committed at every release.

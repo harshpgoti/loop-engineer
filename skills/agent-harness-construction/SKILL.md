@@ -3,6 +3,7 @@ name: agent-harness-construction
 description: Design and optimize AI agent action spaces, tool definitions, and observation formatting for higher completion rates. Use when defining or revising an agent's tool set, action space, or observation format.
 metadata:
   origin: Loop Engineer
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -94,7 +95,6 @@ Track:
 - Opaque tool output with no recovery hints.
 - Error-only output without next steps.
 - Context overloading with irrelevant references.
-
 
 ## Stop Conditions and Rollback
 

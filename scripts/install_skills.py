@@ -11,10 +11,16 @@ Loop's canonical skills are not self-contained documents: they read `AGENTS.md`
 and `templates/`, and run `scripts/` from the app root. Copying them into a
 user's project or a tool's config dir would break those references and create
 drift. So this installer never copies content — it generates one ~15-line router
-`SKILL.md` per command. Each router carries the command's trigger in its
-description and a pointer back to the app, so agents load the real command +
-skill from the single installed runtime. Editing canonical commands/skills needs
-no reinstall; only adding/renaming a command does (setup/update regenerate).
+`SKILL.md` per command. Each router carries the skill's own `description` as its
+trigger and a pointer back to the app, so agents load the real skill from the
+single installed runtime. Editing a canonical skill needs no reinstall; only
+adding/renaming one does (setup/update regenerate).
+
+A command *is* a skill. There was a `commands/<name>.md` beside every
+`skills/<name>/SKILL.md`, and the router named both — two documents describing one
+capability, which drifted (plan-loop ended up with two steps numbered `9a`). The
+set of commands is now the set of skills that do not declare
+`user-invocable: false`.
 
 Directory name is prefixed `loop-<command>` for collision-safety and clear
 ownership; the `name:` frontmatter stays the clean command name so `/plan-loop`
@@ -49,7 +55,6 @@ from pathlib import Path
 from harness_adapters import path_table
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMANDS_DIR = ROOT / "commands"
 SKILLS_DIR = ROOT / "skills"
 MANIFEST_NAME = ".loop-engineer-manifest.json"
 GENERATOR = "loop-engineer"
@@ -79,6 +84,11 @@ ALIASES: dict[str, str] = {
     "startup-discovery-loop": "plan-loop",
     "startup-build-loop": "develop-product",
     "all-in-one": "loop-engine",
+    # Same capability under two names with identical descriptions - the pair the
+    # routing paper calls a confusion gap. One skill, and the old name still routes.
+    "decision-ledger": "recursive-decision-ledger",
+    "adr": "architecture-decision-records",
+    "dynamic-workflow": "dynamic-workflow-mode",
 }
 
 
@@ -269,9 +279,13 @@ def _check_aliases() -> None:
 
 
 def command_names() -> list[str]:
-    if not COMMANDS_DIR.exists():
+    if not SKILLS_DIR.exists():
         return []
-    return sorted(p.stem for p in COMMANDS_DIR.glob("*.md") if p.is_file())
+    return sorted(
+        p.parent.name
+        for p in SKILLS_DIR.glob("*/SKILL.md")
+        if p.is_file() and user_invocable(p)
+    )
 
 
 # Where the routers send agents. Running install from a working checkout used to point
@@ -304,20 +318,21 @@ def set_app_root(path: Path) -> None:
     APP_ROOT = path
 
 
+# `skill_meta` owns the frontmatter predicate; six modules had their own copy of it
+# and the copy decides what the command catalog contains.
+from skill_meta import field as _fm_field  # noqa: E402
+from skill_meta import is_user_invocable as user_invocable  # noqa: E402,F401
+
+
 def command_description(name: str) -> str:
-    """First non-empty, non-heading line of the command file, cleaned for YAML."""
-    path = COMMANDS_DIR / f"{name}.md"
-    heading_seen = False
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if not line:
-            continue
-        if line.startswith("#"):
-            heading_seen = True
-            continue
-        if heading_seen:
-            return re.sub(r"[`*\"]", "", line).strip()
-    return f"Loop Engineering command /{name}"
+    """The skill's own frontmatter description, cleaned for YAML.
+
+    This is the routing signal: the description is what a host matches a request
+    against, so the router must carry the skill's, not a paraphrase of it."""
+    value = _fm_field(SKILLS_DIR / name / "SKILL.md", "description")
+    if not value:
+        return f"Loop Engineering command /{name}"
+    return re.sub(r'[`*"]', "", value).strip()
 
 
 def render_router(name: str, target: str | None = None) -> str:
@@ -330,11 +345,10 @@ def render_router(name: str, target: str | None = None) -> str:
     else:
         trigger = f" Invoke when the user types /{name} or asks for this workflow."
     app = APP_ROOT.as_posix()
-    skill_line = (
-        f"3. `{app}/skills/{target}/SKILL.md`\n"
-        if (SKILLS_DIR / target / "SKILL.md").exists()
-        else ""
-    )
+    # One hop. This used to name `commands/<target>.md` and then the skill - two
+    # documents describing one capability, which drifted: `commands/plan-loop.md`
+    # carried two steps numbered `9a` and two read entries numbered `9.` because the
+    # lists were edited independently. The command layer is gone; the skill is it.
     return (
         "---\n"
         # opencode documents that a skill's `name` must match its folder, and the
@@ -348,9 +362,8 @@ def render_router(name: str, target: str | None = None) -> str:
         f"**App root:** `{app}`\n"
         "(If that path is missing, run `loop home` - the app lives at `<home>/app`.)\n\n"
         "Read and execute these files from the app root, in order:\n\n"
-        f"1. `{app}/AGENTS.md` (routing + non-negotiable rules)\n"
-        f"2. `{app}/commands/{target}.md`\n"
-        f"{skill_line}"
+        f"1. `{app}/AGENTS.md` (non-negotiable rules)\n"
+        f"2. `{app}/skills/{target}/SKILL.md`\n"
         "\nRun the command against the **active product workspace**: the folder "
         "you run in. Do not ask the user to paste "
         "boot prompts.\n"
@@ -569,7 +582,7 @@ def cmd_install(
     _check_aliases()
     names = command_names()
     if not names:
-        print(f"No command files found in {COMMANDS_DIR}", file=sys.stderr)
+        print(f"No user-invocable skills found in {SKILLS_DIR}", file=sys.stderr)
         return 1
     selected = install_hosts(hosts, scope)
     total_w = total_s = total_p = dests = 0

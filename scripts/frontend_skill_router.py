@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -209,24 +207,7 @@ def _read(path: Path, limit: int = 12000) -> str:
     return path.read_text(encoding="utf-8", errors="ignore")[:limit]
 
 
-def _recent_sessions_chunk(workspace: Path, limit: int = 4000) -> str:
-    """Last sessions from state.db - replaces the retired SESSION_RECALL.md input."""
-    try:
-        from memory_paths import state_db
-        from session_store import init_db, recent_sessions
-
-        db = state_db(workspace)
-        if not db.exists():
-            return ""
-        init_db(db)
-        rows = recent_sessions(db, limit=3)
-    except Exception:
-        return ""
-    parts = []
-    for row in rows:
-        body = (row.get("body") or "").strip().replace("\n", " ")[:500]
-        parts.append(f"{row.get('command', '?')} {row.get('title', 'session')}: {body}")
-    return "\n".join(parts)[:limit]
+from session_store import recent_sessions_chunk as _recent_sessions_chunk  # noqa: E402
 
 
 def gather_context(workspace: Path, extra: str = "") -> str:

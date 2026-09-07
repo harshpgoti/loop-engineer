@@ -24,9 +24,6 @@ from pathlib import Path
 import scope_paths as sp
 
 
-CONTRACTS_DIR = "plan/contracts"
-LOCK_FILE = ".loop/contract-locks.json"
-
 DRAFT = "draft"
 AGREED = "agreed"
 IMPLEMENTED = "implemented"

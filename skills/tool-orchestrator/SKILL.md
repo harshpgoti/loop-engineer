@@ -1,6 +1,7 @@
 ---
 name: tool-orchestrator
 description: Selects supporting capabilities for the current loop phase in Loop Engineer's own terms - memory synthesis, reusable skills, spec-driven task discipline, role-based review, sandboxed execution, RAG. Use when choosing tools, workflows, evals, memory, sandboxing, or production agent patterns.
+user-invocable: false
 ---
 
 # Tool Orchestrator
@@ -42,7 +43,6 @@ Select supporting capabilities for the current loop phase without hard-coding on
 ## See also
 
 `tools/registry.md` - the named external tool/repo for each capability above.
-
 
 ## Stop Conditions and Rollback
 

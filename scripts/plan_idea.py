@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from plan_extract import extract_modules
-from plan_paths import SCALE_PLATFORM, product_map_file, scale_file, ultraplan_status_file
+from plan_paths import SCALE_PLATFORM, product_map_file, scale_file
 from plan_scale import infer_scale, render_scale_report
 from ultraplan_harness import decompose_from_list, decompose_from_map, find_next_incomplete, update_ultraplan_status
 from workspace_utils import resolve_workspace

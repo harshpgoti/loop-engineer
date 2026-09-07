@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from workspace_utils import extract_line
 
 
 @dataclass
@@ -190,24 +191,6 @@ TOPICS: list[DeploymentTopic] = [
     ),
 ]
 
-PLANNING_QUESTION_KEYS = [
-    "cloud_provider",
-    "cloud_strategy",
-    "llm_provider",
-    "llm_models",
-    "compute_model",
-    "database_hosting",
-    "cicd_platform",
-]
-
-
-def topic_by_key(key: str) -> DeploymentTopic | None:
-    for topic in TOPICS:
-        if topic.key == key:
-            return topic
-    return None
-
-
 def template_values(overrides: dict[str, str] | None = None) -> dict[str, str]:
     values = {topic.key.upper(): "TBD" for topic in TOPICS}
     if overrides:
@@ -245,13 +228,6 @@ def parse_main_plan_deployment_table(text: str) -> dict[str, str]:
     return parsed
 
 
-def extract_line(text: str, prefix: str, default: str = "") -> str:
-    for line in text.splitlines():
-        if line.strip().lower().startswith(prefix.lower()):
-            return line.split(":", 1)[-1].strip().strip("* ")
-    return default
-
-
 def find_topic_value(topic: DeploymentTopic, corpus: dict[str, str]) -> tuple[str, str]:
     main_plan = corpus.get("main_plan.md", "")
     table_values = parse_main_plan_deployment_table(main_plan)
@@ -284,7 +260,7 @@ def find_topic_value(topic: DeploymentTopic, corpus: dict[str, str]) -> tuple[st
                 if provider.lower() in lower:
                     return provider, source
 
-    preferred_stack = extract_line(main_plan, "- **Preferred stack")
+    preferred_stack = extract_line(main_plan, "- **Preferred stack", default="")
     if preferred_stack and preferred_stack != "TBD":
         if topic.key in {"cloud_provider", "compute_model", "database_hosting", "llm_provider"}:
             return preferred_stack, "main_plan.md (Preferred stack)"

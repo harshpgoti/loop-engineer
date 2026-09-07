@@ -4,6 +4,7 @@ description: Formal evaluation framework for agent harness sessions implementing
 metadata:
   origin: Loop Engineer
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -291,7 +292,6 @@ Recommended thresholds:
 - `.agents/evals/<feature>.md` definition
 - `.agents/evals/<feature>.log` run history
 - `docs/releases/<version>/eval-summary.md` release snapshot
-
 
 ## Prompt Defense Baseline
 

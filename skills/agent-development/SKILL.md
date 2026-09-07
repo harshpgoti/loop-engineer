@@ -1,6 +1,7 @@
 ---
 name: agent-development
 description: Route AI-agent products through architecture, harness design, orchestration, evaluation, recovery, operations, and bounded memory capabilities. Auto-activates through agent-builder; load only the capabilities selected in plan/AUTO_AGENT_SKILLS.md.
+user-invocable: false
 ---
 
 # Agent development capability chain
@@ -112,7 +113,6 @@ Validation must show the selected capability list, behavioral eval results, inde
 status, and any consent or operations gate still blocked. Output the agent shape, artifacts
 created or updated, capabilities executed, eval/audit status, budgets and stop conditions, and
 the exact next task. At closeout, reconcile `TASKS.yml`, gates, decisions, handoff, and memory.
-
 
 ## Stop Conditions and Rollback
 

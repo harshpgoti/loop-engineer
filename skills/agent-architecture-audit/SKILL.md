@@ -4,6 +4,7 @@ description: Full-stack diagnostic for agent and LLM applications. Audits the 12
 metadata:
   origin: oh-my-agent-check
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -277,7 +278,6 @@ Audits should produce structured reports following this shape:
 - `security-review` — Security audit for code and configuration
 - `autonomous-agent-harness` — Set up autonomous agent operations
 - `agent-harness-construction` — Build agent harnesses from scratch
-
 
 ## Stop Conditions and Rollback
 

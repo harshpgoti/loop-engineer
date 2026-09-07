@@ -112,6 +112,11 @@ RETIRED_GENERATED = (
     "plan/SESSION_RECALL.md",
     "plan/SESSION_CLOSEOUT.md",
     "plan/MEMORY_REVIEW.md",
+    # A derived summary of nine state files, refreshed only on demand - 7 runs in 642
+    # sessions - so it sat 8.9 days behind its sources while claiming to be current.
+    # The sources cannot go stale: the manifest carries `## Last session`, HANDOFF
+    # carries what the next agent needs.
+    "COMPACT.md",
 )
 
 # session.json keys from retired layouts. meta.update() merges, so without
@@ -818,6 +823,37 @@ def session_start(
 
     state = _collect_state(workspace)
     maintenance = _auto_maintenance(workspace, state, changed=changed)
+    # Every safe operation here writes a backup first, and nothing ever removed one:
+    # 4.2MB across 63 files, 46% of the workspace, larger than every state file
+    # combined. Superseded copies go; the newest few and anything recent stay.
+    try:
+        from workspace_gc import prune_backups
+
+        pruned = prune_backups(workspace)
+        if pruned["removed"]:
+            maintenance.append(
+                f"backups: {len(pruned['removed'])} superseded entry(ies) removed "
+                f"({pruned['freed']:,} bytes)"
+            )
+    except Exception as exc:  # noqa: BLE001 - housekeeping never blocks a session
+        maintenance.append(f"backups: prune skipped ({exc})")
+
+    # Records written before `loop record` existed still carry their argument inline.
+    # Normalizing is the same operation the writer performs - keep the claim, move the
+    # argument, leave a pointer - applied to what is already on disk. Version-gated, so
+    # this is a one-time pass and not a per-session sweep.
+    try:
+        from records import normalize_all
+
+        for report in normalize_all(workspace):
+            maintenance.append(
+                f"records: {report['file']} {report['before']:,}->{report['after']:,} bytes "
+                f"({len(report['normalized'])} legacy record(s) brought into written shape)"
+            )
+    except Exception as exc:  # noqa: BLE001 - a migration never blocks a session
+        maintenance.append(f"records: shape migration skipped ({exc})")
+
+
     maintenance.extend(_retire_generated_files(workspace))
     maintenance.extend(
         _sync_auto_files(
@@ -951,12 +987,17 @@ def session_end(
     # closeout no longer leaves work for the user to remember to do.
     actions = apply_report(workspace, report, stage_only=stage)
 
-    # Enforce the state-file ceilings before anything else reconciles, because
-    # every other closeout step reads these files. A ceiling that only exists in a
-    # doc is how DECISIONS.md reached 220KB while carrying its own written warning
-    # to compact at 180KB - the note was true, and nothing ran it. Ledgers rotate
-    # here; entry-shaped files are reported for `loop archive`, which is a
-    # judgement call about what is settled and stays deliberate.
+    # Enforce the state-file ceilings before anything else reconciles, because every
+    # other closeout step reads these files. A ceiling that only exists in a doc is
+    # how DECISIONS.md reached 225KB while carrying its own written warning to
+    # compact at 180KB - the note was true, and nothing ran it.
+    #
+    # Both halves run here. Ledgers rotate (HANDOFF, MEMORY, CURRENT_STATE) and
+    # entry-shaped files compact (TASKS, DOUBTS, DECISIONS, EVIDENCE). Compaction
+    # used to be left to a manual `loop archive` on the grounds that "settled" was a
+    # judgement; it is not. A task is settled when its status says done, a doubt when
+    # it is closed and records an answer, a decision by the act of deciding, evidence
+    # when nothing live reaches it. Every one of those is a check, so it runs.
     try:
         from state_budget import enforce as enforce_budget
 
@@ -966,10 +1007,34 @@ def session_end(
                     f"state budget: {row['file']} {row['before']:,}->{row['after']:,} bytes "
                     f"({row['moved']} entries to {row['sink']})"
                 )
-            elif row["action"] == "defer":
-                actions.append(f"state budget: {row['file']} over ceiling - run `{row['hint']}`")
     except Exception as exc:  # never let housekeeping fail a closeout
         actions.append(f"state budget: skipped ({exc})")
+
+    try:
+        import state_archive
+
+        for compact in (
+            state_archive.compact_tasks,
+            state_archive.compact_doubts,
+            state_archive.compact_decisions,
+            state_archive.compact_evidence,
+        ):
+            if not apply:
+                break
+            report = compact(workspace)
+            moved = len(report.get("compacted", []))
+            if moved:
+                actions.append(
+                    f"archive: {report['file']} {report['before']:,}->{report['after']:,} chars "
+                    f"({moved} entry(ies) compacted, detail in plan/archive/)"
+                )
+            elif report.get("unanswered"):
+                actions.append(
+                    f"archive: {report['file']} - {len(report['unanswered'])} closed entry(ies) "
+                    "have no recorded answer and stay in full (`loop doubts lint`)"
+                )
+    except Exception as exc:  # noqa: BLE001 - housekeeping never fails a closeout
+        actions.append(f"archive: skipped ({exc})")
 
     # State drift is reconciled here rather than left for the user to notice.
     # `/sync-loop-state` existed as a command the user had to think to run, which meant

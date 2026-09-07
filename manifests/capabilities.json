@@ -13,18 +13,19 @@
     {
       "id": "foundation",
       "summary": "Install, inspect, synchronize, and preserve Loop state.",
-      "commands": [
+      "skills": [
         "automation-audit-ops",
         "bench-history",
         "chain-bench",
         "chain-catalog",
+        "chain-meta",
         "codebase-onboarding",
         "codehealth-mcp",
         "commit",
-        "compact-loop",
         "competitive-platform-analysis",
         "config-gc",
         "dashboard-builder",
+        "dev-tooling",
         "doctor",
         "format",
         "grill",
@@ -39,12 +40,12 @@
         "memory-review",
         "onboard",
         "parallel-execution-optimizer",
-        "recursive-decision-ledger",
         "revise-skill",
         "roles",
         "safeguard",
         "self-audit",
         "session-end",
+        "session-lifecycle",
         "session-recall",
         "session-start",
         "setup-loop-engine",
@@ -53,39 +54,6 @@
         "status",
         "sync-loop-state",
         "test",
-        "upgrade-loop-engineer"
-      ],
-      "skills": [
-        "automation-audit-ops",
-        "bench-history",
-        "chain-bench",
-        "chain-catalog",
-        "chain-meta",
-        "codebase-onboarding",
-        "codehealth-mcp",
-        "compact-loop",
-        "competitive-platform-analysis",
-        "config-gc",
-        "contributor-onboarding",
-        "dashboard-builder",
-        "dev-tooling",
-        "doctor",
-        "handoff",
-        "harness-catalog",
-        "hookify-rules",
-        "inherit-legacy-style",
-        "iterative-retrieval",
-        "learn-curator",
-        "living-docs-governance",
-        "memory-review",
-        "parallel-execution-optimizer",
-        "safeguard",
-        "session-lifecycle",
-        "session-recall",
-        "setup-loop-engine",
-        "skill-scout",
-        "status",
-        "sync-loop-state",
         "tool-orchestrator",
         "upgrade-loop-engineer"
       ],
@@ -104,26 +72,6 @@
     {
       "id": "planning",
       "summary": "Turn product intent and evidence into scoped, decision-ready plans.",
-      "commands": [
-        "adr",
-        "api-design",
-        "ask-loop",
-        "contract-first",
-        "decision-ledger",
-        "dev-team",
-        "dynamic-workflow",
-        "loop-design-check",
-        "market-research",
-        "plan-loop",
-        "plan-orchestrate",
-        "plan-reconcile",
-        "product-tree",
-        "resolve-doubts",
-        "revise-plan",
-        "scope",
-        "strategic-compact",
-        "ultraplan-loop"
-      ],
       "skills": [
         "api-design",
         "architecture-decision-records",
@@ -135,10 +83,14 @@
         "market-research",
         "plan-loop",
         "plan-orchestrate",
+        "plan-reconcile",
         "product-tree",
         "recursive-decision-ledger",
+        "resolve-doubts",
         "revise-plan",
-        "scope"
+        "scope",
+        "strategic-compact",
+        "ultraplan-loop"
       ],
       "requires": [
         "foundation"
@@ -157,16 +109,12 @@
     {
       "id": "feature-workflow",
       "summary": "Specify, clarify, validate, and converge individual features.",
-      "commands": [
+      "skills": [
         "feature-converge",
         "feature-new",
         "feature-workflow",
         "spec-checklist",
         "spec-clarify"
-      ],
-      "skills": [
-        "feature-converge",
-        "feature-workflow"
       ],
       "requires": [
         "planning"
@@ -185,24 +133,6 @@
     {
       "id": "quality",
       "summary": "Plan implementation seams, test behavior, review changes, and diagnose failures.",
-      "commands": [
-        "code-reviewer",
-        "code-simplifier",
-        "comment-analyzer",
-        "conversation-analyzer",
-        "diagnose-loop",
-        "error-handling",
-        "eval-loop",
-        "harness-optimizer",
-        "latency-critical-systems",
-        "performance-optimizer",
-        "pr-test-analyzer",
-        "qa-validation",
-        "refactor-cleaner",
-        "research-search",
-        "tdd",
-        "type-design-analyzer"
-      ],
       "skills": [
         "code-reviewer",
         "code-simplifier",
@@ -240,9 +170,6 @@
     {
       "id": "security",
       "summary": "Apply deterministic security and compliance checks with reviewable findings.",
-      "commands": [
-        "security-compliance"
-      ],
       "skills": [
         "security-compliance"
       ],
@@ -263,11 +190,6 @@
     {
       "id": "data-ml-operations",
       "summary": "Engineer governed data, learned models, and reliable production operations.",
-      "commands": [
-        "data-engineering",
-        "ml-engineering",
-        "operations"
-      ],
       "skills": [
         "data-engineering",
         "ml-engineering",
@@ -291,19 +213,6 @@
     {
       "id": "delivery",
       "summary": "Build, assess, release, and deploy a planned product.",
-      "commands": [
-        "deploy",
-        "deployment-plan",
-        "develop-product",
-        "docs",
-        "gateguard",
-        "loop-engine",
-        "network-architect",
-        "network-config-reviewer",
-        "network-troubleshooter",
-        "prod-gap",
-        "release-check"
-      ],
       "skills": [
         "cicd-release",
         "deploy",
@@ -338,9 +247,6 @@
     {
       "id": "frontend",
       "summary": "Route and validate frontend design, motion, and 3D work.",
-      "commands": [
-        "frontend-animation"
-      ],
       "skills": [
         "frontend-animation"
       ],
@@ -361,13 +267,6 @@
     {
       "id": "agent-systems",
       "summary": "Design and scaffold agentic products and workflows.",
-      "commands": [
-        "agent-builder",
-        "agent-eval",
-        "agent-sort",
-        "council",
-        "council-multi-model"
-      ],
       "skills": [
         "agent-architecture-audit",
         "agent-builder",
@@ -392,7 +291,6 @@
         "gan-style-harness",
         "ralphinho-rfc-pipeline",
         "santa-method",
-        "strategic-compact",
         "team-agent-orchestration",
         "team-builder",
         "token-budget-advisor",
@@ -417,9 +315,6 @@
     {
       "id": "migration",
       "summary": "Import external workspace knowledge into canonical Loop paths.",
-      "commands": [
-        "migrate-import"
-      ],
       "skills": [
         "migrate-import"
       ],

@@ -151,3 +151,36 @@ no harmful content.
   "compensate" with a wider rule.
 - A routing change is reverted by restoring the previous route map.
   Always verify reachability after a rollback.
+
+## How To Interpret
+
+If the user says `/network-troubleshooter`, `the service is down`, `can't
+reach host X`, `why is this slow`, or asks for a live network diagnosis,
+execute this file directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/network-troubleshooter/SKILL.md`
+3. the current network topology (from `/network-architect` or the
+   deployment plan)
+4. the running device's config (from `/network-config-reviewer`)
+
+## Loop
+
+```text
+STATE the symptom -> WALK L1 to L7 + DNS + policy -> CITE evidence per layer -> IDENTIFY the first layer that failed -> RECOMMEND a narrow remediation
+```
+
+<!-- merged from the /network-troubleshooter command -->
+
+### Output (invocation)
+
+A layer-by-layer table with pass/fail/skip, the root cause at the first
+layer that failed, and a narrow remediation.
+
+## Continuation
+
+The chain produces a diagnosis; the implementer is the maintainer.
+A topology change is escalated to `/network-architect`; a config
+change to a running device is escalated to the maintainer.

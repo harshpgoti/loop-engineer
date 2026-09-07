@@ -160,7 +160,6 @@ useGLTF.preload('/models/mymodel.glb')
 
 ### Add Post-Processing
 
-
 ```jsx
 import { EffectComposer, Bloom } from '@react-three/postprocessing'
 
@@ -217,7 +216,6 @@ import { Instance, Instances } from '@react-three/drei'
 - Enable frameloop demand: `<Canvas frameloop="demand" />`
 
 ### TypeScript Support
-
 
 Rename files to `.tsx` and add `tsconfig.json`:
 

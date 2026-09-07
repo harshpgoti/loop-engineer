@@ -16,12 +16,11 @@ Two rules the loaders enforce:
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import scope_paths as sp
-from task_context import gate_field, gate_forms, gate_headers, parse_tasks_file
+from task_context import gate_field, gate_headers, parse_tasks_file
 
 
 DONE_STATUSES = {"done", "complete", "completed", "shipped"}

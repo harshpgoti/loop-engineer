@@ -29,7 +29,6 @@ STATE_FILES = [
     "DECISIONS.md",
     "EVIDENCE_LOG.md",
     "HANDOFF.md",
-    "COMPACT.md",
 ]
 
 

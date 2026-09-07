@@ -3,6 +3,7 @@ name: unified-memory
 description: Share durable, inspectable context and handoffs between coding agents through the local Loop Engineer Memory Vault. Use when an agent must save work state, transfer context, resume another agent's task, or search shared project knowledge.
 metadata:
   origin: Loop Engineer
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -190,7 +191,6 @@ It exposes only:
 
 The MCP surface deliberately has no review, promotion, overwrite, transcript
 import, or shell-execution tool.
-
 
 ## Stop Conditions and Rollback
 

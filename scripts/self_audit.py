@@ -30,13 +30,11 @@ DIRECT_INVOCATION_SKILLS = {
     "ask-loop",
     "code-reviewer",
     "codebase-onboarding",
-    "compact-loop",
     "config-gc",
     "contract-first",
     "council",
     "council-multi-model",
     "data-engineering",
-    "decision-ledger",
     "deploy",
     "deployment-plan",
     "develop-product",
@@ -44,7 +42,6 @@ DIRECT_INVOCATION_SKILLS = {
     "diagnose-loop",
     "doctor",
     "docs",
-    "dynamic-workflow",
     "error-handling",
     "eval-loop",
     "feature-converge",
@@ -106,7 +103,7 @@ def _check_command_skill_consistency(root: Path, actual_skills: set[str], actual
         cmd = next((c for c, s in COMMAND_TO_SKILL.items() if s == skl), skl)
         if cmd not in actual_commands:
             findings.append(
-                f"direct-invocation skill {skl!r} has no commands/{cmd}.md"
+                f"direct-invocation skill {skl!r} is not user-invocable (no /{cmd})"
             )
     return findings
 
@@ -122,7 +119,12 @@ def _load(path: Path, *, default: dict[str, Any] | None = None) -> dict[str, Any
 def _walk_inventory(root: Path) -> dict[str, set[str]]:
     """Return the actual on-disk inventory of skills and commands."""
     skills = {p.parent.name for p in (root / "skills").glob("*/SKILL.md")}
-    commands = {p.stem for p in (root / "commands").glob("*.md")}
+    # `commands/` is gone: a command is a skill whose frontmatter does not set
+    # `user-invocable: false`. The inventory keeps the key so callers that report on
+    # "commands" still work, and it is now derived rather than a second directory.
+    from skill_meta import command_names
+
+    commands = set(command_names(root))
     return {"skills": skills, "commands": commands}
 
 
@@ -157,10 +159,8 @@ def _check_capabilities(root: Path, capabilities: dict[str, Any], actual_skills:
     skl_dups = [name for name, count in Counter(all_skills).items() if count > 1]
     if skl_dups:
         findings.append(f"skills with multiple owners: {', '.join(skl_dups)}")
-    # Detect command files that have no capability
-    unowned_cmds = actual_commands - set(all_commands)
-    if unowned_cmds:
-        findings.append(f"command files with no capability owner: {', '.join(sorted(unowned_cmds))}")
+    # A command is a user-invocable skill, so its capability owner is its skill's.
+    # Only skills are owned; there is no second registry field to reconcile.
     unowned_skls = actual_skills - set(all_skills)
     if unowned_skls:
         findings.append(f"skill files with no capability owner: {', '.join(sorted(unowned_skls))}")
@@ -217,24 +217,19 @@ def _check_skill_activation_paths(root: Path, actual_skills: set[str], actual_co
     only reports the count for a quick at-a-glance check.
     """
     activation_sources = {(root / "AGENTS.md").read_text(encoding="utf-8")}
-    for base in (root / "commands", root / "skills"):
-        for path in base.rglob("*.md"):
-            activation_sources.add(path.read_text(encoding="utf-8"))
-    unreachable_skills: list[str] = []
-    for skl in actual_skills:
-        canonical = f"skills/{skl}/SKILL.md"
-        if not any(canonical in src for src in activation_sources):
-            unreachable_skills.append(skl)
-    unreachable_cmds: list[str] = []
-    for cmd in actual_commands:
-        canonical = f"commands/{cmd}.md"
-        if not any(canonical in src for src in activation_sources):
-            unreachable_cmds.append(cmd)
+    for path in (root / "skills").rglob("*.md"):
+        activation_sources.add(path.read_text(encoding="utf-8"))
+    # A user-invocable skill is reachable by construction - its description is the
+    # trigger a host routes on. Only a skill nobody can type needs a parent that
+    # names it, which mirrors the strict rule in skill_audit.py.
+    unreachable_skills = [
+        skl
+        for skl in actual_skills - actual_commands
+        if not any(f"skills/{skl}/SKILL.md" in src for src in activation_sources)
+    ]
     findings: list[str] = []
     if unreachable_skills:
         findings.append(f"{len(unreachable_skills)} skills with no activation path: {', '.join(sorted(unreachable_skills)[:10])}{'...' if len(unreachable_skills) > 10 else ''}")
-    if unreachable_cmds:
-        findings.append(f"{len(unreachable_cmds)} commands with no activation path: {', '.join(sorted(unreachable_cmds)[:10])}{'...' if len(unreachable_cmds) > 10 else ''}")
     return findings
 
 

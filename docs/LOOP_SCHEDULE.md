@@ -6,7 +6,7 @@
 /loop 2h /plan-loop - Step 1 task from HANDOFF.md
 /loop 1h /develop-product - Step 2 task from HANDOFF.md (after G-ARCH-01)
 /loop 30m Check GitHub Actions + update HANDOFF if red
-/loop 4h /compact-loop - refresh COMPACT.md during long sessions
+/loop 4h /session-start - refresh plan/SESSION_MANIFEST.md during long sessions
 ```
 
 ## Dynamic self-pace
@@ -20,7 +20,7 @@ Agent picks delay based on work:
 | Customer outreach | 24h - check for replies |
 | Research sprint | End of session only |
 | Overnight build | 2h heartbeat + git diff watcher |
-| Tool switch / context pressure | run `/compact-loop` first |
+| Tool switch / context pressure | run `/session-start` first |
 
 ## Tool switch protocol
 
@@ -35,4 +35,4 @@ For long isolated build loops, use your team's approved sandbox or CI runner. Ap
 
 ## Optional overnight consolidation
 
-Schedule a job to refresh `COMPACT.md`, run `/memory-review`, and reconcile `DOUBTS.md` against `DECISIONS.md` - only if your workflow needs it. Do not schedule it with `--stage`: staged writes pile up unapproved and go stale.
+Schedule a job to refresh `plan/SESSION_MANIFEST.md`, run `/memory-review`, and reconcile `DOUBTS.md` against `DECISIONS.md` - only if your workflow needs it. Do not schedule it with `--stage`: staged writes pile up unapproved and go stale.

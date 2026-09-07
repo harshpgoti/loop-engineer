@@ -1,6 +1,7 @@
-"""Audit the chain's command files for canonical-template compliance.
+"""Audit the chain's commands for canonical-template compliance.
 
-Every command file should have these H2 sections, in this order:
+A command is a skill that does not set `user-invocable: false` - there is no
+`commands/` directory. Each one should have these H2 sections, in this order:
 - ## How To Interpret
 - ## Required Reads
 - ## Loop
@@ -22,11 +23,17 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _command_skills(root: Path) -> list[Path]:
+    """Skills a user can type - see `skill_meta`."""
+    from skill_meta import command_skills
+
+    return command_skills(root)
 
 # Canonical sections and the legacy aliases that satisfy them.
 # A command may use either the canonical name or a legacy alias.
@@ -65,7 +72,7 @@ def _has_section(text: str, aliases: list[str]) -> bool:
 
 def audit(root: Path) -> dict[str, Any]:
     findings: list[dict[str, str]] = []
-    for path in sorted((root / "commands").glob("*.md")):
+    for path in sorted(_command_skills(root)):
         text = path.read_text(encoding="utf-8")
         present = {s for s in OPTIONAL_SECTIONS if s in text}
         missing = [
@@ -74,14 +81,14 @@ def audit(root: Path) -> dict[str, Any]:
         ]
         if missing:
             findings.append({
-                "command": path.stem,
-                "path": f"commands/{path.name}",
+                "command": path.parent.name,
+                "path": f"skills/{path.parent.name}/SKILL.md",
                 "missing": ",".join(missing),
             })
     return {
         "version": 1,
         "root": str(root),
-        "total_commands": len(list((root / "commands").glob("*.md"))),
+        "total_commands": len(_command_skills(root)),
         "findings": findings,
     }
 

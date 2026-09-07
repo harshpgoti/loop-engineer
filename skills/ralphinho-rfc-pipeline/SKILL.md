@@ -3,6 +3,7 @@ name: ralphinho-rfc-pipeline
 description: RFC-driven multi-agent DAG execution pattern with quality gates, merge queues, and work unit orchestration. Use when running RFC-driven multi-agent execution with quality gates and a merge queue.
 metadata:
   origin: Loop Engineer
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -88,7 +89,6 @@ If a unit stalls:
 - unit scorecards
 - dependency graph snapshot
 - integration risk summary
-
 
 ## Stop Conditions and Rollback
 

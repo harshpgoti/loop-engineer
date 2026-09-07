@@ -20,11 +20,19 @@ Optional Cursor hooks: `docs/SESSION_LIFECYCLE.md`
 
 ## Commands
 
-Every command routes to `commands/<name>.md` + the matching `skills/<name>/SKILL.md`.
-See the full, current list in **`AGENTS.md`'s Portable Commands table** - not
-duplicated here, since a second copy drifts stale every
-time a command is added. If Cursor doesn't route `/command` automatically, read
-`AGENTS.md`, find the row for what the user typed, and open the two files it names.
+Every command is **one document**: `skills/<name>/SKILL.md`. Its frontmatter
+`description` is the trigger and its body is the procedure. There is no `commands/`
+directory and no command table to keep in sync - a second copy drifts stale every time
+a command is added, which is exactly what happened to the one this replaced.
+
+Cursor routes `/name`; if it does not, read the skill file directly.
+
+```bash
+loop skill-list    # every command, its class, and its owning capability
+```
+
+Treat `/command` as plain text if it is not auto-routed - do not ask the user to paste
+boot prompts.
 
 ## Required Context
 
@@ -54,4 +62,4 @@ For Cursor loop mode:
 /loop 2h /loop-engine
 ```
 
-The loop still routes through `commands/` and `skills/`.
+The loop still routes through `skills/`.

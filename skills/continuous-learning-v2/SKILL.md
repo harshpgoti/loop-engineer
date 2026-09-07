@@ -4,6 +4,7 @@ description: Instinct-based learning system that observes sessions via hooks, cr
 metadata:
   version: 2.1.0
   origin: Loop Engineer
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -395,7 +396,6 @@ v2.1 is fully compatible with v2.0 and v1:
 ---
 
 *Instinct-based learning: building durable patterns into the chain, one observation at a time.*
-
 
 ## Stop Conditions and Rollback
 

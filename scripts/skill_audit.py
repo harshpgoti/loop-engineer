@@ -89,11 +89,29 @@ class SkillAudit:
         self.assignments = policy.get("assignments", {})
 
     def _activation_sources(self) -> dict[Path, str]:
+        """Files that can activate a skill.
+
+        `commands/` used to be one of these, and AGENTS.md's Portable Commands table
+        another. Both are gone: there is one document per capability, and a skill's
+        own frontmatter description is what a host matches a request against. What is
+        left to check is that a skill nothing can *type* is reachable from a skill
+        something can - see `is_reachable`.
+        """
         sources = {self.root / "AGENTS.md": (self.root / "AGENTS.md").read_text(encoding="utf-8")}
-        for base in (self.root / "commands", self.root / "skills"):
-            for path in base.rglob("*.md"):
-                sources[path] = path.read_text(encoding="utf-8")
+        for path in (self.root / "skills").rglob("*.md"):
+            sources[path] = path.read_text(encoding="utf-8")
         return sources
+
+    def is_user_invocable(self, name: str) -> bool:
+        """A skill is an entry point unless it declares otherwise.
+
+        `user-invocable: false` marks model-invoked knowledge - loadable from its
+        description, absent from the `/` menu. Before the command layer was removed
+        this was implied by "no `commands/<name>.md` exists"; now it is declared.
+        """
+        from skill_meta import is_user_invocable
+
+        return is_user_invocable(self.skill_text.get(name, ""))
 
     def _referenced_paths(self, text: str) -> set[str]:
         paths: set[str] = set()
@@ -198,20 +216,23 @@ class SkillAudit:
                             "Fix the path or remove the stale instruction.",
                         )
                     )
+            # A user-invocable skill is reachable by construction: its description is
+            # the trigger a host routes on. Only a skill that cannot be typed needs a
+            # parent that selects it, or nothing can ever reach it.
             canonical_path = f"skills/{name}/SKILL.md"
             incoming = [
                 path
                 for path, source in activation_sources.items()
                 if path != self.skill_files[name] and canonical_path in source
             ]
-            if not incoming:
+            if not incoming and not self.is_user_invocable(name):
                 findings.append(
                     self._finding(
                         "SKILL-REACHABILITY-006",
                         "high",
                         name,
-                        "No incoming activation reference from AGENTS.md, commands, or another skill",
-                        "Wire the skill into a public command or a deterministically selected parent skill.",
+                        "Not user-invocable and no parent skill selects it - nothing can reach it",
+                        "Reference it from a skill that can be invoked, or drop `user-invocable: false`.",
                     )
                 )
         return findings

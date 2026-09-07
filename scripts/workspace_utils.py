@@ -99,9 +99,6 @@ def config_path() -> Path:
     return global_registry
 
 
-CONFIG_PATH = config_path()
-
-
 def load_config() -> dict:
     path = config_path()
     if not path.exists():
@@ -127,3 +124,19 @@ def resolve_workspace(workspace: str | None = None) -> Path:
     if workspace:
         return Path(workspace).expanduser().resolve()
     return Path.cwd().resolve()
+
+
+def normalize_path(path_value: str) -> str:
+    """A path as posix, relative to the app root when it is inside it.
+
+    `setup_loop_engine` and `workspace_registry` each carried a byte-identical copy,
+    both importing `ROOT` from here - so this was already the shared module, minus the
+    function.
+    """
+    path = Path(path_value)
+    if path.is_absolute():
+        try:
+            return path.resolve().relative_to(ROOT).as_posix()
+        except ValueError:
+            return path.resolve().as_posix()
+    return path.as_posix()

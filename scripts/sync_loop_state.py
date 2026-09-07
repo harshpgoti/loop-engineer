@@ -16,7 +16,6 @@ TARGET_FILES = [
     "HANDOFF.md",
     "TASKS.yml",
     "GATES.yml",
-    "COMPACT.md",
     "DEPLOYMENT_PLAN.md",
     "plan/PROD-GAP.md",
 ]
@@ -73,31 +72,29 @@ def detect_drift(workspace: Path) -> tuple[list[str], list[str]]:
 
     memory = read_text(memory_file(workspace))
     handoff = read_text(workspace / "HANDOFF.md")
-    compact = read_text(workspace / "COMPACT.md")
     current_state = read_text(workspace / "CURRENT_STATE.md")
     tasks = read_text(workspace / "TASKS.yml")
     gates = read_text(workspace / "GATES.yml")
 
     memory_cmd = extract_next_command(memory)
     handoff_cmd = extract_next_command(handoff)
-    compact_cmd = extract_next_command(compact)
 
     if memory_cmd and handoff_cmd and memory_cmd != handoff_cmd:
         drift.append(f"Next command mismatch: MEMORY suggests `{memory_cmd}`, HANDOFF suggests `{handoff_cmd}`.")
 
+    # The gate cross-check used to compare memory against COMPACT.md. That file was a
+    # derived summary refreshed on demand, so a mismatch usually meant the summary was
+    # stale rather than that state had drifted. GATES.yml is the source and cannot be.
     memory_gate = extract_active_gate(memory) or extract_active_gate(current_state)
-    compact_gate = extract_active_gate(compact)
-    if memory_gate and compact_gate and memory_gate != compact_gate:
-        drift.append(f"Active gate mismatch: current state `{memory_gate}` vs COMPACT `{compact_gate}`.")
+    gates_gate = extract_active_gate(gates)
+    if memory_gate and gates_gate and memory_gate != gates_gate:
+        drift.append(f"Active gate mismatch: memory says `{memory_gate}`, GATES.yml says `{gates_gate}`.")
 
     if "blocked" in gates.lower() and handoff_cmd == "/plan-loop":
         drift.append("Gates show blocked status but HANDOFF points to `/plan-loop`.")
 
     if "status: blocked" in tasks.lower() and handoff_cmd == "/develop-product":
         drift.append("Blocked tasks exist; confirm HANDOFF is routing to the correct unblock work.")
-
-    if not (workspace / "COMPACT.md").exists():
-        drift.append("COMPACT.md is missing; run `/compact-loop` after sync if context is long.")
 
     if not (workspace / "STATUS.md").exists():
         drift.append("STATUS.md is missing; run `/status` for a quick snapshot.")

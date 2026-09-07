@@ -15,9 +15,9 @@ This is the human-mind file for the product loop. Every agent must update it aut
 ## What We Did
 
 - Created reusable loop command contracts:
-  - `commands/plan-loop.md`
-  - `commands/develop-product.md`
-  - `commands/loop-engine.md`
+  - `skills/plan-loop/SKILL.md`
+  - `skills/develop-product/SKILL.md`
+  - `skills/loop-engine/SKILL.md`
 - Created canonical cross-tool skill pack in `skills/`.
 - Added adapters:
   - `CURSOR.md`

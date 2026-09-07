@@ -45,6 +45,10 @@ Product state never lives in the app dir. Use `/upgrade-loop-engineer` to
 update deliberately and `/doctor` to check the runtime and active workspace.
 The coding agent invokes the internal runtime operations.
 
+> `CURRENT_STATE.md` is a **scope-level** file. At the workspace root it duplicated
+> `HANDOFF.md` (50% of its sentences verbatim) and is retired to
+> `plan/archive/CURRENT_STATE_LOG.md`; root sessions write `HANDOFF.md` only.
+
 ## Environment variables
 
 | Variable | Purpose |

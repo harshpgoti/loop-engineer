@@ -76,7 +76,7 @@ A new skill is the chain's primary extension surface. The pattern:
 4. **Use the canonical sections.** `# Purpose`, `# Read First`, `# Workflow`,
    `# Output`. Add E-pattern sections as needed (Pre-Report Gate, Common
    False Positives, Stop Conditions, Rollback, Prompt Defense Baseline).
-5. **Write `commands/<name>.md`.** Mirror the skill's structure.
+5. **Write `skills/<name>/SKILL.md`.** Mirror the skill's structure.
 6. **Register in `manifests/skill_policy.json`** under `assignments` as
    `"<name>": "<class>"`.
 7. **Add to a capability** in `manifests/capabilities.json`. Find the
@@ -84,7 +84,7 @@ A new skill is the chain's primary extension surface. The pattern:
    list and the command name to its `commands` list. Do not create a new
    capability unless the new skill belongs to none of the existing
    ten.
-8. **Add a row to the Portable Commands table** in `AGENTS.md`.
+8. **Nothing to register.** A skill's frontmatter is its entry in the catalog.
 9. **Run `python scripts/skill_audit.py`** — it must report `Skill audit OK`.
 10. **Run `python scripts/self_audit.py`** — it must report zero findings.
 11. **Run `python -m unittest discover -s scripts -p "test_*.py"`** —
@@ -224,8 +224,8 @@ before writing.
 5. Run `python scripts/self_audit.py` and confirm zero findings.
 6. Run `python -m unittest discover -s scripts -p "test_*.py"` and
    confirm all tests pass.
-7. Open `commands/plan-loop.md` and read the whole file. Then
-   `commands/develop-product.md`. Then `commands/loop-engine.md`. You
+7. Open `skills/plan-loop/SKILL.md` and read the whole file. Then
+   `skills/develop-product/SKILL.md`. Then `skills/loop-engine/SKILL.md`. You
    now understand the chain.
 8. Open `manifests/agents.json` and read the 23 roles. You now
    understand the responsibility matrix.

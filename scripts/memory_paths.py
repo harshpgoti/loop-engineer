@@ -186,7 +186,6 @@ def session_bootstrap_paths(workspace: Path, command: str | None = None) -> list
     ordered.extend(session_bootstrap_feature_paths(workspace, build=slice_mode))
     ordered.extend(
         [
-        workspace / "COMPACT.md",
         workspace / "plan" / "AUTO_SKILLS.md",
         ]
     )
@@ -226,7 +225,6 @@ ON_DEMAND_TRIGGERS = {
     "spec.md": "developing the active feature",
     "feature-plan.md": "developing the active feature",
     "tasks.md": "developing the active feature",
-    "COMPACT.md": "when the context is heavy or you switched tools",
     "AUTO_SKILLS.md": "only when the manifest's Auto section names frontend skills",
     "AUTO_AGENT_SKILLS.md": "only when the manifest's Auto section names agent skills",
     "AUTO_DOMAIN_SKILLS.md": "only when the manifest's Auto section names domain skills",

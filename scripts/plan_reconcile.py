@@ -132,7 +132,7 @@ def plan_surface(workspace: Path, *, scope: str | None = None) -> list[Path]:
                 path = scope_dir / rel
                 if path.is_file():
                     out.append(path)
-    for rel in ("DECISIONS.md", "EVIDENCE_LOG.md", "DEPLOYMENT_PLAN.md", "COMPACT.md", "CURRENT_STATE.md", "CONTEXT.md", "TASKS.yml", "GATES.yml"):
+    for rel in ("DECISIONS.md", "EVIDENCE_LOG.md", "DEPLOYMENT_PLAN.md", "CURRENT_STATE.md", "CONTEXT.md", "TASKS.yml", "GATES.yml"):
         path = workspace / rel
         if path.is_file():
             out.append(path)
@@ -147,7 +147,6 @@ def check_surface(workspace: Path, *, scope: str | None = None) -> list[Path]:
     research records ("Researched for D-M-020", "contradicts D-M-011's kept
     scope") - flagging history as contradiction teaches agents to ignore the
     check. Evidence validity is owned by `loop evidence` and the reference
-    graph. `COMPACT.md` stays in: it claims to be the current summary.
     """
     return [
         p

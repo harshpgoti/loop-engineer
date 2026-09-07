@@ -24,7 +24,7 @@ from setup_options import (
     print_memory_mode_menu,
     resolve_workspace_path,
 )
-from workspace_utils import ROOT, load_config, save_config
+from workspace_utils import ROOT, load_config, normalize_path, save_config
 
 
 STARTER_FILES = [
@@ -36,23 +36,12 @@ STARTER_FILES = [
     "CURRENT_STATE.md",
     "DECISIONS.md",
     "EVIDENCE_LOG.md",
-    "COMPACT.md",
     "plan/README.md",
     ".ai/SESSION_LOG.md",
     "docs/ACCEPTANCE_CRITERIA.md",
     "docs/TEST_PLAN.md",
     "docs/interview_script.md",
 ]
-
-
-def normalize_path(path_value: str) -> str:
-    path = Path(path_value)
-    if path.is_absolute():
-        try:
-            return path.resolve().relative_to(ROOT).as_posix()
-        except ValueError:
-            return path.resolve().as_posix()
-    return path.as_posix()
 
 
 def register_workspace(name: str, workspace: Path, memory_mode: str) -> None:

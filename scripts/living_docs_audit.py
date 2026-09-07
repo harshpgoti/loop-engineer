@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -107,26 +106,6 @@ COMMAND_STOP_WORDS = {
     "open", "save", "load", "edit", "read", "write", "draft", "final",
 }
 
-# The regex below matches a slash command followed by whitespace, end-of-string,
-# or terminal punctuation. The pattern avoids matching URL paths or file paths
-# like /data/ or /tmp/foo.
-BARE_COMMAND_TERMINATORS = (
-    r"\s"        # whitespace
-    r"|\Z"        # end of string
-    r"|,"         # comma
-    r"|;"         # semicolon
-    r"|\."        # period
-    r"|:"         # colon
-    r"|\)"        # close paren
-    r"|]"         # close bracket
-    r"|\??"       # question mark
-    r"|\\"        # backslash
-    r"|`"         # backtick
-    r"|'"         # single quote
-    r"|\""        # double quote
-)
-
-
 def _walk_doc_surface(workspace: Path) -> list[Path]:
     files: list[Path] = []
     for surface in DOC_SURFACE:
@@ -142,15 +121,25 @@ def _walk_doc_surface(workspace: Path) -> list[Path]:
 
 
 def _check_outdated_command(text: str, workspace: Path) -> Iterable[Finding]:
-    """Detect doc references to slash commands that do not exist in the LE
-    app's commands/ or the workspace's scripts/.
+    """Detect doc references to slash commands that no skill provides.
 
     Conservative: matches `` `/cmd` `` (backtick-quoted) or `/cmd` at the
     start of a token (preceded by start-of-line, whitespace, or sentence
     punctuation). URL paths like `plan/foo.md` and inline references like
     `Product/architecture decisions` are skipped.
     """
-    skill_commands = {p.stem for p in (ROOT / "commands").glob("*.md")}
+    # A slash command is a skill that has not opted out of the `/` menu; there is
+    # no commands/ directory to check against any more. Aliases resolve too, so a
+    # doc naming a retired-but-routed name is not drift.
+    from skill_meta import command_names
+
+    skill_commands = set(command_names(ROOT))
+    try:
+        from install_skills import ALIASES
+
+        skill_commands.update(ALIASES)
+    except Exception:  # noqa: BLE001 - the check still works without aliases
+        pass
     # Pattern 1: backtick-quoted /cmd - definitely a command.
     # Pattern 2: /cmd at the start of a token. The character before the
     # slash must be start-of-string, whitespace, or one of `:;,()[]`
@@ -180,9 +169,9 @@ def _check_outdated_command(text: str, workspace: Path) -> Iterable[Finding]:
                 line=line_no,
                 category="outdated-command",
                 severity="high",
-                expected=f"command /{cmd} exists in commands/ or workspace scripts/",
+                expected=f"command /{cmd} is a user-invocable skill or a workspace script",
                 actual=f"command /{cmd} is referenced but does not exist",
-                remediation=f"Either create commands/{cmd}.md in the LE app, or update the doc to remove the /{cmd} reference",
+                remediation=f"Either add skills/{cmd}/SKILL.md in the LE app, or update the doc to remove the /{cmd} reference",
             )
 
 

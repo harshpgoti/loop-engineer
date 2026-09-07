@@ -29,9 +29,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
-SCOPES_DIR = "plan/products"
 SCOPE_META = "scope.json"
-ACTIVE_SCOPE_FILE = ".loop/active-scope.json"
 POINTER_FILE = ".loop-scope"
 
 #: How long a remembered scope keeps being used without asking. Past this, or in a

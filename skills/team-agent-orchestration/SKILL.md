@@ -3,6 +3,7 @@ name: team-agent-orchestration
 description: "Run team-based orchestration for agent squads using work items, ownership, agent Kanban, merge gates, and control pane handoffs. Use when coordinating an agent squad with work items, ownership, Kanban, and merge gates."
 metadata:
   origin: Loop Engineer
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -131,7 +132,6 @@ Finish each orchestration pass with:
 - Tests and eval evidence.
 - Blockers with owner and next action.
 - New shared skill candidates.
-
 
 ## Stop Conditions and Rollback
 

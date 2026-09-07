@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from loop_home import ensure_loop_home, global_data_home, loop_home
+from loop_home import ensure_loop_home, global_data_home
 from workspace_resolver import LOCAL_DATA_DIRNAME, is_global_data_home, local_data_dir
 
 MEMORY_MODES = ("local", "global")

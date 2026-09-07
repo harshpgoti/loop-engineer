@@ -146,7 +146,7 @@ so an unrelated sibling cannot stop the current build.
 
 - **GO** -> load `phases/task-compiler.md` and compile tasks if they aren't yet;
   that is the planning terminus. Under `/loop-engine`, continue into
-  `commands/develop-product.md` when build gates pass. Do not stop and tell the
+  `skills/develop-product/SKILL.md` when build gates pass. Do not stop and tell the
   user to run the next command.
 - **NO-GO** -> this is a legitimate Stop Condition (blocking items need the user).
   Report each remaining blocker and the specific question it needs answered - not

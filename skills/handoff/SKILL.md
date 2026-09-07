@@ -100,6 +100,28 @@ A single `HANDOFF.md` file with the seven fields. The chain's
 `loop session-end` reads it; the chain's `loop session-start` writes
 it (or accepts the prior one).
 
+## Write budget
+
+Write the entry with the writer, not by hand:
+
+```bash
+loop record handoff --command /develop-product   --changed "<what changed>" --blocks "<what it blocks>" --next "<the next action>"
+```
+
+It bounds the entry (500 characters a field) **and** the ledger: older entries past the
+newest three are pushed to `plan/archive/HANDOFF_LOG.md` during the same write, in
+full. So `HANDOFF.md` is at its ceiling after every write rather than after a later
+sweep, and the closeout rotation finds nothing to do.
+
+An over-long field is refused. That is the signal that the text is an argument, and an
+argument belongs in the decision or evidence record the entry cites - `loop record
+decision` and `loop record evidence` keep those.
+
+Free-form editing is what this replaces: entries reached ~20KB each, a session
+narrative where three sentences were needed, and the file 165KB in the core read
+order. Standing sections - the undated `##` kind, working rules and next action - are
+never rotated, so durable guidance goes there and is kept current in place.
+
 ## Anti-Patterns
 
 - **A HANDOFF.md that says "see memory."** The hand-off is the memory;
@@ -132,3 +154,44 @@ it (or accepts the prior one).
   blockers are open.
 - `prod-gap` - the production-readiness report; writes a hand-off
   when blockers are escalated.
+
+## Invocation
+
+Read or write the HANDOFF.md at any chain transition. The hand-off is the durable
+record that survives session boundaries, tool switches, and model resets. Use
+when a chain run ends, a sub-task hands off to its caller, or a session
+resumes.
+
+## How To Interpret
+
+If the user says `/handoff`, `write the handoff`, `what's next`, `update
+HANDOFF.md`, or asks to read or write the chain's hand-off, execute this
+file directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/handoff/SKILL.md`
+3. `HANDOFF.md` (the active workspace)
+4. `state.db`, `.loop/active-feature.json`
+5. the in-flight `TASKS.yml` task
+
+## Loop
+
+```text
+READ the current state (active feature, task, doubts) -> WRITE HANDOFF.md with the 7 fields -> UPDATE state.db
+```
+
+<!-- merged from the /handoff command -->
+
+### Output (invocation)
+
+A single `HANDOFF.md` file with the canonical 7 fields. A hand-off
+without all seven fields is incomplete; the audit (via
+`/self-audit`) flags it.
+
+## Continuation
+
+The next session reads `HANDOFF.md` before any other state. A hand-off
+that does not name the receiver or the next concrete action is a
+TODO, not a hand-off; the next session cannot continue.

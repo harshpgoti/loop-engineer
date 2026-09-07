@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import io
 import json
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -146,7 +145,9 @@ class ChainBenchTests(unittest.TestCase):
                 json.dumps({"assignments": {"a": "read-only"}}), encoding="utf-8"
             )
             (tmp_path / "manifests" / "capabilities.json").write_text(
-                json.dumps({"capabilities": [{"id": "foundation", "commands": ["x"]}]}),
+                # A command is a user-invocable skill, so the capability owns the skill
+                # and the bench counts it once - there is no second directory to seed.
+                json.dumps({"capabilities": [{"id": "foundation", "skills": ["a"]}]}),
                 encoding="utf-8",
             )
             (tmp_path / "manifests" / "agents.json").write_text(

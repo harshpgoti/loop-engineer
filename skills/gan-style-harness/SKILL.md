@@ -4,6 +4,7 @@ description: "Generator-evaluator agent harness for building high-quality applic
 metadata:
   origin: Loop Engineer-community
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Task
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -296,7 +297,6 @@ In practice:
 ## References
 
 - See "Related skills" below for adjacent harnesses in the Loop Engineer chain.
-
 
 ## Stop Conditions and Rollback
 

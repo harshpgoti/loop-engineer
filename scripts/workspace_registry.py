@@ -6,17 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from workspace_utils import ROOT, load_config, save_config
-
-
-def normalize_path(path_value: str) -> str:
-    path = Path(path_value)
-    if path.is_absolute():
-        try:
-            return path.resolve().relative_to(ROOT).as_posix()
-        except ValueError:
-            return path.resolve().as_posix()
-    return path.as_posix()
+from workspace_utils import ROOT, load_config, normalize_path, save_config
 
 
 def cmd_register(args: argparse.Namespace) -> int:

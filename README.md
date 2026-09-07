@@ -69,7 +69,7 @@ Initialize the product, grill assumptions, run the council, lock architecture, c
         ↓
 12. DEPLOYMENT DRAFT      deployment-plan
         ↓
-13. CLOSEOUT              validate_outputs, memory-review, compact-loop
+13. CLOSEOUT              validate_outputs, memory-review, session-start
                           handoff, conversation-analyzer, learn-curator
         ↓
 SESSION-END              (feature converge runs automatically)
@@ -131,7 +131,7 @@ Build from the approved plan one task at a time, then take the slice through rev
                              config-gc (config audit), gateguard (gate enforcement),
                              dashboard-builder (release dashboard)
         ↓
-12. CLOSEOUT              memory-review, compact-loop, handoff,
+12. CLOSEOUT              memory-review, session-start, handoff,
                           conversation-analyzer, learn-curator
         ↓
 SESSION-END              (converge runs automatically)
@@ -160,7 +160,7 @@ Routes between the two branches from state, then cascades plan into develop when
 5. RECOVERY               doctor (health check), release-check (gate verdict),
    (router-only)          sync-loop-state (memory / handoff / task drift)
         ↓
-6. CLOSEOUT               memory-review, compact-loop, handoff,
+6. CLOSEOUT               memory-review, session-start, handoff,
                           conversation-analyzer, learn-curator
         ↓
 SESSION-END
@@ -202,7 +202,7 @@ The user talks; the agent loads the full plan surface and routes each fact to th
 7. RECONCILE              DECISIONS.md, TASKS.yml (gates back to blocked),
                           DOUBTS.md resolved, feature-converge re-check
         ↓
-8. CLOSEOUT               memory-review, compact-loop, handoff, learn-curator
+8. CLOSEOUT               memory-review, session-start, handoff, learn-curator
         ↓
 SESSION-END
 ```
@@ -265,7 +265,7 @@ Use:
 /loop-engine
 ```
 
-Agents should interpret these commands by reading `commands/` and `skills/`. On first run, `/plan-loop` initializes the user's product data automatically into `plan/main_plan.md`, `plan/`, `memories/MEMORY.md`, `DOUBTS.md`, and `TASKS.yml` - all inside the workspace data root, never inside the tool repo.
+Agents should interpret these commands by reading `skills/`. On first run, `/plan-loop` initializes the user's product data automatically into `plan/main_plan.md`, `plan/`, `memories/MEMORY.md`, `DOUBTS.md`, and `TASKS.yml` - all inside the workspace data root, never inside the tool repo.
 
 In central-tool setup, those product files are written to the registered product workspace, not into `loop-engineer/`.
 
@@ -637,7 +637,7 @@ Details: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 /sync-loop-state      # reconcile MEMORY / HANDOFF / TASKS / GATES drift
 /deployment-plan      # write or refresh DEPLOYMENT_PLAN.md
 /release-check        # pre-production readiness check
-/compact-loop         # durable context summary before long runs or tool switches
+/session-start         # durable context summary before long runs or tool switches
 /migrate-import       # import another tool's data after setup; add --scan to classify arbitrary files by content
 /upgrade-loop-engineer  # update tool files without touching product data
 /config-gc            # walk the workspace for env vars / flags / config entries no longer referenced
@@ -772,10 +772,10 @@ python scripts/migrate_workspace.py --workspace ../product
 Use:
 
 ```text
-/compact-loop
+/session-start
 ```
 
-This updates `COMPACT.md` so Codex, Claude Code, Cursor, OpenCode, Grok Build, or any other agent can continue without relying on chat history.
+This updates `plan/SESSION_MANIFEST.md` so Codex, Claude Code, Cursor, OpenCode, Grok Build, or any other agent can continue without relying on chat history.
 
 For parent workspace setup:
 

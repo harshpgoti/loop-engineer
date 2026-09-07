@@ -156,3 +156,60 @@ is the record that the decision was re-examined and held.
 - `session-recall` - surfaces prior decisions from `state.db`.
 - `learn` - records agent-level observations about decisions, not the decisions
   themselves.
+
+## Invocation
+
+Append a revisit to the recursive decision ledger. Use when a recurring
+decision is being re-examined and the chain needs an audit trail of how it
+arrived at the current answer.
+
+## How To Interpret
+
+If the user says `/recursive-decision-ledger`, `append a revisit`, `record this
+revisit`, or asks to log a re-examination of a prior decision, execute this
+file directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/recursive-decision-ledger/SKILL.md`
+3. `<workspace>/.loop/ledger/decisions.jsonl` (the existing ledger)
+
+## Loop
+
+```text
+READ the existing ledger -> DETERMINE outcome (reaffirm | promote | supersede) -> APPEND one line -> MIRROR to DECISIONS.md and/or ADR
+```
+
+## Output
+
+A single line appended to `<workspace>/.loop/ledger/decisions.jsonl` and
+a one-line update to `<workspace>/DECISIONS.md` (when the outcome is
+promote or supersede).
+
+## Continuation
+
+The next session reads the ledger before any decision. A prior answer
+that was reaffirmed is the default; a prior answer that was superseded
+is the resolved answer; a prior answer that was deferred is a Stop
+Condition for the next revisit.
+
+## Invocation (merged from decision-ledger)
+
+description: "Append a revisit to the recursive decision ledger. Use when a recurring decision is Invoke when the user types /decision-ledger or asks for this workflow."
+If the user says `/decision-ledger`, `append a revisit`, `record this revisit`, or asks
+3. `.loop/ledger/decisions.jsonl` (existing ledger)
+5. `docs/adr/` (the canonical ADRs)
+6. `state.db` (search for prior revisits of the same id)
+READ LEDGER -> DETERMINE OUTCOME (reaffirm | promote | supersede) -> APPEND ONE LINE -> MIRROR TO DECISIONS.MD AND/OR ADR
+  "approved_by": "<required for promote or supersede>"
+A new choice replaces the prior winner only when **all** are true:
+1. The new evidence (`fresh_info`) was not available at the prior decision.
+4. The prior winner's status moves to `superseded` everywhere it appears.
+If any is missing, the new choice does not enter as `promote`. Record it as
+`fresh_info` on the next revisit until the gate is satisfied.
+`reaffirm` → no further action; the ledger line is the record.
+`promote` / `supersede` → mirror to `DECISIONS.md` and/or ADR, mark prior as superseded.
+1. The appended ledger line
+2. The mirrored updates to `DECISIONS.md` and/or ADR (if any)
+3. The next action (if a promotion gate was missing)

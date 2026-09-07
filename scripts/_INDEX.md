@@ -19,7 +19,7 @@
 | `cloud_inventory.py` | What this product has actually created in a cloud account, and why |
 | `codehealth.py` | Code-health snapshot for the active workspace |
 | `command_audit.py` | Audit the chain's command files for canonical-template compliance |
-| `compact_context.py` | Create a durable COMPACT.md summary for long-running product loops |
+| `compact_context.py` | Create a durable plan/SESSION_MANIFEST.md summary for long-running product loops |
 | `contracts.py` | Cross-scope interfaces: one provider, many consumers, checked deterministically |
 | `dashboard.py` | Build a self-contained HTML dashboard from a YAML spec |
 | `dependency_ledger.py` | What a sub-product has *declared* about the modules it depends on |

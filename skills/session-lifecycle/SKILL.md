@@ -1,6 +1,7 @@
 ---
 name: session-lifecycle
 description: Always-on session start/end for any tool. Run loop session-start before work and loop session-end before stopping. Regenerates plan/SESSION_MANIFEST.md and runs memory review.
+user-invocable: false
 ---
 
 # Session Lifecycle (Always-on)
@@ -109,7 +110,6 @@ Safe to run `session-start` multiple times per day; each run refreshes recall an
 - `docs/SESSION_LIFECYCLE.md`
 - `skills/session-recall/SKILL.md`
 - `skills/memory-review/SKILL.md`
-
 
 ## Stop Conditions and Rollback
 

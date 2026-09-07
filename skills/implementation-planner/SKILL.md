@@ -1,6 +1,7 @@
 ---
 name: implementation-planner
 description: "Plans implementation like a senior engineer before coding: reads the active task, identifies files/modules, risks, tests, rollout, and rollback. Use inside /develop-product before editing code."
+user-invocable: false
 ---
 
 # Implementation Planner
@@ -50,7 +51,6 @@ Before coding, write a short implementation plan:
 - rollback/handoff notes
 
 Then implement only that scope.
-
 
 ## Stop Conditions and Rollback
 

@@ -95,10 +95,6 @@ def cmd_deployment_plan(args: argparse.Namespace) -> int:
     return run_script("deployment_plan.py", _workspace_args(args) + extra)
 
 
-def cmd_compact(args: argparse.Namespace) -> int:
-    return run_script("compact_context.py", _workspace_args(args))
-
-
 def cmd_prod_gap(args: argparse.Namespace) -> int:
     return run_script("prod_gap.py", _workspace_args(args))
 
@@ -458,6 +454,24 @@ def cmd_archive(args: argparse.Namespace) -> int:
     return run_script("state_archive.py", extra)
 
 
+def cmd_record(args: argparse.Namespace) -> int:
+    if args.record_cmd == "handoff":
+        extra = ["handoff", "--claim", args.changed]
+        for flag, value in (("--blocks", args.blocks), ("--next", args.next_action),
+                            ("--command", args.command), ("--date", args.on)):
+            if value:
+                extra += [flag, value]
+        return run_script("records.py", extra + _workspace_args(args))
+    extra = ["decision" if args.record_cmd == "decision" else "evidence",
+             "--id", args.id, "--title", args.title, "--claim", args.claim]
+    for flag, value in (("--detail", args.detail), ("--supersedes", getattr(args, "supersedes", "")),
+                        ("--type", getattr(args, "source_type", "")), ("--confidence", getattr(args, "confidence", "")),
+                        ("--date", getattr(args, "on", None))):
+        if value:
+            extra += [flag, value]
+    return run_script("records.py", extra + _workspace_args(args))
+
+
 def cmd_budget(args: argparse.Namespace) -> int:
     extra = _workspace_args(args)
     if args.enforce:
@@ -757,11 +771,6 @@ def build_parser() -> argparse.ArgumentParser:
     auto_skills.add_argument("--write", action="store_true", help="Write plan/AUTO_SKILLS.md.")
     auto_skills.set_defaults(func=cmd_auto_skills)
 
-    compact_p = sub.add_parser("compact", help="Write COMPACT.md summary.")
-
-    compact_p.add_argument("--workspace", default=argparse.SUPPRESS)
-
-    compact_p.set_defaults(func=cmd_compact)
     prod_gap_p = sub.add_parser("prod-gap", help="Analyze production readiness gaps.")
     prod_gap_p.add_argument("--workspace", default=argparse.SUPPRESS)
     prod_gap_p.set_defaults(func=cmd_prod_gap)
@@ -1075,6 +1084,35 @@ def build_parser() -> argparse.ArgumentParser:
     archive.add_argument("--dry-run", action="store_true", help="Report what would compact.")
     archive.add_argument("--search", default=None, help="Find an archived answer without loading the file.")
     archive.set_defaults(func=cmd_archive)
+
+    # Writing a record in its final shape is what keeps these files bounded. The
+    # alternative - free-form prose plus a compactor - is what let DECISIONS.md reach
+    # 225KB. `DOUBTS.md` has had `loop doubts add/resolve` from the start and did not.
+    record = sub.add_parser("record", help="Record a decision or evidence finding in its final shape.")
+    record_sub = record.add_subparsers(dest="record_cmd", required=True)
+    hp = record_sub.add_parser("handoff", help="Write a bounded handoff entry; push the overflow now.")
+    hp.add_argument("--changed", required=True, help="What changed. One or two sentences.")
+    hp.add_argument("--blocks", default="", help="What it blocks.")
+    hp.add_argument("--next", dest="next_action", default="", help="The next concrete action.")
+    hp.add_argument("--command", default="", help="The command that produced it, e.g. /develop-product.")
+    hp.add_argument("--date", dest="on", default=None)
+    hp.add_argument("--workspace", default=argparse.SUPPRESS)
+    hp.set_defaults(func=cmd_record)
+
+    for kind in ("decision", "evidence"):
+        rp = record_sub.add_parser(kind, help=f"Append a schema-shaped {kind}.")
+        rp.add_argument("--id", required=True)
+        rp.add_argument("--title", required=True)
+        rp.add_argument("--claim", required=True, help=f"The {kind} itself. One paragraph.")
+        rp.add_argument("--detail", default="", help="Rationale or sourcing - kept in full in plan/archive/.")
+        rp.add_argument("--date", dest="on", default=None)
+        if kind == "decision":
+            rp.add_argument("--supersedes", default="")
+        else:
+            rp.add_argument("--type", dest="source_type", default="")
+            rp.add_argument("--confidence", default="")
+        rp.add_argument("--workspace", default=argparse.SUPPRESS)
+        rp.set_defaults(func=cmd_record)
 
     budget = sub.add_parser(
         "budget", help="Check every canonical state file against its size ceiling."

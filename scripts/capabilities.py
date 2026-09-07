@@ -20,7 +20,8 @@ class CapabilityRegistry:
         self.profile_data = profile_data
         self.capabilities = {item["id"]: item for item in registry_data.get("capabilities", [])}
         self.profiles = {item["id"]: item for item in profile_data.get("profiles", [])}
-        self.command_owners = self._owners("commands")
+        # A capability used to own a command and a skill under one name. With one
+        # document per capability there is one thing to own.
         self.skill_owners = self._owners("skills")
 
     @classmethod
@@ -60,7 +61,7 @@ class CapabilityRegistry:
             errors.append(f"capability has multiple definitions: {duplicate}")
 
         supported = set(self.registry_data.get("supported_harnesses", []))
-        for field, directory, suffix in (("commands", "commands", ".md"), ("skills", "skills", None)):
+        for field, directory, suffix in (("skills", "skills", None),):
             names: list[str] = []
             for capability in self.registry_data.get("capabilities", []):
                 names.extend(capability.get(field, []))
@@ -133,14 +134,13 @@ class CapabilityRegistry:
         return {
             "profile": profile_name,
             "capabilities": capabilities,
-            "commands": sorted(name for name, owner in self.command_owners.items() if owner in capabilities),
             "skills": sorted(name for name, owner in self.skill_owners.items() if owner in capabilities),
             "context_cost": sum(self.capabilities[name]["context_cost"] for name in capabilities),
             "context_budget": profile["context_budget"],
         }
 
     def explain(self, name: str) -> dict[str, Any]:
-        capability_id = name if name in self.capabilities else self.command_owners.get(name) or self.skill_owners.get(name)
+        capability_id = name if name in self.capabilities else self.skill_owners.get(name)
         if not capability_id:
             raise KeyError(f"unknown capability, command, or skill: {name}")
         capability = dict(self.capabilities[capability_id])
@@ -163,15 +163,14 @@ class CapabilityRegistry:
             "",
             "Rendered from `manifests/capabilities.json`.",
             "",
-            "| Capability | Requires | Commands | Skills | Cost |",
-            "|---|---|---|---|---:|",
+            "| Capability | Requires | Skills | Cost |",
+            "|---|---|---|---:|",
         ]
         for item in self.capabilities.values():
             lines.append(
-                "| {id} | {requires} | {commands} | {skills} | {context_cost} |".format(
+                "| {id} | {requires} | {skills} | {context_cost} |".format(
                     id=item["id"],
                     requires=", ".join(item["requires"]) or "—",
-                    commands=", ".join(item["commands"]) or "—",
                     skills=", ".join(item["skills"]) or "—",
                     context_cost=item["context_cost"],
                 )
@@ -215,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
                 for error in errors:
                     print(f"ERROR: {error}")
                 return 1
-            print(f"Capability registry OK: {len(registry.capabilities)} capabilities, {len(registry.command_owners)} commands, {len(registry.skill_owners)} skills, {len(registry.profiles)} profiles.")
+            print(f"Capability registry OK: {len(registry.capabilities)} capabilities, {len(registry.skill_owners)} skills, {len(registry.profiles)} profiles.")
     except KeyError as exc:
         parser.error(str(exc))
     return 0

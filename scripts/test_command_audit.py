@@ -35,12 +35,14 @@ class CommandAuditTests(unittest.TestCase):
         from pathlib import Path
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            (tmp_path / "commands").mkdir()
-            (tmp_path / "commands" / "stub.md").write_text(
+            (tmp_path / "skills" / "stub").mkdir(parents=True)
+
+            (tmp_path / "skills" / "full").mkdir(parents=True)
+            (tmp_path / "skills" / "stub" / "SKILL.md").write_text(
                 "# /stub\n\n## How To Interpret\n\nRun me.\n\n## Required Reads\n\n1. AGENTS.md\n\n",
                 encoding="utf-8",
             )
-            (tmp_path / "commands" / "full.md").write_text(
+            (tmp_path / "skills" / "full" / "SKILL.md").write_text(
                 "# /full\n\n"
                 "## How To Interpret\n\nRun me.\n\n"
                 "## Required Reads\n\n1. AGENTS.md\n\n"
@@ -71,9 +73,9 @@ class CommandAuditTests(unittest.TestCase):
         from pathlib import Path
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            (tmp_path / "commands").mkdir()
-            (tmp_path / "commands" / "legacy.md").write_text(
-                "# /legacy\n\n"
+            (tmp_path / "skills" / "legacy").mkdir(parents=True)
+            (tmp_path / "skills" / "legacy" / "SKILL.md").write_text(
+                "---\nname: legacy\n---\n\n# legacy\n\n"
                 "## Purpose\n\nLegacy form.\n\n"
                 "## Required Reads\n\n1. AGENTS.md\n\n"
                 "## Process\n\nLegacy form.\n\n"

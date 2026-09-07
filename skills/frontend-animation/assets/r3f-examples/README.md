@@ -428,7 +428,6 @@ export default function GradientText() {
 
 ## 6. Post-Processing Effects
 
-
 ```jsx
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, Bloom, DepthOfField, Vignette } from '@react-three/postprocessing'
@@ -468,7 +467,6 @@ export default function PostProcessingScene() {
 ---
 
 ## 7. Physics Simulation
-
 
 ```jsx
 import { Canvas } from '@react-three/fiber'

@@ -194,7 +194,6 @@ gsap.to(".class", {x: "-=20" });
 ```
 `x: "+=20"` would add 20 to the current value. `"*=2"` would multiply by 2, and `"/=2"` would divide by 2.
 
-
 ### Defaults
 
 Set project-wide Tween defaults with **gsap.defaults()**:
@@ -537,7 +536,6 @@ scrollTrigger: {
 
 - **pinSpacing** - default `true`; adds spacer element so layout doesn’t collapse when the pinned element is set to `position: fixed`. Set `pinSpacing: false` only when layout is handled separately.
 
-
 ### Markers (Development)
 
 Use during development to see trigger positions:
@@ -767,7 +765,6 @@ GSAP runs in the browser. Do not call gsap or ScrollTrigger during SSR.
 - ❌ Animate using selector strings that can match elements outside the current component unless a `scope` is defined in useGSAP or gsap.context() so only elements inside the component are affected.
 - ❌ Skip cleanup; always revert context or kill tweens/ScrollTriggers in the effect return to avoid leaks and updates on unmounted nodes.
 - ❌ Run GSAP or ScrollTrigger during SSR; keep all usage inside client-only lifecycle (e.g. useGSAP).
-
 
 #### Learn More
 

@@ -3,6 +3,7 @@ name: autonomous-agent-harness
 description: Transform agent harness into a fully autonomous agent system with persistent memory, scheduled operations, computer use, and task queuing. Built on the host harness's native crons, dispatch, MCP tools, and memory. Use when the user wants continuous autonomous operation, scheduled tasks, or a self-directing agent loop.
 metadata:
   origin: Loop Engineer
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -206,7 +207,6 @@ description: Persistent task queue for autonomous operation
 | Context Manager | session management + memory | Loop Engineer session lifecycle |
 | Task Queue | memory-persisted task list | task tracking + memory files |
 
-
 ## Setup Guide
 
 ### Step 1: Configure MCP Servers
@@ -295,7 +295,6 @@ Trigger: 30 min before each calendar event
 - Remote dispatch may have rate limits. Design crons with appropriate intervals.
 - Memory files should be kept concise. Archive old data rather than letting files grow unbounded.
 - Always verify that scheduled tasks completed successfully. Add error handling to cron prompts.
-
 
 ## Stop Conditions and Rollback
 

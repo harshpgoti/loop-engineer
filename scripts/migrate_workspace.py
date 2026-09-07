@@ -37,7 +37,6 @@ def apply_workspace_v8(
     """Bring any workspace at versions 0-7 to the current canonical layout."""
     results: list[str] = []
     for rel, source in (
-        ("COMPACT.md", "templates/starter/COMPACT.md"),
         ("plan/PROD-GAP.md", "templates/prod_gap.template.md"),
         ("RELEASE_CHECK.md", "templates/release_check.template.md"),
         ("STATUS.md", "templates/status.template.md"),

@@ -6,7 +6,6 @@ This is intentionally lightweight. It checks structure, not quality of prose.
 
 from __future__ import annotations
 
-import sys
 import argparse
 import re
 from pathlib import Path

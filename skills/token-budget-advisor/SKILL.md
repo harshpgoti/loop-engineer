@@ -15,6 +15,7 @@ description: >-
   "token" refers to auth/session/payment tokens rather than response size.
 metadata:
   origin: community
+user-invocable: false
 ---
 ## Loop Engineer integration
 

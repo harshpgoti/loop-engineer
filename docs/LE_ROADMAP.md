@@ -69,7 +69,7 @@ Common False Positives) to the assurance skills.
   `adr` -> `architecture-decision-records`, `decision-ledger` ->
   `recursive-decision-ledger`, `dynamic-workflow` -> `dynamic-workflow-mode`.
 - **DIRECT_INVOCATION_SKILLS set:** the audit now enforces that any
-  direct-invocation skill has a matching `commands/<name>.md` file.
+  direct-invocation skill has a matching `skills/<name>/SKILL.md` file.
 - **Retroactive AGENTS.md fix:** the rounds 2-7 Portable Commands table
   rows were missing from this folder (they had been written to a
   different path). They are now in the table.

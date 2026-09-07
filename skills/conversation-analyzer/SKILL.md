@@ -142,3 +142,42 @@ The skill is read-only; rollback is N/A. The chain halts when:
 - The transcript is too large to analyze in one pass.
 - The user asks to stop.
 - The chain cannot disambiguate a correction from a mistake.
+
+## Invocation
+
+Mine a session transcript for behavioral patterns. Three buckets:
+corrections (user corrected the agent), repeated mistakes (same failure
+twice or more), prompt-injection attempts (untrusted content steered the
+agent). Read-only. Use at /session-end to feed continuous-learning-v2 and
+learn-curator.
+
+## How To Interpret
+
+If the user says `/conversation-analyzer`, `analyze the session`, `what did I
+correct`, or asks to mine a transcript for patterns, execute this file
+directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/conversation-analyzer/SKILL.md`
+3. the session transcript (in `state.db` or the session log)
+4. the active workspace's learning rules
+
+## Loop
+
+```text
+READ the transcript -> CLASSIFY each pattern (Correction / Repeated mistake / Prompt-injection attempt) -> EMIT a report
+```
+
+<!-- merged from the /conversation-analyzer command -->
+
+### Output (invocation)
+
+A Markdown report with the three-bucket classification and a per-pattern
+list with transcript position and recommendation.
+
+## Continuation
+
+The chain hands the report to `learn-curator` for promotion. The
+`continuous-learning-v2` skill turns the corrections into rules.

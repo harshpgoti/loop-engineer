@@ -12,6 +12,28 @@ queryable artifact. The chain has memory; ADRs are the memory's structural backb
 When a future session asks "why are we using X?", the answer is an ADR, not a Slack
 scroll.
 
+## How To Interpret
+
+If the user types `/adr`, asks to record an architectural decision, or a council
+or planning phase locks a non-trivial choice (framework, database, deployment
+shape, auth provider, model tier), execute this file directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/architecture-decision-records/SKILL.md` (this file)
+3. `DECISIONS.md` - the decision may already exist or be superseded
+4. `plan/main_plan.md` for the architecture the decision changes
+
+## Loop
+
+```text
+READ DECISIONS -> DRAFT ADR (context, decision, alternatives, consequences)
+  -> RECORD in DECISIONS.md -> LINK from the plan/task that depends on it
+```
+
+See `## Workflow` below for the step detail.
+
 ## When to use
 
 - a non-trivial architectural choice is locked (framework, library, database, deployment
@@ -163,6 +185,23 @@ This is the mechanism that prevents the chain from rediscovering a decision.
 - One-line citation in `plan/main_plan.md` `## Tech Stack` (if the decision is at stack level)
 - One-line entry in `state.db` via the chain's session-closeout log
 
+## Recording a decision or a finding
+
+Never hand-append to `DECISIONS.md` or `EVIDENCE_LOG.md`. Both are written with the
+schema-shaped writer, the same discipline `loop doubts resolve` has always had:
+
+```bash
+loop record decision --id D-M-071 --title "<short title>"   --claim "<the decision, one paragraph>"   --detail "<rationale, evidence, consequences - kept in full>" [--supersedes D-M-042]
+
+loop record evidence --id E-M-272 --title "<short title>"   --claim "<the finding, one paragraph>"   --detail "<citations, method, caveats>" --type "<source>" --confidence "<high|medium|low>"
+```
+
+The claim stays inline and is capped at 700 characters; the detail goes straight to
+`plan/archive/`. That is why these files stay inside their read ceilings without ever
+being compacted - a record written this way is already in its final shape. An
+over-long claim is **refused**, with the instruction to move the reasoning to
+`--detail`; do not work around it by editing the file directly.
+
 ## Anti-Patterns
 
 - An ADR that explains "what" without explaining "why" (deciders cannot re-derive intent
@@ -184,7 +223,32 @@ This is the mechanism that prevents the chain from rediscovering a decision.
 - `plan-canvas` - visuals that surface architecture decisions before they are locked;
 - `decision-ledger` (if/when added) - append-only ledger for multi-rollout decisions.
 
-
 ## Stop Conditions and Rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+
+## Invocation (merged from /adr)
+
+description: "Capture an architectural decision as a durable ADR (Architecture Decision Record). Invoke when the user types /adr or asks for this workflow."
+Capture an architectural decision as a durable ADR (Architecture Decision Record).
+If the user says `/adr`, `adr`, `record an architecture decision`, `why did we choose X`,
+or asks to lock in a non-trivial choice (framework, library, database, pattern, deployment
+shape, auth provider, queue, model tier routing), execute this file directly.
+Also run it, unasked, when `/plan-loop` or `/revise-plan` locks a decision whose rationale
+survives the session - that is the canonical ADR signal.
+2. `skills/architecture-decision-records/SKILL.md`
+3. `docs/adr/` (existing decisions)
+4. `plan/main_plan.md` `## Tech Stack`
+DETECT DECISION SIGNAL -> RESOLVE EXISTING ADR -> NUMBER NEW ADR -> WRITE FILE -> UPDATE INDEX -> REFERENCE FROM PLAN
+- **Supersedes:** <ADR numbers or blank>
+- **Superseded by:** <ADR numbers or blank>
+<what forces are at play; cite EVIDENCE_LOG entries>
+1. `docs/adr/NNNN-<slug>.md` path
+2. `docs/adr/README.md` updated with a new index row
+3. Existing ADR's `Status` updated if applicable
+4. One-line citation in `plan/main_plan.md` `## Tech Stack` if the decision is at stack level
+5. Entry in `state.db` via session-closeout
+The ADR is the canonical place for the decision rationale. Subsequent plans, tasks, and
+reviews must cite the ADR number - not re-derive the reasoning in their own. If the chain
+makes a contradictory decision later, it must write a new ADR that `Supersedes:` the prior
+one. Silent contradiction is a bug.

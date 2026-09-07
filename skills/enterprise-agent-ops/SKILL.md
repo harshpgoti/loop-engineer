@@ -3,6 +3,7 @@ name: enterprise-agent-ops
 description: Operate long-lived agent workloads with observability, security boundaries, and lifecycle management. Use when running long-lived agent workloads that need observability, security boundaries, or lifecycle control.
 metadata:
   origin: Loop Engineer
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -71,7 +72,6 @@ This skill pairs with:
 - systemd services
 - container orchestrators
 - CI/CD gates
-
 
 ## Stop Conditions and Rollback
 

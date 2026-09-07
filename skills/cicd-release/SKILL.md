@@ -1,6 +1,7 @@
 ---
 name: cicd-release
 description: "Builds and validates CI/CD and release readiness: GitHub Actions, Docker, migrations, staging deploys, smoke tests, rollback, monitoring, and release gates. Use for deployment and release work."
+user-invocable: false
 ---
 
 # CI/CD Release
@@ -42,7 +43,6 @@ Inherits `docs/SKILL_CONTRACT.md`.
 - Rollback path
 - Deployment plan updates
 - Gate status
-
 
 ## Stop Conditions and Rollback
 

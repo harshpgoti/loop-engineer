@@ -122,7 +122,7 @@ Key skills:
 - `skills/loop-engine/SKILL.md`
 - `skills/cicd-release/SKILL.md`
 - `skills/tool-orchestrator/SKILL.md`
-- `skills/compact-loop/SKILL.md`
+- `plan/SESSION_MANIFEST.md`
 
 ## `/prod-gap`
 
@@ -150,12 +150,12 @@ read decisions/doubts/plan-loop
 
 Run automatically at closeout of `/develop-product` and `/loop-engine`, and after `/release-check` when preparing launch.
 
-## `/compact-loop`
+## `/session-start`
 
 ```text
 read state
 -> summarize current product context
--> write COMPACT.md
+-> write plan/SESSION_MANIFEST.md
 -> update HANDOFF.md
 -> optionally use native tool compaction
 ```
@@ -165,7 +165,7 @@ Use before tool switches and during long loops.
 ## `/upgrade-loop-engineer`
 
 ```text
-compact-loop
+session-start
 -> detect separate vs embedded setup
 -> protect product-state files
 -> dry-run upgrade

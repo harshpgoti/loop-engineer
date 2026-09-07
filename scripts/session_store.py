@@ -163,3 +163,26 @@ def prune_sessions(db_path: Path, keep: int = SESSION_RETENTION_ROWS) -> int:
         return cur.rowcount or 0
     finally:
         conn.close()
+
+def recent_sessions_chunk(workspace: Path, limit: int = 4000, *, sessions: int = 3) -> str:
+    """Last sessions as one text blob, for routers that score against recent context.
+
+    Both skill routers carried a byte-identical private copy of this. It belongs next
+    to `recent_sessions`, which is what it calls. `memory_paths` is imported inside the
+    function to keep this module free of the import it would otherwise need.
+    """
+    try:
+        from memory_paths import state_db
+
+        db = state_db(workspace)
+        if not db.exists():
+            return ""
+        init_db(db)
+        rows = recent_sessions(db, limit=sessions)
+    except Exception:  # noqa: BLE001 - a router must not fail on an unreadable db
+        return ""
+    parts = []
+    for row in rows:
+        body = (row.get("body") or "").strip().replace("\n", " ")[:500]
+        parts.append(f"{row.get('command', '?')} {row.get('title', 'session')}: {body}")
+    return "\n".join(parts)[:limit]

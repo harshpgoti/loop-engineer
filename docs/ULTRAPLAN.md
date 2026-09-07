@@ -86,4 +86,4 @@ loop plan-loop ultraplan next --step "19"  # explicit existing step
 ## Skills
 
 - `skills/plan-loop/phases/ultraplan.md`
-- Wired in `commands/plan-loop.md` and `commands/loop-engine.md`
+- Wired in `skills/plan-loop/SKILL.md` and `skills/loop-engine/SKILL.md`

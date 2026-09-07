@@ -294,3 +294,167 @@ class BulletShape(unittest.TestCase):
         for line in original.splitlines():
             if line.startswith("- **"):
                 self.assertTrue(line in now or line in sink, f"lost bullet: {line[:40]}")
+
+
+class Sprawl(unittest.TestCase):
+    """The count budget. Reference is the signal; age only describes a finding."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ws = Path(self.tmp.name)
+        (self.ws / "plan").mkdir()
+        self.addCleanup(self.tmp.cleanup)
+
+    def _write(self, rel: str, text: str = "x\n", age_days: int = 0):
+        p = self.ws / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+        if age_days:
+            import os, time
+            t = time.time() - age_days * 86_400
+            os.utime(p, (t, t))
+        return p
+
+    def test_a_referenced_file_is_never_reported_however_old(self):
+        """Quiet is not abandoned.
+
+        Fourteen `plan/*.md` files on the real workspace were untouched for over a
+        week and every one was live - HANDOFF told the reader to open one before
+        touching row 12. Reporting on age alone would have proposed retiring them.
+        """
+        self._write("plan/main_plan.md", "See `plan/LIMITS.md` before row 12.\n")
+        self._write("plan/LIMITS.md", "limits\n", age_days=90)
+        self.assertEqual([], sb.sprawl(self.ws))
+
+    def test_an_unreferenced_old_file_is_abandoned(self):
+        self._write("plan/main_plan.md", "# Plan\n")
+        self._write("plan/AUDIT_2026-01-01.md", "one-shot report\n", age_days=40)
+        rows = sb.sprawl(self.ws)
+        self.assertEqual(1, len(rows))
+        self.assertEqual("abandoned", rows[0]["verdict"])
+
+    def test_an_unreferenced_new_file_is_only_unlinked(self):
+        """Written this session and not wired up yet is a normal mid-session state."""
+        self._write("plan/main_plan.md", "# Plan\n")
+        self._write("plan/FRESH.md", "just written\n")
+        self.assertEqual("unlinked", sb.sprawl(self.ws)[0]["verdict"])
+
+    def test_a_reference_that_survives_only_in_the_archive_does_not_keep_a_file_live(self):
+        self._write("plan/main_plan.md", "# Plan\n")
+        self._write("plan/archive/OLD_LOG.md", "mentions `plan/GONE.md`\n")
+        self._write("plan/GONE.md", "nothing live points here\n", age_days=30)
+        self.assertEqual(["plan/GONE.md"], [r["file"] for r in sb.sprawl(self.ws)])
+
+    def test_loop_owned_and_step_files_are_exempt(self):
+        """A generated view is allowed to sit untouched; being quiet is its job."""
+        self._write("plan/main_plan.md", "# Plan\n")
+        for name in ("PROD-GAP.md", "RETIRED.md", "step_07_thing.md", "AUTO_SKILLS.md"):
+            self._write(f"plan/{name}", "generated\n", age_days=60)
+        self.assertEqual([], sb.sprawl(self.ws))
+
+    def test_nested_scope_packs_are_not_sprawl(self):
+        """`plan/products/<slug>/` is structure, not loose reports."""
+        self._write("plan/main_plan.md", "# Plan\n")
+        self._write("plan/products/auth/overview.md", "scope pack\n", age_days=60)
+        self.assertEqual([], sb.sprawl(self.ws))
+
+    def test_report_never_deletes(self):
+        self._write("plan/main_plan.md", "# Plan\n")
+        orphan = self._write("plan/ORPHAN.md", "keep me\n", age_days=99)
+        sb.sprawl(self.ws)
+        sb.render_report(self.ws)
+        self.assertTrue(orphan.is_file(), "sprawl reports; it must never remove a document")
+
+
+class PlanSplit(unittest.TestCase):
+    """Progressive disclosure for the one boot file that cannot rotate."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ws = Path(self.tmp.name)
+        (self.ws / "plan").mkdir()
+        self.addCleanup(self.tmp.cleanup)
+
+    def _plan(self, sections: int, body: int = 5_000) -> str:
+        out = ["# Main Plan - Test\n", "\n", "Preamble line.\n", "\n"]
+        for i in range(1, sections + 1):
+            out.append(f"## {i}. Section number {i}\n\n{'s' * body}\n\n")
+        return "".join(out)
+
+    def test_front_sections_are_the_ones_kept(self):
+        """Order is meaning in a plan: the summary is at the top, reference behind it."""
+        plan = sb.plan_split(self._plan(8), ceiling=12_000)
+        self.assertEqual("1. Section number 1", plan["keep"][0]["title"])
+        self.assertTrue(plan["move"])
+        self.assertGreater(int(plan["move"][0]["title"].split(".")[0]), 1)
+
+    def test_the_opening_section_survives_any_ceiling(self):
+        """A plan whose opening is behind a link is a table of contents, not a plan."""
+        plan = sb.plan_split(self._plan(5, body=50_000), ceiling=10)
+        self.assertEqual(1, len(plan["keep"]))
+
+    def test_no_section_body_is_rewritten(self):
+        plan = sb.plan_split(self._plan(8), ceiling=12_000)
+        for section in plan["keep"] + plan["move"]:
+            self.assertIn("s" * 5_000, section["text"])
+
+    def test_slug_is_numbered_and_readable(self):
+        self.assertEqual("07-architecture", sb._slug("7. Architecture — master-level constraints"))
+        self.assertEqual("10-success-measures", sb._slug("10. Success measures for the next 90 days"))
+        self.assertEqual("08-deployment-infrastructure", sb._slug("8. Deployment & Infrastructure"))
+
+    def test_dry_run_writes_nothing(self):
+        path = self.ws / "plan" / "main_plan.md"
+        original = self._plan(8)
+        path.write_text(original, encoding="utf-8")
+        sb.split_plan_file(self.ws, apply=False)
+        self.assertEqual(original, path.read_text(encoding="utf-8"))
+        self.assertFalse((self.ws / sb.PLAN_SPLIT_DIR).exists())
+
+    def test_apply_shrinks_the_plan_and_writes_one_file_per_section(self):
+        path = self.ws / "plan" / "main_plan.md"
+        path.write_text(self._plan(8), encoding="utf-8")
+        result = sb.split_plan_file(self.ws, apply=True)
+        self.assertEqual("split", result["action"])
+        self.assertLess(path.stat().st_size, 8 * 5_000)
+        for rel in result["files"]:
+            self.assertTrue((self.ws / rel).is_file(), f"missing section file: {rel}")
+
+    def test_every_moved_section_is_recoverable_in_full(self):
+        path = self.ws / "plan" / "main_plan.md"
+        original = self._plan(8)
+        path.write_text(original, encoding="utf-8")
+        result = sb.split_plan_file(self.ws, apply=True)
+        body = path.read_text(encoding="utf-8") + "".join(
+            (self.ws / rel).read_text(encoding="utf-8") for rel in result["files"]
+        )
+        for i in range(1, 9):
+            self.assertIn(f"Section number {i}", body, f"section {i} became unreachable")
+
+    def test_the_front_page_indexes_what_it_moved(self):
+        path = self.ws / "plan" / "main_plan.md"
+        path.write_text(self._plan(8), encoding="utf-8")
+        result = sb.split_plan_file(self.ws, apply=True)
+        text = path.read_text(encoding="utf-8")
+        for rel in result["files"]:
+            self.assertIn(rel, text, "a split plan must say where its sections went")
+
+    def test_a_moved_section_reads_as_a_document_not_a_fragment(self):
+        path = self.ws / "plan" / "main_plan.md"
+        path.write_text(self._plan(8), encoding="utf-8")
+        result = sb.split_plan_file(self.ws, apply=True)
+        first = (self.ws / result["files"][0]).read_text(encoding="utf-8")
+        self.assertTrue(first.startswith("# "), "the section heading is promoted to a title")
+        self.assertIn("plan/main_plan.md", first, "and points back at the plan it came from")
+
+    def test_apply_backs_up_first(self):
+        path = self.ws / "plan" / "main_plan.md"
+        original = self._plan(8)
+        path.write_text(original, encoding="utf-8")
+        result = sb.split_plan_file(self.ws, apply=True)
+        self.assertEqual(original, (self.ws / result["backup"]).read_text(encoding="utf-8"))
+
+    def test_a_plan_inside_its_ceiling_is_untouched(self):
+        path = self.ws / "plan" / "main_plan.md"
+        path.write_text(self._plan(2, body=100), encoding="utf-8")
+        self.assertEqual("within-ceiling", sb.split_plan_file(self.ws, apply=True)["action"])

@@ -27,7 +27,6 @@ PROTECTED_PATHS = {
     "CURRENT_STATE.md",
     "DECISIONS.md",
     "EVIDENCE_LOG.md",
-    "COMPACT.md",
     "DEPLOYMENT_PLAN.md",
     "memories",
     "skills",

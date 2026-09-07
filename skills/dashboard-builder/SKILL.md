@@ -155,3 +155,41 @@ self-contained: it works offline, in `file://`, on a USB stick.
   (e.g. the script that emits the panel's JSON). The dashboard
   reflects the source's state at regeneration time; the source is
   the single source of truth.
+
+## How To Interpret
+
+If the user says `/dashboard-builder`, `build a dashboard`, `render the metrics`,
+`status page`, or asks for a self-contained HTML dashboard, execute this file
+directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/dashboard-builder/SKILL.md`
+3. `scripts/dashboard.py`
+4. the dashboard YAML spec (default: `docs/CHAIN_DASHBOARD.yaml`)
+
+## Loop
+
+```text
+READ the YAML spec -> RUN each panel's source -> EMIT a single self-contained HTML file
+```
+
+## Script
+
+```bash
+python scripts/dashboard.py --spec docs/CHAIN_DASHBOARD.yaml --out docs/CHAIN_DASHBOARD.html
+```
+
+<!-- merged from the /dashboard-builder command -->
+
+### Output (invocation)
+
+A single self-contained HTML file at the path specified by `--out`. The file
+works offline, in `file://`, on a USB stick. No JS frameworks, no CDN.
+
+## Continuation
+
+The HTML is committed to the repo. The next release regenerates it.
+`/release-check` verifies the file exists when a dashboard spec is
+declared in the manifest.

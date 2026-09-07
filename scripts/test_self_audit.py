@@ -52,7 +52,7 @@ def _populate_workspace(root: Path) -> None:
 
 
 def _populate_workspace_from_real_le(root: Path) -> None:
-    """Mirror the real LE app's skills/, commands/, harnesses/ into a temp workspace.
+    """Mirror the real LE app's skills/ and harnesses/ into a temp workspace.
 
     This lets the test run the audit end-to-end against a real-shaped surface
     without depending on the production DIRECT_INVOCATION_SKILLS being a no-op.
@@ -93,7 +93,8 @@ class SelfAuditTests(unittest.TestCase):
                     (dst / child.name).write_bytes(child.read_bytes())
             else:
                 dst.write_bytes(src.read_bytes())
-        for sub in ("skills", "commands", "harnesses"):
+        # `commands/` is gone - one document per capability lives under skills/.
+        for sub in ("skills", "harnesses"):
             src_dir = real_root / sub
             dst_dir = self.tmp / sub
             if dst_dir.exists():

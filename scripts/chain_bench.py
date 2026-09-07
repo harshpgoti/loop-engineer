@@ -50,16 +50,27 @@ def _collect_skill_metrics(workspace: Path) -> dict[str, Any]:
 
 
 def _collect_command_metrics(workspace: Path) -> dict[str, Any]:
+    """Commands are the user-invocable skills.
+
+    This used to guard on `commands/` existing and count a `commands` field in the
+    registry. Both are gone, and the guard made the benchmark silently report zero
+    rather than fail - the worst way for a metric to break.
+    """
     metrics = {
         "commands_total": 0,
         "by_capability": {},
     }
-    if not (workspace / "commands").exists():
+    skills_dir = workspace / "skills"
+    if not skills_dir.exists():
         return metrics
+    from skill_meta import command_names
+
+    invocable = set(command_names(workspace))
     capabilities = _load_json(workspace / "manifests" / "capabilities.json")
     for cap in capabilities.get("capabilities", []):
-        metrics["by_capability"][cap["id"]] = len(cap.get("commands", []))
-        metrics["commands_total"] += len(cap.get("commands", []))
+        owned = [s for s in cap.get("skills", []) if s in invocable]
+        metrics["by_capability"][cap["id"]] = len(owned)
+        metrics["commands_total"] += len(owned)
     return metrics
 
 

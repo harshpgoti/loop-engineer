@@ -10,10 +10,9 @@ read legacy layouts; session lifecycle no longer resolves through them.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
-from loop_home import app_path, global_data_home, loop_home
+from loop_home import app_path, global_data_home
 
 LOCAL_DATA_DIRNAME = ".loop-engineer"
 

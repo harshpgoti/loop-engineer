@@ -12,6 +12,26 @@ live in the middle ground: repeated multi-step work that needs structure, evalua
 a handoff but is not a product feature. This skill designs the harness for that
 middle-ground task.
 
+## How To Interpret
+
+If the user types `/dynamic-workflow`, or asks for a repeatable harness around a
+recurring multi-step task, execute this file directly.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/dynamic-workflow-mode/SKILL.md` (this file)
+3. the task the harness is for - its current ad-hoc steps
+
+## Loop
+
+```text
+NAME THE TASK -> FILL {Objective, Inputs, Loop, Exit} -> PLACE THE HARNESS
+  -> RUN IT ONCE -> KEEP OR DISCARD
+```
+
+See `## Workflow` below for the step detail.
+
 ## When to use
 
 - the same multi-step work recurs across sessions without a clear skill or command;
@@ -141,7 +161,28 @@ A harness without stop conditions cannot be promoted to a skill later.
 - `gan-style-harness` - adversarial closed loop;
 - `team-builder` - interactive picker for composing ad-hoc teams.
 
-
 ## Stop Conditions and Rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+
+## Invocation (merged from /dynamic-workflow)
+
+description: "Design a task-local harness for a recurring multi-step task using the {Objective, Inputs, Loop, Eval, Handoff, Human_gate} template. Invoke when the user types /dynamic-workflow or asks for this workflow."
+Design a task-local harness for a recurring multi-step task using the
+If the user says `/dynamic-workflow`, `design a harness`, `recurring workflow`, or asks
+to formalise a multi-step task that keeps recurring without an obvious skill, execute
+2. `skills/dynamic-workflow-mode/SKILL.md`
+3. `state.db` (search for prior invocations of the same task)
+4. `plan/main_plan.md` (project context)
+5. `TASKS.yml` (existing tasks)
+6. `capabilities.json` (what tools are reachable)
+DETECT RECURRING TASK -> FILL TEMPLATE -> PICK HARNESS SHAPE -> DECIDE STOP CONDITIONS -> WRITE HARNESS FILE
+- `max_iterations` (typical: 5 adversarial, 20 sequential);
+- `max_duration` in wall-clock;
+- `completion_signal` - the observable event declaring "done";
+- `fail_signal` - the observable event declaring "escalate to user."
+2. The picked harness shape and the LE skill that executes it
+3. Stop conditions with named observable signals
+4. The path of the harness file (typically `<workspace>/.loop/harnesses/<name>.md`)
+If the harness recurs a third time, promote it to a permanent skill in `skills/`. If the
+work becomes a product feature, route through `/feature-new` instead.

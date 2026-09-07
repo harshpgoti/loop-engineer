@@ -8,6 +8,7 @@ activation:
   - /skill-list
   - /self-audit
 owner: chain-meta
+user-invocable: false
 ---
 
 Inherits `docs/SKILL_CONTRACT.md`. Risk and approval: this skill is

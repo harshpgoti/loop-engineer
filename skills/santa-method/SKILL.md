@@ -3,6 +3,7 @@ name: santa-method
 description: "Multi-agent adversarial verification with convergence loop. Two independent review agents must both pass before output ships. Use when output must clear two independent adversarial reviewers before it ships."
 metadata:
   origin: "Ronald Skelton - Founder, RapportScore.ai"
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -327,7 +328,6 @@ Cost of NOT Santa = (reputation damage) + (correction effort) + (trust erosion)
 ```
 
 For batch operations, the sampling pattern reduces cost to ~15-20% of full verification while catching >90% of systematic issues.
-
 
 ## Prompt Defense Baseline
 

@@ -17,12 +17,19 @@ Read `plan/SESSION_MANIFEST.md` first. See `docs/SESSION_LIFECYCLE.md`.
 
 ## Commands
 
-Every command routes to `commands/<name>.md` + the matching `skills/<name>/SKILL.md`.
-See the full, current list in **`AGENTS.md`'s Portable Commands table** - not
-duplicated here, since a second copy drifts stale every
-time a command is added. Read `AGENTS.md`, find the row for what the user typed,
-and open the two files it names. Treat `/command` as plain text if it isn't
-auto-routed - do not ask the user to paste boot prompts.
+Every command is **one document**: `skills/<name>/SKILL.md`. Its frontmatter
+`description` is the trigger and its body is the procedure. There is no `commands/`
+directory and no command table to keep in sync - a second copy drifts stale every time
+a command is added, which is exactly what happened to the one this replaced.
+
+Cline reaches a skill from the `/` picker under its folder name (`/loop-<name>`).
+
+```bash
+loop skill-list    # every command, its class, and its owning capability
+```
+
+Treat `/command` as plain text if it is not auto-routed - do not ask the user to paste
+boot prompts.
 
 ## Where the routers are installed
 

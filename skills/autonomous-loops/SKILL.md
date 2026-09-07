@@ -3,6 +3,7 @@ name: autonomous-loops
 description: "Patterns and architectures for autonomous agent harness loops — from simple sequential pipelines to RFC-driven multi-agent DAG systems. Retained for compatibility only: when new autonomous loop guidance is needed, use continuous-agent-loop instead."
 metadata:
   origin: Loop Engineer
+user-invocable: false
 ---
 ## Loop Engineer integration
 
@@ -625,7 +626,6 @@ These patterns compose well:
 ## References
 
 - Loop Engineer provides a built-in autonomous loop harness in `skills/continuous-agent-loop/` and related.
-
 
 ## Stop Conditions and Rollback
 

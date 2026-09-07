@@ -80,10 +80,18 @@ class R14SkillStructureTests(unittest.TestCase):
                 f"{name}: no E-pattern heading found (need one of {E_PATTERN_HEADINGS})",
             )
 
-    def test_each_new_skill_has_command_file(self) -> None:
+    def test_each_new_skill_is_user_invocable(self) -> None:
+        """A skill's entry point is its own frontmatter.
+
+        This used to require a `commands/<name>.md`. With one document per
+        capability, being typeable is a property the skill declares, not a second
+        file that has to exist beside it.
+        """
         for name in NEW_SKILLS:
-            cmd = ROOT / "commands" / f"{name}.md"
-            self.assertTrue(cmd.is_file(), f"missing command file: {cmd}")
+            skill = ROOT / "skills" / name / "SKILL.md"
+            self.assertTrue(skill.is_file(), f"missing skill: {skill}")
+            front = skill.read_text(encoding="utf-8").split("---", 2)[1]
+            self.assertNotIn("user-invocable: false", front, f"{name} cannot be invoked")
 
 
 class R14RoleStructureTests(unittest.TestCase):

@@ -9,6 +9,7 @@ activation:
   - /test
   - /commit
 owner: developer-tooling
+user-invocable: false
 ---
 
 Inherits `docs/SKILL_CONTRACT.md`. Risk and approval: `/lint` / `/test` /
@@ -27,7 +28,7 @@ the *contract*; `scripts/dev.py` owns the execution.
 # Read First
 
 - `AGENTS.md` (always)
-- `commands/lint.md`, `commands/format.md`, `commands/test.md`, `commands/commit.md`
+- `skills/lint/SKILL.md`, `skills/format/SKILL.md`, `skills/test/SKILL.md`, `skills/commit/SKILL.md`
 - `scripts/dev.py`
 
 # Workflow
