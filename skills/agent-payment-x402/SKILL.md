@@ -1,41 +1,23 @@
 ---
 name: agent-payment-x402
-description: Add x402 payment execution to AI agents with per-task budgets, spending controls, and non-custodial wallets. Use when an agent must pay for something itself and needs per-task budgets, spending controls, and a non-custodial wallet.
+description: "Give an agent x402 payment execution with per-task budgets, spending controls, and a non-custodial wallet. Use when an agent must pay for something itself."
 metadata:
   origin: community
 user-invocable: false
 ---
 ## Loop Engineer integration
 
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
 Inherits `docs/SKILL_CONTRACT.md`.
 
-This capability is selected by `scripts/agent_skill_router.py` and executed through
-`skills/agent-development/SKILL.md`. Record its concrete decisions and outputs in the
-appropriate `agent/` artifact (`AGENT_ARCHITECTURE.md`, `HARNESS.md`,
-`ORCHESTRATION.md`, `MEMORY.md`, `OPERATIONS.md`, or `evals/`) and reconcile tasks,
-gates, decisions, and handoff before closeout.
-
-Loop Engineer rules override provider-specific examples below. Examples naming a
-particular model, CLI, hook system, scheduler, MCP server, or agent host are adapters,
-not mandatory dependencies. Prefer deterministic local mechanisms already present in
-the active product. Installing software, transferring context to another provider,
-enabling background execution, spending money, or changing external state requires the
-authorization that action normally requires. Never place secrets or sensitive data in
-prompts, traces, fixtures, memory, or reports.
-
-**Approval:** obtain it immediately before any high-risk external action. **Rollback:**
-record how generated state, schedules, configuration, or code can be reverted before
-mutation. **Validation:** verify the capability through its public interface and required
-behavioral evals. **Output:** report artifacts changed, evidence, test/eval results, budgets,
-remaining gates, and the next action.
 # Agent Payment Execution (x402)
 
 Enable AI agents to make policy-gated payments with built-in spending controls. Uses the x402 HTTP payment protocol and MCP tools so agents can pay for external services, APIs, or other agents without custodial risk.
 
-## When to Use
+## When to use
 
 Use when: your agent needs to pay for an API call, purchase a service, settle with another agent, enforce per-task spending limits, or manage a non-custodial wallet. Pairs naturally with cost-aware-llm-pipeline and security-review skills.
-
 ## Decision Tree
 
 Choose the integration path based on whether your agent is buying access to a paid API or charging others for one:
@@ -229,7 +211,17 @@ main().catch((err) => {
 });
 ```
 
-## Best Practices
+## Production Reference
+
+- **npm**: [`agentwallet-sdk`](https://www.npmjs.com/package/agentwallet-sdk)
+- **Protocol spec**: [x402.org](https://x402.org)
+- See `tools/registry.md` for the policy on adding external payment providers.
+
+## Failure modes
+
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 
 - **Set budgets before delegation**: When spawning sub-agents, attach a SpendingPolicy via your orchestration layer. Never give an agent unlimited spend.
 - **Pin your dependencies**: Always specify an exact version in your MCP config (e.g., `agentwallet-sdk@6.0.0`). Verify package integrity before deploying to production.
@@ -237,13 +229,3 @@ main().catch((err) => {
 - **Fail closed**: If the payment tool is unreachable, block the paid action — don't fall back to unmetered access.
 - **Pair with security-review**: Payment tools are high-privilege. Apply the same scrutiny as shell access.
 - **Test with testnets first**: Use Base Sepolia for development; switch to Base mainnet for production.
-
-## Production Reference
-
-- **npm**: [`agentwallet-sdk`](https://www.npmjs.com/package/agentwallet-sdk)
-- **Protocol spec**: [x402.org](https://x402.org)
-- See `tools/registry.md` for the policy on adding external payment providers.
-
-## Stop Conditions and Rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).

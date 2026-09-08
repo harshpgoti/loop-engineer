@@ -1,14 +1,12 @@
 ---
 name: tool-orchestrator
-description: Selects supporting capabilities for the current loop phase in Loop Engineer's own terms - memory synthesis, reusable skills, spec-driven task discipline, role-based review, sandboxed execution, RAG. Use when choosing tools, workflows, evals, memory, sandboxing, or production agent patterns.
+description: "Select supporting capabilities for the current loop phase - memory synthesis, reusable skills, spec-driven tasks, role-based review, sandboxed execution, RAG."
 user-invocable: false
 ---
 
 # Tool Orchestrator
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-## Purpose
 
 Select supporting capabilities for the current loop phase without hard-coding one vendor or agent runtime. Describe what the loop needs functionally; implement it however fits the product's stack. Named external tools/repos for each capability live in `tools/registry.md` - link there, don't re-list names here.
 
@@ -44,6 +42,8 @@ Select supporting capabilities for the current loop phase without hard-coding on
 
 `tools/registry.md` - the named external tool/repo for each capability above.
 
-## Stop Conditions and Rollback
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).

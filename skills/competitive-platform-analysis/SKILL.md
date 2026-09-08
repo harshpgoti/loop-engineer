@@ -1,6 +1,6 @@
 ---
 name: competitive-platform-analysis
-description: "Run a structured competitive analysis: identify direct / indirect / substitute competitors, map wedges and advantages, surface positioning. Use during early planning, before a pivot, or when the chain needs the market view alongside the technical view."
+description: "Map direct, indirect, and substitute competitors, then surface wedges and positioning. Use during early planning, before a pivot, or alongside the technical view."
 ---
 
 # Competitive Platform Analysis
@@ -22,14 +22,13 @@ Every claim is cited; no claim is unsourced.
 - As a periodic maintenance signal: a quarterly competitive review
   to catch new entrants.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A market size estimate (TAM/SAM/SOM) | `market-research` |
 | A product strategy decision | `product-manager` role |
 | A sales pitch | out of LE's scope |
-
 ## The Three-Layer Map
 
 | Layer | Definition | Example |
@@ -43,7 +42,63 @@ indirect competitor is the most dangerous when the user is "good
 enough" with the indirect. A substitute is the most dangerous when
 the manual workflow is "free" and the new product has a cost.
 
-## Workflow
+## Output
+
+A single Markdown table with one row per competitor, plus a
+positioning paragraph at the top.
+
+```markdown
+# Competitive Map
+
+A single Markdown file with the positioning statement, the
+competitor table, and the sources. Every claim is cited.
+## Positioning
+<one paragraph: user, job, alternative, advantage>
+
+## Competitors
+| Name | Layer | Their wedge | Their advantage | Their disadvantage | Our position |
+|------|-------|-------------|-----------------|--------------------|--------------|
+| ... | direct / indirect / substitute | ... | ... | ... | ... |
+
+## Sources
+- <one URL or citation per competitor>
+```
+
+## Failure modes
+
+### Anti-patterns
+
+- **A competitive map with no sources.** A claim without a citation
+  is a guess; the user cannot verify or update it.
+- **A map that lists only direct competitors.** The most dangerous
+  competitor is often an indirect or substitute. A map of just
+  direct competitors is a self-comforting document.
+- **A map that never updates.** Competitive maps go stale fast. The
+  skill is for a periodic refresh, not a one-shot.
+- **A map that conflates feature comparison with competitive
+  positioning.** Feature comparison is "X has Y, we don't"; competitive
+  positioning is "X serves A, we serve B." The former is a
+  spreadsheet; the latter is strategy.
+## Related Skills
+
+- `market-research` - the market sizing skill; this skill is the
+  competitor mapping.
+- `product-manager` - the role that owns positioning; this skill
+  is the data source.
+- `plan-loop` - the planning chain; the competitive map feeds
+  the wedge and the kill criterion.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. the user's current product (the wedge is implicit in their ask)
+3. the prior `market-research` output (when present)
+
+## Loop
+
+```text
+STATE the wedge -> DISCOVER competitors (direct / indirect / substitute) -> MAP wedge + advantage per competitor -> SYNTHESISE positioning -> EMIT plan/COMPETITIVE.md
+```
 
 ### 1. State the wedge
 
@@ -78,81 +133,6 @@ The table is in `plan/COMPETITIVE.md`.
 A one-paragraph positioning statement that names the user, the
 job, the alternative, and the advantage. The positioning drives
 every downstream decision (marketing, sales, product).
-
-## Output
-
-A single Markdown table with one row per competitor, plus a
-positioning paragraph at the top.
-
-```markdown
-# Competitive Map
-
-## Positioning
-<one paragraph: user, job, alternative, advantage>
-
-## Competitors
-| Name | Layer | Their wedge | Their advantage | Their disadvantage | Our position |
-|------|-------|-------------|-----------------|--------------------|--------------|
-| ... | direct / indirect / substitute | ... | ... | ... | ... |
-
-## Sources
-- <one URL or citation per competitor>
-```
-
-## Anti-Patterns
-
-- **A competitive map with no sources.** A claim without a citation
-  is a guess; the user cannot verify or update it.
-- **A map that lists only direct competitors.** The most dangerous
-  competitor is often an indirect or substitute. A map of just
-  direct competitors is a self-comforting document.
-- **A map that never updates.** Competitive maps go stale fast. The
-  skill is for a periodic refresh, not a one-shot.
-- **A map that conflates feature comparison with competitive
-  positioning.** Feature comparison is "X has Y, we don't"; competitive
-  positioning is "X serves A, we serve B." The former is a
-  spreadsheet; the latter is strategy.
-
-## Related Skills
-
-- `market-research` - the market sizing skill; this skill is the
-  competitor mapping.
-- `product-manager` - the role that owns positioning; this skill
-  is the data source.
-- `plan-loop` - the planning chain; the competitive map feeds
-  the wedge and the kill criterion.
-
-## Invocation
-
-Run a structured competitive analysis: identify direct / indirect /
-substitute competitors, map wedges and advantages, surface positioning. Use
-during early planning, before a pivot, or as a periodic maintenance signal.
-
-## How To Interpret
-
-If the user says `/competitive-platform-analysis`, `competitor analysis`, `market
-map`, `who are our competitors`, `positioning`, or asks for the competitive view,
-execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/competitive-platform-analysis/SKILL.md`
-3. the user's current product (the wedge is implicit in their ask)
-4. the prior `market-research` output (when present)
-
-## Loop
-
-```text
-STATE the wedge -> DISCOVER competitors (direct / indirect / substitute) -> MAP wedge + advantage per competitor -> SYNTHESISE positioning -> EMIT plan/COMPETITIVE.md
-```
-
-<!-- merged from the /competitive-platform-analysis command -->
-
-### Output (invocation)
-
-A single Markdown file with the positioning statement, the
-competitor table, and the sources. Every claim is cited.
 
 ## Continuation
 

@@ -1,33 +1,16 @@
 ---
 name: autonomous-agent-harness
-description: Transform agent harness into a fully autonomous agent system with persistent memory, scheduled operations, computer use, and task queuing. Built on the host harness's native crons, dispatch, MCP tools, and memory. Use when the user wants continuous autonomous operation, scheduled tasks, or a self-directing agent loop.
+description: "Turn a harness into an autonomous system with persistent memory, scheduled operations, computer use, and task queuing, built on the host's native crons and MCP tools."
 metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
 ## Loop Engineer integration
 
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
 Inherits `docs/SKILL_CONTRACT.md`.
 
-This capability is selected by `scripts/agent_skill_router.py` and executed through
-`skills/agent-development/SKILL.md`. Record its concrete decisions and outputs in the
-appropriate `agent/` artifact (`AGENT_ARCHITECTURE.md`, `HARNESS.md`,
-`ORCHESTRATION.md`, `MEMORY.md`, `OPERATIONS.md`, or `evals/`) and reconcile tasks,
-gates, decisions, and handoff before closeout.
-
-Loop Engineer rules override provider-specific examples below. Examples naming a
-particular model, CLI, hook system, scheduler, MCP server, or agent host are adapters,
-not mandatory dependencies. Prefer deterministic local mechanisms already present in
-the active product. Installing software, transferring context to another provider,
-enabling background execution, spending money, or changing external state requires the
-authorization that action normally requires. Never place secrets or sensitive data in
-prompts, traces, fixtures, memory, or reports.
-
-**Approval:** obtain it immediately before any high-risk external action. **Rollback:**
-record how generated state, schedules, configuration, or code can be reverted before
-mutation. **Validation:** verify the capability through its public interface and required
-behavioral evals. **Output:** report artifacts changed, evidence, test/eval results, budgets,
-remaining gates, and the next action.
 # Autonomous Agent Harness
 
 Turn agent harness into a persistent, self-directing agent system using only native features and MCP servers.
@@ -38,7 +21,7 @@ Autonomous operation must be explicitly requested and scoped by the user. Do not
 
 Prefer dry-run plans and local queue files before enabling recurring or event-driven actions. Keep credentials, private workspace exports, personal datasets, and account-specific automations out of reusable Loop Engineer artifacts.
 
-## When to Activate
+## When to use
 
 - User wants an agent that runs continuously or on a schedule
 - Setting up automated workflows that trigger periodically
@@ -46,7 +29,6 @@ Prefer dry-run plans and local queue files before enabling recurring or event-dr
 - User says "run this every day", "check on this regularly", "keep monitoring"
 - Wants autonomous loop behaviour on top of the host harness
 - Needs computer use combined with scheduled execution
-
 ## Architecture
 
 ```
@@ -264,7 +246,7 @@ Cron: every 30 min during work hours
    - Run tests
    - Review changes with code-reviewer agent
    - Post review comments via GitHub MCP
-3. Update memory with review status
+1. Update memory with review status
 ```
 
 ### Personal Research Agent
@@ -296,6 +278,8 @@ Trigger: 30 min before each calendar event
 - Memory files should be kept concise. Archive old data rather than letting files grow unbounded.
 - Always verify that scheduled tasks completed successfully. Add error handling to cron prompts.
 
-## Stop Conditions and Rollback
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).

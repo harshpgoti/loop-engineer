@@ -1,6 +1,6 @@
 ---
 name: contract-first
-description: Design every cross-boundary contract as a single canonical artifact (OpenAPI / AsyncAPI / Protobuf / JSON Schema) per boundary, with consumer types generated from the artifact and provider behaviour verified against it at runtime. Use when designing or reviewing a service boundary, a public API, or an event schema.
+description: "Design each cross-boundary contract as one canonical artifact (OpenAPI / AsyncAPI / Protobuf / JSON Schema), generating consumer types from it. Use when designing or reviewing a boundary."
 ---
 
 # Contract First
@@ -20,14 +20,13 @@ for both sides.
 - A vendor API is being integrated and the boundary needs a typed contract.
 - An event schema is shared by more than one consumer.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | An internal function call | no contract needed |
 | A boundary that already has a working contract | iterate the contract, not the boundary |
 | A one-off data export | schema, but not the full rigour |
-
 ## The Five-Step Pipeline
 
 ### 1. Identify the owners
@@ -111,7 +110,9 @@ A contract change is a breaking change. The discipline:
 A change that does not go through all five steps is a change that drifts
 the contract.
 
-## Anti-Patterns
+## Failure modes
+
+### Anti-patterns
 
 - **Provider-first design.** "The provider exposes X" is not a contract; it
   is an implementation detail. The contract is what the consumer needs;
@@ -128,7 +129,6 @@ the contract.
 - **A "Pact" or "WireMock" mock that drifts.** The mock is part of the
   contract; if it drifts, the consumer's tests pass against a contract
   that no longer exists. Generate the mock from the artifact.
-
 ## Related Skills
 
 - `api-design` - the conventions the HTTP contract follows.
@@ -136,19 +136,12 @@ the contract.
 - `architecture-decision-records` - the place to record a contract change.
 - `qa-validation` - the test discipline the contract test lives in.
 
-## How To Interpret
-
-If the user says `/contract-first`, `design the contract`, `what's the boundary
-shape`, or asks to define or audit a service boundary, execute this file
-directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/contract-first/SKILL.md`
-3. `skills/api-design/SKILL.md` (the conventions for HTTP)
-4. existing boundary artifact (if any)
-5. the provider and consumer modules
+2. `skills/api-design/SKILL.md` (the conventions for HTTP)
+3. existing boundary artifact (if any)
+4. the provider and consumer modules
 
 ## Loop
 

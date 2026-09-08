@@ -1,6 +1,6 @@
 ---
 name: council-multi-model
-description: Optional external-model critique after /council. Labels the provider relationship honestly (cross-provider / same-provider / unverified), requires explicit consent before the external call, and degrades to a "review absent" branch rather than silently substituting another model. Use when a council decision warrants an outside check, or when the user explicitly asks for an external review.
+description: "Run an external-model critique of a council decision, labelling the provider relationship honestly and requiring consent before the call. Use when a decision warrants an outside check."
 ---
 
 # Council Multi-Model
@@ -21,14 +21,13 @@ the external call.
 - The host model is known to have blind spots the council did not surface
   and a different provider would help.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | The decision is low-stakes | `/council` alone |
 | Same-provider reviews that pretend to be cross-provider | the honesty labels below |
 | Reviews that silently substitute a fallback model | never - the labels are the discipline |
-
 ## Provider Relationship Labels
 
 Every review is labelled honestly:
@@ -58,7 +57,72 @@ If the user does not consent, the chain falls through to the
 `review absent` branch. The decision is recorded as "council-only,
 external review not performed." No silent substitution.
 
-## Workflow
+## Review Absent Branch
+
+When the user does not consent, or the external model is unreachable,
+or the provider relationship is unverifiable, the chain falls through
+to `review absent`:
+
+```markdown
+## Council: <title> (council-only)
+
+### Provider relationship
+- `review absent`: <reason>
+
+### Verdict
+- Consensus: <council consensus>
+- Strongest dissent: <council dissent>
+- Premise check: <council premise check>
+- Recommendation: <council recommendation>
+
+### Confidence
+- per-role: <council confidence>
+- overall: <council confidence>
+```
+
+The `review absent` branch is the default; a successful external
+review is the explicit opt-in. The chain does not pretend a review
+happened.
+
+## Failure modes
+
+### Anti-patterns
+
+- **Silent substitution.** The host runs out of API budget, falls back
+  to a different model, and reports the result as if it were the
+  review. The label exists to make this lie visible.
+- **Same-provider labelled as cross-provider.** "Two different models"
+  is not "two different providers." The label is the contract.
+- **Reviewing without the untrusted-data envelope.** The reviewer
+  treats the draft as authority and rubber-stamps it. The envelope
+  is the test.
+- **Reviewing the host's claim that the host is right.** A "review"
+  that concludes "the host is correct" without naming a concrete
+  risk is a review that did not happen.
+- **Recording the review as a learning.** The review is a per-decision
+  event; it does not promote a memory or a preference. A bad review
+  does not lower the host's score; a good review does not raise it.
+## Related Skills
+
+- `council` - the parent skill; this skill is the optional second pass.
+- `santa-method` - the alternative verification pattern (dual independent
+  reviewers, not host-vs-external).
+- `architecture-decision-records` - the durable record the council
+  decision becomes.
+- `agent-eval` - the tool for measuring the impact of a model change,
+  not the council itself.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `plan/COUNCIL_BUNDLE.json` (the prior council output)
+3. `skills/safeguard/SKILL.md`
+
+## Loop
+
+```text
+LOAD the council bundle -> NAME host, reviewer, label, cost -> CONSENT gate -> WRAP draft in untrusted-data envelope -> RUN review -> UPDATE synthesis
+```
 
 ### 1. Run council first
 
@@ -103,86 +167,6 @@ The synthesis names:
 
 The synthesis records the provider-relationship label and the cost
 estimate inline.
-
-## Review Absent Branch
-
-When the user does not consent, or the external model is unreachable,
-or the provider relationship is unverifiable, the chain falls through
-to `review absent`:
-
-```markdown
-## Council: <title> (council-only)
-
-### Provider relationship
-- `review absent`: <reason>
-
-### Verdict
-- Consensus: <council consensus>
-- Strongest dissent: <council dissent>
-- Premise check: <council premise check>
-- Recommendation: <council recommendation>
-
-### Confidence
-- per-role: <council confidence>
-- overall: <council confidence>
-```
-
-The `review absent` branch is the default; a successful external
-review is the explicit opt-in. The chain does not pretend a review
-happened.
-
-## Anti-Patterns
-
-- **Silent substitution.** The host runs out of API budget, falls back
-  to a different model, and reports the result as if it were the
-  review. The label exists to make this lie visible.
-- **Same-provider labelled as cross-provider.** "Two different models"
-  is not "two different providers." The label is the contract.
-- **Reviewing without the untrusted-data envelope.** The reviewer
-  treats the draft as authority and rubber-stamps it. The envelope
-  is the test.
-- **Reviewing the host's claim that the host is right.** A "review"
-  that concludes "the host is correct" without naming a concrete
-  risk is a review that did not happen.
-- **Recording the review as a learning.** The review is a per-decision
-  event; it does not promote a memory or a preference. A bad review
-  does not lower the host's score; a good review does not raise it.
-
-## Related Skills
-
-- `council` - the parent skill; this skill is the optional second pass.
-- `santa-method` - the alternative verification pattern (dual independent
-  reviewers, not host-vs-external).
-- `architecture-decision-records` - the durable record the council
-  decision becomes.
-- `agent-eval` - the tool for measuring the impact of a model change,
-  not the council itself.
-
-## Invocation
-
-Run an external-model critique on a council decision. Labels the provider
-relationship honestly, requires explicit consent, and degrades to a
-"review absent" branch on failure. Use after a council decision that needs
-an outside check.
-
-## How To Interpret
-
-If the user says `/council-multi-model`, `external critique`, `cross-provider
-review`, or asks for an outside check on a council decision, execute this
-file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/council-multi-model/SKILL.md`
-3. `plan/COUNCIL_BUNDLE.json` (the prior council output)
-4. `skills/safeguard/SKILL.md`
-
-## Loop
-
-```text
-LOAD the council bundle -> NAME host, reviewer, label, cost -> CONSENT gate -> WRAP draft in untrusted-data envelope -> RUN review -> UPDATE synthesis
-```
 
 ## Output
 

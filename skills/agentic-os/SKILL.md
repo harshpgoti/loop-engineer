@@ -1,45 +1,27 @@
 ---
 name: agentic-os
-description: Build persistent multi-agent operating systems on agent harness. Covers kernel architecture, specialist agents, slash commands, file-based memory, scheduled automation, and state management without external databases. Use when building a persistent multi-agent system on agent harness with its own memory, commands, and scheduling.
+description: "Build a persistent multi-agent OS on a harness: kernel architecture, specialist agents, slash commands, file-based memory, scheduled automation, and state without an external database."
 metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
 ## Loop Engineer integration
 
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
 Inherits `docs/SKILL_CONTRACT.md`.
 
-This capability is selected by `scripts/agent_skill_router.py` and executed through
-`skills/agent-development/SKILL.md`. Record its concrete decisions and outputs in the
-appropriate `agent/` artifact (`AGENT_ARCHITECTURE.md`, `HARNESS.md`,
-`ORCHESTRATION.md`, `MEMORY.md`, `OPERATIONS.md`, or `evals/`) and reconcile tasks,
-gates, decisions, and handoff before closeout.
-
-Loop Engineer rules override provider-specific examples below. Examples naming a
-particular model, CLI, hook system, scheduler, MCP server, or agent host are adapters,
-not mandatory dependencies. Prefer deterministic local mechanisms already present in
-the active product. Installing software, transferring context to another provider,
-enabling background execution, spending money, or changing external state requires the
-authorization that action normally requires. Never place secrets or sensitive data in
-prompts, traces, fixtures, memory, or reports.
-
-**Approval:** obtain it immediately before any high-risk external action. **Rollback:**
-record how generated state, schedules, configuration, or code can be reverted before
-mutation. **Validation:** verify the capability through its public interface and required
-behavioral evals. **Output:** report artifacts changed, evidence, test/eval results, budgets,
-remaining gates, and the next action.
 # Agentic OS
 
 Treat agent harness as a persistent runtime / operating system rather than a chat session. This skill codifies the architecture used by production agentic setups: a kernel config that routes tasks to specialist agents, persistent file-based memory, scheduled automation, and a JSON/markdown data layer.
 
-## When to Activate
+## When to use
 
 - Building a multi-agent workflow inside agent harness
 - Setting up persistent agent harness automation that survives session restarts
 - Creating a "personal OS" or "agentic OS" for recurring tasks
 - User says "agentic OS", "personal OS", "multi-agent", "agent coordinator", "persistent agent"
 - Structuring long-running projects where context must survive across sessions
-
 ## Architecture Overview
 
 The Agentic OS has four layers. Each layer is a directory in your project root.
@@ -351,8 +333,13 @@ Never rename existing fields. Add new fields and mark old ones deprecated:
 
 This keeps historical data readable without migration scripts.
 
-## Anti-Patterns
+## Failure modes
 
+### Anti-patterns
+
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ### Monolithic Single Agent
 
 ```markdown
@@ -397,8 +384,6 @@ if (intent.includes('deploy')) { agent = opsAgent; }
 
 Keep routing declarative in `AGENTS.md` markdown tables. It is inspectable, editable, and debuggable.
 
-## Best Practices
-
 - [ ] `AGENTS.md` is under 200 lines and fits in context window
 - [ ] Each agent file is under 100 lines and focused on one domain
 - [ ] `data/` is git-ignored for sensitive logs, git-tracked for decisions and specs
@@ -409,7 +394,3 @@ Keep routing declarative in `AGENTS.md` markdown tables. It is inspectable, edit
 - [ ] Scheduled tasks use external cron (LaunchAgent, systemd, pm2), not agent harness's session cron
 - [ ] Cost tracking: log API spend per session in `data/logs/<date>-costs.json`
 - [ ] One project = one Agentic OS. Do not share a single `AGENTS.md` across unrelated projects.
-
-## Stop Conditions and Rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).

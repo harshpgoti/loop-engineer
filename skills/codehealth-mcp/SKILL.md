@@ -1,6 +1,6 @@
 ---
 name: codehealth-mcp
-description: Stand up a small MCP-style code-health server that exposes a project's quality signals (lint debt, test coverage, churn, dependency freshness) on a single, queryable surface. Use when the chain needs a structured health snapshot of the active project before a release, a refactor, or a `/prod-gap` review.
+description: "Expose a project's quality signals (lint debt, coverage, churn, dependency freshness) as one queryable code-health snapshot. Use before a release, a refactor, or /prod-gap."
 ---
 
 # Code-Health MCP
@@ -25,7 +25,7 @@ JSON snapshot. No LLM call.
 - As a periodic maintenance signal: weekly `/codehealth-mcp` run that
   shows the trend.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
@@ -33,7 +33,6 @@ JSON snapshot. No LLM call.
 | A pre-deploy quality gate | `gateguard` |
 | A real MCP server deployment | this skill (the runtime is a script) |
 | A performance profile | `latency-critical-systems` |
-
 ## The Five Signals
 
 | Signal | Source | Use |
@@ -47,30 +46,6 @@ JSON snapshot. No LLM call.
 The five signals are measured deterministically; the output is a JSON
 snapshot. The discipline is that *any* consumer (the chain, an agent,
 a maintainer) can re-run the script and get the same numbers.
-
-## Workflow
-
-### 1. Run the snapshot
-
-```bash
-python scripts/codehealth.py --workspace <ws> --out plan/CODEHEALTH.json
-```
-
-The script walks `<ws>/` and emits a single JSON file with the five
-signals. No LLM call. The output is small (under 50 KB for most
-projects) and JSON-shaped for downstream consumption.
-
-### 2. Bind to a release
-
-`/release-check` reads `plan/CODEHEALTH.json` (when present) and treats
-`lint_debt > threshold` or `test_coverage < threshold` as release
-blockers. The thresholds are configurable per workspace.
-
-### 3. Compare over time
-
-Append the JSON snapshot to `plan/CODEHEALTH_HISTORY/<date>.json`.
-A spike in `churn` without a corresponding `lint_debt` drop is a sign
-that the project is moving fast but not paying the debt.
 
 ## Output
 
@@ -96,7 +71,12 @@ The `release_blockers` list is the script's verdict: it combines the
 signals with the configured thresholds and emits a machine-readable
 list of reasons. The chain can block on this list.
 
-## Anti-Patterns
+A single JSON file with the five signals and a `release_blockers` list
+based on configured thresholds. The chain can block on `release_blockers`
+at release time.
+## Failure modes
+
+### Anti-patterns
 
 - **A health snapshot that becomes a vanity metric.** The signals are
   inputs to a release decision, not a leaderboard. A project with
@@ -110,7 +90,6 @@ list of reasons. The chain can block on this list.
 - **A snapshot that over-trusts the linter.** Linters disagree;
   a low `lint_debt` does not mean a low bug rate. The snapshot is
   a starting point, not a verdict.
-
 ## Related Skills
 
 - `release-check` - the consumer of the snapshot; treats
@@ -122,24 +101,11 @@ list of reasons. The chain can block on this list.
 - `living-docs-governance` - the docs side of the same idea; a doc
   drift report is a different kind of health signal.
 
-## Invocation
-
-Run a code-health snapshot of the active workspace. Emits a JSON file
-(`plan/CODEHEALTH.json`) with five signals: lint debt, test coverage, file
-churn, dependency freshness, doc coverage. Use before a release, before a
-refactor, or as a periodic maintenance signal.
-
-## How To Interpret
-
-If the user says `/codehealth-mcp`, `code health`, `health snapshot`, `lint debt`,
-`test coverage`, or asks for a quality snapshot, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/codehealth-mcp/SKILL.md`
-3. `scripts/codehealth.py`
-4. the active workspace's source tree
+2. `scripts/codehealth.py`
+3. the active workspace's source tree
 
 ## Loop
 
@@ -147,19 +113,33 @@ If the user says `/codehealth-mcp`, `code health`, `health snapshot`, `lint debt
 WALK the workspace -> MEASURE the five signals (lint debt, coverage, churn, dep freshness, doc coverage) -> EMIT plan/CODEHEALTH.json
 ```
 
-## Script
+### 1. Run the snapshot
 
 ```bash
 python scripts/codehealth.py --workspace <ws> --out plan/CODEHEALTH.json
 ```
 
-<!-- merged from the /codehealth-mcp command -->
+The script walks `<ws>/` and emits a single JSON file with the five
+signals. No LLM call. The output is small (under 50 KB for most
+projects) and JSON-shaped for downstream consumption.
 
-### Output (invocation)
+### 2. Bind to a release
 
-A single JSON file with the five signals and a `release_blockers` list
-based on configured thresholds. The chain can block on `release_blockers`
-at release time.
+`/release-check` reads `plan/CODEHEALTH.json` (when present) and treats
+`lint_debt > threshold` or `test_coverage < threshold` as release
+blockers. The thresholds are configurable per workspace.
+
+### 3. Compare over time
+
+Append the JSON snapshot to `plan/CODEHEALTH_HISTORY/<date>.json`.
+A spike in `churn` without a corresponding `lint_debt` drop is a sign
+that the project is moving fast but not paying the debt.
+
+## Script
+
+```bash
+python scripts/codehealth.py --workspace <ws> --out plan/CODEHEALTH.json
+```
 
 ## Continuation
 

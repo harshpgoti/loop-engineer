@@ -9,26 +9,11 @@ Inherits `docs/SKILL_CONTRACT.md` and `docs/shared/concise-output.md`
 (budgets, single-source + pointers, conditional work). Stop/rollback: see
 `docs/shared/stop-rollback.md`.
 
-## Purpose
-
 Self-drive the product loop from planning to development without manual context transfer. **Primary entry point** - must wire every built-in capability.
 
 ## Command
 
 `/loop-engine`
-
-## Read First
-
-1. `plan/SESSION_MANIFEST.md` (after `loop session-start`)
-2. `AGENTS.md`
-3. `memories/SOUL.md`, `memories/USER.md`, `memories/MEMORY.md`
-4. `DOUBTS.md`, `plan/main_plan.md`, `HANDOFF.md`
-5. `skills/loop-engine/SKILL.md` (routing table)
-6. `.loop/active-feature.json` and active feature folder when present
-7. `plan/PLAN_SCALE.md`, `plan/ULTRAPLAN_STATUS.md` (when platform)
-8. Manifest `## Recall`, `plan/AUTO_SKILLS.md`, `plan/AUTO_AGENT_SKILLS.md` (if present)
-9. `TASKS.yml`, `GATES.yml`, `CURRENT_STATE.md`
-10. `skills/tool-orchestrator/SKILL.md` (supporting tool/pattern selection - `docs/PROCESS.md` names this a key `/loop-engine` skill)
 
 ## Mandatory bookends
 
@@ -98,24 +83,24 @@ say, and report what changed (`docs/CONTINUATION.md`).
 
 ## Decision Logic
 
-0. Run `loop session-start`; read manifest and listed files.
-1. If Step 1 gates blocked → execute `skills/plan-loop/SKILL.md` / `skills/plan-loop/SKILL.md`.
-2. Run `loop plan-loop scale --write` when product idea may be platform-scale.
-3. If scale is **platform** and ultraplan incomplete → `skills/plan-loop/phases/ultraplan.md` (one step per session).
-4. If no active feature or spec incomplete → feature workflow (`feature-new`, `spec-clarify`, `spec-checklist`).
-3. If tasks missing → `task-compiler`.
-4. If build gates pass → execute `skills/develop-product/SKILL.md` / `skills/develop-product/SKILL.md`.
-5. For a frontend build task, run `loop auto-skills --write` to install/update selected
+1. Run `loop session-start`; read manifest and listed files.
+2. If Step 1 gates blocked → execute `skills/plan-loop/SKILL.md` / `skills/plan-loop/SKILL.md`.
+3. Run `loop plan-loop scale --write` when product idea may be platform-scale.
+4. If scale is **platform** and ultraplan incomplete → `skills/plan-loop/phases/ultraplan.md` (one step per session).
+5. If no active feature or spec incomplete → feature workflow (`feature-new`, `spec-clarify`, `spec-checklist`).
+6. If tasks missing → `task-compiler`.
+7. If build gates pass → execute `skills/develop-product/SKILL.md` / `skills/develop-product/SKILL.md`.
+8. For a frontend build task, run `loop auto-skills --write` to install/update selected
    external layers for this use, then read `plan/AUTO_SKILLS.md`.
 5a. Read `plan/AUTO_AGENT_SKILLS.md` when manifest lists agent-development skills (auto-detected at session-start) and execute `skills/agent-builder/SKILL.md`.
-6. After develop work → `feature-converge` + `prod-gap`.
-7. If sensitive-data gates blocked → synthetic data only.
-8. Invoke review skills when required: `qa-validation`, `security-compliance`, `code-reviewer`, `cicd-release`.
-9. Human-required blockers → `DOUBTS.md` + `HANDOFF.md`.
-10. Long session → `session-start`.
+1. After develop work → `feature-converge` + `prod-gap`.
+2. If sensitive-data gates blocked → synthetic data only.
+3. Invoke review skills when required: `qa-validation`, `security-compliance`, `code-reviewer`, `cicd-release`.
+4. Human-required blockers → `DOUBTS.md` + `HANDOFF.md`.
+5. Long session → `session-start`.
 10a. If `HANDOFF.md`/`TASKS.yml`/`GATES.yml`/`memories/MEMORY.md` look mutually inconsistent → `loop sync` (`skills/sync-loop-state/SKILL.md`) before trusting them further.
 10b. If a script import fails or the workspace doesn't resolve as expected → `loop doctor` (`skills/doctor/SKILL.md`) before continuing.
-11. Closeout → `loop session-end` (memory-review applies directly; converge on develop).
+1. Closeout → `loop session-end` (memory-review applies directly; converge on develop).
 
 ## Continuation
 
@@ -126,36 +111,24 @@ Cascade automatically; stop only on a Stop Condition from `docs/CONTINUATION.md`
 context exhaustion → `/session-start` first). When you stop, name the condition and
 what you need.
 
-## Output (summary only, <= 15 lines)
+**Terminus: the build slice is complete** - task built, reviewed, QA'd, converged,
+evaluated where the product has cases, and taken through the release phase. When build
+gates are still blocked, the terminus is the planning one instead: tasks compiled and a
+go/no-go given.
 
-- Branch ran (`plan` / `develop` / both) + why (gate + feature state)
-- Work completed + files touched (paths only)
-- Changed gates (`G-xxx`), open doubts (`DQ-xxx`), human blockers if any
-- Prod-gap / deployment status only if those steps ran on trigger
-- Next action
+Cascade through both branches in one turn, plan into develop when the gates allow. The
+routing table above is a router, not a menu to read out.
 
-## Stop Conditions and Rollback
+**Stop Conditions** (`docs/CONTINUATION.md`) - name the one that fired and what you need:
+
+- A blocking question whose answer changes product direction and only the user can settle
+- An action needing approval, or a blocker that is human-owned
+- A failing eval case that needs a product decision rather than a fix
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Run the all-in-one product loop: Step 1 planning and Step 2 product development, with gates deciding when to move from planning to build.
-
-**This is the primary entry point.** It must run every built-in capability - nothing is optional or skipped unless a gate blocks it.
-
-## How To Interpret
-
-If the user says `/loop-engine`, `/loop-engine <idea>`, `loop engine`, `all in one`, or describes a product idea, execute this file directly.
-
-**User types only the idea.** Auto-bootstrap runs on session-start with `--text` (same as `/plan-loop`).
-
-```bash
-loop session-start --command /loop-engine --tool "<tool>" --text "<user product idea>"
-```
-
-Read `plan/PLAN_BOOTSTRAP.md` first when present.
-
 ## Required Reads
 
 Read command/skill files from the tool app. Product-state files live in the folder you run in - that folder is the workspace.
@@ -167,42 +140,51 @@ Read command/skill files from the tool app. Product-state files live in the fold
 5. `memories/MEMORY.md`
 6. `CONTEXT.md`
 7. `DOUBTS.md`
-8. `skills/loop-engine/SKILL.md`
-9. `skills/session-lifecycle/SKILL.md`
-10. `skills/plan-loop/SKILL.md` (when routing to planning)
-11. `skills/develop-product/SKILL.md` (when routing to development)
-12. `skills/feature-workflow/SKILL.md`
-13. `skills/plan-loop/phases/spec-clarify.md`
-14. `skills/plan-loop/phases/spec-checklist.md`
-15. `skills/feature-converge/SKILL.md`
-16. `skills/plan-loop/phases/task-compiler.md`
-17. `skills/plan-loop/phases/council.md`
-18. `skills/plan-loop/phases/grill.md`
-19. `skills/implementation-planner/SKILL.md`
-20. `skills/code-reviewer/SKILL.md`
-21. `skills/qa-validation/SKILL.md`
-22. `skills/security-compliance/SKILL.md`
-23. `skills/prod-gap/SKILL.md`
-24. `skills/deployment-plan/SKILL.md`
-25. `skills/cicd-release/SKILL.md`
-26. `plan/SESSION_MANIFEST.md`
-27. `skills/memory-review/SKILL.md`
-28. `skills/frontend-animation/SKILL.md` (when manifest lists auto-skills)
-29. `plan/main_plan.md`
-30. `plan/` and `plan/step_*.md`
-31. `.loop/active-feature.json` and active feature folder when present
-32. Manifest `## Recall` (past sessions, inline)
-33. `plan/AUTO_SKILLS.md` (if present)
-34. `plan/AUTO_AGENT_SKILLS.md` and `skills/agent-development/SKILL.md` (when agent signals match)
-35. `CURRENT_STATE.md`
-36. `TASKS.yml`
-37. `GATES.yml`
-38. `EVIDENCE_LOG.md`
-39. `DECISIONS.md`
-40. `HANDOFF.md`
+8. `skills/session-lifecycle/SKILL.md`
+9. `skills/plan-loop/SKILL.md` (when routing to planning)
+10. `skills/develop-product/SKILL.md` (when routing to development)
+11. `skills/feature-workflow/SKILL.md`
+12. `skills/plan-loop/phases/spec-clarify.md`
+13. `skills/plan-loop/phases/spec-checklist.md`
+14. `skills/feature-converge/SKILL.md`
+15. `skills/plan-loop/phases/task-compiler.md`
+16. `skills/plan-loop/phases/council.md`
+17. `skills/plan-loop/phases/grill.md`
+18. `skills/implementation-planner/SKILL.md`
+19. `skills/code-reviewer/SKILL.md`
+20. `skills/qa-validation/SKILL.md`
+21. `skills/security-compliance/SKILL.md`
+22. `skills/prod-gap/SKILL.md`
+23. `skills/deployment-plan/SKILL.md`
+24. `skills/cicd-release/SKILL.md`
+25. `plan/SESSION_MANIFEST.md`
+26. `skills/memory-review/SKILL.md`
+27. `skills/frontend-animation/SKILL.md` (when manifest lists auto-skills)
+28. `plan/main_plan.md`
+29. `plan/` and `plan/step_*.md`
+30. `.loop/active-feature.json` and active feature folder when present
+31. Manifest `## Recall` (past sessions, inline)
+32. `plan/AUTO_SKILLS.md` (if present)
+33. `plan/AUTO_AGENT_SKILLS.md` and `skills/agent-development/SKILL.md` (when agent signals match)
+34. `CURRENT_STATE.md`
+35. `TASKS.yml`
+36. `GATES.yml`
+37. `EVIDENCE_LOG.md`
+38. `DECISIONS.md`
+39. `HANDOFF.md`
 
 Product-state files must come from the product workspace, not from the reusable `loop-engineer/` repo.
 
+1. `plan/SESSION_MANIFEST.md` (after `loop session-start`)
+2. `AGENTS.md`
+3. `memories/SOUL.md`, `memories/USER.md`, `memories/MEMORY.md`
+4. `DOUBTS.md`, `plan/main_plan.md`, `HANDOFF.md`
+5. `skills/loop-engine/SKILL.md` (routing table)
+6. `.loop/active-feature.json` and active feature folder when present
+7. `plan/PLAN_SCALE.md`, `plan/ULTRAPLAN_STATUS.md` (when platform)
+8. Manifest `## Recall`, `plan/AUTO_SKILLS.md`, `plan/AUTO_AGENT_SKILLS.md` (if present)
+9. `TASKS.yml`, `GATES.yml`, `CURRENT_STATE.md`
+10. `skills/tool-orchestrator/SKILL.md` (supporting tool/pattern selection - `docs/PROCESS.md` names this a key `/loop-engine` skill)
 ## Full cycle (every feature wired)
 
 ```text
@@ -343,27 +325,7 @@ The product is not "done" until:
 - `DEPLOYMENT_PLAN.md` is current
 - `plan/SESSION_MANIFEST.md` is current after long sessions
 
-<!-- merged from the /loop-engine command -->
-
-### Continuation (invocation)
-
-**Terminus: the build slice is complete** - task built, reviewed, QA'd, converged,
-evaluated where the product has cases, and taken through the release phase. When build
-gates are still blocked, the terminus is the planning one instead: tasks compiled and a
-go/no-go given.
-
-Cascade through both branches in one turn, plan into develop when the gates allow. The
-routing table above is a router, not a menu to read out.
-
-**Stop Conditions** (`docs/CONTINUATION.md`) - name the one that fired and what you need:
-
-- A blocking question whose answer changes product direction and only the user can settle
-- An action needing approval, or a blocker that is human-owned
-- A failing eval case that needs a product decision rather than a fix
-
-<!-- merged from the /loop-engine command -->
-
-### Output (summary only, <= 15 lines) (invocation)
+## Output
 
 Return:
 
@@ -377,6 +339,12 @@ Return:
 8. Next action: `/loop-engine`, `/plan-loop`, or `/develop-product`
 
 Full detail lives in the files. See `docs/shared/concise-output.md`.
+
+- Branch ran (`plan` / `develop` / both) + why (gate + feature state)
+- Work completed + files touched (paths only)
+- Changed gates (`G-xxx`), open doubts (`DQ-xxx`), human blockers if any
+- Prod-gap / deployment status only if those steps ran on trigger
+- Next action
 
 ## Loop
 

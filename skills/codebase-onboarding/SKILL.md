@@ -1,6 +1,6 @@
 ---
 name: codebase-onboarding
-description: "4-phase onboarding for a fresh project: Reconnaissance -> Architecture mapping -> Convention detection -> Generate onboarding guide + enhance (not replace) an existing CLAUDE.md. Use when adopting Loop Engineer on a project that has not been onboarded yet, or when the repo has changed enough that the prior onboarding is stale."
+description: "Four-phase onboarding for a fresh project: reconnaissance, architecture mapping, convention detection, then a guide that enhances rather than replaces an existing CLAUDE.md."
 ---
 
 # Codebase Onboarding
@@ -19,14 +19,13 @@ plus an enhanced (never overwritten) `CLAUDE.md`. The chain never edits an exist
 - A new contributor is joining and `/setup-loop-engine` should produce a real
   starting point, not a generic template.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A review of a specific code area | `codebase-design` |
 | A structural refactor | `implementation-planner` |
 | A legacy codebase's style codification | `inherit-legacy-style` |
-
 ## Phase 1 - Reconnaissance
 
 Parallel checks. Read-only.
@@ -92,15 +91,9 @@ The patch is written under `.loop/pending/CLAUDE_PATCH.md` for the user to
 review and apply, never auto-applied. A user who has already curated a
 `CLAUDE.md` does not want the chain to overwrite it.
 
-## Workflow
+## Failure modes
 
-```text
-DETECT existing CLAUDE.md
-  +-- exists -> Phase 1-3 -> write docs/ONBOARDING.md -> write patch under .loop/pending/
-  +-- missing -> Phase 1-3 -> write docs/ONBOARDING.md -> write CLAUDE.md candidate under .loop/pending/
-```
-
-## Anti-Patterns
+### Anti-patterns
 
 - **Overwriting an existing `CLAUDE.md`.** The user curated it. Enhance or surface
   a patch; do not replace.
@@ -112,7 +105,6 @@ DETECT existing CLAUDE.md
   deserves respect for what is there.
 - **Single-agent sequence.** The four phases are parallelisable; do them as
   parallel sub-agents per Phase 1's table.
-
 ## Related Skills
 
 - `codebase-design` - module, interface, and seam vocabulary.
@@ -120,19 +112,12 @@ DETECT existing CLAUDE.md
 - `setup-loop-engine` - the command that triggers this skill.
 - `plan-canvas` - the visual diagram that Phase 2's textual index feeds.
 
-## How To Interpret
-
-If the user says `/codebase-onboarding`, `onboard this repo`, `bootstrap the loop`,
-or asks to bootstrap Loop Engineer on a fresh or significantly changed project, execute
-this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/codebase-onboarding/SKILL.md`
-3. `skills/setup-loop-engine/SKILL.md` (the chain trigger that follows)
-4. `plan/main_plan.md` (when present)
-5. existing `CLAUDE.md` in the repo, if any
+2. `skills/setup-loop-engine/SKILL.md` (the chain trigger that follows)
+3. `plan/main_plan.md` (when present)
+4. existing `CLAUDE.md` in the repo, if any
 
 ## Loop
 
@@ -140,6 +125,11 @@ this file directly.
 DETECT existing CLAUDE.md -> Phase 1 (parallel recon) -> Phase 2 (architecture) -> Phase 3 (convention detection with citation) -> Phase 4 (write ONBOARDING.md + CLAUDE.md patch under .loop/pending/)
 ```
 
+```text
+DETECT existing CLAUDE.md
+  +-- exists -> Phase 1-3 -> write docs/ONBOARDING.md -> write patch under .loop/pending/
+  +-- missing -> Phase 1-3 -> write docs/ONBOARDING.md -> write CLAUDE.md candidate under .loop/pending/
+```
 ## Output
 
 1. `docs/ONBOARDING.md` (always)

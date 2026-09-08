@@ -8,11 +8,7 @@ description: "Deep per-step planning for **platform-scale** products (multiple s
 Inherits `docs/SKILL_CONTRACT.md`.
 Deep per-step planning for **platform-scale** products (multiple sub-products / AI agents).
 
-## How To Interpret
-
-If scale is `platform` in `plan/PLAN_SCALE.md`, or the user describes multiple agents/sub-products, execute this file and `skills/plan-loop/phases/ultraplan.md`.
-
-## Scripts
+## Script
 
 ```bash
 loop plan-loop scale --write
@@ -61,8 +57,8 @@ compiled tasks, a go/no-go, and `plan/ULTRAPLAN_STATUS.md` showing what remains.
 
 1. `AGENTS.md`
 
-3. `skills/plan-loop/phases/ultraplan.md`
-4. `plan/PRODUCT_MAP.md` (when present)
+2. `skills/plan-loop/phases/ultraplan.md`
+3. `plan/PRODUCT_MAP.md` (when present)
 
 ## Loop
 

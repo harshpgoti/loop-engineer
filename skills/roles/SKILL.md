@@ -1,6 +1,6 @@
 ---
 name: roles
-description: "List every role in the Loop Engineer chain with its class, model tier, skills, handoff targets, and independence boundaries. Use to discover the chain's responsibility matrix or to plan a role addition or handoff change. Invoke when the user types /roles or asks for this workflow."
+description: "List every chain role with its class, model tier, skills, handoff targets, and independence boundaries. Use to discover the responsibility matrix or plan a role change."
 ---
 
 # roles
@@ -9,12 +9,6 @@ Inherits `docs/SKILL_CONTRACT.md`.
 List every role in the Loop Engineer chain with its class, model tier, skills,
 handoff targets, and independence boundaries. Use to discover the chain's
 responsibility matrix or to plan a role addition or handoff change.
-
-## How To Interpret
-
-If the user says `/roles`, `who is in the chain`, `list the roles`, `show the
-responsibility matrix`, or asks how the chain is composed, execute this
-file directly.
 
 ## Required Reads
 
@@ -35,7 +29,7 @@ python scripts/roles_list.py --json         # JSON
 python scripts/roles_list.py --class assurance  # filter
 ```
 
-## Output (Markdown)
+## Output
 
 A single table with one row per role: id, class, model tier
 (`opus` / `sonnet` / `haiku`), `may_mutate`, the role's skills, the

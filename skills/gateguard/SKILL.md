@@ -1,6 +1,6 @@
 ---
 name: gateguard
-description: Enforce a release gate as a Stop hook. The hook checks a configurable set of machine-verifiable conditions (test exit code, file mtime, build artifact, lint, security scan) and blocks the agent from finishing if any condition fails. Use at the boundary between a build loop and a "we are done" claim.
+description: "Enforce a release gate as a Stop hook that blocks completion on machine-verifiable conditions (tests, lint, build artifact, security scan). Use at the build-to-done boundary."
 ---
 
 # Gate Guard
@@ -21,14 +21,13 @@ gate; the gate is the proof that the terminus has been reached.
 - A previous release was claimed "done" but was not actually ready, and
   the fix is to add an explicit gate.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A human-review gate | `release-check` + explicit user approval |
 | A single-script check | run the script; the gate is the script |
 | A gate that requires subjective judgement | `release-check` (a different shape) |
-
 ## Configuration
 
 The gate is configured per workspace at `.loop/gates.yml`:
@@ -103,7 +102,9 @@ the chain's last output. The user fixes the underlying problem and
 re-runs the chain; the hook re-runs; if the gate passes, the agent is
 allowed to finish.
 
-## Anti-Patterns
+## Failure modes
+
+### Anti-patterns
 
 - **A gate the agent can disable.** A gate in code that the agent
   controls is not a gate. The gate lives in the harness.
@@ -115,7 +116,6 @@ allowed to finish.
   hook reads is documentation, not enforcement.
 - **A gate that lies.** A check that returns 0 even on failure is worse
   than no check. Verify the gate's own correctness before relying on it.
-
 ## Related Skills
 
 - `release-check` - the human-readable report; this skill is the hook
@@ -125,23 +125,11 @@ allowed to finish.
 - `delivery-gate` - the upstream pattern this skill consolidates.
 - `delivery` - the capability that owns release-readiness.
 
-## Invocation
-
-Enforce a release gate as a Stop hook. Checks a configurable set of
-machine-verifiable conditions; blocks the agent from finishing if any condition
-fails. Use at the boundary between a build loop and a "we are done" claim.
-
-## How To Interpret
-
-If the user says `/gateguard`, `enforce the gate`, `add a stop hook`, or asks to
-make a release condition non-bypassable, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/gateguard/SKILL.md`
-3. `.loop/gates.yml` (the gate configuration)
-4. the harness adapter for the active tool
+2. `.loop/gates.yml` (the gate configuration)
+3. the harness adapter for the active tool
 
 ## Loop
 

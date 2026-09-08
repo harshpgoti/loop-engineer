@@ -133,7 +133,9 @@ Every error increments a counter and writes a structured log:
 The metrics are how the SRE detects that an error class is rising. The logs are how
 they find the cause. The trace is how they confirm the fix.
 
-## Anti-Patterns
+## Failure modes
+
+### Anti-patterns
 
 - **Empty catch blocks.** Swallowed exceptions are silent failures. Either re-throw
   as a typed error or log and recover with a deliberate, documented decision.
@@ -157,7 +159,6 @@ they find the cause. The trace is how they confirm the fix.
   are intentionally collapsed.
 - **Stack traces in production.** The stack trace is the developer's debug tool; it
   is the attacker's roadmap. Stack traces live in the logs.
-
 ## Related Skills
 
 - `api-design` - the response envelope this skill shapes.
@@ -166,24 +167,12 @@ they find the cause. The trace is how they confirm the fix.
 - `qa-validation` - golden cases for each error class.
 - `codebase-design` - the seam where internal exceptions cross the boundary.
 
-## Invocation
-
-Apply cross-stack error-handling conventions. Use when designing, reviewing, or
-debugging how the server shapes internal exceptions into the public response envelope.
-
-## How To Interpret
-
-If the user says `/error-handling`, `error handling`, `exception handling`, `error
-envelope`, `typed errors`, or asks how a failure path should look from the user's side,
-execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/error-handling/SKILL.md`
-3. `skills/api-design/SKILL.md` (the envelope shape)
-4. `skills/security-compliance/SKILL.md` (what must not be in the body)
-5. `plan/main_plan.md` and `codebase-design` (the codebase's existing error types)
+2. `skills/api-design/SKILL.md` (the envelope shape)
+3. `skills/security-compliance/SKILL.md` (what must not be in the body)
+4. `plan/main_plan.md` and `codebase-design` (the codebase's existing error types)
 
 ## Loop
 

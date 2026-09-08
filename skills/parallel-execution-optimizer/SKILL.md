@@ -1,6 +1,6 @@
 ---
 name: parallel-execution-optimizer
-description: Decide whether a multi-step task in the chain should run sequentially or in parallel, and how to parallelise safely. Use when planning a chain run that has more than 2-3 independent steps, or when the runtime is bottlenecked by serial tool calls.
+description: "Decide whether a multi-step run should go sequential or parallel, and how to parallelise safely. Use when a run has more than two or three independent steps."
 ---
 
 # Parallel Execution Optimizer
@@ -22,14 +22,13 @@ parallelise without race conditions.
 - The user asks "can this run in parallel?" or "what's the fastest
   way to do X."
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A single tool call | run it |
 | A chain run with dependencies between every step | run sequentially |
 | A real production workload with strict latency SLAs | the harness's parallel runtime, not this skill |
-
 ## The Decision Rule
 
 The chain's parallelism is **safe** when:
@@ -47,7 +46,64 @@ When all four hold, the chain runs the steps in parallel. When
 any one fails, the chain runs sequentially and surfaces the
 dependency in `HANDOFF.md`.
 
-## Workflow
+## Output
+
+A single plan emitted at `<workspace>/plan/PARALLEL_PLAN.md`:
+
+```markdown
+# Parallel Plan
+
+A single Markdown file with the steps, the dependency graph, the parallel
+batches, and notes on any synthesis overhead. The plan is the input to
+the chain's run mode (sequential vs parallel).
+## Steps
+1. <step 1>
+2. <step 2>
+3. <step 3>
+4. <step 4>
+
+## Dependency graph
+- 1 -> 3
+- 2 -> 4
+
+## Batches
+- Batch 1: [1, 2]
+- Batch 2: [3, 4]
+
+## Notes
+- <any reason a batch could not be further parallelised>
+```
+
+## Failure modes
+
+### Anti-patterns
+
+- **A "parallel" run that serialises anyway.** A chain that
+  pretends to parallelise but waits for each step in order is
+  slower than a clean sequential run. The plan must be honest.
+- **A plan that hides the cost of synthesis.** Two parallel steps
+  save wall-clock time only if the synthesis is fast. If the
+  synthesis is the bottleneck, parallel does not help.
+- **A plan that races on the same file.** Two steps both writing
+  `plan/MAIN_PLAN.md` is a race; the second write wins. The
+  dependency check must catch this.
+## Related Skills
+
+- `dynamic-workflow` - the harness design template; this skill is
+  the runtime check that the plan is actually parallelisable.
+- `plan-orchestrate` - the multi-plan DAG; this skill is the
+  intra-plan parallelism check.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. the active task list or step plan
+
+## Loop
+
+```text
+IDENTIFY steps -> BUILD dependency graph -> COMPUTE parallel batches -> EMIT plan/PARALLEL_PLAN.md
+```
 
 ### 1. Identify the steps
 
@@ -75,82 +131,6 @@ no edges between them. Each group is a parallel batch.
 The chain runs each batch in parallel, then the next batch after
 the previous one completes. The result is a serial-of-parallel
 execution: as fast as possible given the dependencies.
-
-## Output
-
-A single plan emitted at `<workspace>/plan/PARALLEL_PLAN.md`:
-
-```markdown
-# Parallel Plan
-
-## Steps
-1. <step 1>
-2. <step 2>
-3. <step 3>
-4. <step 4>
-
-## Dependency graph
-- 1 -> 3
-- 2 -> 4
-
-## Batches
-- Batch 1: [1, 2]
-- Batch 2: [3, 4]
-
-## Notes
-- <any reason a batch could not be further parallelised>
-```
-
-## Anti-Patterns
-
-- **A "parallel" run that serialises anyway.** A chain that
-  pretends to parallelise but waits for each step in order is
-  slower than a clean sequential run. The plan must be honest.
-- **A plan that hides the cost of synthesis.** Two parallel steps
-  save wall-clock time only if the synthesis is fast. If the
-  synthesis is the bottleneck, parallel does not help.
-- **A plan that races on the same file.** Two steps both writing
-  `plan/MAIN_PLAN.md` is a race; the second write wins. The
-  dependency check must catch this.
-
-## Related Skills
-
-- `dynamic-workflow` - the harness design template; this skill is
-  the runtime check that the plan is actually parallelisable.
-- `plan-orchestrate` - the multi-plan DAG; this skill is the
-  intra-plan parallelism check.
-
-## Invocation
-
-Decide whether a multi-step task should run sequentially or in parallel, and
-how to parallelise safely. Use when planning a chain run with more than 2-3
-independent steps, or when the runtime is bottlenecked by serial tool calls.
-
-## How To Interpret
-
-If the user says `/parallel-execution-optimizer`, `parallelise this`, `can this run
-in parallel`, `find the parallel batches`, or asks how to speed up a multi-step
-task, execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/parallel-execution-optimizer/SKILL.md`
-3. the active task list or step plan
-
-## Loop
-
-```text
-IDENTIFY steps -> BUILD dependency graph -> COMPUTE parallel batches -> EMIT plan/PARALLEL_PLAN.md
-```
-
-<!-- merged from the /parallel-execution-optimizer command -->
-
-### Output (invocation)
-
-A single Markdown file with the steps, the dependency graph, the parallel
-batches, and notes on any synthesis overhead. The plan is the input to
-the chain's run mode (sequential vs parallel).
 
 ## Continuation
 

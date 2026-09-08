@@ -1,6 +1,6 @@
 ---
 name: strategic-compact
-description: Suggest /compact at phase boundaries (research -> planning, planning -> implementation, etc.) rather than arbitrary token thresholds. Reads the transcript usage and proposes the most valuable compact target. Use when a long session is approaching the context limit or when switching tools.
+description: "Propose /compact at a phase boundary rather than an arbitrary token threshold, picking the most valuable target from transcript usage. Use late in a long session."
 ---
 
 # Strategic Compact
@@ -21,7 +21,7 @@ working set.
 - The chain is moving from one phase to another (research -> planning,
   planning -> implementation, etc.) and a clean slate would help.
 
-## When NOT to use
+### When not to use
 
 - A one-shot task that does not need a compact.
 - Mid-implementation compaction that loses variable names, file paths,
@@ -29,7 +29,6 @@ working set.
   of running the agent longer.
 - After a failed approach, before the next attempt - clear the dead-end
   reasoning with a fresh start instead of a partial compact.
-
 ## Phase Boundaries That Are Good Compac Targets
 
 | Transition | Why compact here |
@@ -78,21 +77,9 @@ The "what persists" table is the survival kit. The "what is lost" table
 is the cost. The compact is worth it when the cost is small relative
 to the gain.
 
-## Workflow
+## Failure modes
 
-1. Read the transcript-usage signal.
-2. If the signal is below the threshold, do nothing. Suggest again on
-   the next phase boundary.
-3. If the signal is above the threshold:
-   - check whether the current state is a phase boundary;
-   - if yes, propose the compact with the specific target (e.g.
-     "compact now; the plan is in `plan/main_plan.md`; the implementation
-     tasks are in `TASKS.yml`");
-   - if no, wait for the next phase boundary; warn the user.
-4. The user confirms. The harness runs `/compact` (or its tool-specific
-   equivalent). The next phase begins with a smaller working set.
-
-## Anti-Patterns
+### Anti-patterns
 
 - **Compacting because the percentage is high.** The percentage is a
   signal, not a trigger. The trigger is a phase boundary at which the
@@ -107,7 +94,6 @@ to the gain.
   drop an important finding, it should write to `memories/MEMORY.md`
   *first*, then compact. The compact drops the finding; the memory
   preserves it.
-
 ## Related Skills
 
 - The host's own `/compact` does the compaction; this skill is the strategist
@@ -116,22 +102,10 @@ to the gain.
 - `memory-review` - the place findings land before a compact.
 - `harness` adapters - the per-coding-agent /compact implementation.
 
-## Invocation
-
-Suggest /compact at phase boundaries rather than arbitrary token thresholds.
-Reads the transcript usage and proposes the most valuable compact target. Use
-when a long session is approaching the context limit, or when switching tools.
-
-## How To Interpret
-
-If the user says `/strategic-compact`, `when should I compact`, `is this a good
-time to compact`, or asks for compact advice, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/strategic-compact/SKILL.md`
-3. the active session's transcript-usage signal (provided by the harness)
+2. the active session's transcript-usage signal (provided by the harness)
 
 ## Loop
 
@@ -139,6 +113,17 @@ time to compact`, or asks for compact advice, execute this file directly.
 READ transcript usage -> CHECK phase boundary -> PROPOSE compact target (or wait)
 ```
 
+1. Read the transcript-usage signal.
+2. If the signal is below the threshold, do nothing. Suggest again on
+   the next phase boundary.
+3. If the signal is above the threshold:
+   - check whether the current state is a phase boundary;
+   - if yes, propose the compact with the specific target (e.g.
+     "compact now; the plan is in `plan/main_plan.md`; the implementation
+     tasks are in `TASKS.yml`");
+   - if no, wait for the next phase boundary; warn the user.
+4. The user confirms. The harness runs `/compact` (or its tool-specific
+   equivalent). The next phase begins with a smaller working set.
 ## Output
 
 - A yes/no recommendation: compact now, or wait for the next phase boundary.

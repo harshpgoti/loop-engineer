@@ -1,33 +1,16 @@
 ---
 name: unified-memory
-description: Share durable, inspectable context and handoffs between coding agents through the local Loop Engineer Memory Vault. Use when an agent must save work state, transfer context, resume another agent's task, or search shared project knowledge.
+description: "Share durable context and handoffs between coding agents through the local Memory Vault. Use to save work state, resume another agent's task, or search shared project knowledge."
 metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
 ## Loop Engineer integration
 
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
 Inherits `docs/SKILL_CONTRACT.md`.
 
-This capability is selected by `scripts/agent_skill_router.py` and executed through
-`skills/agent-development/SKILL.md`. Record its concrete decisions and outputs in the
-appropriate `agent/` artifact (`AGENT_ARCHITECTURE.md`, `HARNESS.md`,
-`ORCHESTRATION.md`, `MEMORY.md`, `OPERATIONS.md`, or `evals/`) and reconcile tasks,
-gates, decisions, and handoff before closeout.
-
-Loop Engineer rules override provider-specific examples below. Examples naming a
-particular model, CLI, hook system, scheduler, MCP server, or agent host are adapters,
-not mandatory dependencies. Prefer deterministic local mechanisms already present in
-the active product. Installing software, transferring context to another provider,
-enabling background execution, spending money, or changing external state requires the
-authorization that action normally requires. Never place secrets or sensitive data in
-prompts, traces, fixtures, memory, or reports.
-
-**Approval:** obtain it immediately before any high-risk external action. **Rollback:**
-record how generated state, schedules, configuration, or code can be reverted before
-mutation. **Validation:** verify the capability through its public interface and required
-behavioral evals. **Output:** report artifacts changed, evidence, test/eval results, budgets,
-remaining gates, and the next action.
 # Unified Memory
 
 Use the Loop Engineer Memory Vault as the common context layer between harnesses. The
@@ -78,8 +61,7 @@ explicitly with `--scope user`; it is never included implicitly. Project-scope
 initialization and writes fail closed if the vault's protective `.gitignore`
 exists with unexpected content.
 
-## Workflow
-
+## Loop
 ### 1. Recall before writing
 
 Search for an existing memory before creating another copy:
@@ -192,6 +174,8 @@ It exposes only:
 The MCP surface deliberately has no review, promotion, overwrite, transcript
 import, or shell-execution tool.
 
-## Stop Conditions and Rollback
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).

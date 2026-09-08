@@ -9,6 +9,8 @@ Inherits `docs/SKILL_CONTRACT.md` and `docs/shared/concise-output.md`
 (budgets, single-source + pointers, conditional work). Stop/rollback: see
 `docs/shared/stop-rollback.md`.
 
+Build the product from `plan/main_plan.md` and `plan/` while respecting gates.
+
 ## Isolated execution runs
 
 When a compiled task is deliberately delegated to a separate local coding-agent
@@ -18,34 +20,9 @@ all edits inside its recorded worktree, bind independent validation to the exact
 candidate commit, and run cleanup only after its landed-work proof succeeds.
 Ordinary single-agent development remains unchanged.
 
-## Purpose
-
-Build the product from `plan/main_plan.md` and `plan/` while respecting gates.
-
 ## Command
 
 `/develop-product`
-
-## Read First
-
-> **Progressive disclosure - the one rule.** Read this file every development session.
-> Load a **phase file** only when the harness selects it. This list used to hold 32
-> entries, 27 of them unconditional, so a session that only needed to write a test
-> still pulled in the agent-builder, deployment-plan and security-compliance skills.
-
-Always:
-
-1. `plan/SESSION_MANIFEST.md` (after `loop session-start`) - get the **`BUILD PHASE:`** line
-2. `plan/BUILD_CONTEXT.md` - the active task, its dependencies, its gate, its blocking
-   doubts. This **replaces** reading `TASKS.yml`, `GATES.yml` and `DOUBTS.md` whole;
-   they remain the place to *write*, and to read when you need another task's detail
-3. `AGENTS.md`
-4. `memories/SOUL.md`, `memories/USER.md`, `memories/MEMORY.md`
-5. `plan/main_plan.md`, `HANDOFF.md`
-6. Active feature: `.loop/active-feature.json` → `spec.md`, `feature-plan.md`, `tasks.md`
-7. `plan/AUTO_SKILLS.md` / `plan/AUTO_AGENT_SKILLS.md` / `plan/AUTO_DOMAIN_SKILLS.md` / `plan/AUTO_AGENTS.md` (only when the manifest lists them)
-
-Then load **one** phase file from the router below, and only the skills it names.
 
 ## Build phase router
 
@@ -163,25 +140,11 @@ being compacted - a record written this way is already in its final shape. An
 over-long claim is **refused**, with the instruction to move the reasoning to
 `--detail`; do not work around it by editing the file directly.
 
-## Output (summary only, <= 15 lines)
+## Failure modes
 
-- What was built + files changed (paths only)
-- Tests/checks run (command + result)
-- Changed gates/blockers (`G-xxx`, `DQ-xxx`); prod-gap/deployment status only if those steps ran on trigger
-- Next task (`T-xxx`)
-
-## Stop Conditions and Rollback
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Run Step 2: build the product from the approved plan, including frontend, backend, database, agent loops, QA, auto-validation, docs, security, compliance, CI/CD, deployment readiness, and handoff.
-
-## How To Interpret
-
-If the user says `/develop-product`, `develop-product`, `start development`, or `develop product`, execute this file directly. Do not ask for boot prompts or separate setup files.
-
 ## Scope resolution (unified workspaces)
 
 When this workspace plans sub-products as scopes (`plan/products/` exists), decide **which
@@ -217,34 +180,51 @@ In central-tool setup, read command/skill files from `loop-engineer/`, but read 
 5. `CONTEXT.md`
 6. `DOUBTS.md`
 7. `plan/SESSION_MANIFEST.md` (after session-start)
-8. `skills/develop-product/SKILL.md`
-9. `skills/session-lifecycle/SKILL.md`
-10. `skills/feature-workflow/SKILL.md`
-11. `skills/plan-loop/phases/spec-clarify.md` (when requirements ambiguous)
-12. `skills/feature-converge/SKILL.md`
-13. `skills/frontend-animation/SKILL.md` (when `plan/AUTO_SKILLS.md` present)
-14. `skills/implementation-planner/SKILL.md`
-15. `skills/code-reviewer/SKILL.md`
-16. `skills/qa-validation/SKILL.md`
-17. `skills/security-compliance/SKILL.md`
-18. `skills/prod-gap/SKILL.md`
-19. `skills/deployment-plan/SKILL.md`
-20. `plan/SESSION_MANIFEST.md`
-21. `skills/memory-review/SKILL.md`
-22. `plan/main_plan.md`
-23. relevant `plan/step_*.md`
-24. `.loop/active-feature.json` and active feature `spec.md`, `feature-plan.md`, `tasks.md`
-25. Manifest `## Recall` (past sessions, inline)
-26. `plan/AUTO_SKILLS.md` (if present - read before frontend work)
-27. `CURRENT_STATE.md`
-28. `TASKS.yml`
-29. `GATES.yml`
-30. `DECISIONS.md`
-31. `HANDOFF.md`
-32. Product repo `AGENTS.md` if a product repo exists
+8. `skills/session-lifecycle/SKILL.md`
+9. `skills/feature-workflow/SKILL.md`
+10. `skills/plan-loop/phases/spec-clarify.md` (when requirements ambiguous)
+11. `skills/feature-converge/SKILL.md`
+12. `skills/frontend-animation/SKILL.md` (when `plan/AUTO_SKILLS.md` present)
+13. `skills/implementation-planner/SKILL.md`
+14. `skills/code-reviewer/SKILL.md`
+15. `skills/qa-validation/SKILL.md`
+16. `skills/security-compliance/SKILL.md`
+17. `skills/prod-gap/SKILL.md`
+18. `skills/deployment-plan/SKILL.md`
+19. `plan/SESSION_MANIFEST.md`
+20. `skills/memory-review/SKILL.md`
+21. `plan/main_plan.md`
+22. relevant `plan/step_*.md`
+23. `.loop/active-feature.json` and active feature `spec.md`, `feature-plan.md`, `tasks.md`
+24. Manifest `## Recall` (past sessions, inline)
+25. `plan/AUTO_SKILLS.md` (if present - read before frontend work)
+26. `CURRENT_STATE.md`
+27. `TASKS.yml`
+28. `GATES.yml`
+29. `DECISIONS.md`
+30. `HANDOFF.md`
+31. Product repo `AGENTS.md` if a product repo exists
 
 Product-state files (`plan/main_plan.md`, `plan/`, `memories/MEMORY.md`, `TASKS.yml`, etc.) must come from the product workspace, not from the reusable `loop-engineer/` repo.
 
+> **Progressive disclosure - the one rule.** Read this file every development session.
+> Load a **phase file** only when the harness selects it. This list used to hold 32
+> entries, 27 of them unconditional, so a session that only needed to write a test
+> still pulled in the agent-builder, deployment-plan and security-compliance skills.
+
+Always:
+
+1. `plan/SESSION_MANIFEST.md` (after `loop session-start`) - get the **`BUILD PHASE:`** line
+2. `plan/BUILD_CONTEXT.md` - the active task, its dependencies, its gate, its blocking
+   doubts. This **replaces** reading `TASKS.yml`, `GATES.yml` and `DOUBTS.md` whole;
+   they remain the place to *write*, and to read when you need another task's detail
+3. `AGENTS.md`
+4. `memories/SOUL.md`, `memories/USER.md`, `memories/MEMORY.md`
+5. `plan/main_plan.md`, `HANDOFF.md`
+6. Active feature: `.loop/active-feature.json` → `spec.md`, `feature-plan.md`, `tasks.md`
+7. `plan/AUTO_SKILLS.md` / `plan/AUTO_AGENT_SKILLS.md` / `plan/AUTO_DOMAIN_SKILLS.md` / `plan/AUTO_AGENTS.md` (only when the manifest lists them)
+
+Then load **one** phase file from the router below, and only the skills it names.
 ## Gate Check
 
 Before building, classify the work:
@@ -336,13 +316,13 @@ For each task:
     ```bash
     loop feature converge
     ```
-12. At loop closeout, run `/deployment-plan` only when deployment inputs changed or no draft exists (`scripts/deployment_plan.py`). Reuse cloud, LLM, and deployment answers already recorded in `DECISIONS.md`, resolved `DOUBTS.md`, or `plan/main_plan.md`. Ask the user only for unresolved deployment questions.
-13. Run `/memory-review` at closeout (applies directly; `--stage` only when the user explicitly asks for approval-gated writes):
+1. At loop closeout, run `/deployment-plan` only when deployment inputs changed or no draft exists (`scripts/deployment_plan.py`). Reuse cloud, LLM, and deployment answers already recorded in `DECISIONS.md`, resolved `DOUBTS.md`, or `plan/main_plan.md`. Ask the user only for unresolved deployment questions.
+2. Run `/memory-review` at closeout (applies directly; `--stage` only when the user explicitly asks for approval-gated writes):
    ```bash
    loop memory review
    ```
-14. Run `/session-start` only on its trigger (long dev, many files changed, heavy context, tool switch).
-15. **Session end** (mandatory - runs memory-review + feature converge):
+1. Run `/session-start` only on its trigger (long dev, many files changed, heavy context, tool switch).
+2. **Session end** (mandatory - runs memory-review + feature converge):
     ```bash
     loop session-end --command /develop-product --summary "<progress>"
     ```
@@ -379,9 +359,7 @@ if it is spec-shaped), sensitive-data boundary, failing checks you cannot fix
 without a product decision, or context exhaustion (`/session-start` first). Name
 the condition and what you need. See `docs/CONTINUATION.md`.
 
-<!-- merged from the /develop-product command -->
-
-### Output (summary only, <= 15 lines) (invocation)
+## Output
 
 Return:
 
@@ -402,6 +380,11 @@ phase ran them and you report their results, or you stopped at a named Stop
 Condition before reaching it.
 
 Full detail lives in the files. See `docs/shared/concise-output.md`.
+
+- What was built + files changed (paths only)
+- Tests/checks run (command + result)
+- Changed gates/blockers (`G-xxx`, `DQ-xxx`); prod-gap/deployment status only if those steps ran on trigger
+- Next task (`T-xxx`)
 
 ## Auto Update
 

@@ -1,6 +1,6 @@
 ---
 name: skill-list
-description: "List every skill in the Loop Engineer chain with its class, owning capability, and activation paths. Use to discover the chain's surface, audit wiring, or prepare a change. Invoke when the user types /skill-list or asks for this workflow."
+description: "List every chain skill with its class, owning capability, and activation paths. Use for 'what skills are there', or to audit wiring before a change."
 ---
 
 # skill-list
@@ -9,12 +9,6 @@ Inherits `docs/SKILL_CONTRACT.md`.
 List every skill in the Loop Engineer chain with its class, owning capability,
 and activation paths. Use to discover the chain's surface, audit wiring, or
 prepare a change.
-
-## How To Interpret
-
-If the user says `/skill-list`, `what skills are there`, `list the chain's
-skills`, `show the surface`, or asks what the chain has, execute this file
-directly.
 
 ## Required Reads
 
@@ -36,7 +30,7 @@ python scripts/skill_list.py --json        # JSON
 python scripts/skill_list.py --class assurance   # filter
 ```
 
-## Output (Markdown)
+## Output
 
 A single table with one row per skill: name, class (`read-only` / `stateful` /
 `mutating` / `assurance`), owning capability, and the list of activation

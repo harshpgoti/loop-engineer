@@ -1,6 +1,6 @@
 ---
 name: grill
-description: "Run the structured interview from skills/plan-loop/phases/grill.md. The interview covers 11 categories of planning questions (product, pricing, legal, ops, security, design, engineering, data, integrations, team, meta). Each question has a Default if unavailable answer. Invoke when the user types /grill or asks for this workflow."
+description: "Run the structured planning interview across 11 categories (product, pricing, legal, ops, security, design, engineering, data, integrations, team, meta), each question carrying a recommended default."
 ---
 
 # grill
@@ -10,11 +10,6 @@ Run the structured interview from `skills/plan-loop/phases/grill.md`. The
 interview covers 11 categories of planning questions (product, pricing,
 legal, ops, security, design, engineering, data, integrations, team, meta).
 Each question has a `Default if unavailable` answer.
-
-## How To Interpret
-
-If the user says `/grill`, `run the grill`, `ask me the planning questions`,
-or asks to start the planning interview, execute this file directly.
 
 ## Required Reads
 

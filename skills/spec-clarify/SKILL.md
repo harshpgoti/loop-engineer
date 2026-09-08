@@ -8,10 +8,6 @@ description: "Structured clarification for the active feature spec. Invoke when 
 Inherits `docs/SKILL_CONTRACT.md`.
 Structured clarification for the active feature spec.
 
-## How To Interpret
-
-If the user says `/spec-clarify`, execute this file and `skills/plan-loop/phases/spec-clarify.md`.
-
 ## Required Reads
 
 1. `skills/plan-loop/phases/spec-clarify.md`
@@ -30,12 +26,13 @@ automatically into `spec-checklist` → `resolve-doubts` (if open doubts) →
 `task-compiler`. Do not stop and tell the user to run those - see
 `docs/CONTINUATION.md`.
 
-## Stop Conditions
+## Failure modes
+
+### Stop conditions
 
 - A blocking question only the user can answer - ask it, report what you need.
 - A strategic pivot - route to `skills/plan-loop/phases/council.md`.
 - Sensitive/regulated data before `G-SENSITIVE-DATA` passes.
-
 ## Output
 
 Updated `clarifications.md` and resolved open questions in `spec.md`, plus the

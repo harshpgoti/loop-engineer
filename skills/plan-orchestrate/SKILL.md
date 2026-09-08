@@ -1,6 +1,6 @@
 ---
 name: plan-orchestrate
-description: Orchestrate a multi-plan run where several plans (or several sub-products) need to advance together, with explicit handoffs, ordering, and reconciliation. Use when a single /plan-loop is not enough - the work spans multiple plans, multiple features, or multiple sub-products with dependencies.
+description: "Advance several plans or sub-products together with explicit handoffs, ordering, and reconciliation. Use when the work spans multiple plans or sub-products with dependencies."
 ---
 
 # Plan Orchestrate
@@ -20,7 +20,7 @@ artifacts they produce.
 - A platform-scale product needs per-step orchestration across many
   `plan/step_NN_*.md` files with the ultraplan pack running through them.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
@@ -28,7 +28,6 @@ artifacts they produce.
 | A single feature spec to clarify | `/spec-clarify` |
 | A sub-product switch with contract drift | `/scope` + `loop scope check` |
 | A run that does not touch multiple plans | the per-plan commands directly |
-
 ## The Plan DAG
 
 The skill's input is a **plan DAG**: nodes are plans/features, edges are
@@ -55,7 +54,50 @@ Each node declares the plan it covers and the node ids it depends on. The
 DAG is computed into a topological order; the orchestration runs nodes in
 that order, parallelising where the DAG allows.
 
-## Workflow
+## Output
+
+- `plan/ORCHESTRATION_LOG.md` (created on closeout, appended each batch).
+- A batch report per node: which plan, which features, which gates, which
+  tasks closed.
+
+## Failure modes
+
+### Anti-patterns
+
+- **Implicit dependencies.** "Platform-auth must come first" is fine in prose
+  once, but the DAG must record it. An edge in the DAG is an edge the chain
+  respects.
+- **Sequential when parallel is possible.** If two nodes have no edge between
+  them, they can run in the same batch. Sequential is the default only when
+  the DAG requires it.
+- **One giant orchestrator.** The orchestrator sequences; the per-plan
+  commands do the work. Do not put plan content in this skill.
+- **Skipping the contract check.** An edge in the DAG without a contract is a
+  hidden contract. The chain will discover the missing contract at runtime;
+  the discovery is a Stop Condition, not a bug.
+- **Holding the chain on a single failure.** A failed node blocks its
+  dependents but not its non-dependents. The DAG localises the failure.
+## Related Skills
+
+- `plan-loop` - per-plan work.
+- `feature-workflow` - per-feature work.
+- `scope` - sub-product switching and contract checks.
+- `ultraplan-loop` - the platform-scale variant.
+- `dev-team` - role-based review across the orchestration.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `plan/PRODUCT_MAP.md` (when present)
+3. `plan/products/<slug>/` (per sub-product)
+4. `TASKS.yml`, `GATES.yml`
+5. `DOUBTS.md`
+
+## Loop
+
+```text
+BUILD PLAN DAG -> DETECT CROSS-SCOPE CONTRACTS -> SEQUENCE + PARALLELISE -> RECONCILE -> CLOSEOUT
+```
 
 ### 1. Build the plan DAG
 
@@ -94,63 +136,6 @@ When the DAG is drained, write `plan/ORCHESTRATION_LOG.md` with:
 - the cross-scope contracts that were created;
 - the open doubts that block the next round;
 - the next plan id to run (or "no further plans; release-ready").
-
-## Output
-
-- `plan/ORCHESTRATION_LOG.md` (created on closeout, appended each batch).
-- A batch report per node: which plan, which features, which gates, which
-  tasks closed.
-
-## Anti-Patterns
-
-- **Implicit dependencies.** "Platform-auth must come first" is fine in prose
-  once, but the DAG must record it. An edge in the DAG is an edge the chain
-  respects.
-- **Sequential when parallel is possible.** If two nodes have no edge between
-  them, they can run in the same batch. Sequential is the default only when
-  the DAG requires it.
-- **One giant orchestrator.** The orchestrator sequences; the per-plan
-  commands do the work. Do not put plan content in this skill.
-- **Skipping the contract check.** An edge in the DAG without a contract is a
-  hidden contract. The chain will discover the missing contract at runtime;
-  the discovery is a Stop Condition, not a bug.
-- **Holding the chain on a single failure.** A failed node blocks its
-  dependents but not its non-dependents. The DAG localises the failure.
-
-## Related Skills
-
-- `plan-loop` - per-plan work.
-- `feature-workflow` - per-feature work.
-- `scope` - sub-product switching and contract checks.
-- `ultraplan-loop` - the platform-scale variant.
-- `dev-team` - role-based review across the orchestration.
-
-## Invocation
-
-Orchestrate a multi-plan run where several plans or sub-products need to advance
-together. Builds a plan DAG, sequences and parallelises nodes, reconciles
-artifacts. Use when a single /plan-loop is not enough.
-
-## How To Interpret
-
-If the user says `/plan-orchestrate`, `orchestrate the plans`, `run these plans
-together`, `coordinate platform-auth + user-portal + billing`, or asks to
-sequence multiple plans, execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/plan-orchestrate/SKILL.md`
-3. `plan/PRODUCT_MAP.md` (when present)
-4. `plan/products/<slug>/` (per sub-product)
-5. `TASKS.yml`, `GATES.yml`
-6. `DOUBTS.md`
-
-## Loop
-
-```text
-BUILD PLAN DAG -> DETECT CROSS-SCOPE CONTRACTS -> SEQUENCE + PARALLELISE -> RECONCILE -> CLOSEOUT
-```
 
 ## Output (per batch)
 

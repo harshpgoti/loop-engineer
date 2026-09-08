@@ -31,17 +31,13 @@ loop session-end --stage
 
 1. `AGENTS.md`
 
-3. `skills/session-lifecycle/SKILL.md`
-4. `state.db` closeout entry (the last "Session ended" row carries summary + review)
-5. the active feature pointer and the in-flight task
+2. `skills/session-lifecycle/SKILL.md`
+3. `state.db` closeout entry (the last "Session ended" row carries summary + review)
+4. the active feature pointer and the in-flight task
 
 ## Wired into
 
 Every `/plan-loop`, `/develop-product`, `/loop-engine` closeout - always run this last.
-
-## How To Interpret
-
-If the user says `/session-end`, the user invokes the chain's closeout, or a coding agent reaches the natural end of a session, execute this file directly.
 
 ## Loop
 

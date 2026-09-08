@@ -8,11 +8,6 @@ description: "Reconcile a planning reform across every file its context upgrades
 Inherits `docs/SKILL_CONTRACT.md`.
 Reconcile a planning reform across every file its context upgrades.
 
-## How To Interpret
-
-If the user says `/plan-reconcile`, `reconcile the plan`, or a `/plan-loop` reform /
-`/revise-plan` edit changed what other plan files still claim, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
@@ -25,7 +20,7 @@ If the user says `/plan-reconcile`, `reconcile the plan`, or a `/plan-loop` refo
 FANOUT (what does this reform touch?) -> EDIT EVERY FILE IT TOUCHES -> CHECK (drift clean?) -> RETIRE (dead items to the ledger)
 ```
 
-## Scripts
+## Script
 
 Files a reform of one decision can affect (analysis only, no writes):
 
@@ -59,7 +54,7 @@ Append-only records (`CURRENT_STATE.md`, `HANDOFF.md`, `EVIDENCE_LOG.md`) are ne
 flagged: they narrate what past sessions believed. Validity of evidence itself is
 owned by `loop evidence` and the reference graph.
 
-## When To Run
+## When to use
 
 - Inside `/plan-loop` after council/ultraplan edits, before task-compiler closes.
 - Inside `/revise-plan` for every routed edit (fanout first, check after).

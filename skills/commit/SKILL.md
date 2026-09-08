@@ -1,6 +1,6 @@
 ---
 name: commit
-description: "Stage all changes and commit with a structured message that follows the conventional-commits template. Stack-agnostic via <workspace>/.loop/dev_config.json. Use after /lint, /test, and /format have passed. Invoke when the user types /commit or asks for this workflow."
+description: "Stage all changes and commit with a conventional-commits message. Stack-agnostic via <workspace>/.loop/dev_config.json. Use after /lint, /test, and /format pass."
 ---
 
 # commit
@@ -10,17 +10,11 @@ Stage all changes and commit with a structured message that follows the
 conventional-commits template. Stack-agnostic via `<workspace>/.loop/dev_config.json`.
 Use after `/lint`, `/test`, and `/format` have passed.
 
-## How To Interpret
-
-If the user says `/commit`, `commit this`, `make a commit`, or asks to commit the
-current work, execute this file directly. The user must supply a structured
-message; the command does not auto-author one.
-
 ## Required Reads
 
 1. `AGENTS.md`
 
-3. `<workspace>/.loop/dev_config.json` (the commit config)
+2. `<workspace>/.loop/dev_config.json` (the commit config)
 
 ## Loop
 
@@ -60,13 +54,15 @@ authors a corrected message and re-runs.
 Allowed types (configurable): `feat`, `fix`, `docs`, `refactor`, `test`,
 `chore`. Subject max length: 72 chars.
 
-## Stop Conditions
+## Failure modes
+
+### Stop conditions
 
 Stop and report rather than guessing: a check fails for a reason only the user
 can settle, the working tree holds unrelated changes, or the action would be
 irreversible without approval. See `docs/shared/stop-rollback.md`.
 
-## Rollback
+### Rollback
 
 Every write this skill makes is reversible: the change is staged or backed up
 before it lands, and `git checkout -- <path>` (or the named backup) restores the

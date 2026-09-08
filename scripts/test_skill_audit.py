@@ -4,6 +4,7 @@ import copy
 import unittest
 from pathlib import Path
 
+import skill_audit
 from skill_audit import SkillAudit, load_policy
 
 
@@ -16,6 +17,50 @@ class SkillAuditTests(unittest.TestCase):
 
     def test_all_canonical_skills_satisfy_shared_contract(self) -> None:
         self.assertEqual([], SkillAudit(ROOT, self.policy).validate())
+
+    def test_grandfathered_skills_are_still_oversized(self) -> None:
+        """The waiver list may only shrink.
+
+        A skill on `SIZE_GRANDFATHERED` that has come under the ceiling no longer
+        needs the waiver, and leaving it there would let the list outlive the problem
+        and quietly cover a future regression.
+        """
+        audit = SkillAudit(ROOT, self.policy)
+        for name in sorted(skill_audit.SIZE_GRANDFATHERED):
+            self.assertIn(name, audit.skill_text, f"{name} is waived but does not exist")
+            self.assertGreater(
+                len(audit.skill_text[name]), skill_audit.SKILL_BYTES_CEILING,
+                f"{name} is now under the ceiling - remove it from SIZE_GRANDFATHERED",
+            )
+
+    def test_oversized_skill_is_reported_but_not_blocking(self) -> None:
+        audit = SkillAudit(ROOT, self.policy)
+        name = next(n for n in audit.skill_files if n not in skill_audit.SIZE_GRANDFATHERED)
+        audit.skill_text[name] = "x" * (skill_audit.SKILL_BYTES_CEILING + 1)
+        hits = [item for item in audit.validate() if item["rule_id"] == "SKILL-SIZE-001"]
+        self.assertTrue(any(item["skill"] == name for item in hits))
+        self.assertTrue(all(item["severity"] == "medium" for item in hits))
+
+    def test_prose_pasted_across_many_skills_is_reported(self) -> None:
+        # The regression guard for the extraction into `docs/shared/`: the blocks that
+        # were removed stood at 11, 18, 22 and 31 copies.
+        audit = SkillAudit(ROOT, self.policy)
+        block = "This paragraph is long enough to count as shared prose. " * 6
+        for name in sorted(audit.skill_files)[: skill_audit.DUPLICATE_MIN_SKILLS]:
+            audit.skill_text[name] = f"# {name}\n\n{block}\n"
+        findings = [item for item in audit.validate() if item["rule_id"] == "SKILL-DUPE-001"]
+        self.assertEqual(1, len(findings), "one finding for the block, not one per skill")
+        self.assertIn("docs/shared/", findings[0]["remediation"])
+
+    def test_short_shared_pointers_are_not_flagged_as_duplicates(self) -> None:
+        # `See docs/shared/stop-rollback.md (single copy - do not paste here).` is on
+        # 45 skills on purpose; the guard must not fight the convention it enforces.
+        audit = SkillAudit(ROOT, self.policy)
+        pointer = "See `docs/shared/stop-rollback.md` (single copy - do not paste here)."
+        for name in sorted(audit.skill_files)[:20]:
+            audit.skill_text[name] = f"# {name}\n\n{pointer}\n"
+        findings = [item for item in audit.validate() if item["rule_id"] == "SKILL-DUPE-001"]
+        self.assertEqual([], findings)
 
     def test_every_registered_skill_has_a_policy_class(self) -> None:
         audit = SkillAudit(ROOT, self.policy)
@@ -35,15 +80,32 @@ class SkillAuditTests(unittest.TestCase):
         self.assertTrue(any(item["rule_id"] == "SKILL-CONTRACT-001" and item["skill"] == name for item in findings))
 
     def test_mutating_skill_requires_rollback_or_recovery_guidance(self) -> None:
-        # E3 strict check: a mutating skill must have `## Stop Conditions` and
-        # `## Rollback` headings, not just the words anywhere in the body.
+        # E3 strict check: a mutating skill must declare stop/rollback under a
+        # heading, not just use the words in the body. `## Failure modes` is the
+        # heading `docs/CONTEXT_FILE_STANDARD.md` folds both into; the older
+        # `## Stop Conditions` / `## Rollback` headings still satisfy it.
         audit = SkillAudit(ROOT, copy.deepcopy(self.policy))
         for term in ("rollback", "Rollback", "ROLLBACK", "recovery", "Recovery", "RECOVERY",
-                     "## Stop Conditions", "## Rollback", "## Stop Conditions and Rollback"):
+                     "## Failure modes", "## Stop Conditions", "## Rollback",
+                     "## Stop Conditions and Rollback"):
             audit.contract_text = audit.contract_text.replace(term, "reversal")
             audit.skill_text["docs"] = audit.skill_text["docs"].replace(term, "reversal")
         findings = audit.validate()
         self.assertTrue(any(item["rule_id"] == "SKILL-SAFETY-004" and item["skill"] == "docs" for item in findings))
+
+    def test_failure_modes_heading_satisfies_e3(self) -> None:
+        """A mutating skill that folds stop + rollback into `## Failure modes` passes."""
+        audit = SkillAudit(ROOT, copy.deepcopy(self.policy))
+        audit.skill_text["docs"] = (
+            audit.skill_text["docs"]
+            .replace("## Stop Conditions and Rollback", "## Failure modes")
+            .replace("## Stop Conditions", "## Failure modes")
+        )
+        findings = audit.validate()
+        self.assertFalse(
+            any(item["rule_id"] == "SKILL-SAFETY-004" and item["skill"] == "docs"
+                for item in findings),
+        )
 
     def test_mutating_skill_with_only_word_but_no_heading_fails_e3(self) -> None:
         # A mutating skill that contains the words "rollback" and "recovery" but
@@ -137,29 +199,33 @@ class SkillAuditTests(unittest.TestCase):
                 return
         self.fail("no assurance skill in the audit had a safeguard reference; the round-5 update is missing")
 
-    def test_assurance_skill_without_safeguard_fails_e7(self) -> None:
-        # An assurance-class skill with neither the safeguard reference nor
-        # 3+ baseline keywords is flagged with SKILL-SAFEGUARD-001.
-        audit = SkillAudit(ROOT, copy.deepcopy(self.policy))
-        # Choose a real assurance skill and strip its safeguard section in memory.
+    def test_repasting_the_safeguard_baseline_is_flagged(self) -> None:
+        """The check is inverted from its original direction.
+
+        It once *required* every assurance skill to embed or reference the baseline,
+        and the corpus ended up with 30 copies in three wordings. The baseline now
+        lives once in `AGENTS.md`, which loads every session, so a copy inside a
+        skill is duplication that drifts - and that is what gets flagged.
+        """
         from skill_audit import SAFEGUARD_KEYWORDS
-        target = None
-        for role, cls in self.policy["assignments"].items():
-            if cls != "assurance":
-                continue
-            text = audit.skill_text[role]
-            hits = sum(1 for kw in SAFEGUARD_KEYWORDS if kw.lower() in text.lower())
-            if "skills/safeguard" not in text and hits < 3:
-                target = role
-                break
-        if target is None:
-            # The round-5 update is already complete; this test verifies the
-            # *intent* of the check but does not have a clean target to test.
-            return
-        audit.skill_text[target] = "x"  # strip everything
+
+        audit = SkillAudit(ROOT, copy.deepcopy(self.policy))
+        target = next(k for k in sorted(audit.skill_text) if k != "safeguard")
+        audit.skill_text[target] += "\n\n" + "\n".join(
+            f"- Do not reveal {kw}." for kw in SAFEGUARD_KEYWORDS
+        )
         findings = audit.validate()
         self.assertTrue(
             any(item["rule_id"] == "SKILL-SAFEGUARD-001" and item["skill"] == target
+                for item in findings),
+        )
+
+    def test_safeguard_skill_itself_is_exempt(self) -> None:
+        """`safeguard` explains the bullets - that is the whole point of the file."""
+        audit = SkillAudit(ROOT, copy.deepcopy(self.policy))
+        findings = audit.validate()
+        self.assertFalse(
+            any(item["rule_id"] == "SKILL-SAFEGUARD-001" and item["skill"] == "safeguard"
                 for item in findings),
         )
 

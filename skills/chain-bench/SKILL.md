@@ -1,6 +1,6 @@
 ---
 name: chain-bench
-description: Run a benchmark of the chain's own state and surface the numbers as a Markdown report. Use to track chain health over time, to spot regressions, and to populate a release-readiness dashboard. Run on a clean workspace to get a stable baseline; run after a feature to see the delta.
+description: "Benchmark the chain's own state as a Markdown report. Use to track chain health, spot regressions, or feed a release-readiness dashboard; run clean for a stable baseline."
 ---
 
 # Chain Bench
@@ -23,15 +23,64 @@ big is the chain right now?"
 - As a periodic maintenance signal — weekly or monthly, to spot
   drift.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A product-level benchmark | `benchmark` (in the active product) |
 | A performance test | `latency-critical-systems` |
 | A single number, not a chain snapshot | direct `python scripts/chain_bench.py --json` |
+## Output
 
-## Workflow
+A Markdown report with the following sections:
+
+- **Skills** — total, by class.
+- **Commands** — total, by capability.
+- **Roles** — total, by class.
+- **Plan** — main plan existence + size, step files, feature specs,
+  open doubts.
+- **Tests** — test file count.
+- **State** — `state.db` existence, total sessions, recent 5.
+
+A Markdown report with sections: Skills (total, by class), Commands (total,
+by capability), Roles (total, by class), Plan (main plan, step files,
+feature specs, open doubts), Tests (test file count), State (`state.db`
+existence, total sessions, recent 5).
+## Failure modes
+
+### Anti-patterns
+
+- **A benchmark that becomes a vanity metric.** The benchmark is a
+  signal, not a goal. The goal is a coherent chain; the benchmark
+  tells you when the chain has stopped being coherent.
+- **A benchmark that runs on a polluted state.** A workspace with
+  a half-written `state.db` produces a half-true report. The
+  benchmark assumes the state is consistent.
+- **A benchmark that includes subjective scores.** The benchmark
+  measures counts and sizes; it does not score "quality" because
+  quality is what the audit is for.
+- **A benchmark that runs on every commit.** The benchmark is a
+  periodic signal, not a CI gate. Run it weekly, on release, and
+  after a feature.
+## Related Skills
+
+- `latency-critical-systems` - the latency discipline; the benchmark
+  is the count discipline.
+- `agent-sort` - the DAILY vs LIBRARY classification; the benchmark
+  shows the totals that classification should reduce.
+- `eval-loop` - the per-feature scoring; the benchmark is the
+  chain-level scoring.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `scripts/chain_bench.py`
+
+## Loop
+
+```text
+READ manifests + skills + commands + plan + state.db + tests -> EMIT Markdown (and JSON with --json)
+```
 
 ### 1. Run the benchmark
 
@@ -63,81 +112,12 @@ Run the benchmark at the end of each round, save the JSON output under
 growing duplicate activation paths or overlapping roles is a sign
 of drift.
 
-## Output
-
-A Markdown report with the following sections:
-
-- **Skills** — total, by class.
-- **Commands** — total, by capability.
-- **Roles** — total, by class.
-- **Plan** — main plan existence + size, step files, feature specs,
-  open doubts.
-- **Tests** — test file count.
-- **State** — `state.db` existence, total sessions, recent 5.
-
-## Anti-Patterns
-
-- **A benchmark that becomes a vanity metric.** The benchmark is a
-  signal, not a goal. The goal is a coherent chain; the benchmark
-  tells you when the chain has stopped being coherent.
-- **A benchmark that runs on a polluted state.** A workspace with
-  a half-written `state.db` produces a half-true report. The
-  benchmark assumes the state is consistent.
-- **A benchmark that includes subjective scores.** The benchmark
-  measures counts and sizes; it does not score "quality" because
-  quality is what the audit is for.
-- **A benchmark that runs on every commit.** The benchmark is a
-  periodic signal, not a CI gate. Run it weekly, on release, and
-  after a feature.
-
-## Related Skills
-
-- `latency-critical-systems` - the latency discipline; the benchmark
-  is the count discipline.
-- `agent-sort` - the DAILY vs LIBRARY classification; the benchmark
-  shows the totals that classification should reduce.
-- `eval-loop` - the per-feature scoring; the benchmark is the
-  chain-level scoring.
-
-## Invocation
-
-Run a benchmark of the chain's own state. Emits a Markdown report with skills,
-commands, roles, plan, tests, and state metrics. Use to track chain health
-over time, to spot regressions, or to populate a release-readiness dashboard.
-
-## How To Interpret
-
-If the user says `/chain-bench`, `measure the chain`, `how big is the chain`,
-`chain metrics`, or asks for a chain-state benchmark, execute this file
-directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/chain-bench/SKILL.md`
-3. `scripts/chain_bench.py`
-
-## Loop
-
-```text
-READ manifests + skills + commands + plan + state.db + tests -> EMIT Markdown (and JSON with --json)
-```
-
 ## Script
 
 ```bash
 python scripts/chain_bench.py --workspace <le-app-or-product-ws>
 python scripts/chain_bench.py --workspace <le-app-or-product-ws> --json
 ```
-
-<!-- merged from the /chain-bench command -->
-
-### Output (invocation)
-
-A Markdown report with sections: Skills (total, by class), Commands (total,
-by capability), Roles (total, by class), Plan (main plan, step files,
-feature specs, open doubts), Tests (test file count), State (`state.db`
-existence, total sessions, recent 5).
 
 ## Continuation
 

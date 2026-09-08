@@ -12,22 +12,11 @@ through `scripts/learning_candidates.py`; promotion requires three distinct sess
 confidence at or above the policy threshold, and an explicit approver, and still produces a
 pending review artifact rather than mutating canonical instructions.
 
-## Purpose
-
 Keep `memories/MEMORY.md` and `memories/USER.md` within bounded char limits, deduplicated, and aligned with product-state files.
 
 ## Command
 
 `/memory-review`
-
-## Read First
-
-1. `memories/SOUL.md`
-2. `memories/USER.md`
-3. `memories/MEMORY.md`
-4. `DECISIONS.md`
-5. `HANDOFF.md`
-6. `DOUBTS.md`
 
 ## Limits
 
@@ -41,55 +30,6 @@ Keep `memories/MEMORY.md` and `memories/USER.md` within bounded char limits, ded
 python scripts/memory_curator.py
 loop memory review
 ```
-
-## Closeout Rules
-
-1. Product facts belong in `plan/main_plan.md` and step plans - not duplicated in memory diary entries.
-2. User preferences belong in `memories/USER.md`.
-3. Session progress diary belongs in `memories/MEMORY.md`.
-4. Default is direct apply for this workspace's own memory; use `--stage` only when the user explicitly asks for approval-gated writes. Staged `replace` payloads go stale fast - approving one after the file moved on re-applies an old snapshot.
-5. Log the review in `state.db` via the script.
-
-## Output
-
-- `plan/MEMORY_REVIEW.md`
-- Usage vs limits
-- Drift warnings
-- Pending writes under `.loop/pending/` when staged
-
-## Stop Conditions and Rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Curate bounded memory at loop closeout: enforce size limits, dedupe entries, detect drift, and optionally stage writes for approval.
-
-## How To Interpret
-
-If the user says `/memory-review`, `memory review`, or asks to curate or trim memory, execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/memory-review/SKILL.md`
-3. `memories/SOUL.md`
-4. `memories/USER.md`
-5. `memories/MEMORY.md`
-6. `DOUBTS.md`
-7. `DECISIONS.md`
-8. `HANDOFF.md`
-9. `plan/MEMORY_REVIEW.md` if it exists
-
-## Loop
-
-```text
-ENSURE LAYOUT -> SCAN STATE -> CURATE -> WRITE MEMORY_REVIEW -> STAGE OR APPLY -> LOG SESSION
-```
-
-<!-- merged from the /memory-review command -->
-
-### Script (invocation)
 
 Curate and write this workspace's memory (default):
 
@@ -115,16 +55,20 @@ Stage for approval instead of writing (opt-in):
 python scripts/memory_curator.py
 loop memory review
 ```
+## Closeout Rules
 
-## When To Run
+1. Product facts belong in `plan/main_plan.md` and step plans - not duplicated in memory diary entries.
+2. User preferences belong in `memories/USER.md`.
+3. Session progress diary belongs in `memories/MEMORY.md`.
+4. Default is direct apply for this workspace's own memory; use `--stage` only when the user explicitly asks for approval-gated writes. Staged `replace` payloads go stale fast - approving one after the file moved on re-applies an old snapshot.
+5. Log the review in `state.db` via the script.
 
-- At closeout of `/plan-loop`, `/develop-product`, and `/loop-engine`
-- When memory feels duplicated across `HANDOFF.md`, `plan/SESSION_MANIFEST.md`, and `memories/MEMORY.md`
-- After `/migrate-import`
+## Output
 
-<!-- merged from the /memory-review command -->
-
-### Output (invocation)
+- `plan/MEMORY_REVIEW.md`
+- Usage vs limits
+- Drift warnings
+- Pending writes under `.loop/pending/` when staged
 
 Return:
 
@@ -133,6 +77,39 @@ Return:
 3. Drift warnings
 4. Pending staged writes (if `--stage`)
 5. Next action (`loop pending list` / approve / reject)
+## Failure modes
+
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+## Required Reads
+
+1. `AGENTS.md`
+2. `memories/SOUL.md`
+3. `memories/USER.md`
+4. `memories/MEMORY.md`
+5. `DOUBTS.md`
+6. `DECISIONS.md`
+7. `HANDOFF.md`
+8. `plan/MEMORY_REVIEW.md` if it exists
+
+9. `memories/SOUL.md`
+10. `memories/USER.md`
+11. `memories/MEMORY.md`
+12. `DECISIONS.md`
+13. `HANDOFF.md`
+14. `DOUBTS.md`
+## Loop
+
+```text
+ENSURE LAYOUT -> SCAN STATE -> CURATE -> WRITE MEMORY_REVIEW -> STAGE OR APPLY -> LOG SESSION
+```
+
+## When to use
+
+- At closeout of `/plan-loop`, `/develop-product`, and `/loop-engine`
+- When memory feels duplicated across `HANDOFF.md`, `plan/SESSION_MANIFEST.md`, and `memories/MEMORY.md`
+- After `/migrate-import`
 
 ## Write budget
 

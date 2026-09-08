@@ -1,6 +1,6 @@
 ---
 name: market-research
-description: Run market research for a new product or pivot. Defines TAM/SAM/SOM sizing, competitor analysis, customer interview synthesis, positioning. Use during the early planning phase, when validating a wedge, or when preparing a pivot.
+description: "Size TAM/SAM/SOM, analyse competitors, synthesise customer interviews, and set positioning. Use during early planning, when validating a wedge, or when preparing a pivot."
 ---
 
 # Market Research
@@ -26,7 +26,7 @@ discarded.
 - A wedge-sharpening session needs to know who the buyer is, what
   they pay for today, and what would change their mind.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
@@ -34,30 +34,6 @@ discarded.
 | A feature priority inside an existing product | `product-manager` |
 | A go-to-market execution | (out of scope; LE is product engineering) |
 | A sales pitch | (out of scope) |
-
-## Required method
-
-1. **State the wedge.** One sentence: who is the user, what do they
-   pay for today, and what would change their mind. The wedge
-   sharpens the rest of the research.
-2. **Size the market.** TAM (top-down), SAM (bottom-up, your reachable
-   slice), SOM (your realistic year-1 share). Cite the source for
-   every number; an unsourced market size is a guess.
-3. **Identify the competitors.** Direct (same product, same wedge),
-   indirect (different product, same job), substitute (no
-   product, manual workflow). For each, name the wedge and the
-   advantage.
-4. **Interview the customers.** 5-10 conversations, structured
-   around the wedge. Record the verbatim quotes; the
-   paraphrase is the second-order artefact.
-5. **Synthesise the positioning.** One sentence: who is the user,
-   what is the job, what is the alternative, what is the advantage.
-   The positioning drives every downstream decision.
-6. **Identify the kill criterion.** The number below which the
-   chain recommends stopping. A market research output that does
-   not name a kill criterion is one that the user can always
-   argue with.
-
 ## Validation
 
 - **Source citation** for every market number. A claim without a
@@ -84,7 +60,16 @@ discarded.
 - Findings (with the Pre-Report Gate applied)
 - Open questions for the next round of research
 
-## Anti-Patterns
+- TAM / SAM / SOM with citations
+- Competitor analysis (direct, indirect, substitute)
+- Customer interview synthesis with verbatim quotes
+- Positioning statement
+- Kill criterion
+- Findings (with the Pre-Report Gate applied)
+- Open questions for the next round of research
+## Failure modes
+
+### Anti-patterns
 
 - **A market size without a source.** A TAM number is a guess
   until it has a citation; the chain records the source or drops
@@ -106,7 +91,6 @@ discarded.
   kill criterion that is too soft is one that does not exist.
   The kill criterion is a number the chain and the user agreed
   to before the research started.
-
 ## Related Skills
 
 - `product-manager` - the in-product priority; this skill is the
@@ -117,23 +101,12 @@ discarded.
   positioning and kill criterion are recorded as ADRs.
 - `plan-loop` - the planning chain; this skill feeds it.
 
-## Invocation
-
-Run market research for a new product or pivot. Use during the early planning
-phase, when validating a wedge, or when preparing a pivot.
-
-## How To Interpret
-
-If the user says `/market-research`, `size the market`, `competitor analysis`,
-`customer interviews`, or asks for a market view, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/market-research/SKILL.md`
-3. `plan/main_plan.md` (the current product)
-4. `EVIDENCE_LOG.md` (existing research)
-5. `DECISIONS.md` (existing positioning)
+2. `plan/main_plan.md` (the current product)
+3. `EVIDENCE_LOG.md` (existing research)
+4. `DECISIONS.md` (existing positioning)
 
 ## Loop
 
@@ -141,18 +114,26 @@ If the user says `/market-research`, `size the market`, `competitor analysis`,
 STATE the wedge -> SIZE TAM/SAM/SOM with sources -> IDENTIFY direct/indirect/substitute competitors -> INTERVIEW customers (verbatim quotes) -> SYNTHESISE positioning -> NAME the kill criterion
 ```
 
-<!-- merged from the /market-research command -->
-
-### Output (invocation)
-
-- TAM / SAM / SOM with citations
-- Competitor analysis (direct, indirect, substitute)
-- Customer interview synthesis with verbatim quotes
-- Positioning statement
-- Kill criterion
-- Findings (with the Pre-Report Gate applied)
-- Open questions for the next round of research
-
+1. **State the wedge.** One sentence: who is the user, what do they
+   pay for today, and what would change their mind. The wedge
+   sharpens the rest of the research.
+2. **Size the market.** TAM (top-down), SAM (bottom-up, your reachable
+   slice), SOM (your realistic year-1 share). Cite the source for
+   every number; an unsourced market size is a guess.
+3. **Identify the competitors.** Direct (same product, same wedge),
+   indirect (different product, same job), substitute (no
+   product, manual workflow). For each, name the wedge and the
+   advantage.
+4. **Interview the customers.** 5-10 conversations, structured
+   around the wedge. Record the verbatim quotes; the
+   paraphrase is the second-order artefact.
+5. **Synthesise the positioning.** One sentence: who is the user,
+   what is the job, what is the alternative, what is the advantage.
+   The positioning drives every downstream decision.
+6. **Identify the kill criterion.** The number below which the
+   chain recommends stopping. A market research output that does
+   not name a kill criterion is one that the user can always
+   argue with.
 ## Continuation
 
 The positioning and kill criterion are durable and become ADRs (see

@@ -1,6 +1,6 @@
 ---
 name: loop-design-check
-description: Design quality check for any closed loop in the chain (build-test-fix cycle, eval-driven TDD, gan-eval, council feedback). Applies a 5-failure-mode review (anti-Goodhart, missing boundaries, no fallback, no layering, no reconciliation). Use before locking a new loop, when a loop is misbehaving, or as a scheduled review.
+description: "Apply a five-failure-mode review to a closed loop: anti-Goodhart, missing boundaries, no fallback, no layering, no reconciliation. Use before locking a loop or when one misbehaves."
 ---
 
 # Loop Design Check
@@ -20,12 +20,11 @@ discovered.
 - Before locking a new loop into the chain as a stage.
 - As a scheduled review of the loops currently in the chain.
 
-## When NOT to use
+### When not to use
 
 - A one-shot task that does not loop.
 - A loop whose design is already well-known and tested in the chain
   (`/plan-loop`, `/develop-product`).
-
 ## The 5-Question Review
 
 Each question is a fail-mode; a pass requires all five.
@@ -98,7 +97,9 @@ anchor is the proof that the loop's verdict is not an illusion.
 - Fail: 3+ nos; the loop is not ready; re-design.
 ```
 
-## Anti-Patterns
+## Failure modes
+
+### Anti-patterns
 
 - **A loop with a human in the loop, hidden.** "Approve" is a stop condition,
   not a done-criterion. The human is the boundary; name them.
@@ -112,7 +113,6 @@ anchor is the proof that the loop's verdict is not an illusion.
   every time. Persist between iterations.
 - **A loop named after a verb, not a noun.** "Improve" is a verb. "Build-test-
   ship" is a noun. The loop is a thing that runs, not a thing the agent does.
-
 ## Related Skills
 
 - `agent-architecture-audit` - 12-layer stack diagnostic for agent failures.
@@ -120,22 +120,11 @@ anchor is the proof that the loop's verdict is not an illusion.
 - `gan-style-harness` - the canonical closed-loop harness.
 - `eval-harness` - the eval-driven discipline the loop relies on.
 
-## Invocation
-
-Apply a 5-failure-mode review to a closed loop's design. Use before locking a
-new loop, when a loop is misbehaving, or as a scheduled review.
-
-## How To Interpret
-
-If the user says `/loop-design-check`, `check the loop`, `is this loop safe`,
-or asks whether a loop is well-designed, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/loop-design-check/SKILL.md`
-3. the loop's spec or `skills/<loop>/SKILL.md`
-4. the loop's eval or test suite, when present
+2. the loop's spec or `skills/<loop>/SKILL.md`
+3. the loop's eval or test suite, when present
 
 ## Loop
 

@@ -1,6 +1,6 @@
 ---
 name: agent-sort
-description: Classify the canonical skills, commands, agents, rules, and hooks in a workspace as DAILY (load every session) or LIBRARY (keep accessible, do not auto-load). Run parallel subagent review passes over each surface and write an evidence_table. Use when adopting Loop Engineer on a project, or as a periodic audit to keep the loaded set small.
+description: "Classify a workspace's skills, commands, agents, rules, and hooks as DAILY (auto-load) or LIBRARY (on demand). Use for 'what should we auto-load' or to keep the loaded set small."
 ---
 
 # Agent Sort
@@ -12,6 +12,12 @@ every session) and **LIBRARY** (kept accessible, do not auto-load). The
 goal is the smallest possible working set; everything else is a tax on
 context and focus.
 
+- Skills scanned: <n> | DAILY: <n> | LIBRARY: <n>
+- Commands scanned: <n> | DAILY: <n> | LIBRARY: <n>
+- Agents scanned: <n> | DAILY: <n> | LIBRARY: <n>
+- Rules scanned: <n> | DAILY: <n> | LIBRARY: <n>
+- Hooks + Extras scanned: <n> | DAILY: <n> | LIBRARY: <n>
+
 ## When to use
 
 - Loop Engineer is being adopted on a project; the default skill set is
@@ -20,11 +26,10 @@ context and focus.
   loaded that no one uses; a skill that everyone needs is not loaded).
 - A capability addition introduced skills that should be LIBRARY.
 
-## When NOT to use
+### When not to use
 
 - The project is tiny and a single load is fine.
 - The audit is per-skill; sort the whole surface, not one skill.
-
 ## The Five Parallel Review Passes
 
 Five surfaces, five parallel subagent reviews. Each surface produces an
@@ -64,17 +69,68 @@ Cite grep evidence. Do not classify without evidence. Output an
 evidence_table with one row per element.
 ```
 
-## Output Format
+## Default Working Set
+
+The "DAILY" set is what the chain auto-loads. The "LIBRARY" set is
+discoverable but not loaded. The chain's `loop auto-skills` or equivalent
+honours the split; a user-invoked command always loads regardless of
+its bucket.
+
+## Failure modes
+
+### Anti-patterns
+
+- **A DAILY set that is too small.** A DAILY set that excludes something
+  the chain uses every session forces a reload mid-flow. The set is
+  the working memory; it is large enough to cover the common cases.
+- **A LIBRARY set that is too small.** A LIBRARY set that is missing
+  something the user wants to invoke means the chain cannot find it.
+  LIBRARY is "not auto-loaded," not "doesn't exist."
+- **No evidence.** A classification without a grep citation is a
+  guess. The whole point of agent-sort is to replace vibes with
+  evidence; an ungrounded sort is worse than no sort.
+- **A sort that runs forever.** The sort is a one-shot per workspace,
+  not a continuous classification. Re-run when the surface changes
+  (a new skill, a new command), not on every commit.
+- **A DAILY set determined by a single user.** The sort is evidence-
+  based; the user's gut is one input, not the only input.
+
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+## Related Skills
+
+- `skill-scout` - the audit before the sort (find what exists).
+- `skill-stocktake` - the periodic verdict on each skill's quality.
+- `codebase-onboarding` - the trigger for a first-time sort.
+- `harness` - the per-coding-agent loader that honours the DAILY set.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `manifests/skill_policy.json`
+3. `manifests/capabilities.json`
+4. `manifests/agents.json`
+5. the workspace's `skills/`
+
+## Loop
+
+```text
+LAUNCH 5 PARALLEL SUBAGENTS (skills, commands, agents, rules, hooks+extras) -> COLLECT evidence_tables -> WRITE REPORT
+```
+
+## Output
+
+`plan/AGENT_SORT_REPORT.md` with:
+
+- Per-surface evidence tables (one row per surface element)
+- Summary counts (DAILY vs LIBRARY per surface)
+- Recommended default working set
+- Recommended DAILY-by-exception set
+- DAILY items that lack evidence of use (move to LIBRARY)
 
 ```markdown
 # Agent Sort Report: <workspace>
-
-## Summary
-- Skills scanned: <n> | DAILY: <n> | LIBRARY: <n>
-- Commands scanned: <n> | DAILY: <n> | LIBRARY: <n>
-- Agents scanned: <n> | DAILY: <n> | LIBRARY: <n>
-- Rules scanned: <n> | DAILY: <n> | LIBRARY: <n>
-- Hooks + Extras scanned: <n> | DAILY: <n> | LIBRARY: <n>
 
 ## Per-surface evidence tables
 ### Skills
@@ -98,71 +154,6 @@ evidence_table with one row per element.
 - DAILY-by-exception: <list of LIBRARY items that should be loaded conditionally>
 - DAILY-by-evidence-of-use: <list of DAILY items that no evidence supports; move to LIBRARY>
 ```
-
-## Default Working Set
-
-The "DAILY" set is what the chain auto-loads. The "LIBRARY" set is
-discoverable but not loaded. The chain's `loop auto-skills` or equivalent
-honours the split; a user-invoked command always loads regardless of
-its bucket.
-
-## Anti-Patterns
-
-- **A DAILY set that is too small.** A DAILY set that excludes something
-  the chain uses every session forces a reload mid-flow. The set is
-  the working memory; it is large enough to cover the common cases.
-- **A LIBRARY set that is too small.** A LIBRARY set that is missing
-  something the user wants to invoke means the chain cannot find it.
-  LIBRARY is "not auto-loaded," not "doesn't exist."
-- **No evidence.** A classification without a grep citation is a
-  guess. The whole point of agent-sort is to replace vibes with
-  evidence; an ungrounded sort is worse than no sort.
-- **A sort that runs forever.** The sort is a one-shot per workspace,
-  not a continuous classification. Re-run when the surface changes
-  (a new skill, a new command), not on every commit.
-- **A DAILY set determined by a single user.** The sort is evidence-
-  based; the user's gut is one input, not the only input.
-
-## Related Skills
-
-- `skill-scout` - the audit before the sort (find what exists).
-- `skill-stocktake` - the periodic verdict on each skill's quality.
-- `codebase-onboarding` - the trigger for a first-time sort.
-- `harness` - the per-coding-agent loader that honours the DAILY set.
-
-## Stop Conditions and Rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## How To Interpret
-
-If the user says `/agent-sort`, `sort skills into daily and library`, `what should
-we auto-load`, or asks to keep the loaded set small, execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/agent-sort/SKILL.md`
-3. `manifests/skill_policy.json`
-4. `manifests/capabilities.json`
-5. `manifests/agents.json`
-6. the workspace's `skills/`
-
-## Loop
-
-```text
-LAUNCH 5 PARALLEL SUBAGENTS (skills, commands, agents, rules, hooks+extras) -> COLLECT evidence_tables -> WRITE REPORT
-```
-
-## Output
-
-`plan/AGENT_SORT_REPORT.md` with:
-
-- Per-surface evidence tables (one row per surface element)
-- Summary counts (DAILY vs LIBRARY per surface)
-- Recommended default working set
-- Recommended DAILY-by-exception set
-- DAILY items that lack evidence of use (move to LIBRARY)
 
 ## Continuation
 

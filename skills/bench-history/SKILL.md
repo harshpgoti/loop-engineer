@@ -1,6 +1,6 @@
 ---
 name: bench-history
-description: Record /chain-bench snapshots over time. Append each run to a benchmarks/<date>.json history file and emit trend deltas. Use to track chain health across releases, to spot regressions, and to feed a release-readiness dashboard.
+description: "Append each /chain-bench run to benchmarks/<date>.json and emit the trend delta. Use to track chain health across releases and spot regressions."
 ---
 
 # Bench History
@@ -23,14 +23,13 @@ snapshot; this skill records the snapshot as a dated file in
 - Before a release decision: see whether the chain has been growing
   or shrinking in scope.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A single benchmark | `/chain-bench` |
 | A per-feature eval | `eval-loop` |
 | A user-facing dashboard | `/dashboard-builder` (this skill feeds it) |
-
 ## The Two Outputs
 
 ### 1. Append to `benchmarks/<date>.json`
@@ -54,7 +53,9 @@ The script compares the latest snapshot to the snapshot from N days
 ago (default: 30) and emits a Markdown table with the deltas. The
 table is the input to a release-readiness review.
 
-## Anti-Patterns
+## Failure modes
+
+### Anti-patterns
 
 - **A history that grows unbounded.** The chain ships more skills every
   round; the history file grows monotonically. A history beyond 100
@@ -68,7 +69,6 @@ table is the input to a release-readiness review.
 - **A history that includes PII or secrets.** Snapshots are summaries;
   they do not include user input. If a snapshot ever contains PII, the
   history is leaked.
-
 ## Related Skills
 
 - `chain-bench` - the single-snapshot command; this skill is the
@@ -77,26 +77,12 @@ table is the input to a release-readiness review.
   dashboard can render a "skills over time" sparkline.
 - `release-check` - the trigger for appending a release benchmark.
 
-## Invocation
-
-Record and diff chain benchmarks over time. Wraps /chain-bench to append each run
-to benchmarks/<date>.json and emit a trend delta against the prior snapshot. Use
-to track chain health across releases, to spot regressions, and to feed a
-release-readiness dashboard.
-
-## How To Interpret
-
-If the user says `/bench-history`, `track benchmarks`, `chain trend`, `compare
-benchmarks`, or asks to record or diff a chain benchmark, execute this file
-directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/bench-history/SKILL.md`
-3. `scripts/bench_history.py`
-4. `scripts/chain_bench.py` (the snapshot source)
-5. the active workspace's `benchmarks/` directory (when present)
+2. `scripts/bench_history.py`
+3. `scripts/chain_bench.py` (the snapshot source)
+4. the active workspace's `benchmarks/` directory (when present)
 
 ## Loop
 

@@ -7,27 +7,10 @@ user-invocable: false
 ---
 ## Loop Engineer integration
 
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
 Inherits `docs/SKILL_CONTRACT.md`.
 
-This capability is selected by `scripts/agent_skill_router.py` and executed through
-`skills/agent-development/SKILL.md`. Record its concrete decisions and outputs in the
-appropriate `agent/` artifact (`AGENT_ARCHITECTURE.md`, `HARNESS.md`,
-`ORCHESTRATION.md`, `MEMORY.md`, `OPERATIONS.md`, or `evals/`) and reconcile tasks,
-gates, decisions, and handoff before closeout.
-
-Loop Engineer rules override provider-specific examples below. Examples naming a
-particular model, CLI, hook system, scheduler, MCP server, or agent host are adapters,
-not mandatory dependencies. Prefer deterministic local mechanisms already present in
-the active product. Installing software, transferring context to another provider,
-enabling background execution, spending money, or changing external state requires the
-authorization that action normally requires. Never place secrets or sensitive data in
-prompts, traces, fixtures, memory, or reports.
-
-**Approval:** obtain it immediately before any high-risk external action. **Rollback:**
-record how generated state, schedules, configuration, or code can be reverted before
-mutation. **Validation:** verify the capability through its public interface and required
-behavioral evals. **Output:** report artifacts changed, evidence, test/eval results, budgets,
-remaining gates, and the next action.
 # Autonomous Loops Skill
 
 > Compatibility note (v1.8.0): `autonomous-loops` is retained for one release.
@@ -37,7 +20,7 @@ remaining gates, and the next action.
 
 Patterns, architectures, and reference implementations for running agent harness autonomously in loops. Covers everything from simple `claude -p` pipelines to full RFC-driven multi-agent DAG orchestration.
 
-## When to Use
+## When to use
 
 - Setting up autonomous development workflows that run without human intervention
 - Choosing the right loop architecture for your problem (simple vs complex)
@@ -45,7 +28,6 @@ Patterns, architectures, and reference implementations for running agent harness
 - Running parallel agents with merge coordination
 - Implementing context persistence across loop iterations
 - Adding quality gates and cleanup passes to autonomous workflows
-
 ## Loop Pattern Spectrum
 
 From simplest to most sophisticated:
@@ -605,8 +587,13 @@ These patterns compose well:
 
 ---
 
-## Anti-Patterns
+## Failure modes
 
+### Anti-patterns
+
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ### Common Mistakes
 
 1. **Infinite loops without exit conditions** — Always have a max-runs, max-cost, max-duration, or completion signal.
@@ -626,7 +613,3 @@ These patterns compose well:
 ## References
 
 - Loop Engineer provides a built-in autonomous loop harness in `skills/continuous-agent-loop/` and related.
-
-## Stop Conditions and Rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).

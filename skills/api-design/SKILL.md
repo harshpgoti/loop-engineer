@@ -1,6 +1,6 @@
 ---
 name: api-design
-description: "REST/HTTP API design conventions: resource naming, method semantics, status codes, error envelopes, rate-limit headers, pagination, and versioning. Use when designing, reviewing, or migrating an API surface. Stack-agnostic; pairs with the product's data-engineering and security-compliance reviews."
+description: "REST/HTTP conventions: resource naming, method semantics, status codes, error envelopes, rate-limit headers, pagination, versioning. Use when designing, reviewing, or migrating an API surface."
 ---
 
 # API Design
@@ -144,7 +144,9 @@ internal APIs that already negotiate content type, but is harder to debug.
 No versioning is acceptable only when the API has not yet shipped to anyone outside
 the team. As soon as an external client exists, lock the version.
 
-## Anti-Patterns
+## Failure modes
+
+### Anti-patterns
 
 - **Verbs in the URL.** `/getUser`, `/createInvoice`, `/deleteUser/123` - actions
   belong in the method, not the path.
@@ -165,7 +167,6 @@ the team. As soon as an external client exists, lock the version.
 - **Documenting endpoints in the spec that do not exist in the code.** Spec drift
   is the most common cause of client outages. The contract test enforces the
   spec; the spec is the truth.
-
 ## Validation
 
 - OpenAPI or equivalent schema at every endpoint.
@@ -181,24 +182,12 @@ the team. As soon as an external client exists, lock the version.
   envelope.
 - `codebase-design` - module, interface, and seam vocabulary the API exposes.
 
-## Invocation
-
-Apply REST/HTTP API design conventions. Use when designing, reviewing, or migrating an
-API surface. Stack-agnostic.
-
-## How To Interpret
-
-If the user says `/api-design`, `api design`, `design the API`, `REST conventions`,
-`endpoint naming`, or asks about HTTP status codes, error envelopes, pagination, or
-rate-limit headers, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/api-design/SKILL.md`
-3. `plan/main_plan.md` (existing API surface)
-4. `DECISIONS.md` (any recorded deviation from conventions)
-5. `codebase-design` if the surface is part of a product
+2. `plan/main_plan.md` (existing API surface)
+3. `DECISIONS.md` (any recorded deviation from conventions)
+4. `codebase-design` if the surface is part of a product
 
 ## Loop
 

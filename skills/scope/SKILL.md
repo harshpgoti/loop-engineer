@@ -1,13 +1,11 @@
 ---
 name: scope
-description: Sub-products planned and built inside one workspace as scopes under plan/products/, how a command decides which sub-product it is about, how one sub-product asks another for a change, and how to fold a federated sub-product workspace into the main one. Use when the user types /scope, names a sub-product in a command, asks to switch sub-products, or wants a sub-product's own .loop-engineer merged into the main product.
+description: "List, switch, and check dependencies between sub-products held as scopes under plan/products/, and fold a federated sub-product workspace in. Use for 'absorb <folder>' or when a command names a sub-product."
 ---
 
 # Scopes
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-## Purpose
 
 A platform is one product with several sub-products. The federated layout gave each
 sub-product a workspace of its own, and everything that kept the two ends agreeing was a
@@ -24,14 +22,6 @@ services/auth/                         its code
 
 One workspace, so a portal task can be `blocked_by` an auth task, a contract has a real
 provider and real consumers, and nothing needs syncing.
-
-## Read First
-
-- `skills/scope/SKILL.md`
-- `plan/SESSION_MANIFEST.md` - the `## Scope` block says which sub-product this session is about
-- `plan/products/<slug>/scope.json`
-- `plan/contracts/` when the work crosses sub-products
-- `docs/SCOPES.md` for the full model
 
 ## Which sub-product is this command about?
 
@@ -208,29 +198,42 @@ exists to keep.
 - Run the cross-scope check before handing off, and report what it found - an
   unprovided contract or a dangling blocker is a build that will fail later.
 
-## Stop Conditions and Rollback
+- **Never show the user a `loop` command.** The shell bridge is yours (`docs/INTERNAL_RUNTIME.md`).
+  Run it, then report *what it found*. "Run `loop scope check`" is never an acceptable
+  answer - run it and say what it said. The only commands a user should ever see are
+  slash commands like `/scope` and `/develop-product`.
+- **Shared platform is explicit.** Phrases such as `shared platform`, `platform work`,
+  or `root plan` resolve to root plan/tasks; they are never a fallback.
+- **Never guess which sub-product.** `loop scope resolve` exits `2` when it cannot answer;
+  that is an instruction to ask the user, not a soft failure. A forgotten word must never
+  become edits to shared CI, database schema, or design-system code.
+- **Announce the scope.** Every run states the active scope and where its plan and code
+  live, before writing anything.
+- **A change needed in another sub-product is a question first.** Locate the impact site,
+  ask, then apply it there in the same run. See `skills/scope/SKILL.md`.
+- **Absorb refuses rather than half-migrates.** Unbound folder, staged writes, an existing
+  scope folder, or a decision conflict all stop the run before the first write.
+- **The archived workspace is a backup.** `.loop-engineer.absorbed-<date>/` is what the
+  absorb replaced. Nothing reads it; delete it once the absorb is verified.
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Work with the sub-products planned and built inside this one workspace: list them, switch between them, check how they depend on each other, and fold a sub-product that still has its own `.loop-engineer/` into this workspace.
-
-## How To Interpret
-
-If the user says `/scope`, `scopes`, `list sub products`, `switch to <sub-product>`, `work on <sub-product>`, `merge the sub product into the main workspace`, `absorb <folder>`, `move the sub product plan into main`, or asks which sub-product is active, execute this file directly.
-
 ## Required Reads
 
 Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read and write product-state files in the folder you run in.
 
 1. `AGENTS.md`
-2. `skills/scope/SKILL.md`
-3. `plan/SESSION_MANIFEST.md` (the `## Scope` block)
-4. `plan/PRODUCT_MAP.md`
-5. `plan/products/<slug>/scope.json` for the scope in question
-6. `plan/contracts/` when the question is about one sub-product needing something from another
+2. `plan/SESSION_MANIFEST.md` (the `## Scope` block)
+3. `plan/PRODUCT_MAP.md`
+4. `plan/products/<slug>/scope.json` for the scope in question
+5. `plan/contracts/` when the question is about one sub-product needing something from another
 
+- `plan/SESSION_MANIFEST.md` - the `## Scope` block says which sub-product this session is about
+- `plan/products/<slug>/scope.json`
+- `plan/contracts/` when the work crosses sub-products
+- `docs/SCOPES.md` for the full model
 ## Loop
 
 ```text
@@ -252,7 +255,7 @@ phrase - resolve it, do not make them learn a syntax:
 "which sub-product am I on?"
 ```
 
-## Scripts
+## Script
 
 Internal runtime the **agent** runs (`docs/INTERNAL_RUNTIME.md`). Never print these as
 steps for the user, and never ask them to run one:
@@ -272,28 +275,6 @@ loop scope absorb ./auth-service --dry-run
 loop scope absorb ./auth-service
 loop scope absorb --all               # dependency order; stops at the first refusal
 ```
-
-<!-- merged from the /scope command -->
-
-### Rules (invocation)
-
-- **Never show the user a `loop` command.** The shell bridge is yours (`docs/INTERNAL_RUNTIME.md`).
-  Run it, then report *what it found*. "Run `loop scope check`" is never an acceptable
-  answer - run it and say what it said. The only commands a user should ever see are
-  slash commands like `/scope` and `/develop-product`.
-- **Shared platform is explicit.** Phrases such as `shared platform`, `platform work`,
-  or `root plan` resolve to root plan/tasks; they are never a fallback.
-- **Never guess which sub-product.** `loop scope resolve` exits `2` when it cannot answer;
-  that is an instruction to ask the user, not a soft failure. A forgotten word must never
-  become edits to shared CI, database schema, or design-system code.
-- **Announce the scope.** Every run states the active scope and where its plan and code
-  live, before writing anything.
-- **A change needed in another sub-product is a question first.** Locate the impact site,
-  ask, then apply it there in the same run. See `skills/scope/SKILL.md`.
-- **Absorb refuses rather than half-migrates.** Unbound folder, staged writes, an existing
-  scope folder, or a decision conflict all stop the run before the first write.
-- **The archived workspace is a backup.** `.loop-engineer.absorbed-<date>/` is what the
-  absorb replaced. Nothing reads it; delete it once the absorb is verified.
 
 ## Continuation
 

@@ -1,6 +1,6 @@
 ---
 name: frontend-animation
-description: Auto-route frontend design, motion, animation, and 3D work through Loop Engineer's core guidance plus compatible installed external design skills, DESIGN.md references, and component packs. Use during frontend implementation; read plan/AUTO_SKILLS.md instead of asking the user to pick a pack or library.
+description: "Route frontend motion, animation, and 3D work through core guidance plus installed design skills. Read plan/AUTO_SKILLS.md rather than asking the user to pick a library."
 ---
 
 # Frontend Design, Animation & 3D (Auto)
@@ -109,7 +109,9 @@ is "no":
 A clean review is a valid outcome. Manufacturing findings to justify the call is the
 failure this gate prevents.
 
-## Common False Positives
+## Failure modes
+
+### Common false positives
 
 Skip these unless the UI or stage of work shows otherwise. Each is a pattern the LLM
 reviewer will reach for; in this codebase or stage, it is almost always wrong.
@@ -138,19 +140,9 @@ reviewer will reach for; in this codebase or stage, it is almost always wrong.
 - "Reduce motion on iOS Safari" when the design already uses transform/opacity and the
   browser handles it. The reviewer should cite the actual jank before flagging.
 
-## Stop Conditions and Rollback
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Built-in motion/3D skills are **auto-selected** during `/develop-product`. This command is for explicit animation work outside the normal build loop.
-
-## How To Interpret
-
-User mentions frontend design, redesign, UI/UX, animation, GSAP, Motion.dev, scroll effects,
-Three.js, WebGL - or types `/frontend-animation`.
-
 ## Agent steps (automatic - user does nothing)
 
 1. Run `python scripts/frontend_skill_router.py --write` with the user's message as `--text`
@@ -166,9 +158,7 @@ Three.js, WebGL - or types `/frontend-animation`.
 ## Required Reads
 
 1. `AGENTS.md`
-
-3. `skills/frontend-animation/SKILL.md`
-4. `plan/AUTO_SKILLS.md` when the manifest lists it, plus the topic and external
+2. `plan/AUTO_SKILLS.md` when the manifest lists it, plus the topic and external
    references it names
 
 ## Output

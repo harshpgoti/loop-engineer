@@ -1,6 +1,6 @@
 ---
 name: iterative-retrieval
-description: Run a multi-round retrieval loop that progressively refines a query against a corpus (RAG over a project knowledge base, a vendor API doc set, or the active workspace's docs/). Use when a single-shot retrieval returns low-quality results, when the question is multi-faceted, or when the answer requires stitching across multiple documents.
+description: "Run a three-round retrieval loop that refines the query each round. Use when single-shot retrieval returns poor results or the answer spans several documents."
 ---
 
 # Iterative Retrieval
@@ -24,14 +24,13 @@ prior round's results.
 - The user wants evidence-cited answers and the evidence is spread
   across documents.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A single-fact question | a direct lookup |
 | A corpus with <20 documents | one round is enough |
 | A real-time system that can't afford multi-round latency | a faster, single-shot approach |
-
 ## The Three-Round Loop
 
 The skill is a three-round loop. The chain can stop early if a round
@@ -74,7 +73,42 @@ If the answer is still incomplete after round 3, the chain returns
 the best available answer with a "low confidence" flag. The chain
 **does not** loop indefinitely.
 
-## Workflow
+## Failure modes
+
+### Anti-patterns
+
+- **A loop that runs forever.** The skill is bounded at 3 rounds.
+  Low confidence after 3 rounds is a Stop Condition; the chain
+  surfaces the partial answer.
+- **A loop that ignores the user's question.** The loop refines the
+  query based on the corpus, not based on the user's intent. The
+  question is fixed.
+- **A loop that doesn't cite.** A multi-round answer without
+  citations is a hallucination. Cite or do not answer.
+- **A loop that uses LLM-as-judge for relevance.** The skill is
+  deterministic; relevance is a heuristic (term overlap, position,
+  length). The LLM is the final synthesis step, not the retrieval
+  step.
+## Related Skills
+
+- `research-search` - the literature search; this skill is the
+  in-workspace equivalent.
+- `ask-loop` - the question-answering skill; the output of
+  `iterative-retrieval` feeds into `ask-loop`'s synthesis.
+- `safeguard` - the prompt-level defence; the synthesis step
+  applies the E7 baseline to untrusted corpus content.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `scripts/iterative_retrieval.py`
+3. the corpus (a directory of documents)
+
+## Loop
+
+```text
+STATE the question -> ROUND 1 (seed retrieval) -> ROUND 2 (expand query) -> ROUND 3 (synthesise) -> EMIT plan/RETRIEVAL.json
+```
 
 ### 1. State the question
 
@@ -109,55 +143,6 @@ The answer is in `plan/RETRIEVAL.json` with citations. The chain
 presents the answer to the user; the user may accept or push back.
 A push-back triggers another round (the question is refined based
 on the user's correction).
-
-## Anti-Patterns
-
-- **A loop that runs forever.** The skill is bounded at 3 rounds.
-  Low confidence after 3 rounds is a Stop Condition; the chain
-  surfaces the partial answer.
-- **A loop that ignores the user's question.** The loop refines the
-  query based on the corpus, not based on the user's intent. The
-  question is fixed.
-- **A loop that doesn't cite.** A multi-round answer without
-  citations is a hallucination. Cite or do not answer.
-- **A loop that uses LLM-as-judge for relevance.** The skill is
-  deterministic; relevance is a heuristic (term overlap, position,
-  length). The LLM is the final synthesis step, not the retrieval
-  step.
-
-## Related Skills
-
-- `research-search` - the literature search; this skill is the
-  in-workspace equivalent.
-- `ask-loop` - the question-answering skill; the output of
-  `iterative-retrieval` feeds into `ask-loop`'s synthesis.
-- `safeguard` - the prompt-level defence; the synthesis step
-  applies the E7 baseline to untrusted corpus content.
-
-## Invocation
-
-Run a three-round retrieval loop against a corpus. Each round refines the
-query based on the prior round's results. Use for multi-faceted questions
-where a single-shot retrieve-and-answer returns low-quality results.
-
-## How To Interpret
-
-If the user says `/iterative-retrieval`, `multi-round retrieval`, `stitch
-docs`, `find X across docs`, or asks for a multi-document answer, execute this
-file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/iterative-retrieval/SKILL.md`
-3. `scripts/iterative_retrieval.py`
-4. the corpus (a directory of documents)
-
-## Loop
-
-```text
-STATE the question -> ROUND 1 (seed retrieval) -> ROUND 2 (expand query) -> ROUND 3 (synthesise) -> EMIT plan/RETRIEVAL.json
-```
 
 ## Script
 

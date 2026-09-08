@@ -9,16 +9,11 @@ Inherits `docs/SKILL_CONTRACT.md`.
 Run the project's linter. Stack-agnostic via `<workspace>/.loop/dev_config.json`.
 Use before committing or as a CI gate.
 
-## How To Interpret
-
-If the user says `/lint`, `run the linter`, `check the code style`, or asks for a
-lint pass, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
 
-3. `<workspace>/.loop/dev_config.json` (the lint config; reads `lint.command`)
+2. `<workspace>/.loop/dev_config.json` (the lint config; reads `lint.command`)
 
 ## Loop
 

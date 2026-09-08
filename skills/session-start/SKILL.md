@@ -28,9 +28,9 @@ Use `--tool` hint when known: `cursor`, `claude`, `codex`, `opencode`, `grok`, `
 
 1. `AGENTS.md`
 
-3. `skills/session-lifecycle/SKILL.md`
-4. `plan/SESSION_MANIFEST.md` (after the script runs)
-5. the previous `state.db` rows and `HANDOFF.md` from the last session
+2. `skills/session-lifecycle/SKILL.md`
+3. `plan/SESSION_MANIFEST.md` (after the script runs)
+4. the previous `state.db` rows and `HANDOFF.md` from the last session
 
 ## Wired into
 
@@ -41,10 +41,6 @@ Use `--tool` hint when known: `cursor`, `claude`, `codex`, `opencode`, `grok`, `
 **Bootstrap, then run the command that triggered it.** `session-start` is a bookend,
 never the whole turn: after the manifest is written, execute the active command and
 carry it to its terminus. See `docs/CONTINUATION.md`.
-
-## How To Interpret
-
-If the user says `/session-start`, the user resumes the chain, or a coding agent begins a new session, execute this file directly.
 
 ## Loop
 

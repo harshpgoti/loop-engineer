@@ -11,12 +11,12 @@ owner: chain-meta
 user-invocable: false
 ---
 
+# Chain Meta
+
 Inherits `docs/SKILL_CONTRACT.md`. Risk and approval: this skill is
 read-only; it never mutates the chain. Use it as a preflight check before
 release, before any chain edit, or as periodic maintenance. Mutation belongs
 in `/revise-skill` or `/upgrade-loop-engineer`.
-
-# Purpose
 
 `chain-meta` is the read-only introspection layer for the Loop Engineer chain
 itself. The three commands it composes answer "who is in the chain", "what
@@ -25,7 +25,7 @@ manifests (`manifests/agents.json`, `manifests/skill_policy.json`,
 `manifests/capabilities.json`, `manifests/install_profiles.json`) and emit a
 report; none of them mutate the chain.
 
-# Read First
+## Required Reads
 
 - `AGENTS.md`
 - `manifests/agents.json`
@@ -33,7 +33,7 @@ report; none of them mutate the chain.
 - `manifests/capabilities.json`
 - `manifests/install_profiles.json`
 
-# Workflow
+## Loop
 
 1. **Pick the right meta-script.** `roles_list.py` for the role matrix,
    `skill_list.py` for the skill surface, `self_audit.py` for cross-manifest
@@ -44,7 +44,7 @@ report; none of them mutate the chain.
 4. **Emit.** Markdown for humans, JSON for tooling. The chain never mutates from
    these commands — they are observability surfaces.
 
-# Output
+## Output
 
 - `/roles`: a Markdown or JSON table of roles with class, model tier, skills,
   hand-off targets, and independence boundaries.
@@ -53,7 +53,7 @@ report; none of them mutate the chain.
 - `/self-audit`: a Markdown report of drift across the four manifests vs the
   on-disk inventory; zero findings means the chain is consistent.
 
-# Anti-Patterns
+## Failure modes
 
 - **Mutating from a meta-command.** None of `/roles`, `/skill-list`, or
   `/self-audit` writes to disk; mutation belongs in `/revise-skill` or
@@ -64,7 +64,7 @@ report; none of them mutate the chain.
 - **Splitting `chain-meta` into three skills.** Each member is a one-screen
   report; the value is in the unified introspection surface.
 
-# Related Skills
+## Related Skills
 
 - `agent-builder` (when a meta-report triggers a role or capability change)
 - `revise-skill` (when a meta-report triggers a skill change)

@@ -1,6 +1,6 @@
 ---
 name: onboard
-description: "Print or open the Loop Engineer contributor onboarding guide. The guide is the 60-minute introduction to the chain: what to read first, what not to touch, how to add a skill/command/role/capability safely. Use on the contributor's first day or as a refresher for returning maintainers. Invoke when the user types /onboard or asks for this workflow."
+description: "Print the 60-minute Loop Engineer contributor guide: what to read first, what not to touch, how to add a skill safely. Use for 'how do i contribute'."
 ---
 
 # onboard
@@ -10,12 +10,6 @@ Print or open the Loop Engineer contributor onboarding guide. The guide is the
 60-minute introduction to the chain: what to read first, what not to touch, how
 to add a skill/command/role/capability safely. Use on the contributor's first day
 or as a refresher for returning maintainers.
-
-## How To Interpret
-
-If the user says `/onboard`, `onboarding`, `first day`, `how do I contribute`,
-`what should I read first`, or asks about the chain's contribution surface,
-execute this file directly.
 
 ## Required Reads
 

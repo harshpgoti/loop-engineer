@@ -7,15 +7,6 @@ description: Designs and validates ML datasets, training, evaluation, model regi
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Required method
-
-1. Version dataset, code, configuration, environment, seed, and artifact provenance.
-2. Separate train, validation, and test data; detect leakage and duplicated entities.
-3. Define baseline, task and slice metrics, thresholds, and failure costs before training.
-4. Record reproducibility limits and distinguish measured evidence from inference.
-5. Stage deployment with shadow or canary evaluation, monitoring, and tested rollback.
-6. Require human approval for high-impact decisions and sensitive-data use.
-
 ## Validation
 
 - Frozen-dataset evaluation or a documented nondeterminism budget
@@ -27,6 +18,14 @@ Inherits `docs/SKILL_CONTRACT.md`.
 Return experiment identity, metrics versus baseline, slice results, provenance, validation
 evidence, structured findings, deployment decision, and rollback conditions.
 
+- Experiment identity
+- Metrics versus baseline
+- Slice results
+- Provenance
+- Validation evidence (frozen-dataset, leakage, drift, subgroup, robustness, latency, cost)
+- Model-card, online/offline agreement, rollback evidence
+- Deployment decision and rollback conditions
+- Findings (with the Pre-Report Gate applied)
 ## Pre-Report Gate
 
 Each HIGH or CRITICAL must clear four questions before it ships. Drop or downgrade if
@@ -42,7 +41,9 @@ any answer is "no":
 A clean run is a valid outcome. Stating "no findings" beats manufacturing one to look
 thorough.
 
-## Common False Positives
+## Failure modes
+
+### Common false positives
 
 Skip these unless the ML system or stage of work shows otherwise. Each is a pattern the
 LLM reviewer will reach for; in this codebase or stage, it is almost always wrong.
@@ -74,28 +75,14 @@ LLM reviewer will reach for; in this codebase or stage, it is almost always wron
 - "Online eval disagreeing with offline" - the reviewer named the gap but not the cause. Name
   the slice, the population shift, and the time window before calling this a finding.
 
-## Stop Conditions and Rollback
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Run the ML engineering review: dataset versioning, training, evaluation, model
-registry, inference, monitoring, rollback. Use when a product trains, selects,
-serves, or monitors learned models. The skill is wired into the chain; this
-command is for direct invocation.
-
-## How To Interpret
-
-If the user says `/ml-engineering`, `ML review`, `model check`, `eval set
-review`, or asks for an ML pass, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/ml-engineering/SKILL.md`
-3. `GATES.yml`, `DOUBTS.md`
-4. the model registry, eval set, monitoring dashboards
+2. `GATES.yml`, `DOUBTS.md`
+3. the model registry, eval set, monitoring dashboards
 
 ## Loop
 
@@ -103,19 +90,12 @@ review`, or asks for an ML pass, execute this file directly.
 READ dataset + model + eval state -> VERIFY versioning, leakage, baseline, threshold -> VERIFY shadow/canary + rollback -> EMIT findings
 ```
 
-<!-- merged from the /ml-engineering command -->
-
-### Output (invocation)
-
-- Experiment identity
-- Metrics versus baseline
-- Slice results
-- Provenance
-- Validation evidence (frozen-dataset, leakage, drift, subgroup, robustness, latency, cost)
-- Model-card, online/offline agreement, rollback evidence
-- Deployment decision and rollback conditions
-- Findings (with the Pre-Report Gate applied)
-
+1. Version dataset, code, configuration, environment, seed, and artifact provenance.
+2. Separate train, validation, and test data; detect leakage and duplicated entities.
+3. Define baseline, task and slice metrics, thresholds, and failure costs before training.
+4. Record reproducibility limits and distinguish measured evidence from inference.
+5. Stage deployment with shadow or canary evaluation, monitoring, and tested rollback.
+6. Require human approval for high-impact decisions and sensitive-data use.
 ## Continuation
 
 A model deployment requires shadow or canary evaluation plus tested

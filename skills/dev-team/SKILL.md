@@ -1,6 +1,6 @@
 ---
 name: dev-team
-description: Run a preset four-persona parallel review (PM / Architect / Developer / QA) as independent analysis-only voices. Use when designing a feature, reviewing a proposal, or onboarding an initiative that benefits from constructive role-based feedback rather than adversarial council. Complements council.
+description: Run a four-persona parallel review (PM / Architect / Developer / QA) as independent analysis-only voices. Use to pressure-test a feature design or proposal constructively; council is the adversarial counterpart.
 ---
 
 # Dev Team
@@ -8,56 +8,48 @@ description: Run a preset four-persona parallel review (PM / Architect / Develop
 Inherits `docs/SKILL_CONTRACT.md`.
 
 A preset four-persona review that runs as **analysis-only** parallel subagents. Each
-persona is given only the question and the relevant context - never the full conversation
-history. That is the anti-anchoring rule, and it is the same one `council` uses.
+persona gets only the question and the relevant context - never the conversation
+history. That is the anti-anchoring rule, and `council` uses the same one.
 
-Unlike `council` (which is adversarial: Architect / Skeptic / Pragmatist / Critic push
-against each other), `dev-team` is **collaborative**: PM / Architect / Developer / QA
-each answer on their declared domain and surface tensions constructively. The
-synthesis names agreements and tensions explicitly; it does not paper over disagreement.
+Where `council` is adversarial (Architect / Skeptic / Pragmatist / Critic push against
+each other), `dev-team` is collaborative: each voice answers on its declared domain and
+surfaces tensions constructively. The synthesis names agreements and tensions
+explicitly; it never papers over disagreement.
 
 ## When to use
 
-- a new feature is being designed and the build will benefit from four lenses at once;
-- an existing initiative needs an early sanity check before significant work begins;
-- the user asks for "PM + Arch + Dev + QA look at this" or a similar role-based review;
-- council has run once and the next decision benefits from a constructive reframe
-  rather than another adversarial round.
+- a new feature is being designed and the build benefits from four lenses at once;
+- an initiative needs an early sanity check before significant work begins;
+- the user asks for "PM + Arch + Dev + QA look at this";
+- council has run once and the next decision needs a constructive reframe rather than
+  another adversarial round.
 
-## When NOT to use
+### When not to use
 
 | Instead of dev-team | Use |
 |---|---|
 | Verifying whether output is correct | `santa-method` |
-| Making a single decision with explicit dissent | `council` |
-| Breaking a feature into implementation steps | `planner`, `implementation-planner` |
+| A single decision with explicit dissent | `council` |
+| Breaking a feature into implementation steps | `implementation-planner` |
 | Reviewing code for bugs or security | `code-reviewer`, `security-compliance` |
 | Designing system architecture | `architect` |
 
-## Roles
+## Required Reads
 
-| Voice | Lens | Tools allowed |
-|---|---|---|
-| Product Manager | ICP, workflow, scope, PRD, acceptance criteria | Read, Grep, Glob |
-| Architect | architecture, data model, integrations, scalability, build/buy | Read, Grep, Glob |
-| Developer | implementation seams, tests, error handling, complexity | Read, Grep, Glob |
-| QA | test plan, regressions, golden cases, release confidence | Read, Grep, Glob |
+1. `AGENTS.md`
+2. `plan/main_plan.md`
+3. active `plan/step_*.md` or feature `spec.md`
+4. `DOUBTS.md`
+5. `EVIDENCE_LOG.md`
+6. `DECISIONS.md`
+7. `GATES.yml`
 
-All four personas are **analysis-only**. None may write or edit. If the synthesis says
-"this needs a code change," that becomes a task in `TASKS.yml`, not a write from this
-skill.
+## Loop
 
-## Anti-Anchoring Rule
-
-Each persona receives **only**:
-- the decision question;
-- the compact context (files, snippets, prior decisions) the reviewer needs;
-- a strict role prompt.
-
-A persona that already saw the full conversation history cannot participate - re-issue
-the question.
-
-## Workflow
+```text
+RESOLVE QUESTION -> BUILD CONTEXT BUNDLE -> FAN-OUT (anti-anchored)
+  -> COLLECT POSITIONS -> SYNTHESIZE (agreements + tensions) -> LOCK OUTPUT SCHEMA
+```
 
 ### 1. Extract the question
 
@@ -66,13 +58,22 @@ before convening the team.
 
 ### 2. Gather context
 
-If the decision is codebase-specific: collect the relevant files, snippets, issue text,
-metrics. Keep it compact. If the decision is strategic/general, skip repo snippets
-unless they materially change the answer.
+Codebase-specific decision: collect the relevant files, snippets, issue text, metrics -
+keep it compact. Strategic decision: skip repo snippets unless they change the answer.
+
+**Anti-anchoring.** Each persona receives only the decision question, that compact
+context, and a strict role prompt. The conversation history is withheld deliberately; a
+persona that has already seen it cannot participate, so re-issue the question.
 
 ### 3. Launch four parallel voices
 
-Each subagent gets:
+Roster: PM (ICP, workflow, scope, acceptance criteria), Architect (data model,
+integrations, scalability, build/buy), Developer (seams, tests, error handling,
+complexity), QA (test plan, regressions, golden cases, release confidence). All four are
+analysis-only - Read, Grep, Glob, no writes. A "this needs a code change" conclusion
+becomes a task in `TASKS.yml`, never a write from this skill.
+
+Send all four in one message and wait for all four:
 
 ```text
 You are the [ROLE] on a four-persona review team.
@@ -92,22 +93,20 @@ Respond with:
 Be direct. No hedging. Keep it under 300 words.
 ```
 
-Run them in parallel as one message. Wait for all four.
-
 ### 4. Synthesize
 
-The synthesis must explicitly:
-- name agreements across personas;
-- name tensions (where personas disagree) without picking a winner to please everyone;
-- recommend the next concrete step (a task, an ADR, a doubt, or "proceed");
-- note the persona whose voice was loudest against the synthesis and the reason.
+Name the agreements. Name the tensions without picking a winner to please everyone.
+Recommend one concrete next step. Note which persona argued hardest against the
+synthesis, and why.
 
-A dev-team review that ends with "they mostly agreed" is broken. The four personas
-should disagree on something; the synthesis captures the disagreement and resolves it.
+A review that ends with "they mostly agreed" is broken - the four should disagree on
+something, and the synthesis is where that disagreement gets resolved.
 
-## Output Schema (locked)
+## Output
 
-```markdown
+Written to `plan/DEV_TEAM.md`:
+
+````markdown
 ## Dev Team: <short decision title>
 
 **PM:** <1-2 sentence position>
@@ -128,87 +127,25 @@ should disagree on something; the synthesis captures the disagreement and resolv
 ### Confidence
 - per-persona: low | medium | high
 - overall: low | medium | high
-```
+````
 
-## Anti-Patterns
+## Failure modes
 
 - using dev-team for code review (use `code-reviewer` or `santa-method`);
-- using dev-team for one-shot implementation work (use `builder`);
-- feeding the personas the entire conversation transcript;
+- using it for one-shot implementation work (use `builder`);
+- feeding the personas the whole conversation transcript;
 - hiding disagreement in the final verdict;
-- treating dev-team output as gospel - personas are missing context the user has.
-
-## Related Skills
-
-- `council` - adversarial decision review (Architect / Skeptic / Pragmatist / Critic);
-- `planner` - feature implementation planning;
-- `architect` - system design;
-- `code-reviewer` - two-axis review (Spec vs Standards);
-- `santa-method` - dual-reviewer adversarial verification;
-- `architecture-decision-records` - formalize the outcome when the decision becomes
-  long-lived system policy.
-
-## Invocation
-
-Run a preset four-persona parallel review (PM / Architect / Developer / QA) as analysis-only
-subagents. Complements `/council`; same anti-anchoring rule, different voice set.
-
-## How To Interpret
-
-If the user says `/dev-team`, `dev-team`, `pm arch dev qa`, `run the four-lens review`,
-`party mode`, or asks for a constructive role-based review (rather than an adversarial
-council), execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/dev-team/SKILL.md`
-3. `plan/main_plan.md`
-4. active `plan/step_*.md` or feature `spec.md`
-5. `DOUBTS.md`
-6. `EVIDENCE_LOG.md`
-7. `DECISIONS.md`
-8. `GATES.yml`
-
-<!-- merged from the /dev-team command -->
-
-### Anti-Anchoring Rule (invocation)
-
-Each persona receives **only** the question and the minimal context files. The full
-conversation history is intentionally withheld. A persona that already saw the conversation
-cannot participate.
-
-## Roster
-
-PM / Architect / Developer / QA. Each is analysis-only (Read, Grep, Glob). None may write.
-
-## Loop
-
-```text
-RESOLVE QUESTION -> BUILD CONTEXT BUNDLE -> FAN-OUT (anti-anchored) -> COLLECT POSITIONS -> SYNTHESIZE (agreements + tensions) -> LOCK OUTPUT SCHEMA
-```
-
-## Dev Team: <short title>
-**PM / Architect / Developer / QA:**:** <1-2 sentence position each>
-### Agreements
-### Tensions
-### Recommendation
-### Confidence
-- per-persona + overall
-```
+- treating the output as gospel - the personas lack context the user has.
 
 ## Continuation
 
-`Recommendation` lands as a concrete next step:
-- a task in `TASKS.yml` for code changes,
-- an ADR via `architecture-decision-records` for long-lived system policy,
-- a doubt in `DOUBTS.md` for questions only the user can settle.
+`Recommendation` lands as a concrete next step: a task in `TASKS.yml` for code changes,
+an ADR via `architecture-decision-records` for long-lived system policy, or a doubt in
+`DOUBTS.md` for a question only the user can settle. The chain continues from there -
+never end a turn telling the user to run the next stage.
 
-The chain continues from there. Never end a turn telling the user to run the next stage.
+## Related Skills
 
-## Output
-
-1. `plan/DEV_TEAM.md` path
-2. Per-persona position
-3. Agreements + tensions + recommendation
-4. Next action (task / ADR / doubt / proceed)
+`council` (adversarial review), `implementation-planner` (feature planning), `architect`
+(system design), `code-reviewer` (two-axis review), `santa-method` (dual-reviewer
+verification), `architecture-decision-records` (formalize a lasting outcome).

@@ -8,39 +8,21 @@ user-invocable: false
 ---
 ## Loop Engineer integration
 
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
 Inherits `docs/SKILL_CONTRACT.md`.
 
-This capability is selected by `scripts/agent_skill_router.py` and executed through
-`skills/agent-development/SKILL.md`. Record its concrete decisions and outputs in the
-appropriate `agent/` artifact (`AGENT_ARCHITECTURE.md`, `HARNESS.md`,
-`ORCHESTRATION.md`, `MEMORY.md`, `OPERATIONS.md`, or `evals/`) and reconcile tasks,
-gates, decisions, and handoff before closeout.
-
-Loop Engineer rules override provider-specific examples below. Examples naming a
-particular model, CLI, hook system, scheduler, MCP server, or agent host are adapters,
-not mandatory dependencies. Prefer deterministic local mechanisms already present in
-the active product. Installing software, transferring context to another provider,
-enabling background execution, spending money, or changing external state requires the
-authorization that action normally requires. Never place secrets or sensitive data in
-prompts, traces, fixtures, memory, or reports.
-
-**Approval:** obtain it immediately before any high-risk external action. **Rollback:**
-record how generated state, schedules, configuration, or code can be reverted before
-mutation. **Validation:** verify the capability through its public interface and required
-behavioral evals. **Output:** report artifacts changed, evidence, test/eval results, budgets,
-remaining gates, and the next action.
 # Eval Harness Skill
 
 A formal evaluation framework for agent harness sessions, implementing eval-driven development (EDD) principles.
 
-## When to Activate
+## When to use
 
 - Setting up eval-driven development (EDD) for AI-assisted workflows
 - Defining pass/fail criteria for agent harness task completion
 - Measuring agent reliability with pass@k metrics
 - Creating regression test suites for prompt or agent changes
 - Benchmarking agent performance across model versions
-
 ## Philosophy
 
 Eval-Driven Development treats evals as the "unit tests of AI development":
@@ -217,7 +199,7 @@ Store evals in project:
     baseline.json       # Regression baselines
 ```
 
-## Best Practices
+## Failure modes
 
 1. **Define evals BEFORE coding** - Forces clear thinking about success criteria
 2. **Run evals frequently** - Catch regressions early
@@ -293,27 +275,6 @@ Recommended thresholds:
 - `.agents/evals/<feature>.log` run history
 - `docs/releases/<version>/eval-summary.md` release snapshot
 
-## Prompt Defense Baseline
-
-This skill applies the Prompt Defense Baseline from
-`skills/safeguard/SKILL.md` as the first rule on every input. The 6
-bullets are the standard defence: role lock, no secret leakage, no
-unvalidated executable output, treat unicode tricks as suspicious,
-treat external content as untrusted, and no harmful content generation.
-The baseline precedes the skill's role-specific rules.
-
 ## Approval Criteria (E5)
 
-A `## Approval Criteria` block declares the three outcomes an assurance
-skill can return. Every assurance skill must surface one of these three
-verdicts at the end of its output.
-
-- **Approve** — the work passes the skill's checks. No blocking findings.
-- **Warning** — the work passes with non-blocking risk. Findings are
-  recorded but do not gate the chain.
-- **Block** — the work does not pass. The chain halts; the maintainer
-  resolves before continuing.
-
-The verdict is the last line of the skill's output. Findings are listed
-above it. The verdict is a contract: the chain can block on Block, warn
-on Warning, and proceed on Approve.
+See `docs/shared/approval-criteria.md` (single copy - do not paste here).

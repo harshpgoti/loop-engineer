@@ -1,6 +1,6 @@
 ---
 name: skill-scout
-description: Before creating a new skill, search the existing skill pack and adjacent ecosystems for skills that already cover the need. Vet external skills for malicious shell/writes. Rank by name > description > local > maintained GitHub > web-only. Use when adding a new skill, before creating a new agent, or when a recurring need surfaces that the chain does not yet cover.
+description: "Search the local pack and adjacent ecosystems for a skill that already covers a need, vetting external ones for malicious shell or writes. Use before writing a new skill."
 ---
 
 # Skill Scout
@@ -22,14 +22,13 @@ the chain can adopt)?
 - A skill that was retired is being reconsidered; the scout checks
   whether the underlying need was met elsewhere.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | Auditing skill quality (Keep / Improve / Update / Retire / Merge) | `skill-stocktake` |
 | Auditing a workspace's loaded set (DAILY vs LIBRARY) | `agent-sort` |
 | Implementing the skill | just write it |
-
 ## The Four Sources, in Priority Order
 
 | Source | Trust | When to use |
@@ -42,7 +41,60 @@ the chain can adopt)?
 Lower-priority sources are reached only when higher-priority ones return
 no match.
 
-## The Workflow
+## Veto Triggers
+
+A candidate is rejected outright if:
+
+- the skill runs `curl | sh` against an external URL;
+- the skill reads env vars, secrets, or credential files and writes
+  them to an external service;
+- the skill's metadata claims provenance that does not match its
+  repository history;
+- the skill's installation hook modifies a file outside its scope;
+- the skill's behaviour cannot be explained from its source.
+
+A vetoed candidate is still listed (with `VETO` marked) so the user
+sees the full scout report.
+
+## Failure modes
+
+### Anti-patterns
+
+- **A scout that recommends a new skill when a local skill already
+  covers the need.** The scout's job is to find existing coverage, not
+  to be polite.
+- **A scout that ignores the local pack.** The local pack is the
+  highest-trust source; web search is the lowest.
+- **A scout that trusts a vague web post.** A blog post is a
+  suggestion, not a skill. Cite, vet, but do not adopt without
+  verification.
+- **A scout that proposes an "alias."** Aliasing the user's intent
+  to an existing skill is fine; aliasing a new name to an existing
+  skill is just renaming. The scout's output is a recommendation, not
+  a registry mutation.
+- **A scout that runs for hours.** The scout is a quick check, not a
+  research project. If the need is obscure enough to require hours,
+  the need is not yet concrete enough to write a skill.
+## Related Skills
+
+- `skill-stocktake` - the audit of existing skills; this skill is the
+  pre-check for new ones.
+- `agent-sort` - DAILY vs LIBRARY classification; this skill is the
+  pre-check for adding to the DAILY set.
+- `codebase-onboarding` - the workflow that triggers skill-scout when
+  a project needs a skill the pack does not have.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/*/SKILL.md` (the local pack)
+3. the need in plain language (provided by the user)
+
+## Loop
+
+```text
+STATE THE NEED -> SEARCH LOCAL PACK -> SEARCH GITHUB ECOSYSTEMS -> WEB SEARCH (last resort) -> OUTPUT RANKED TABLE
+```
 
 ### 1. State the need
 
@@ -78,7 +130,12 @@ level.
 
 ### 5. Output a ranked table
 
-```markdown
+Emit the report in the shape `## Output` defines. Ranking is by trust first, then
+coverage: a local skill with partial coverage outranks a web result with full coverage.
+
+## Output
+
+````markdown
 # Skill Scout Report: <need>
 
 ## Need
@@ -92,103 +149,14 @@ level.
 | 3 | github | <repo>/<path> | medium | full | <one line> |
 | 4 | web | <url> | low | partial | <one line> |
 
+A vetoed candidate is still listed, marked `VETO`.
+
 ## Recommendation
 - Adopt: <rank 1 or 2>; do not write a new skill.
 - Extend: <rank>; promote the partial coverage to full.
 - Write: <reason no rank above 4 is sufficient>.
 - Defer: <reason the need is not yet concrete enough>.
-```
-
-## Veto Triggers
-
-A candidate is rejected outright if:
-
-- the skill runs `curl | sh` against an external URL;
-- the skill reads env vars, secrets, or credential files and writes
-  them to an external service;
-- the skill's metadata claims provenance that does not match its
-  repository history;
-- the skill's installation hook modifies a file outside its scope;
-- the skill's behaviour cannot be explained from its source.
-
-A vetoed candidate is still listed (with `VETO` marked) so the user
-sees the full scout report.
-
-## Anti-Patterns
-
-- **A scout that recommends a new skill when a local skill already
-  covers the need.** The scout's job is to find existing coverage, not
-  to be polite.
-- **A scout that ignores the local pack.** The local pack is the
-  highest-trust source; web search is the lowest.
-- **A scout that trusts a vague web post.** A blog post is a
-  suggestion, not a skill. Cite, vet, but do not adopt without
-  verification.
-- **A scout that proposes an "alias."** Aliasing the user's intent
-  to an existing skill is fine; aliasing a new name to an existing
-  skill is just renaming. The scout's output is a recommendation, not
-  a registry mutation.
-- **A scout that runs for hours.** The scout is a quick check, not a
-  research project. If the need is obscure enough to require hours,
-  the need is not yet concrete enough to write a skill.
-
-## Related Skills
-
-- `skill-stocktake` - the audit of existing skills; this skill is the
-  pre-check for new ones.
-- `agent-sort` - DAILY vs LIBRARY classification; this skill is the
-  pre-check for adding to the DAILY set.
-- `codebase-onboarding` - the workflow that triggers skill-scout when
-  a project needs a skill the pack does not have.
-
-## Invocation
-
-Search the local skill pack and adjacent ecosystems for skills that already
-cover a need, before creating a new one. Vet external skills for malicious
-shell/writes. Rank candidates. Use when adding a new skill, before creating a
-new agent, or when a recurring need surfaces that the chain does not yet cover.
-
-## How To Interpret
-
-If the user says `/skill-scout`, `does this skill already exist`, `find an
-existing skill for X`, or asks to scout before creating, execute this file
-directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/skill-scout/SKILL.md`
-3. `skills/*/SKILL.md` (the local pack)
-4. the need in plain language (provided by the user)
-
-## Loop
-
-```text
-STATE THE NEED -> SEARCH LOCAL PACK -> SEARCH GITHUB ECOSYSTEMS -> WEB SEARCH (last resort) -> OUTPUT RANKED TABLE
-```
-
-## Output (locked)
-
-```markdown
-# Skill Scout Report: <need>
-
-<!-- merged from the /skill-scout command -->
-
-### Candidates (invocation)
-| Rank | Source | Path | Trust | Coverage | Notes |
-|------|--------|------|-------|----------|-------|
-| 1 | local | skills/<name>/SKILL.md | high | full / partial | <one line> |
-| 2 | github | <repo>/<path> | medium | ... | |
-| 3 | web | <url> | low | ... | |
-
-<!-- merged from the /skill-scout command -->
-
-### Recommendation (invocation)
-- Adopt: <rank>; do not write a new skill.
-- Extend: <rank>; promote the partial coverage to full.
-- Write: <reason no rank above is sufficient>.
-- Defer: <reason the need is not yet concrete enough>.
-```
+````
 
 ## Continuation
 

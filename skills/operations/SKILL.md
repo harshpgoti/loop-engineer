@@ -7,15 +7,6 @@ description: Designs and validates production operations, observability, SLOs, i
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Required method
-
-1. Define owner, critical journey, SLI, SLO, alert threshold, and error budget.
-2. Instrument actionable metrics, logs, and traces without secrets or sensitive payloads.
-3. Define capacity, scaling limits, quotas, cost guardrails, and degradation behavior.
-4. Test backup restoration, failover, rollback, and dependency outage behavior.
-5. Create runbooks for detection, triage, containment, recovery, communication, and review.
-6. Require approval before production mutation, spend, traffic shift, or destructive recovery.
-
 ## Validation
 
 - Health, readiness, alert, and synthetic-journey checks
@@ -27,6 +18,13 @@ Inherits `docs/SKILL_CONTRACT.md`.
 Return changes, SLO and monitoring coverage, validation evidence, structured findings,
 rollback or recovery path, approval status, and residual reliability risk.
 
+- SLO and monitoring coverage
+- Validation evidence (health, readiness, alert, synthetic-journey, restore, rollback, failure exercise)
+- Failure-exercise evidence plus on-call ownership
+- Rollback or recovery path
+- Approval status
+- Residual reliability risk
+- Findings (with the Pre-Report Gate applied)
 ## Pre-Report Gate
 
 Each HIGH or CRITICAL must clear four questions before it ships. Drop or downgrade if
@@ -43,7 +41,9 @@ any answer is "no":
 A clean operations review is a valid outcome. Stating "no findings" beats manufacturing
 one to look thorough.
 
-## Common False Positives
+## Failure modes
+
+### Common false positives
 
 Skip these unless the production system or stage of work shows otherwise. Each is a
 pattern the LLM reviewer will reach for; in this codebase or stage, it is almost always
@@ -80,28 +80,14 @@ wrong.
 - "Set the on-call rotation" when the team is one person or the rotation is already
   configured in the incident tool. The reviewer should cite the current config.
 
-## Stop Conditions and Rollback
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Run the production operations review: observability, SLOs, incident
-response, backups, capacity, cost, recovery. Use for runtime reliability and
-operational readiness. The skill is wired into the chain; this command is
-for direct invocation.
-
-## How To Interpret
-
-If the user says `/operations`, `ops review`, `SLO check`, `runbook check`, or
-asks for an operations pass, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/operations/SKILL.md`
-3. `GATES.yml`, `DOUBTS.md`
-4. the production environment, monitoring, alerting
+2. `GATES.yml`, `DOUBTS.md`
+3. the production environment, monitoring, alerting
 
 ## Loop
 
@@ -109,18 +95,12 @@ asks for an operations pass, execute this file directly.
 READ critical journey + SLO + alert -> INSTRUMENT actionable metrics without secrets -> TEST backup, failover, rollback -> EMIT findings
 ```
 
-<!-- merged from the /operations command -->
-
-### Output (invocation)
-
-- SLO and monitoring coverage
-- Validation evidence (health, readiness, alert, synthetic-journey, restore, rollback, failure exercise)
-- Failure-exercise evidence plus on-call ownership
-- Rollback or recovery path
-- Approval status
-- Residual reliability risk
-- Findings (with the Pre-Report Gate applied)
-
+1. Define owner, critical journey, SLI, SLO, alert threshold, and error budget.
+2. Instrument actionable metrics, logs, and traces without secrets or sensitive payloads.
+3. Define capacity, scaling limits, quotas, cost guardrails, and degradation behavior.
+4. Test backup restoration, failover, rollback, and dependency outage behavior.
+5. Create runbooks for detection, triage, containment, recovery, communication, and review.
+6. Require approval before production mutation, spend, traffic shift, or destructive recovery.
 ## Continuation
 
 A deploy without tested rollback is a Stop Condition. An alert that

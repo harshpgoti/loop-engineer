@@ -1,13 +1,11 @@
 ---
 name: ask-loop
-description: "Answer a free-form question about a plan or build that already exists. The user asks in plain language; the agent - because it loads the full plan surface and, when needed, the product code - answers with citations instead of making the user hunt through files. Read-only: never edits plan/state/code. Use when the user types /ask-loop, or (once plan/main_plan.md is initialized) asks \"why did we...\", \"what is the...\", \"how does X work\", \"where is Y\", \"what's built vs pending\", \"explain the plan/architecture/decision\"."
+description: "Answer a question about an existing plan or build from full plan context, with citations. Read-only. Use for 'why did we', 'how does X work', 'what's built vs pending'."
 ---
 
 # Ask Loop
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-## Purpose
 
 After `/plan-loop` or `/develop-product` finishes, a user who wants to *understand* what
 exists has no entry point today. `/status` gives a fixed snapshot, not answers to questions.
@@ -53,9 +51,9 @@ Plan surface:
 
 Build surface:
 
-7. `CURRENT_STATE.md`, `HANDOFF.md`, `plan/PROD-GAP.md`
-8. `DEPLOYMENT_PLAN.md`
-9. `docs/` (PRD, acceptance criteria, test plan, architecture notes, and any generated docs)
+1. `CURRENT_STATE.md`, `HANDOFF.md`, `plan/PROD-GAP.md`
+2. `DEPLOYMENT_PLAN.md`
+3. `docs/` (PRD, acceptance criteria, test plan, architecture notes, and any generated docs)
 
 Answering on partial context is the failure mode this command exists to avoid - load the
 whole surface before answering, the same way `/revise-plan` does.
@@ -96,20 +94,6 @@ Every substantive claim in the answer names its source, e.g.
 evidence-first rule. If a claim has no source in context, say so explicitly rather than
 inventing one.
 
-## Process
-
-1. `loop session-start --command /ask-loop --text "<user question>"`.
-2. Read everything in **Required Reads**.
-3. Parse the question. If it's genuinely ambiguous about *what* is being asked (not just
-   where the answer lives), ask one direct clarifying question - otherwise answer.
-4. Answer from plan/docs. Escalate to product code when the question is implementation-level
-   and plan/docs can't fully answer.
-5. Route by intent (table above): plain answer, or answer-plus-handoff for change requests,
-   undecided items, drift, or net-new scope.
-6. Attach citations to every claim.
-7. `loop session-end --command /ask-loop` (read-only closeout - no memory/plan writes beyond
-   the lifecycle log unless the user asked for a saved answer file).
-
 ## Scope boundary
 
 - **Read-only.** No edits to plan, spec, decision, doubt, gate, task, or code files.
@@ -127,39 +111,14 @@ inventing one.
 4. Suggested next command if the question implies an action (`/revise-plan`,
    `/develop-product`, `/feature-new`, `/sync-loop-state`, `/feature-converge`) - otherwise none
 
-## Stop Conditions
+## Failure modes
+
+### Stop conditions
 
 - The question is actually a change request - answer, then hand off, do not edit.
 - The answer requires sensitive/regulated data that a gate hasn't cleared - say so, don't
   surface it.
 - The question is a net-new feature request - route to `/feature-new`.
-
-## Invocation
-
-Answer a free-form question about a plan or build that already exists - the user asks, the
-agent answers from full plan context (and product code when needed), with citations, and
-changes nothing.
-
-## How To Interpret
-
-If the user says `/ask-loop <text>`, execute this file and `skills/ask-loop/SKILL.md`.
-
-Also treat plain language as this command whenever `plan/main_plan.md` is already past
-`Status: INITIALIZED` and the user asks a question about the existing product rather than
-requesting a change - e.g. "why did we pick this stack?", "what is the target user again?",
-"how does auth work?", "where is the billing logic?", "what's built vs still pending?",
-"explain the architecture / this decision / this step". Do not make the user type the slash
-command explicitly.
-
-This command is **read-only**: it never edits plan, spec, decision, doubt, gate, task, or
-product-code files. If the answer implies a change the user wants made, hand off to
-`/revise-plan` (plan) or `/develop-product` (code) - do not edit here.
-
-**Deliberately does not cascade.** Recommending a next command *is* this command's
-product, not a continuation failure - the user asked a question, not for work to be
-done. Handing off is correct here; see the read-only exemption in
-`docs/CONTINUATION.md`.
-
 ## Required Reads
 
 Full plan context, always all of it - no progressive disclosure - plus build artifacts and,
@@ -177,6 +136,17 @@ READ FULL PLAN + BUILD CONTEXT -> PARSE QUESTION -> ANSWER FROM PLAN/DOCS
 -> CITE EVERY CLAIM
 ```
 
+1. `loop session-start --command /ask-loop --text "<user question>"`.
+2. Read everything in **Required Reads**.
+3. Parse the question. If it's genuinely ambiguous about *what* is being asked (not just
+   where the answer lives), ask one direct clarifying question - otherwise answer.
+4. Answer from plan/docs. Escalate to product code when the question is implementation-level
+   and plan/docs can't fully answer.
+5. Route by intent (table above): plain answer, or answer-plus-handoff for change requests,
+   undecided items, drift, or net-new scope.
+6. Attach citations to every claim.
+7. `loop session-end --command /ask-loop` (read-only closeout - no memory/plan writes beyond
+   the lifecycle log unless the user asked for a saved answer file).
 ## Output
 
 1. The answer, in plain language

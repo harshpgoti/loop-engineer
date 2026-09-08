@@ -6,27 +6,10 @@ metadata:
 ---
 ## Loop Engineer integration
 
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
 Inherits `docs/SKILL_CONTRACT.md`.
 
-This capability is selected by `scripts/agent_skill_router.py` and executed through
-`skills/agent-development/SKILL.md`. Record its concrete decisions and outputs in the
-appropriate `agent/` artifact (`AGENT_ARCHITECTURE.md`, `HARNESS.md`,
-`ORCHESTRATION.md`, `MEMORY.md`, `OPERATIONS.md`, or `evals/`) and reconcile tasks,
-gates, decisions, and handoff before closeout.
-
-Loop Engineer rules override provider-specific examples below. Examples naming a
-particular model, CLI, hook system, scheduler, MCP server, or agent host are adapters,
-not mandatory dependencies. Prefer deterministic local mechanisms already present in
-the active product. Installing software, transferring context to another provider,
-enabling background execution, spending money, or changing external state requires the
-authorization that action normally requires. Never place secrets or sensitive data in
-prompts, traces, fixtures, memory, or reports.
-
-**Approval:** obtain it immediately before any high-risk external action. **Rollback:**
-record how generated state, schedules, configuration, or code can be reverted before
-mutation. **Validation:** verify the capability through its public interface and required
-behavioral evals. **Output:** report artifacts changed, evidence, test/eval results, budgets,
-remaining gates, and the next action.
 # Council
 
 Convene four advisors for ambiguous decisions:
@@ -37,7 +20,7 @@ Convene four advisors for ambiguous decisions:
 
 This is for **decision-making under ambiguity**, not code review, implementation planning, or architecture design.
 
-## When to Use
+## When to use
 
 Use council when:
 - a decision has multiple credible paths and no obvious winner
@@ -51,7 +34,6 @@ Examples:
 - ship now vs hold for polish
 - feature flag vs full rollout
 - simplify scope vs keep strategic breadth
-
 ## When NOT to Use
 
 | Instead of council | Use |
@@ -74,7 +56,77 @@ Examples:
 
 The three external voices should be launched as fresh subagents with **only the question and relevant context**, not the full ongoing conversation. That is the anti-anchoring mechanism.
 
-## Workflow
+## Persistence Rule
+
+Do **not** write ad-hoc notes to `<agent-config-root>/notes` or other shadow paths from this skill.
+
+If the council materially changes the recommendation:
+- use `knowledge-ops` to store the lesson in the right durable location
+- or use `/save-session` if the outcome belongs in session memory
+- or update the relevant GitHub / Linear issue directly if the decision changes active execution truth
+
+Only persist a decision when it changes something real.
+
+## Multi-Round Follow-up
+
+Default is one round.
+
+If the user wants another round:
+- keep the new question focused
+- include the previous verdict only if it is necessary
+- keep the Skeptic as clean as possible to preserve anti-anchoring value
+
+## Failure modes
+
+### Anti-patterns
+
+- using council for code review
+- using council when the task is just implementation work
+- feeding the subagents the entire conversation transcript
+- hiding disagreement in the final verdict
+- persisting every decision as a note regardless of importance
+## Related Skills
+
+- `santa-method` — adversarial verification
+- `knowledge-ops` — persist durable decision deltas correctly
+- `search-first` — gather external reference material before the council if needed
+- `architecture-decision-records` — formalize the outcome when the decision becomes long-lived system policy
+
+## Example
+
+Question:
+
+```text
+Should we ship Loop Engineer 2.0 as alpha now, or hold until the control-plane UI is more complete?
+```
+
+Likely council shape:
+- Architect pushes for structural integrity and avoiding a confused surface
+- Skeptic questions whether the UI is actually the gating factor
+- Pragmatist asks what can be shipped now without harming trust
+- Critic focuses on support burden, expectation debt, and rollout confusion
+
+The value is not unanimity. The value is making the disagreement legible before choosing.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `plan/main_plan.md`
+3. the active `plan/step_*.md` or feature `spec.md`
+4. `DOUBTS.md`, `EVIDENCE_LOG.md`, `DECISIONS.md`, `GATES.yml`
+
+## Anti-Anchoring Rule
+
+Each of the four voices (Architect, Skeptic, Pragmatist, Critic) receives
+**only** the question and the relevant context. The full conversation
+history is intentionally withheld. A voice that already saw the conversation
+cannot participate.
+
+## Loop
+
+```text
+EXTRACT the real question -> GATHER compact context -> FORM the Architect position first -> LAUNCH three independent voices in parallel -> SYNTHESIZE with bias guardrails -> EMIT locked schema
+```
 
 ### 1. Extract the real question
 
@@ -148,132 +200,33 @@ You are both a participant and the synthesizer, so use these rules:
 
 ### 6. Present a compact verdict
 
-Use this output shape:
+Emit the shape `## Output` defines, and keep it scannable on a phone screen. The raw
+positions stay visible above the verdict - a synthesis that hides what each voice
+actually said cannot be audited.
 
-```markdown
-## Council: [short decision title]
+## Output
 
-**Architect:** [1-2 sentence position]
-[1 line on why]
-
-**Skeptic:** [1-2 sentence position]
-[1 line on why]
-
-**Pragmatist:** [1-2 sentence position]
-[1 line on why]
-
-**Critic:** [1-2 sentence position]
-[1 line on why]
-
-### Verdict
-- **Consensus:** [where they align]
-- **Strongest dissent:** [most important disagreement]
-- **Premise check:** [did the Skeptic challenge the question itself?]
-- **Recommendation:** [the synthesized path]
-```
-
-Keep it scannable on a phone screen.
-
-## Persistence Rule
-
-Do **not** write ad-hoc notes to `<agent-config-root>/notes` or other shadow paths from this skill.
-
-If the council materially changes the recommendation:
-- use `knowledge-ops` to store the lesson in the right durable location
-- or use `/save-session` if the outcome belongs in session memory
-- or update the relevant GitHub / Linear issue directly if the decision changes active execution truth
-
-Only persist a decision when it changes something real.
-
-## Multi-Round Follow-up
-
-Default is one round.
-
-If the user wants another round:
-- keep the new question focused
-- include the previous verdict only if it is necessary
-- keep the Skeptic as clean as possible to preserve anti-anchoring value
-
-## Anti-Patterns
-
-- using council for code review
-- using council when the task is just implementation work
-- feeding the subagents the entire conversation transcript
-- hiding disagreement in the final verdict
-- persisting every decision as a note regardless of importance
-
-## Related Skills
-
-- `santa-method` — adversarial verification
-- `knowledge-ops` — persist durable decision deltas correctly
-- `search-first` — gather external reference material before the council if needed
-- `architecture-decision-records` — formalize the outcome when the decision becomes long-lived system policy
-
-## Example
-
-Question:
-
-```text
-Should we ship Loop Engineer 2.0 as alpha now, or hold until the control-plane UI is more complete?
-```
-
-Likely council shape:
-- Architect pushes for structural integrity and avoiding a confused surface
-- Skeptic questions whether the UI is actually the gating factor
-- Pragmatist asks what can be shipped now without harming trust
-- Critic focuses on support burden, expectation debt, and rollout confusion
-
-The value is not unanimity. The value is making the disagreement legible before choosing.
-
-## Invocation
-
-Convene a four-voice council for ambiguous decisions, tradeoffs, and go/no-go
-calls. Adversarial; pairs with `/dev-team` (constructive). The skill is wired
-into the chain; this command is for direct invocation.
-
-## How To Interpret
-
-If the user says `/council`, `council of four`, `adversarial review`, `four
-voices`, or asks for a council decision, execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/council/SKILL.md`
-3. `plan/main_plan.md`
-4. the active `plan/step_*.md` or feature `spec.md`
-5. `DOUBTS.md`, `EVIDENCE_LOG.md`, `DECISIONS.md`, `GATES.yml`
-
-## Anti-Anchoring Rule
-
-Each of the four voices (Architect, Skeptic, Pragmatist, Critic) receives
-**only** the question and the relevant context. The full conversation
-history is intentionally withheld. A voice that already saw the conversation
-cannot participate.
-
-## Loop
-
-```text
-EXTRACT the real question -> GATHER compact context -> FORM the Architect position first -> LAUNCH three independent voices in parallel -> SYNTHESIZE with bias guardrails -> EMIT locked schema
-```
-
-## Output Schema (locked)
-
-```markdown
-
+````markdown
 ## Council: <short decision title>
 
 **Architect:** <1-2 sentence position>
+<1 line on why>
+
 **Skeptic:** <1-2 sentence position>
+<1 line on why>
+
 **Pragmatist:** <1-2 sentence position>
+<1 line on why>
+
 **Critic:** <1-2 sentence position>
+<1 line on why>
 
 ### Verdict
-- Consensus
-- Strongest dissent
-- Premise check
-- Recommendation
-```
+- **Consensus:** <where they align>
+- **Strongest dissent:** <most important disagreement>
+- **Premise check:** <did the Skeptic challenge the question itself?>
+- **Recommendation:** <the synthesized path>
+````
 
 ## Continuation
 

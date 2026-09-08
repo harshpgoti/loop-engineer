@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: Shared vocabulary for designing deep modules - module, interface, depth, seam, adapter, leverage, locality. Use when placing a seam, shaping an interface, deciding what to test, judging whether a module earns its keep, or when another skill needs this vocabulary.
+description: "Shared vocabulary for deep modules - module, interface, depth, seam, adapter, leverage, locality. Use when placing a seam, shaping an interface, or judging whether a module earns its keep."
 user-invocable: false
 ---
 

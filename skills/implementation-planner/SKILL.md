@@ -8,8 +8,6 @@ user-invocable: false
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Purpose
-
 Prevent sloppy implementation by planning the smallest safe diff.
 
 ## Required Reads
@@ -52,6 +50,8 @@ Before coding, write a short implementation plan:
 
 Then implement only that scope.
 
-## Stop Conditions and Rollback
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).

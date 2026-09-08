@@ -1,6 +1,6 @@
 ---
 name: inherit-legacy-style
-description: Codify the style of a hand-written legacy codebase into .ai-style-rules.md with Golden Files, Naming and State-Control Rules, and explicit DONTs. Use after codebase-onboarding when the project is hand-written and not yet consistent with LE conventions; do not impose LE defaults on legacy code.
+description: "Codify a hand-written codebase's own style into .ai-style-rules.md with golden files, naming rules, and explicit DONTs. Use after onboarding; never impose LE defaults on legacy code."
 ---
 
 # Inherit Legacy Style
@@ -21,14 +21,13 @@ contributor who knows the project's quirks.
 - A team is migrating incrementally and the chain must not yank patterns out
   from under the in-flight work.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A greenfield project with LE defaults | `codebase-onboarding` only |
 | A targeted refactor of one area | `code-reviewer` + `refactor-cleaner` |
 | A security-only audit | `security-compliance` |
-
 ## Two Branches
 
 ### Branch A - first-time full scan
@@ -113,7 +112,9 @@ The file lives in the active workspace, not in the app:
 The chain reads the file before any code change. `AGENTS.md` #9 (minimal diffs,
 match surrounding conventions) is enforced by this file.
 
-## Anti-Patterns
+## Failure modes
+
+### Anti-patterns
 
 - **Imposing LE defaults on a legacy project.** A chain that writes async/await
   into a synchronous codebase is a chain that has not read the file. Read the
@@ -128,32 +129,18 @@ match surrounding conventions) is enforced by this file.
   they are the boundary. Refactors belong in their own work.
 - **Updating the file on every commit.** The file is updated by `/inherit-legacy-style`
   Branch B, not by routine commits. Stable style rules do not change weekly.
-
 ## Related Skills
 
 - `codebase-onboarding` - the parent workflow that triggers this when needed.
 - `code-reviewer` - per-PR checks against the recorded style.
 - `codebase-design` - the seam vocabulary that sits underneath style.
 
-## Invocation
-
-Codify the style of a hand-written legacy codebase into `.ai-style-rules.md`. Use
-after `codebase-onboarding` when the project is hand-written and not yet consistent
-with LE conventions.
-
-## How To Interpret
-
-If the user says `/inherit-legacy-style`, `capture legacy style`, `codify this
-codebase's quirks`, or asks the chain to behave like a long-time contributor on a
-legacy project, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/inherit-legacy-style/SKILL.md`
-3. `docs/ONBOARDING.md` (when present)
-4. existing `.ai-style-rules.md`, if any
-5. the project's source tree
+2. `docs/ONBOARDING.md` (when present)
+3. existing `.ai-style-rules.md`, if any
+4. the project's source tree
 
 ## Loop
 

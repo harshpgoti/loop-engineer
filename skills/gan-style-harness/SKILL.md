@@ -8,27 +8,10 @@ user-invocable: false
 ---
 ## Loop Engineer integration
 
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
 Inherits `docs/SKILL_CONTRACT.md`.
 
-This capability is selected by `scripts/agent_skill_router.py` and executed through
-`skills/agent-development/SKILL.md`. Record its concrete decisions and outputs in the
-appropriate `agent/` artifact (`AGENT_ARCHITECTURE.md`, `HARNESS.md`,
-`ORCHESTRATION.md`, `MEMORY.md`, `OPERATIONS.md`, or `evals/`) and reconcile tasks,
-gates, decisions, and handoff before closeout.
-
-Loop Engineer rules override provider-specific examples below. Examples naming a
-particular model, CLI, hook system, scheduler, MCP server, or agent host are adapters,
-not mandatory dependencies. Prefer deterministic local mechanisms already present in
-the active product. Installing software, transferring context to another provider,
-enabling background execution, spending money, or changing external state requires the
-authorization that action normally requires. Never place secrets or sensitive data in
-prompts, traces, fixtures, memory, or reports.
-
-**Approval:** obtain it immediately before any high-risk external action. **Rollback:**
-record how generated state, schedules, configuration, or code can be reverted before
-mutation. **Validation:** verify the capability through its public interface and required
-behavioral evals. **Output:** report artifacts changed, evidence, test/eval results, budgets,
-remaining gates, and the next action.
 # GAN-Style Harness Skill
 
 > Generator-evaluator harness pattern: a producer crafts an output, an evaluator scores it, and the loop continues until the output clears the bar.
@@ -41,14 +24,13 @@ A multi-agent harness that separates **generation** from **evaluation**, creatin
 
 This is the same dynamic as GANs (Generative Adversarial Networks): the Generator produces, the Evaluator critiques, and that feedback drives the next iteration.
 
-## When to Use
+## When to use
 
 - Building complete applications from a one-line prompt
 - Frontend design tasks requiring high visual quality
 - Full-stack projects that need working features, not just code
 - Any task where "AI slop" aesthetics are unacceptable
 - Projects where you want to invest $50-200 for production-quality output
-
 ## When NOT to Use
 
 - Quick single-file fixes (use standard `claude -p`)
@@ -266,7 +248,9 @@ The harness should simplify as models improve. As models improve,
 | `screenshot` | Screenshot + visual analysis | Static sites, design-only |
 | `code-only` | Tests + linting + build | APIs, libraries, CLI tools |
 
-## Anti-Patterns
+## Failure modes
+
+### Anti-patterns
 
 1. **Evaluator too lenient** — If the evaluator passes everything on iteration 1, your rubric is too generous. Tighten scoring criteria and add explicit penalties for common AI patterns.
 
@@ -280,6 +264,9 @@ The harness should simplify as models improve. As models improve,
 
 6. **Context exhaustion** — For long sessions, use Claude Agent SDK's automatic compaction or reset context between major phases.
 
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ## Results: What to Expect
 
 In practice:
@@ -297,7 +284,3 @@ In practice:
 ## References
 
 - See "Related skills" below for adjacent harnesses in the Loop Engineer chain.
-
-## Stop Conditions and Rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).

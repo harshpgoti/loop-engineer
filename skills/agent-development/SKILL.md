@@ -114,6 +114,8 @@ status, and any consent or operations gate still blocked. Output the agent shape
 created or updated, capabilities executed, eval/audit status, budgets and stop conditions, and
 the exact next task. At closeout, reconcile `TASKS.yml`, gates, decisions, handoff, and memory.
 
-## Stop Conditions and Rollback
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).

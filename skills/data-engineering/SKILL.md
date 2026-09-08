@@ -7,15 +7,6 @@ description: Designs and validates data models, migrations, pipelines, quality c
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Required method
-
-1. State source, owner, classification, schema, freshness, volume, and retention contracts.
-2. Design migrations for compatibility, safe retry, validation, and rollback.
-3. Check completeness, uniqueness, validity, consistency, and timeliness.
-4. Preserve lineage from source through transformations to every consumer.
-5. Scope tenant-owned access on the server and test cross-tenant denial.
-6. Use synthetic or de-identified fixtures; keep sensitive data out of tests and prompts.
-
 ## Validation
 
 - Migration forward/recovery, idempotency, replay, and compatibility tests
@@ -27,6 +18,14 @@ Inherits `docs/SKILL_CONTRACT.md`.
 Return changes, validation evidence, lineage and retention impact, findings, rollback or
 recovery path, and remaining approval requirements.
 
+- Schema/migration changes
+- Validation evidence (forward/recovery, idempotency, replay, compatibility)
+- Data-quality thresholds with explicit failure routing
+- Access-control, retention, deletion, tenant-isolation tests
+- Lineage and retention impact
+- Findings (with the Pre-Report Gate applied)
+- Rollback or recovery path
+- Remaining approval requirements
 ## Pre-Report Gate
 
 Each HIGH or CRITICAL must clear four questions before it ships. Drop or downgrade if
@@ -43,7 +42,9 @@ any answer is "no":
 A clean data-engineering run is a valid outcome. Stating "no findings" beats manufacturing
 one to look thorough.
 
-## Common False Positives
+## Failure modes
+
+### Common false positives
 
 Skip these unless the data product or stage of work shows otherwise. Each is a pattern the
 LLM reviewer will reach for; in this codebase or stage, it is almost always wrong.
@@ -77,29 +78,15 @@ LLM reviewer will reach for; in this codebase or stage, it is almost always wron
 - "Add a database view for query X" when X is used once and the join is six lines. Views are a
   reuse boundary; premature views are documentation debt.
 
-## Stop Conditions and Rollback
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Run the data engineering review: data models, migrations, pipelines, quality
-controls, lineage, retention, tenant-safe access. Use when work changes
-stored, transformed, imported, exported, or analytical data. The skill is
-wired into the chain; this command is for direct invocation.
-
-## How To Interpret
-
-If the user says `/data-engineering`, `data review`, `migration check`, or asks
-for a data pass, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/data-engineering/SKILL.md`
-3. `GATES.yml`, `DOUBTS.md`
-4. the migrations and schema files
-5. the pipeline definitions
+2. `GATES.yml`, `DOUBTS.md`
+3. the migrations and schema files
+4. the pipeline definitions
 
 ## Loop
 
@@ -107,19 +94,12 @@ for a data pass, execute this file directly.
 READ schema + migrations + pipeline -> STATE source, owner, classification, schema, freshness, volume, retention -> EMIT findings (completeness, uniqueness, validity, consistency, timeliness)
 ```
 
-<!-- merged from the /data-engineering command -->
-
-### Output (invocation)
-
-- Schema/migration changes
-- Validation evidence (forward/recovery, idempotency, replay, compatibility)
-- Data-quality thresholds with explicit failure routing
-- Access-control, retention, deletion, tenant-isolation tests
-- Lineage and retention impact
-- Findings (with the Pre-Report Gate applied)
-- Rollback or recovery path
-- Remaining approval requirements
-
+1. State source, owner, classification, schema, freshness, volume, and retention contracts.
+2. Design migrations for compatibility, safe retry, validation, and rollback.
+3. Check completeness, uniqueness, validity, consistency, and timeliness.
+4. Preserve lineage from source through transformations to every consumer.
+5. Scope tenant-owned access on the server and test cross-tenant denial.
+6. Use synthetic or de-identified fixtures; keep sensitive data out of tests and prompts.
 ## Continuation
 
 A migration is forward-only in production; expand-contract is the

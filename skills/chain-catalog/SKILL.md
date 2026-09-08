@@ -1,6 +1,6 @@
 ---
 name: chain-catalog
-description: Render the full chain surface (skills, commands, roles, capabilities, profiles, harnesses) as a single Markdown catalog page. Use to onboard a maintainer, to evaluate a contribution, or to discover what's available without grepping the repo.
+description: "Render the whole chain surface - skills, commands, roles, capabilities, profiles, harnesses - as one Markdown catalog. Use to onboard a maintainer or discover what exists."
 ---
 
 # Chain Catalog
@@ -23,15 +23,57 @@ discovery.
 - A release-readiness review: the catalog is the diff against the
   previous release.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A per-skill or per-role discovery | `/skill-list` or `/roles` |
 | A specific skill's body | read `skills/<name>/SKILL.md` |
 | A benchmark of the chain's state over time | `/chain-bench` |
+## Output
 
-## Workflow
+A single Markdown file with the six sections. The output is
+deterministic: same input, same output. The script is safe to run
+in CI.
+
+A single Markdown page with six sections: Capabilities, Skills, Commands,
+Roles, Install Profiles, Harnesses. The output is deterministic and safe
+to commit.
+## Failure modes
+
+### Anti-patterns
+
+- **A catalog that grows every round.** The chain is at 90 skills;
+  adding 10 more per round is unsustainable. The catalog is the
+  pressure to consolidate.
+- **A catalog that hides the activation paths.** `/skill-list`
+  shows activation paths; the catalog summarises. The summary must
+  not hide the data.
+- **A catalog that is auto-generated without review.** A generated
+  catalog that lists dead skills is a maintenance lie. The catalog
+  is a snapshot; the maintainer reviews it before publishing.
+- **A catalog that drifts from the manifests.** The script reads
+  the manifests; if the manifests are wrong, the catalog is wrong.
+  The catalog is a mirror, not a source.
+## Related Skills
+
+- `agent-sort` - the DAILY vs LIBRARY classification; the catalog
+  shows the totals that classification should reduce.
+- `chain-bench` - the chain's own state benchmark; the catalog
+  shows what the benchmark measures.
+- `skill-list`, `roles` - the per-section discoveries; the catalog
+  is the single-page union of both.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `scripts/chain_catalog.py`
+
+## Loop
+
+```text
+READ manifests + skills + commands + roles + harnesses -> EMIT single-page catalog (Markdown by default; --json for tooling)
+```
 
 ### 1. Generate the catalog
 
@@ -61,54 +103,6 @@ checklist).
 Two consecutive catalogs, side by side, answer "what changed in
 this round?" in a way that AGENTS.md's table cannot.
 
-## Output
-
-A single Markdown file with the six sections. The output is
-deterministic: same input, same output. The script is safe to run
-in CI.
-
-## Anti-Patterns
-
-- **A catalog that grows every round.** The chain is at 90 skills;
-  adding 10 more per round is unsustainable. The catalog is the
-  pressure to consolidate.
-- **A catalog that hides the activation paths.** `/skill-list`
-  shows activation paths; the catalog summarises. The summary must
-  not hide the data.
-- **A catalog that is auto-generated without review.** A generated
-  catalog that lists dead skills is a maintenance lie. The catalog
-  is a snapshot; the maintainer reviews it before publishing.
-- **A catalog that drifts from the manifests.** The script reads
-  the manifests; if the manifests are wrong, the catalog is wrong.
-  The catalog is a mirror, not a source.
-
-## Related Skills
-
-- `agent-sort` - the DAILY vs LIBRARY classification; the catalog
-  shows the totals that classification should reduce.
-- `chain-bench` - the chain's own state benchmark; the catalog
-  shows what the benchmark measures.
-- `skill-list`, `roles` - the per-section discoveries; the catalog
-  is the single-page union of both.
-
-## How To Interpret
-
-If the user says `/chain-catalog`, `catalog the chain`, `render the full surface`,
-`what's in the chain`, or asks for a single-page overview of everything, execute
-this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/chain-catalog/SKILL.md`
-3. `scripts/chain_catalog.py`
-
-## Loop
-
-```text
-READ manifests + skills + commands + roles + harnesses -> EMIT single-page catalog (Markdown by default; --json for tooling)
-```
-
 ## Script
 
 ```bash
@@ -116,14 +110,6 @@ python scripts/chain_catalog.py --root <le-app>            # Markdown
 python scripts/chain_catalog.py --root <le-app> --json    # JSON
 python scripts/chain_catalog.py --root <le-app> --out docs/CHAIN_CATALOG.md
 ```
-
-<!-- merged from the /chain-catalog command -->
-
-### Output (invocation)
-
-A single Markdown page with six sections: Capabilities, Skills, Commands,
-Roles, Install Profiles, Harnesses. The output is deterministic and safe
-to commit.
 
 ## Continuation
 

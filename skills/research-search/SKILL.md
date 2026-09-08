@@ -33,7 +33,7 @@ Search public research-paper sources without vendoring a scraper or paying for a
 - **Social science, law, economics:** SSRN URL for the user, Research Square API when a
   preprint cross-listed there will do.
 
-## Commands
+## Command
 
 ```bash
 loop research "<query>"                          # all four sources
@@ -77,6 +77,10 @@ what was measured, on whom, or when.
 - Stop when additional searches no longer change the decision, or when a named evidence gap
   requires a human, paid source, or inaccessible primary record.
 
+- Cite the returned URL in `EVIDENCE_LOG.md`, not just the search term.
+- SSRN has no public API - `--source ssrn` only prints a search URL (unverified; SSRN blocks automated fetches). Open it yourself; do not report SSRN results you have not actually read.
+- Prefer this over a generic web search when the claim is research-grounded (architecture pattern, eval methodology, benchmark result, safety finding).
+- Healthcare/clinical AI: run PubMed alongside arXiv; preprint-only evidence for diagnosis, triage, or treatment claims is low-confidence until peer-reviewed.
 ## Recording a decision or a finding
 
 Never hand-append to `DECISIONS.md` or `EVIDENCE_LOG.md`. Both are written with the
@@ -99,18 +103,8 @@ over-long claim is **refused**, with the instruction to move the reasoning to
 - Per-source result count and list of papers (title, authors, published date, url).
 - Non-zero exit if any requested source's fetch failed (network/HTTP error) - check the printed message.
 
-## Invocation
-
-Search arXiv, Research Square, PubMed, and SSRN for published research to ground a claim in evidence.
-
-## How To Interpret
-
-If the user says `/research-search`, `research search`, `search arxiv`, `search pubmed`, `search papers`, `find research on`, or asks to look up published research/literature on a topic, execute this file directly.
-
+Per-source result count and paper list (title, authors, published date, URL). Non-zero exit if a requested source's fetch failed.
 ## Required Reads
-
-1. `skills/research-search/SKILL.md`
-
 ## One-shot commands
 
 ```bash
@@ -121,21 +115,6 @@ loop research "<query>" --source pubmed
 loop research "<query>" --source ssrn
 loop research "<query>" --limit 20
 ```
-
-<!-- merged from the /research-search command -->
-
-### Rules (invocation)
-
-- Cite the returned URL in `EVIDENCE_LOG.md`, not just the search term.
-- SSRN has no public API - `--source ssrn` only prints a search URL (unverified; SSRN blocks automated fetches). Open it yourself; do not report SSRN results you have not actually read.
-- Prefer this over a generic web search when the claim is research-grounded (architecture pattern, eval methodology, benchmark result, safety finding).
-- Healthcare/clinical AI: run PubMed alongside arXiv; preprint-only evidence for diagnosis, triage, or treatment claims is low-confidence until peer-reviewed.
-
-<!-- merged from the /research-search command -->
-
-### Output (invocation)
-
-Per-source result count and paper list (title, authors, published date, URL). Non-zero exit if a requested source's fetch failed.
 
 ## Handoff
 

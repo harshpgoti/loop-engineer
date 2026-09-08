@@ -254,8 +254,12 @@ def _check_command_template(root: Path) -> list[str]:
     findings: list[str] = []
     for finding in data.get("findings", []):
         cmd = finding.get("command", "?")
-        missing = finding.get("missing", "?")
-        findings.append(f"command {cmd!r} missing canonical sections: {missing}")
+        # v2 of the audit reports a list of standard violations (missing section,
+        # banned heading, heading depth, size) rather than only missing sections.
+        problems = finding.get("problems")
+        if problems is None:  # pre-v2 payload
+            problems = [f"missing canonical sections: {finding.get('missing', '?')}"]
+        findings.append(f"command {cmd!r}: {'; '.join(problems)}")
     return findings
 
 

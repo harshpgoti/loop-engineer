@@ -1,6 +1,6 @@
 ---
 name: latency-critical-systems
-description: Design and validate latency-critical systems. Defines p99 budgets, hot-path profiling discipline, batching strategies, caching, performance regression detection. Use when a product has a user-visible latency SLO, when building a high-throughput service, or when investigating a performance regression.
+description: "Set p99 budgets and apply hot-path profiling, batching, caching, and regression detection. Use when a product has a user-visible latency SLO or a performance regression."
 ---
 
 # Latency-Critical Systems
@@ -24,7 +24,7 @@ budget honest.
 - A migration or refactor is planned and the latency impact must be
   measured before cutover.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
@@ -32,35 +32,6 @@ budget honest.
 | A one-off benchmark | `agent-eval` |
 | A CPU/GPU-bound ML serving layer | `ml-engineering` |
 | A generic performance bug | `diagnose-loop` |
-
-## Required method
-
-1. **State the latency budget explicitly.** p50, p95, p99, p99.9, in
-   milliseconds, per user-visible request. A budget the team cannot
-   state is a budget the team cannot enforce.
-2. **Identify the hot path.** A hot path is the route or pipeline
-   that contributes the most to user-visible latency under load.
-   Naming the hot path turns "the system is slow" into "this
-   transition is slow."
-3. **Measure before optimising.** A profile is the only proof that the
-   change targets the actual bottleneck. Cite the profile in the
-   commit message.
-4. **Batching amortises cost; latency cost is the queue.** Batching
-   10 requests into one round trip cuts service cost by 10x but
-   adds a queue-wait latency tax. The right batch size is the one
-   that fits the budget; cite the math.
-5. **Caching amortises reads; staleness is the cost.** A cache hit
-   cuts latency; a stale cache serves wrong answers. The cache's
-   staleness budget is a product decision; cite it.
-6. **Concurrency is parallelism, not latency.** Concurrency cuts
-   throughput, not response time. A concurrent fetch that fans out to
-   5 services takes the max of the 5, not the sum. A serial fetch
-   takes the sum. The two are different latency profiles.
-7. **Measure after optimising.** A second profile, in the same
-   harness, in the same scenario, is the only proof the change
-   worked. A before/after diff in the commit message is the
-   durable record.
-
 ## Validation
 
 - **Hot-path profile** before and after, with the same load, the same
@@ -94,7 +65,17 @@ Return:
 - Findings (with the Pre-Report Gate applied).
 - Rollback path.
 
-## Anti-Patterns
+- The latency budget (p50, p95, p99, p99.9) and the user-visible operation
+- The hot path: route, function, or pipeline
+- The profile: before and after, with the same harness
+- Batching and caching decisions, with the math
+- The regression test that lives in CI
+- The expected degradation under load
+- Findings (with the Pre-Report Gate applied)
+- Rollback path
+## Failure modes
+
+### Anti-patterns
 
 - **A "performance fix" without a profile.** A change that targets a
   guess is a change that may not have helped. Cite the profile.
@@ -114,7 +95,6 @@ Return:
 - **A "performance review" that is a one-shot profile.** A profile
   is a snapshot; a regression is a trend. Track the latency
   over time.
-
 ## Related Skills
 
 - `operations` - the runtime review; this skill is the latency
@@ -126,24 +106,12 @@ Return:
 - `agent-eval` - the head-to-head agent comparison; useful for
   measuring the latency cost of a model switch.
 
-## Invocation
-
-Run the latency-critical design review. Use when a product has a user-visible
-latency SLO, when designing a hot path, when investigating a regression, or
-when scaling a queue/cache/batch system.
-
-## How To Interpret
-
-If the user says `/latency-critical-systems`, `latency review`, `p99 budget`,
-`hot-path review`, or asks for a latency pass, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/latency-critical-systems/SKILL.md`
-3. `GATES.yml`, `DOUBTS.md`
-4. the current profile (if any) and the latency budget
-5. the load model (requests/sec, concurrency, payload size)
+2. `GATES.yml`, `DOUBTS.md`
+3. the current profile (if any) and the latency budget
+4. the load model (requests/sec, concurrency, payload size)
 
 ## Loop
 
@@ -151,19 +119,31 @@ If the user says `/latency-critical-systems`, `latency review`, `p99 budget`,
 READ budget + hot path + profile -> STATE the budget explicitly -> MEASURE before optimising -> OPTIMISE batching / caching / concurrency -> MEASURE after -> CI regression test
 ```
 
-<!-- merged from the /latency-critical-systems command -->
-
-### Output (invocation)
-
-- The latency budget (p50, p95, p99, p99.9) and the user-visible operation
-- The hot path: route, function, or pipeline
-- The profile: before and after, with the same harness
-- Batching and caching decisions, with the math
-- The regression test that lives in CI
-- The expected degradation under load
-- Findings (with the Pre-Report Gate applied)
-- Rollback path
-
+1. **State the latency budget explicitly.** p50, p95, p99, p99.9, in
+   milliseconds, per user-visible request. A budget the team cannot
+   state is a budget the team cannot enforce.
+2. **Identify the hot path.** A hot path is the route or pipeline
+   that contributes the most to user-visible latency under load.
+   Naming the hot path turns "the system is slow" into "this
+   transition is slow."
+3. **Measure before optimising.** A profile is the only proof that the
+   change targets the actual bottleneck. Cite the profile in the
+   commit message.
+4. **Batching amortises cost; latency cost is the queue.** Batching
+   10 requests into one round trip cuts service cost by 10x but
+   adds a queue-wait latency tax. The right batch size is the one
+   that fits the budget; cite the math.
+5. **Caching amortises reads; staleness is the cost.** A cache hit
+   cuts latency; a stale cache serves wrong answers. The cache's
+   staleness budget is a product decision; cite it.
+6. **Concurrency is parallelism, not latency.** Concurrency cuts
+   throughput, not response time. A concurrent fetch that fans out to
+   5 services takes the max of the 5, not the sum. A serial fetch
+   takes the sum. The two are different latency profiles.
+7. **Measure after optimising.** A second profile, in the same
+   harness, in the same scenario, is the only proof the change
+   worked. A before/after diff in the commit message is the
+   durable record.
 ## Continuation
 
 A latency budget that is not in CI is a budget that does not exist. The

@@ -44,6 +44,8 @@ Inherits `docs/SKILL_CONTRACT.md`.
 - Deployment plan updates
 - Gate status
 
-## Stop Conditions and Rollback
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).

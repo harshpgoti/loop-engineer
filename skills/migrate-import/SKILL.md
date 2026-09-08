@@ -7,8 +7,6 @@ description: Imports memory and skills from an external agent workspace into the
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Purpose
-
 Copy durable memory and skills from another tool's workspace folder into Loop Engineer paths.
 
 ## Command
@@ -23,6 +21,16 @@ python scripts/migrate_import.py --source /path/to/source
 loop migrate import --source /path/to/source --scan          # + classify arbitrary files
 ```
 
+```bash
+python scripts/migrate_import.py --source /path/to/source --dry-run
+python scripts/migrate_import.py --source /path/to/source --workspace ../product
+loop migrate import --source /path/to/source --scan   # classify arbitrary files by content
+```
+
+With `--scan`, files that don't match Loop Engineer's names are classified by
+content (user profile -> `memories/USER.md`, rules -> `memories/SOUL.md`, notes ->
+`memories/MEMORY.md`, how-tos -> `skills/imported/`, plans -> `plan/imported/`;
+secrets are never copied). See `skills/migrate-import/SKILL.md`.
 ## Scan mode (`--scan`) - different tool, different file structure
 
 When the source tool's files don't use Loop Engineer's names, add `--scan`: every
@@ -49,29 +57,25 @@ Dry-run first: `loop migrate import --source <path> --scan --dry-run`.
 - Do not copy secrets automatically.
 - Never overwrite core product plan files without user approval.
 
+- Dry-run first unless the user explicitly approves apply.
+- Do not copy secrets/API keys automatically.
+- Never overwrite existing product plan files (`plan/main_plan.md`, `plan/`, `TASKS.yml`, ...).
+- Initialize memory layout (`memories/`, `state.db`, `skills/`) before import.
 ## One-shot alternative
 
 To import during first-time setup instead of as a separate step, pass `--source` to
 `/setup-loop-engine` directly (`loop setup --use-cwd --source /path/to/other-tool`) -
 same underlying `scripts/migrate_import.run_import()`, same `--overwrite` semantics.
 
-## Stop Conditions and Rollback
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Import memory, user profile, skills, and workspace instructions from another agent workspace into the active Loop Engineer product workspace.
-
-## How To Interpret
-
-If the user says `/migrate-import`, `migrate import`, or asks to import memory from another tool, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/migrate-import/SKILL.md`
-3. `docs/DATA_LAYOUT.md`
+2. `docs/DATA_LAYOUT.md`
 
 ## Imports
 
@@ -82,30 +86,6 @@ From `--source` directory when present:
 - `SOUL.md` → `memories/SOUL.md`
 - skills → `skills/imported/`
 - `AGENTS.md` → `AGENTS.imported.md` (full preset only)
-
-<!-- merged from the /migrate-import command -->
-
-### Rules (invocation)
-
-- Dry-run first unless the user explicitly approves apply.
-- Do not copy secrets/API keys automatically.
-- Never overwrite existing product plan files (`plan/main_plan.md`, `plan/`, `TASKS.yml`, ...).
-- Initialize memory layout (`memories/`, `state.db`, `skills/`) before import.
-
-<!-- merged from the /migrate-import command -->
-
-### Script (invocation)
-
-```bash
-python scripts/migrate_import.py --source /path/to/source --dry-run
-python scripts/migrate_import.py --source /path/to/source --workspace ../product
-loop migrate import --source /path/to/source --scan   # classify arbitrary files by content
-```
-
-With `--scan`, files that don't match Loop Engineer's names are classified by
-content (user profile -> `memories/USER.md`, rules -> `memories/SOUL.md`, notes ->
-`memories/MEMORY.md`, how-tos -> `skills/imported/`, plans -> `plan/imported/`;
-secrets are never copied). See `skills/migrate-import/SKILL.md`.
 
 ## Output
 

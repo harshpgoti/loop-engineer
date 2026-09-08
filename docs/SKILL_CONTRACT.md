@@ -4,6 +4,11 @@ Every canonical skill inherits this contract. A skill file adds domain instructi
 does not need to repeat these rules. Deterministic validators enforce the link so a new
 skill cannot silently bypass the operating model.
 
+**How the file itself is written** - required sections, banned headings, word and
+heading ceilings, and when to inline versus link - is `docs/CONTEXT_FILE_STANDARD.md`.
+`scripts/command_audit.py` enforces it. This contract governs behaviour; that standard
+governs shape.
+
 ## Activation and scope
 
 - Activate from the public command or natural-language intent declared in frontmatter.

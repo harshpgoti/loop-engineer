@@ -1,6 +1,6 @@
 ---
 name: learn-curator
-description: Promote eligible observations to the recursive-decision ledger or to skill/command proposals. Implements the v2 promotion gate (3+ distinct sessions, 0.8 average confidence) and writes a staged record under .loop/pending/. Use at /session-end when learning candidates exist; complements the existing continuous-learning-v2 documentation skill.
+description: "Promote eligible observations past the v2 gate (3+ sessions, 0.8 confidence) into the decision ledger or a skill proposal. Use for 'curate learnings' at session-end."
 ---
 
 # Learn Curator
@@ -22,14 +22,13 @@ runtime that does the work.
 - When a doubt has been resolved two or more times the same way
   and the user wants to lock that resolution as an instinct.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | Recording a one-off observation | `learn` (the user's intent for the v2 model) |
 | Reviewing the memory budget | `/memory-review` |
 | Archiving the session | `/session-end` |
-
 ## Promotion Gate
 
 A candidate observation is eligible when **all** are true:
@@ -43,7 +42,74 @@ A candidate observation is eligible when **all** are true:
 A candidate that fails the gate stays in `observations.jsonl` and is
 re-evaluated on the next curator run.
 
-## Workflow
+## Output
+
+- One promotion record per session (or zero, when no candidate is eligible).
+- A short report: `# Learn Curator Digest` with the candidate's pattern,
+  sessions, confidence, and sensitivity status.
+- The staged record at `.loop/pending/learning-<fingerprint>.json`.
+
+- One Stop Condition with multiple-choice options per eligible candidate
+  (recommended answer: stage the promotion).
+- A staged record at `.loop/pending/learning-<fingerprint>.json`.
+- A short digest at `plan/LEARN_DIGEST.md`.
+## Sensitive Data
+
+The regex pre-check rejects any candidate whose pattern + evidence
+contains:
+
+- `api_key`, `password`, `secret`, `bearer`, `token[:=]`
+- Anything matching `SECRET_PATTERN` (see `learning_candidates.py`)
+
+A candidate that fails the pre-check stays in `observations.jsonl` and
+is not surfaced. The chain does not surface sensitive data even for
+internal review.
+
+## Failure modes
+
+### Anti-patterns
+
+- **A curator that auto-promotes.** Promotion is a user decision; the
+  curator surfaces the candidate; the user decides. Auto-promotion
+  is the failure the v2 model exists to prevent.
+- **A curator that surfaces everything.** A curator that surfaces
+  every observation is a curator that surfaces nothing useful.
+  The gate is the discipline.
+- **A curator that doesn't re-evaluate the gate.** The gate's
+  threshold is configurable; a session that lowers the threshold
+  for a specific category is a config change, not a one-off
+  exception. Record the new threshold in the staged record.
+- **A curator that promotes per-product facts.** Per-product facts
+  are configuration, not instincts. A per-product fact that
+  recurs 3+ times is a config bug, not a learning.
+## Related Skills
+
+- `continuous-learning-v2` - the v2 model documentation; this skill
+  is the runtime.
+- `memory-review` - the consumer of the staged records; runs the
+  actual promotion to `memories/MEMORY.md`.
+- `recursive-decision-ledger` - the analogous skill for architecture
+  decisions; this skill is for behavioural patterns.
+- `/session-end` - the typical entry point; the curator runs as
+  part of session-end closeout.
+
+- `continuous-learning-v2` - the v2 model documentation; this
+  command is the runtime.
+- `memory-review` - the consumer of the staged records.
+- `recursive-decision-ledger` - the analogous skill for architecture
+  decisions.
+## Required Reads
+
+1. `AGENTS.md`
+2. `skills/continuous-learning-v2/SKILL.md`
+3. `.loop/learning/observations.jsonl` (the active workspace)
+4. `memories/MEMORY.md`, `state.db`
+
+## Loop
+
+```text
+READ observations -> COMPUTE candidates (3+ sessions, 0.8+ confidence) -> APPLY promotion gate -> SURFACE eligible candidates (one at a time) -> STAGE record under .loop/pending/
+```
 
 ### 1. Read the observations
 
@@ -111,100 +177,9 @@ The next `memory-review` reads pending records, applies the
 `ContinuousLearning-v2` promotion rules, and either commits to
 `memories/MEMORY.md` (project-scope) or rejects with a reason.
 
-## Output
-
-- One promotion record per session (or zero, when no candidate is eligible).
-- A short report: `# Learn Curator Digest` with the candidate's pattern,
-  sessions, confidence, and sensitivity status.
-- The staged record at `.loop/pending/learning-<fingerprint>.json`.
-
-## Sensitive Data
-
-The regex pre-check rejects any candidate whose pattern + evidence
-contains:
-
-- `api_key`, `password`, `secret`, `bearer`, `token[:=]`
-- Anything matching `SECRET_PATTERN` (see `learning_candidates.py`)
-
-A candidate that fails the pre-check stays in `observations.jsonl` and
-is not surfaced. The chain does not surface sensitive data even for
-internal review.
-
-## Anti-Patterns
-
-- **A curator that auto-promotes.** Promotion is a user decision; the
-  curator surfaces the candidate; the user decides. Auto-promotion
-  is the failure the v2 model exists to prevent.
-- **A curator that surfaces everything.** A curator that surfaces
-  every observation is a curator that surfaces nothing useful.
-  The gate is the discipline.
-- **A curator that doesn't re-evaluate the gate.** The gate's
-  threshold is configurable; a session that lowers the threshold
-  for a specific category is a config change, not a one-off
-  exception. Record the new threshold in the staged record.
-- **A curator that promotes per-product facts.** Per-product facts
-  are configuration, not instincts. A per-product fact that
-  recurs 3+ times is a config bug, not a learning.
-
-## Related Skills
-
-- `continuous-learning-v2` - the v2 model documentation; this skill
-  is the runtime.
-- `memory-review` - the consumer of the staged records; runs the
-  actual promotion to `memories/MEMORY.md`.
-- `recursive-decision-ledger` - the analogous skill for architecture
-  decisions; this skill is for behavioural patterns.
-- `/session-end` - the typical entry point; the curator runs as
-  part of session-end closeout.
-
-## Invocation
-
-Promote eligible observations to the recursive-decision ledger or to
-skill/command proposals. Use at /session-end when learning candidates exist;
-complements the existing continuous-learning-v2 documentation skill.
-
-## How To Interpret
-
-If the user says `/learn-curator`, `promote observation`, `curate learnings`,
-`/learn` (the v2-runtime version), or asks to surface learning candidates, execute
-this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/learn-curator/SKILL.md`
-3. `skills/continuous-learning-v2/SKILL.md`
-4. `.loop/learning/observations.jsonl` (the active workspace)
-5. `memories/MEMORY.md`, `state.db`
-
-## Loop
-
-```text
-READ observations -> COMPUTE candidates (3+ sessions, 0.8+ confidence) -> APPLY promotion gate -> SURFACE eligible candidates (one at a time) -> STAGE record under .loop/pending/
-```
-
-<!-- merged from the /learn-curator command -->
-
-### Output (invocation)
-
-- One Stop Condition with multiple-choice options per eligible candidate
-  (recommended answer: stage the promotion).
-- A staged record at `.loop/pending/learning-<fingerprint>.json`.
-- A short digest at `plan/LEARN_DIGEST.md`.
-
 ## Continuation
 
 The next `/memory-review` reads the staged records and either commits
 to `memories/MEMORY.md` (project-scope) or rejects with a reason. A
 candidate that the user defers or rejects stays in
 `observations.jsonl` and is re-evaluated on the next curator run.
-
-<!-- merged from the /learn-curator command -->
-
-### Related Skills (invocation)
-
-- `continuous-learning-v2` - the v2 model documentation; this
-  command is the runtime.
-- `memory-review` - the consumer of the staged records.
-- `recursive-decision-ledger` - the analogous skill for architecture
-  decisions.

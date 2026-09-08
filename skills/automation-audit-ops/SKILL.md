@@ -1,6 +1,6 @@
 ---
 name: automation-audit-ops
-description: Run an audit of every automation the chain runs (CI workflows, scheduled jobs, hooks, scripts) to surface dead automations, missing alerts, or unowned configurations. Use during a chain release, after adding a new hook, or as a periodic maintenance signal.
+description: "Audit every automation the chain runs - CI workflows, scheduled jobs, hooks, scripts - for dead, broken, or unowned entries. Use for 'is this CI still running'."
 ---
 
 # Automation Audit Ops
@@ -22,7 +22,7 @@ silently). The audit surfaces dead, broken, or unowned automations.
 - When a CI failure is mysterious: the audit surfaces the
   automations that might be related.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
@@ -30,7 +30,6 @@ silently). The audit surfaces dead, broken, or unowned automations.
 | A security review | `security-compliance` |
 | A performance review | `latency-critical-systems` |
 | A docs review | `living-docs-governance` |
-
 ## What the Audit Walks
 
 | Source | What it checks |
@@ -45,7 +44,46 @@ silently). The audit surfaces dead, broken, or unowned automations.
 | `templates/` | all templates are referenced by at least one command or skill |
 | GitHub Actions / `.github/workflows/` | all referenced scripts exist; all secrets are declared |
 
-## Workflow
+## Output
+
+A single Markdown report with the four categories and a per-automation
+list. The chain does not auto-fix; the audit is read-only.
+
+A single Markdown report with the four categories and a per-automation
+list. The report is read-only; the maintainer triages.
+## Failure modes
+
+### Anti-patterns
+
+- **An audit that becomes a chore.** The audit is a signal, not a
+  habit. A monthly audit is fine; a daily audit is noise.
+- **An audit that flags everything.** A report with 100 findings
+  is a report that gets ignored. The audit is severe on the
+  most-impactful items, light on the rest.
+- **An audit that hides the owner.** "Stale" is a fact; "who owns
+  it" is a fact. Both belong in the report.
+- **An audit that runs without a fix path.** The report must
+  name the fix for each finding, not just the finding.
+## Related Skills
+
+- `code-reviewer` - the per-PR review; the audit is the whole-project
+  view.
+- `release-check` - the consumer of the audit; treats
+  stale or unowned automations as release blockers.
+- `living-docs-governance` - the docs side of the audit; this skill
+  is the automation side.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `scripts/automation_audit.py`
+3. the LE app's manifests, hooks, harnesses, scripts, and CI
+
+## Loop
+
+```text
+WALK the LE app's automation surface -> CLASSIFY each automation (healthy / stale / unowned / risky) -> EMIT plan/AUTOMATION_AUDIT.md
+```
 
 ### 1. Run the audit
 
@@ -75,65 +113,6 @@ The report is a list, not a verdict. The maintainer triages.
   expect a `owner: <name>` field.
 - **Risky** — rotate the secret, update the API version, or add a
   fallback.
-
-## Output
-
-A single Markdown report with the four categories and a per-automation
-list. The chain does not auto-fix; the audit is read-only.
-
-## Anti-Patterns
-
-- **An audit that becomes a chore.** The audit is a signal, not a
-  habit. A monthly audit is fine; a daily audit is noise.
-- **An audit that flags everything.** A report with 100 findings
-  is a report that gets ignored. The audit is severe on the
-  most-impactful items, light on the rest.
-- **An audit that hides the owner.** "Stale" is a fact; "who owns
-  it" is a fact. Both belong in the report.
-- **An audit that runs without a fix path.** The report must
-  name the fix for each finding, not just the finding.
-
-## Related Skills
-
-- `code-reviewer` - the per-PR review; the audit is the whole-project
-  view.
-- `release-check` - the consumer of the audit; treats
-  stale or unowned automations as release blockers.
-- `living-docs-governance` - the docs side of the audit; this skill
-  is the automation side.
-
-## Invocation
-
-Run an audit of every automation the chain runs (CI workflows, scheduled
-jobs, hooks, scripts, harnesses). Surface dead, broken, or unowned
-automations. Use during a release, after adding a new hook, or as a periodic
-maintenance signal.
-
-## How To Interpret
-
-If the user says `/automation-audit-ops`, `audit automations`, `find dead hooks`,
-`is this CI still running`, or asks for an automation health check, execute
-this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/automation-audit-ops/SKILL.md`
-3. `scripts/automation_audit.py`
-4. the LE app's manifests, hooks, harnesses, scripts, and CI
-
-## Loop
-
-```text
-WALK the LE app's automation surface -> CLASSIFY each automation (healthy / stale / unowned / risky) -> EMIT plan/AUTOMATION_AUDIT.md
-```
-
-<!-- merged from the /automation-audit-ops command -->
-
-### Output (invocation)
-
-A single Markdown report with the four categories and a per-automation
-list. The report is read-only; the maintainer triages.
 
 ## Continuation
 

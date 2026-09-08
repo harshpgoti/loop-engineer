@@ -9,16 +9,11 @@ Inherits `docs/SKILL_CONTRACT.md`.
 Run the project's test suite. Stack-agnostic via `<workspace>/.loop/dev_config.json`.
 Use before release, after a feature, or as a CI gate.
 
-## How To Interpret
-
-If the user says `/test`, `run the tests`, `is the build green`, or asks for a
-test pass, execute this file directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
 
-3. `<workspace>/.loop/dev_config.json` (the test config; reads `test.command`)
+2. `<workspace>/.loop/dev_config.json` (the test config; reads `test.command`)
 
 ## Loop
 

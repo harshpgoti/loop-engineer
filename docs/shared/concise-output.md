@@ -11,8 +11,8 @@ stores, and makes heavy closeout steps conditional.
   rewrite. Targeted patch, not file rewrite.
 - New plan file: **<= 60 lines** (templates already enforce this). No TBD
   padding - leave the section out if there is nothing to say.
-- Grill round: **<= 5 questions**, each with a recommended default.
-- Council output: verdict + max 3 must-fix items. Role-by-role dumps stay in
+- Grill round: **max questions**, each with a recommended default.
+- Council output: verdict + max must-fix items. Role-by-role dumps stay in
   `DECISIONS.md`, not chat.
 - Task compiler: new/changed tasks only, with IDs. Never reprint the full
   `TASKS.yml`.

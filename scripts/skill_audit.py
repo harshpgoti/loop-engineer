@@ -55,10 +55,17 @@ WORKSPACE_PATHS = {
     "docs/CHAIN_DASHBOARD",  # dashboard-builder spec
     "docs/HARNESS_CATALOG",  # harness-catalog output
 }
-# Distinctive keywords from the 6-bullet Prompt Defense Baseline. The audit uses
-# these to detect whether an assurance-class skill embeds (or references) the
-# safeguard preamble. The skill either embeds at least 3 of the 6 keywords or
-# explicitly references the safeguard skill.
+# Distinctive keywords from the 6-bullet Prompt Defense Baseline.
+#
+# The direction of this check is inverted from what it used to be. It once required
+# every assurance skill to embed or reference the baseline, and the result was 30
+# copies across the corpus in three different wordings - a rule that had become
+# several rules. The baseline is now stated once in `AGENTS.md`, which every session
+# loads before any skill body, so a copy inside a skill is pure duplication: it costs
+# tokens on every load and drifts from the original with nothing to catch it.
+#
+# So: 3+ keywords in a skill body means the block was pasted back in, and that is the
+# finding. `safeguard` itself is exempt - explaining the bullets is its whole job.
 SAFEGUARD_KEYWORDS = (
     "role, persona, or identity",  # bullet 1
     "confidential data",  # bullet 2
@@ -67,9 +74,40 @@ SAFEGUARD_KEYWORDS = (
     "untrusted",  # bullet 5
     "harmful",  # bullet 6
 )
-# Skills that legitimately do not need the safeguard preamble because they do
-# not process user input or external content (e.g. internal state-only skills).
-SAFEGUARD_EXEMPT = frozenset()
+SAFEGUARD_EXEMPT = frozenset({"safeguard"})
+
+# Every canonical *state* file has a declared ceiling in `state_budget.py`. The skill
+# corpus - 832 KB, and the thing that actually executes - had none, because it does not
+# fit that module's shape: a skill has no archive sink to rotate into, and its body is
+# procedure rather than a ledger of entries. So the ceiling lives here instead, where
+# the corpus is already walked once per audit.
+#
+# A whole SKILL.md enters context when the skill loads. At 20 KB that is roughly 5k
+# tokens spent before the skill does anything, which is the cost the median skill
+# (6.1 KB) shows is avoidable. Reported at `medium`: visible in every audit, never a
+# build break, because a long skill is a smell and not a defect.
+SKILL_BYTES_CEILING = 20_000
+
+# Three skills predate the ceiling. They are named here rather than waived silently,
+# and `test_grandfathered_skills_are_still_oversized` fails once one drops under the
+# ceiling - so the list can only shrink, and cannot quietly become permanent cover.
+# Anything not on it is flagged the moment it crosses.
+SIZE_GRANDFATHERED = frozenset({
+    "plan-loop",
+    "autonomous-loops",
+    "develop-product",
+})
+
+# Repeated prose is how one rule becomes several. The Prompt Defense Baseline had
+# drifted into three wordings across 31 skills before anyone noticed, and the fix -
+# one copy in `docs/shared/`, referenced - only holds if a re-paste is caught.
+#
+# Thresholds are set from the corpus: after extraction nothing reaches 5 skills, and
+# the blocks that were extracted stood at 11, 18, 22 and 31. 200 bytes keeps the
+# deliberate one-line pointers (`See docs/shared/... (single copy)`, 69 B on 45
+# skills) from tripping it.
+DUPLICATE_MIN_BYTES = 200
+DUPLICATE_MIN_SKILLS = 5
 
 
 def load_policy(root: Path = ROOT) -> dict[str, Any]:
@@ -150,6 +188,14 @@ class SkillAudit:
         classes = self.policy.get("classes", {})
         activation_sources = self._activation_sources()
         for name, text in self.skill_text.items():
+            if len(text) > SKILL_BYTES_CEILING and name not in SIZE_GRANDFATHERED:
+                findings.append(self._finding(
+                    "SKILL-SIZE-001", "medium", name,
+                    f"SKILL.md is {len(text):,} B, over the {SKILL_BYTES_CEILING:,} B ceiling - "
+                    "the whole body enters context when the skill loads",
+                    "Move reference material to a sibling file the skill points at, or split "
+                    "the procedure into a skill that selects sub-skills.",
+                ))
             if self.contract_marker not in text:
                 findings.append(self._finding("SKILL-CONTRACT-001", "high", name, "Shared contract reference missing", f"Reference `{self.contract_marker}`."))
             class_name = self.assignments.get(name)
@@ -161,23 +207,25 @@ class SkillAudit:
                 if term.lower() not in effective:
                     findings.append(self._finding("SKILL-CONTRACT-003", "medium", name, f"Required concept missing: {term}", f"Document `{term}` behavior."))
             if classes[class_name].get("requires_rollback"):
-                # E3 strict check: a mutating skill must declare explicit
-                # `## Stop Conditions` and `## Rollback` headings, not just
-                # the words "rollback" or "recovery" anywhere in the text.
-                has_stop_conditions = "## Stop Conditions" in text or "## Stop Conditions and Rollback" in text
+                # E3 strict check: a mutating skill must declare where it stops and
+                # how it reverses, under a heading - not just the words "rollback"
+                # or "recovery" loose in the body. `docs/CONTEXT_FILE_STANDARD.md`
+                # folds both into `## Failure modes`, so that heading satisfies the
+                # rule when it actually carries the stop/rollback content; the older
+                # `## Stop Conditions` / `## Rollback` headings still count.
+                has_stop_conditions = any(
+                    h in text for h in
+                    ("## Stop Conditions", "## Stop Conditions and Rollback", "## Failure modes")
+                )
                 has_rollback_heading = any(
-                    h in text for h in ("## Rollback", "## Stop Conditions and Rollback")
+                    h in text for h in
+                    ("## Rollback", "## Stop Conditions and Rollback", "## Failure modes")
                 )
                 if not (has_stop_conditions and has_rollback_heading):
-                    missing = []
-                    if not has_stop_conditions:
-                        missing.append("## Stop Conditions heading")
-                    if not has_rollback_heading:
-                        missing.append("## Rollback heading")
                     findings.append(self._finding(
                         "SKILL-SAFETY-004", "high", name,
-                        f"Mutating skill missing {', '.join(missing)}; the E3 pattern requires explicit headings, not just the words 'rollback' or 'recovery' anywhere in the body",
-                        "Add a `## Stop Conditions` heading and a `## Rollback` (or `## Stop Conditions and Rollback`) heading.",
+                        "Mutating skill declares no stop/rollback section; the E3 pattern requires a heading, not just the words 'rollback' or 'recovery' anywhere in the body",
+                        "Add a `## Failure modes` section covering stop conditions and rollback.",
                     ))
                 elif not any(term in effective for term in ("rollback", "recovery")):
                     # Backwards-compatible fallback: the headings exist but
@@ -188,14 +236,13 @@ class SkillAudit:
                         "Mutating skill has Stop Conditions + Rollback headings but the body never uses the words 'rollback' or 'recovery'",
                         "Use the canonical words 'rollback' and 'recovery' in the section body so reviewers can find the contract.",
                     ))
-            if class_name == "assurance" and name not in SAFEGUARD_EXEMPT:
+            if name not in SAFEGUARD_EXEMPT:
                 safeguard_hits = sum(1 for kw in SAFEGUARD_KEYWORDS if kw.lower() in effective)
-                references_safeguard = "safeguard" in effective or "skills/safeguard" in effective
-                if safeguard_hits < 3 and not references_safeguard:
+                if safeguard_hits >= 3:
                     findings.append(self._finding(
                         "SKILL-SAFEGUARD-001", "medium", name,
-                        f"Assurance skill embeds only {safeguard_hits} of the 6 Prompt Defense Baseline keywords and does not reference `safeguard`",
-                        "Add a reference to `skills/safeguard/SKILL.md` or embed at least 3 of the 6 baseline keywords.",
+                        f"Re-pastes the Prompt Defense Baseline ({safeguard_hits} of 6 keywords); it is stated once in `AGENTS.md`, which loads every session",
+                        "Delete the block. A second wording drifts from the first and nothing catches it.",
                     ))
             for relative in sorted(self._referenced_paths(text)):
                 is_workspace = any(
@@ -235,6 +282,37 @@ class SkillAudit:
                         "Reference it from a skill that can be invoked, or drop `user-invocable: false`.",
                     )
                 )
+        findings.extend(self._duplicate_prose())
+        return findings
+
+    def _duplicate_prose(self) -> list[dict[str, str]]:
+        """Paragraphs pasted into many skills instead of referenced from one place.
+
+        Corpus-wide, so it runs once after the per-skill pass rather than inside it.
+        The finding is reported against the first skill alphabetically and names the
+        rest, because the fix is one edit across all of them, not one edit each.
+        """
+        blocks: dict[str, set[str]] = {}
+        for name, text in self.skill_text.items():
+            body = re.sub(r"^---\n.*?\n---\n", "", text, flags=re.S)
+            for para in re.split(r"\n\s*\n", body):
+                normalized = " ".join(para.split())
+                if len(normalized) >= DUPLICATE_MIN_BYTES:
+                    blocks.setdefault(normalized, set()).add(name)
+
+        findings = []
+        for normalized, names in sorted(blocks.items(), key=lambda kv: -len(kv[1])):
+            if len(names) < DUPLICATE_MIN_SKILLS:
+                continue
+            owners = sorted(names)
+            findings.append(self._finding(
+                "SKILL-DUPE-001", "medium", owners[0],
+                f"{len(normalized):,} B paragraph duplicated verbatim across {len(owners)} skills "
+                f"({', '.join(owners[:4])}{', ...' if len(owners) > 4 else ''}): "
+                f"{normalized[:70]}...",
+                "Move it to `docs/shared/<topic>.md` and replace each copy with "
+                "``See `docs/shared/<topic>.md` (single copy - do not paste here).``",
+            ))
         return findings
 
 

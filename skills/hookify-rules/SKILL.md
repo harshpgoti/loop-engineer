@@ -1,6 +1,6 @@
 ---
 name: hookify-rules
-description: Turn a one-off hook event into a reusable rule. When a transcript shows the agent doing the wrong thing repeatedly and a hook would have caught it, distill the hook into a rule file, add it to the harness's rules directory, and verify the rule fires. Use when the chain's mistake pattern is clear and a single rule would prevent it.
+description: "Distill a repeated agent mistake into a rule file, install it in the harness rules directory, and verify it fires. Use when one rule would prevent a clear recurring failure."
 ---
 
 # Hookify Rules
@@ -20,7 +20,7 @@ recurring because the rule stops the agent before the mistake.
 - The mistake is preventable by a static rule (not a learned
   behaviour that requires context).
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
@@ -28,8 +28,72 @@ recurring because the rule stops the agent before the mistake.
 | The mistake is context-dependent | a skill, not a rule |
 | The user wants to teach the agent a preference | `learn` (continuous-learning-v2) |
 | The rule already exists in the harness | the rule is broken; fix it |
+## Output
 
-## The Workflow
+```markdown
+# Hookify Rules Report: <pattern>
+
+## Pattern
+- Recurring: <count>
+- Causal: <action that precedes>
+- Deterministic: <trigger>
+
+## Rule
+- file: <path>
+- trigger: <regex or pattern>
+- action: <warn | block | correct>
+- message: <text>
+
+## Verification
+- positive: <pass/fail>
+- negative: <pass/fail>
+- regression: <pass/fail>
+
+## Recommendation
+- Adopt: the rule passes all three checks.
+- Refine: <which check failed; how to fix>.
+- Defer: the pattern is not yet concrete enough.
+```
+
+## Failure modes
+
+### Anti-patterns
+
+- **A rule that fires too often.** A rule that fires on every
+  Edit because the user "might be editing the wrong file" is a rule
+  the user disables within a day. Specificity matters.
+- **A rule that blocks the agent from doing the right thing.** A
+  block rule must have a clear bypass; otherwise the agent cannot
+  make progress on the legitimate case.
+- **A rule that duplicates a skill.** If a skill already says "do
+  not edit this file," a rule that blocks the same edit is
+  duplication. The skill is the documentation; the rule is the
+  enforcement. Pick one.
+- **A rule that fires on a prompt-injection attempt.** The
+  `safeguard` skill is the prompt-level defense. Hookify-rules is
+  for the agent's own mistakes, not the user's input.
+- **A rule with no message.** A rule that fires silently is a rule
+  the user cannot understand. The message is the user-facing surface.
+## Related Skills
+
+- `learn` (continuous-learning-v2) - the project-scoped instinct
+  system for patterns that need context, not rules.
+- `safeguard` - the prompt-level defense; this skill is the agent-
+  level enforcement.
+- `codebase-onboarding` - the workflow that triggers hookify-rules
+  when a project has recurring failure patterns.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. the transcript or session showing the failure pattern
+3. the harness's rules directory (via `harness_adapters`)
+
+## Loop
+
+```text
+IDENTIFY failure pattern (recurring + causal + deterministic) -> DESIGN rule (trigger, scope, action, message) -> WRITE rule file -> VERIFY (positive, negative, regression) -> REPORT
+```
 
 ### 1. Identify the failure pattern
 
@@ -92,106 +156,6 @@ The rule is verified by:
 
 A rule that fires on the wrong trigger is worse than no rule. The
 verify step is required.
-
-## Output
-
-```markdown
-# Hookify Rules Report: <pattern>
-
-## Pattern
-- Recurring: <count>
-- Causal: <action that precedes>
-- Deterministic: <trigger>
-
-## Rule
-- file: <path>
-- trigger: <regex or pattern>
-- action: <warn | block | correct>
-- message: <text>
-
-## Verification
-- positive: <pass/fail>
-- negative: <pass/fail>
-- regression: <pass/fail>
-
-## Recommendation
-- Adopt: the rule passes all three checks.
-- Refine: <which check failed; how to fix>.
-- Defer: the pattern is not yet concrete enough.
-```
-
-## Anti-Patterns
-
-- **A rule that fires too often.** A rule that fires on every
-  Edit because the user "might be editing the wrong file" is a rule
-  the user disables within a day. Specificity matters.
-- **A rule that blocks the agent from doing the right thing.** A
-  block rule must have a clear bypass; otherwise the agent cannot
-  make progress on the legitimate case.
-- **A rule that duplicates a skill.** If a skill already says "do
-  not edit this file," a rule that blocks the same edit is
-  duplication. The skill is the documentation; the rule is the
-  enforcement. Pick one.
-- **A rule that fires on a prompt-injection attempt.** The
-  `safeguard` skill is the prompt-level defense. Hookify-rules is
-  for the agent's own mistakes, not the user's input.
-- **A rule with no message.** A rule that fires silently is a rule
-  the user cannot understand. The message is the user-facing surface.
-
-## Related Skills
-
-- `learn` (continuous-learning-v2) - the project-scoped instinct
-  system for patterns that need context, not rules.
-- `safeguard` - the prompt-level defense; this skill is the agent-
-  level enforcement.
-- `codebase-onboarding` - the workflow that triggers hookify-rules
-  when a project has recurring failure patterns.
-
-## Invocation
-
-Turn a one-off hook event into a reusable rule. When a transcript shows the
-agent doing the wrong thing repeatedly and a hook would have caught it,
-distill the hook into a rule file, verify the rule fires, and confirm it does
-not break the existing rule set.
-
-## How To Interpret
-
-If the user says `/hookify-rules`, `make a rule from this mistake`, `add a
-hook for X`, or asks to turn a recurring agent error into a permanent rule,
-execute this file directly.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `skills/hookify-rules/SKILL.md`
-3. the transcript or session showing the failure pattern
-4. the harness's rules directory (via `harness_adapters`)
-
-## Loop
-
-```text
-IDENTIFY failure pattern (recurring + causal + deterministic) -> DESIGN rule (trigger, scope, action, message) -> WRITE rule file -> VERIFY (positive, negative, regression) -> REPORT
-```
-
-## Output (locked)
-
-```markdown
-# Hookify Rules Report: <pattern>
-
-<!-- merged from the /hookify-rules command -->
-
-### Pattern (invocation)
-- Recurring: <count>
-- Causal: <action>
-- Deterministic: <trigger>
-
-<!-- merged from the /hookify-rules command -->
-
-### Recommendation (invocation)
-- Adopt: all three checks pass.
-- Refine: <which failed; how to fix>.
-- Defer: the pattern is not yet concrete enough.
-```
 
 ## Continuation
 

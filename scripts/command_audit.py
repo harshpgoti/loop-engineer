@@ -1,32 +1,75 @@
-"""Audit the chain's commands for canonical-template compliance.
+"""Audit the chain's commands against `docs/CONTEXT_FILE_STANDARD.md`.
 
 A command is a skill that does not set `user-invocable: false` - there is no
-`commands/` directory. Each one should have these H2 sections, in this order:
-- ## How To Interpret
+`commands/` directory. Each one carries three required H2 sections:
+
 - ## Required Reads
 - ## Loop
 - ## Output
 
-Optionally:
-- ## Continuation
-- ## Related Skills
-- ## Public invocation
-- ## Stop Conditions (and / or ## Stop Conditions and Rollback)
-- ## Script
-- ## Trigger Conditions
+and may add: When to use, Failure modes, Continuation, Approval Criteria,
+Related Skills, Script.
 
-This script reports which command files have which sections, and lists
-the ones missing required sections.
+Some headings are *banned*. `## How To Interpret`, `## Invocation`, `## Purpose`
+and `## When to Activate` all restated the frontmatter `description`, which is
+already in context on every session before any body loads. An earlier version of
+this script *required* `## How To Interpret`, which is how the corpus grew to 222
+trigger-restatement sections across 128 skills - 8,195 words the agent paid for
+and learned nothing from. Requiring a section is how a section spreads, so the
+banned list is enforced as strictly as the required one.
+
+Also checked: exactly one H1, H2 count within the 6-8 the corpus study supports,
+no H4 or deeper, and body length against the ceiling. Headings inside fenced code
+blocks are ignored - report templates legitimately contain `##` lines.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Canonical sections and the legacy aliases that still satisfy them.
+REQUIRED_SECTIONS: dict[str, list[str]] = {
+    "Required Reads": ["Required Reads", "Read First"],
+    "Loop": ["Loop", "Process", "Workflow", "Required method"],
+    "Output": ["Output", "Output (locked)", "Output Schema (locked)"],
+}
+OPTIONAL_SECTIONS = [
+    "When to use",
+    "Failure modes",
+    "Continuation",
+    "Approval Criteria (E5)",
+    "Related Skills",
+    "Script",
+    "Command",
+]
+# Restate the frontmatter `description`; see the module docstring.
+BANNED_SECTIONS = [
+    "How To Interpret",
+    "Invocation",
+    "Purpose",
+    "When to Activate",
+    "Summary",
+]
+
+# `docs/CONTEXT_FILE_STANDARD.md` rule 4. 600 is the "diminishing returns" line
+# from the 2,303-file corpus study; 500 is the target.
+BODY_WORD_CEILING = 600
+MAX_H2 = 8
+# Skills whose procedure genuinely does not compress below the ceiling. The list
+# may only shrink - `test_command_audit.py` fails when an entry drops under it.
+SIZE_GRANDFATHERED = frozenset({
+    "plan-loop",
+    "autonomous-loops",
+    "develop-product",
+    "loop-engine",
+    "scope",
+})
 
 
 def _command_skills(root: Path) -> list[Path]:
@@ -35,60 +78,74 @@ def _command_skills(root: Path) -> list[Path]:
 
     return command_skills(root)
 
-# Canonical sections and the legacy aliases that satisfy them.
-# A command may use either the canonical name or a legacy alias.
-REQUIRED_SECTIONS: dict[str, list[str]] = {
-    "How To Interpret": ["## How To Interpret", "## Purpose"],
-    "Required Reads": ["## Required Reads"],
-    "Loop": ["## Loop", "## Process"],
-    "Output": ["## Output"],
-}
-OPTIONAL_SECTIONS = [
-    "## Continuation",
-    "## Related Skills",
-    "## Public invocation",
-    "## Script",
-    "## Trigger Conditions",
-    "## Stop Conditions and Rollback",
-    "## Stop Conditions",
-    "## Rollback",
-]
 
-OPTIONAL_SECTIONS = [
-    "## Continuation",
-    "## Related Skills",
-    "## Public invocation",
-    "## Script",
-    "## Trigger Conditions",
-    "## Stop Conditions and Rollback",
-    "## Stop Conditions",
-    "## Rollback",
-]
+def headings(body: str) -> list[tuple[int, str]]:
+    """(level, name) for every ATX heading outside a fenced code block."""
+    out: list[tuple[int, str]] = []
+    fence = False
+    for line in body.splitlines():
+        if re.match(r"^\s*```", line):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        m = re.match(r"^(#{1,6}) (.+?)\s*$", line)
+        if m:
+            out.append((len(m.group(1)), m.group(2)))
+    return out
 
 
-def _has_section(text: str, aliases: list[str]) -> bool:
-    return any(alias in text for alias in aliases)
+def split_front_matter(text: str) -> tuple[str, str]:
+    m = re.match(r"^(---\n.*?\n---\n)(.*)$", text, re.S)
+    return (m.group(1), m.group(2)) if m else ("", text)
+
+
+def audit_one(path: Path) -> list[str]:
+    """Every standard violation in one skill file."""
+    name = path.parent.name
+    text = path.read_text(encoding="utf-8")
+    _, body = split_front_matter(text)
+    heads = headings(body)
+    h2 = [n for lvl, n in heads if lvl == 2]
+    problems: list[str] = []
+
+    for canon, aliases in REQUIRED_SECTIONS.items():
+        if not any(a in h2 for a in aliases):
+            problems.append(f"missing `## {canon}`")
+    for banned in BANNED_SECTIONS:
+        if banned in h2:
+            problems.append(f"banned `## {banned}` (the frontmatter description is the trigger)")
+
+    n_h1 = sum(1 for lvl, _ in heads if lvl == 1)
+    if n_h1 != 1:
+        problems.append(f"{n_h1} H1 headings (expected exactly 1)")
+    if any(lvl >= 4 for lvl, _ in heads):
+        problems.append("H4 or deeper heading")
+    if len(h2) > MAX_H2:
+        problems.append(f"{len(h2)} H2 sections (ceiling {MAX_H2})")
+
+    words = len(body.split())
+    if words > BODY_WORD_CEILING and name not in SIZE_GRANDFATHERED:
+        problems.append(f"body is {words:,} words (ceiling {BODY_WORD_CEILING:,})")
+    return problems
 
 
 def audit(root: Path) -> dict[str, Any]:
-    findings: list[dict[str, str]] = []
-    for path in sorted(_command_skills(root)):
-        text = path.read_text(encoding="utf-8")
-        present = {s for s in OPTIONAL_SECTIONS if s in text}
-        missing = [
-            name for name, aliases in REQUIRED_SECTIONS.items()
-            if not _has_section(text, aliases)
-        ]
-        if missing:
+    findings = []
+    commands = _command_skills(root)
+    for path in sorted(commands):
+        problems = audit_one(path)
+        if problems:
             findings.append({
                 "command": path.parent.name,
                 "path": f"skills/{path.parent.name}/SKILL.md",
-                "missing": ",".join(missing),
+                "problems": problems,
             })
     return {
-        "version": 1,
+        "version": 2,
         "root": str(root),
-        "total_commands": len(_command_skills(root)),
+        "standard": "docs/CONTEXT_FILE_STANDARD.md",
+        "total_commands": len(commands),
         "findings": findings,
     }
 
@@ -97,17 +154,17 @@ def render_markdown(result: dict[str, Any]) -> str:
     lines = [
         "# Command-Template Audit",
         "",
+        f"Standard: `{result['standard']}`",
         f"Total commands: **{result['total_commands']}**",
-        f"Commands missing required sections: **{len(result['findings'])}**",
+        f"Commands with findings: **{len(result['findings'])}**",
         "",
     ]
     if not result["findings"]:
-        lines.append("All command files have the canonical sections.")
-    else:
-        lines.append("| Command | Missing sections |")
-        lines.append("|---|---|")
-        for finding in result["findings"]:
-            lines.append(f"| `{finding['command']}` | {finding['missing']} |")
+        lines.append("Every command file matches the standard.")
+        return "\n".join(lines)
+    lines += ["| Command | Findings |", "|---|---|"]
+    for f in result["findings"]:
+        lines.append(f"| `{f['command']}` | {'; '.join(f['problems'])} |")
     return "\n".join(lines)
 
 
@@ -118,15 +175,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="explicit check mode: exit 1 when any command file is missing required sections (the default behavior; flag kept for CI and docs compatibility)",
+        help="explicit check mode: exit 1 on any finding (the default; kept for CI compatibility)",
     )
     args = parser.parse_args(argv)
-    root = Path(args.root).resolve()
-    result = audit(root)
-    if args.json:
-        print(json.dumps(result, indent=2))
-    else:
-        print(render_markdown(result))
+    result = audit(Path(args.root).resolve())
+    print(json.dumps(result, indent=2) if args.json else render_markdown(result))
     return 0 if not result["findings"] else 1
 
 

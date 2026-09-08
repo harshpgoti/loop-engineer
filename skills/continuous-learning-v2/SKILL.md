@@ -1,6 +1,6 @@
 ---
 name: continuous-learning-v2
-description: Instinct-based learning system that observes sessions via hooks, creates atomic instincts with confidence scoring, and evolves them into skills/commands/agents. v2.1 adds project-scoped instincts to prevent cross-project contamination. Use when capturing lessons from a session, managing instincts, or promoting them into skills, commands, or agents.
+description: "Observe sessions via hooks, create atomic project-scoped instincts with confidence scores, and evolve them into skills, commands, or agents. Use to capture a session's lessons."
 metadata:
   version: 2.1.0
   origin: Loop Engineer
@@ -8,27 +8,10 @@ user-invocable: false
 ---
 ## Loop Engineer integration
 
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
 Inherits `docs/SKILL_CONTRACT.md`.
 
-This capability is selected by `scripts/agent_skill_router.py` and executed through
-`skills/agent-development/SKILL.md`. Record its concrete decisions and outputs in the
-appropriate `agent/` artifact (`AGENT_ARCHITECTURE.md`, `HARNESS.md`,
-`ORCHESTRATION.md`, `MEMORY.md`, `OPERATIONS.md`, or `evals/`) and reconcile tasks,
-gates, decisions, and handoff before closeout.
-
-Loop Engineer rules override provider-specific examples below. Examples naming a
-particular model, CLI, hook system, scheduler, MCP server, or agent host are adapters,
-not mandatory dependencies. Prefer deterministic local mechanisms already present in
-the active product. Installing software, transferring context to another provider,
-enabling background execution, spending money, or changing external state requires the
-authorization that action normally requires. Never place secrets or sensitive data in
-prompts, traces, fixtures, memory, or reports.
-
-**Approval:** obtain it immediately before any high-risk external action. **Rollback:**
-record how generated state, schedules, configuration, or code can be reverted before
-mutation. **Validation:** verify the capability through its public interface and required
-behavioral evals. **Output:** report artifacts changed, evidence, test/eval results, budgets,
-remaining gates, and the next action.
 # Continuous Learning v2.1 - Instinct
 -Based Architecture
 
@@ -36,7 +19,7 @@ An advanced learning system that turns your agent harness sessions into reusable
 
 **v2.1** adds **project-scoped instincts** — React patterns stay in your React project, Python conventions stay in your Python project, and universal patterns (like "always validate input") are shared globally.
 
-## When to Activate
+## When to use
 
 - Setting up automatic learning from agent harness sessions
 - Configuring instinct-based behavior extraction via hooks
@@ -45,7 +28,6 @@ An advanced learning system that turns your agent harness sessions into reusable
 - Evolving instincts into full skills, commands, or agents
 - Managing project-scoped vs global instincts
 - Promoting instincts from project to global scope
-
 ## What's New in v2.1
 
 | Feature | v2.0 | v2.1 |
@@ -227,7 +209,7 @@ mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/loop-engineer-instinct-store"/{in
 /projects            # List all known projects and their instinct counts
 ```
 
-## Commands
+## Command
 
 | Command | Description |
 |---------|-------------|
@@ -397,6 +379,8 @@ v2.1 is fully compatible with v2.0 and v1:
 
 *Instinct-based learning: building durable patterns into the chain, one observation at a time.*
 
-## Stop Conditions and Rollback
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).

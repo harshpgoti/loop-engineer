@@ -1,6 +1,6 @@
 ---
 name: dashboard-builder
-description: Build a small, deterministic dashboard for the chain or the active product from a YAML spec. The dashboard is a single HTML file with inline SVG, no external dependencies, and is regenerated on every release. Use when the chain or product needs a status page, a metric tracker, or a release dashboard without spinning up a separate service.
+description: "Generate a dependency-free HTML dashboard with inline SVG from a YAML spec. Use for 'render the metrics', a status page, or a release dashboard."
 ---
 
 # Dashboard Builder
@@ -23,14 +23,13 @@ Useful for the chain (chain health) and the active product
   separate service.
 - A new feature ships and needs a small per-feature dashboard.
 
-## When NOT to use
+### When not to use
 
 | Instead of this skill | Use |
 |---|---|
 | A full observability stack | Datadog, Grafana, or equivalent |
 | A real-time dashboard | a streaming pipeline |
 | An interactive dashboard | a JS framework, not this skill |
-
 ## The Dashboard Spec
 
 The dashboard is described by a YAML file:
@@ -56,27 +55,6 @@ dashboard:
 Each panel has a `title`, a `type` (counter, table, or sparkline), and
 a `source` (a script or a shell command that emits JSON).
 
-## Workflow
-
-### 1. Write the spec
-
-`docs/CHAIN_DASHBOARD.yaml` (or `<workspace>/plan/DASHBOARD.yaml`).
-
-### 2. Generate the dashboard
-
-```bash
-python scripts/dashboard.py --spec docs/CHAIN_DASHBOARD.yaml --out docs/CHAIN_DASHBOARD.html
-```
-
-The script reads the spec, runs each `source` to get a JSON value,
-and emits a single HTML file with inline SVG.
-
-### 3. Commit and serve
-
-The HTML is committed to the repo. The user opens it from the file
-system or serves it via a tiny static server. No JS frameworks, no
-CDN, no external dependencies.
-
 ## Output
 
 A single HTML file at the path specified by `--out`. The file is
@@ -96,7 +74,11 @@ self-contained: it works offline, in `file://`, on a USB stick.
 </html>
 ```
 
-## Anti-Patterns
+A single self-contained HTML file at the path specified by `--out`. The file
+works offline, in `file://`, on a USB stick. No JS frameworks, no CDN.
+## Failure modes
+
+### Anti-patterns
 
 - **A dashboard with too many panels.** A dashboard with 30 panels
   is one the user cannot read in 30 seconds. Limit to 6-8 panels.
@@ -110,14 +92,14 @@ self-contained: it works offline, in `file://`, on a USB stick.
   `file://`. A dashboard that needs a server is a different
   product.
 
+### Stop conditions and rollback
+
 ## Related Skills
 
 - `chain-bench` - the source of the data for the chain health
   dashboard.
 - `release-check` - the trigger for the dashboard regeneration.
 - `living-docs-governance` - the source of the drift panel.
-
-## Stop Conditions and Rollback
 
 ### When to stop
 
@@ -156,18 +138,11 @@ self-contained: it works offline, in `file://`, on a USB stick.
   reflects the source's state at regeneration time; the source is
   the single source of truth.
 
-## How To Interpret
-
-If the user says `/dashboard-builder`, `build a dashboard`, `render the metrics`,
-`status page`, or asks for a self-contained HTML dashboard, execute this file
-directly.
-
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/dashboard-builder/SKILL.md`
-3. `scripts/dashboard.py`
-4. the dashboard YAML spec (default: `docs/CHAIN_DASHBOARD.yaml`)
+2. `scripts/dashboard.py`
+3. the dashboard YAML spec (default: `docs/CHAIN_DASHBOARD.yaml`)
 
 ## Loop
 
@@ -175,18 +150,30 @@ directly.
 READ the YAML spec -> RUN each panel's source -> EMIT a single self-contained HTML file
 ```
 
-## Script
+### 1. Write the spec
+
+`docs/CHAIN_DASHBOARD.yaml` (or `<workspace>/plan/DASHBOARD.yaml`).
+
+### 2. Generate the dashboard
 
 ```bash
 python scripts/dashboard.py --spec docs/CHAIN_DASHBOARD.yaml --out docs/CHAIN_DASHBOARD.html
 ```
 
-<!-- merged from the /dashboard-builder command -->
+The script reads the spec, runs each `source` to get a JSON value,
+and emits a single HTML file with inline SVG.
 
-### Output (invocation)
+### 3. Commit and serve
 
-A single self-contained HTML file at the path specified by `--out`. The file
-works offline, in `file://`, on a USB stick. No JS frameworks, no CDN.
+The HTML is committed to the repo. The user opens it from the file
+system or serves it via a tiny static server. No JS frameworks, no
+CDN, no external dependencies.
+
+## Script
+
+```bash
+python scripts/dashboard.py --spec docs/CHAIN_DASHBOARD.yaml --out docs/CHAIN_DASHBOARD.html
+```
 
 ## Continuation
 

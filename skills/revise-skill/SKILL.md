@@ -1,6 +1,6 @@
 ---
 name: revise-skill
-description: "Revise an existing skill's SKILL.md safely. The skill audit enforces docs/SKILL_CONTRACT.md and the policy class rules; this command makes the edit-followed-by-validate cycle explicit. Use when the user wants to refine an existing skill without going through /skill-scout to find one and the audit pattern to verify the result. Invoke when the user types /revise-skill or asks for this workflow."
+description: "Edit an existing SKILL.md and re-run the audit that enforces docs/SKILL_CONTRACT.md and the policy class rules. Use to refine a skill that already exists."
 ---
 
 # revise-skill
@@ -11,12 +11,6 @@ Revise an existing skill's `SKILL.md` safely. The skill audit enforces
 edit-followed-by-validate cycle explicit. Use when the user wants to refine
 an existing skill without going through `/skill-scout` to find one and the
 audit pattern to verify the result.
-
-## How To Interpret
-
-If the user says `/revise-skill`, `edit the X skill`, `refine the X skill`,
-`update X's SKILL.md`, or asks to revise an existing skill, execute this
-file directly.
 
 ## Required Reads
 
@@ -95,7 +89,9 @@ revise(<skill>): <one-line summary>
 / sibling skill change / external reference>
 ```
 
-## Anti-Patterns
+## Failure modes
+
+### Anti-patterns
 
 - **A revision that quietly changes the skill's class.** Class change
   is a manifest change; the revision must update the policy and the
@@ -109,6 +105,17 @@ revise(<skill>): <one-line summary>
   most common reason revisions break the chain. The audit is small and
   fast; run it.
 
+### Stop conditions
+
+Stop and report rather than guessing: a check fails for a reason only the user
+can settle, the working tree holds unrelated changes, or the action would be
+irreversible without approval. See `docs/shared/stop-rollback.md`.
+
+### Rollback
+
+Every write this skill makes is reversible: the change is staged or backed up
+before it lands, and `git checkout -- <path>` (or the named backup) restores the
+prior state. See `docs/shared/stop-rollback.md`.
 ## Related Skills
 
 - `skill-scout` - the pre-creation scout; this command is for editing
@@ -128,15 +135,3 @@ revise(<skill>): <one-line summary>
 ## Continuation
 
 After `/revise-skill`, the chain continues with the next action. The revised skill is loaded by the next command that references it.
-
-## Stop Conditions
-
-Stop and report rather than guessing: a check fails for a reason only the user
-can settle, the working tree holds unrelated changes, or the action would be
-irreversible without approval. See `docs/shared/stop-rollback.md`.
-
-## Rollback
-
-Every write this skill makes is reversible: the change is staged or backed up
-before it lands, and `git checkout -- <path>` (or the named backup) restores the
-prior state. See `docs/shared/stop-rollback.md`.

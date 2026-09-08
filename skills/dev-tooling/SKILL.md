@@ -12,12 +12,12 @@ owner: developer-tooling
 user-invocable: false
 ---
 
+# Dev Tooling
+
 Inherits `docs/SKILL_CONTRACT.md`. Risk and approval: `/lint` / `/test` /
 `/format` are read-only-equivalent; `/commit` mutates the workspace repo
 (staging + commit). Approve the structured message before running; the chain
 continues only when the gate is green.
-
-# Purpose
 
 `dev-tooling` is the single skill that fronts the four workspace-scoped developer
 commands (`/lint`, `/format`, `/test`, `/commit`). Every command reads
@@ -25,13 +25,13 @@ commands (`/lint`, `/format`, `/test`, `/commit`). Every command reads
 structured result. The four commands do not own their own behaviour — they own
 the *contract*; `scripts/dev.py` owns the execution.
 
-# Read First
+## Required Reads
 
 - `AGENTS.md` (always)
 - `skills/lint/SKILL.md`, `skills/format/SKILL.md`, `skills/test/SKILL.md`, `skills/commit/SKILL.md`
 - `scripts/dev.py`
 
-# Workflow
+## Loop
 
 1. **Read `<workspace>/.loop/dev_config.json`.** If missing, guide the workspace
    to add one (`scripts/dev.py` emits a clear "no config" message).
@@ -43,13 +43,13 @@ the *contract*; `scripts/dev.py` owns the execution.
 4. **Commit only on green.** `/commit` expects `/lint`, `/test`, and `/format`
    to have passed before it runs; the commit config is stack-agnostic.
 
-# Output
+## Output
 
 1. The configured command's stdout + exit code (per command)
 2. A structured commit message validation result (for `/commit`)
 3. The git commit hash + summary (for `/commit`)
 
-# Anti-Patterns
+## Failure modes
 
 - **Embedding stack-specific commands in the skill.** The skill is
   stack-agnostic; the *workspace* chooses the stack via `.loop/dev_config.json`.
@@ -59,7 +59,7 @@ the *contract*; `scripts/dev.py` owns the execution.
 - **Running `/commit` before `/lint` `/test` `/format` pass.** A commit that
   breaks the gate undoes the gate.
 
-# Related Skills
+## Related Skills
 
 - `develop-product` (the chain that produces the gates)
 - `qa-validation` (deeper test review)

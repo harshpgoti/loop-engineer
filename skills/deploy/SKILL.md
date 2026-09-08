@@ -1,13 +1,11 @@
 ---
 name: deploy
-description: Deploy the product to its chosen cloud and keep a record of every resource created - what it serves, which environment and product scope it belongs to, and how to remove it. Use when the user types /deploy, says "lets deploy this", asks to ship to a cloud, asks what was created in their cloud account, or asks what can safely be deleted or torn down.
+description: "Deploy to the chosen cloud, recording every resource created, what it serves, and how to remove it. Use for 'ship this' or 'what can be torn down'."
 ---
 
 # Deploy
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-## Purpose
 
 Two jobs, and the second is what makes the first safe to repeat:
 
@@ -18,12 +16,6 @@ Two jobs, and the second is what makes the first safe to repeat:
 The expensive failure this exists to prevent is not a failed deploy. It is a `dev`
 environment created to try something, where the trying ended months ago and nobody can
 now tell which resources were the experiment.
-
-## Read First
-
-- `skills/deploy/SKILL.md`
-- `skills/develop-product/phases/deploy.md` - the phase this skill backs
-- `DEPLOYMENT_PLAN.md`, `plan/CLOUD_INVENTORY.md`, `plan/PROD-GAP.md`, `DECISIONS.md`
 
 ## This is part of the build chain
 
@@ -130,43 +122,6 @@ what exists, what it cost to create, and ask.
 - `prod` deploys stop on any open launch blocker in `plan/PROD-GAP.md`.
 - The `loop cloud` lines here are yours to run, never to print. Report what they say.
 
-## Stop Conditions and Rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-## Invocation
-
-Deploy the product to the cloud the plan chose, recording every resource created and what it serves - and later, say which of them can safely be removed.
-
-## How To Interpret
-
-If the user says `/deploy`, `deploy`, `lets deploy this`, `ship it to AWS`, `put this on the cloud`, `deploy to staging`, `what did we create in AWS`, `what can I delete`, or `tear down dev`, execute this file directly.
-
-This is the same phase `/develop-product` reaches on its own once the release gate passes; typing it is a way of asking for it now.
-
-## Required Reads
-
-Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read and write product-state files in the **active workspace**.
-
-1. `AGENTS.md`
-2. `skills/deploy/SKILL.md`
-3. `skills/develop-product/phases/deploy.md`
-4. `DEPLOYMENT_PLAN.md` - provider, region, compute, database, environments
-5. `plan/CLOUD_INVENTORY.md` - what already exists
-6. `plan/PROD-GAP.md` - launch blockers still open
-7. `DECISIONS.md`
-8. `skills/security-compliance/SKILL.md`, `skills/cicd-release/SKILL.md`
-
-## Loop
-
-```text
-SESSION-START -> RESOLVE SCOPE -> READ TARGET -> PLAN RESOURCES -> **ASK** -> CREATE + RECORD EACH -> VERIFY -> REPORT
-```
-
-<!-- merged from the /deploy command -->
-
-### Rules (invocation)
-
 - **Read the provider's current official docs before running any command.** Cloud CLIs
   and service defaults change; a wrong flag creates real resources that cost real money.
   Cite what you read. If the docs cannot be reached for a step, stop on that step.
@@ -183,8 +138,32 @@ SESSION-START -> RESOLVE SCOPE -> READ TARGET -> PLAN RESOURCES -> **ASK** -> CR
 - **`dev` is temporary; `prod` and `staging` are not.** Teardown suggestions only ever
   cover dev. Removing anything else is a deliberate request.
 - **Deletion is a Stop Condition too.** List what would go, with each purpose, and ask.
+## Failure modes
 
-## Scripts
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+## Required Reads
+
+Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read and write product-state files in the **active workspace**.
+
+1. `AGENTS.md`
+2. `skills/develop-product/phases/deploy.md`
+3. `DEPLOYMENT_PLAN.md` - provider, region, compute, database, environments
+4. `plan/CLOUD_INVENTORY.md` - what already exists
+5. `plan/PROD-GAP.md` - launch blockers still open
+6. `DECISIONS.md`
+7. `skills/security-compliance/SKILL.md`, `skills/cicd-release/SKILL.md`
+
+- `skills/develop-product/phases/deploy.md` - the phase this skill backs
+- `DEPLOYMENT_PLAN.md`, `plan/CLOUD_INVENTORY.md`, `plan/PROD-GAP.md`, `DECISIONS.md`
+## Loop
+
+```text
+SESSION-START -> RESOLVE SCOPE -> READ TARGET -> PLAN RESOURCES -> **ASK** -> CREATE + RECORD EACH -> VERIFY -> REPORT
+```
+
+## Script
 
 Internal runtime the **agent** runs (`docs/INTERNAL_RUNTIME.md`). Never print these as
 steps for the user:

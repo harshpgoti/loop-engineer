@@ -11,11 +11,9 @@ Inherits `docs/SKILL_CONTRACT.md`.
 Lifecycle transitions are also appended idempotently to `.loop/events.jsonl` through
 `scripts/event_store.py`; payload keys associated with credentials are redacted before write.
 
-## Purpose
-
 Persistent memory that works in **Cursor, Claude Code, Codex, OpenCode, Grok, or any LLM with filesystem access** - not tied to one IDE.
 
-## Commands
+## Command
 
 | When | Command | Slash |
 |------|---------|-------|
@@ -111,6 +109,8 @@ Safe to run `session-start` multiple times per day; each run refreshes recall an
 - `skills/session-recall/SKILL.md`
 - `skills/memory-review/SKILL.md`
 
-## Stop Conditions and Rollback
+## Failure modes
+
+### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).

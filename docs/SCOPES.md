@@ -242,29 +242,21 @@ session in the folder back to the dead workspace. The renamed copy is kept as a 
 backup of what was absorbed; nothing reads it, so it can be deleted once the absorb has
 been verified.
 
-## What the single workspace removed
+## What the single workspace replaced
 
-The federated layout gave each sub-product a workspace of its own, and roughly 2,000
-lines existed only to keep two workspaces agreeing. All of it is gone:
+The federated layout gave each sub-product its own workspace, and roughly 2,000 lines
+existed only to keep two workspaces agreeing - parent context, watermarks, an inbox, a
+findings log, and eight drift kinds (`parent-added`, `decision-conflict`,
+`unmapped-sub`, ...) that are all impossible when there is one plan. None of it applies
+here; `loop scope eject` is gone with it, because there is no second layout to return to.
 
-| Removed | Why it cannot apply |
-|---|---|
-| `parent_context.py`, `plan/PARENT_CONTEXT.md` | A scope reads the same files as the platform - nothing to copy across |
-| `parent_watermark.py`, `.loop/parent-sync.json` | Nothing to have "last seen" |
-| `parent_inbox.py`, `finding_log.py`, `loop findings` | A scope has no parent to disagree with |
-| `subproducts_report.py`, `plan/SUBPRODUCTS.md` | The plans are already in one tree - `loop scope list` reads them directly |
-| `hierarchy_sync.py`, `tree_sync.py` (legacy names) | No boundary to sync in single-workspace mode |
-| `subproduct_new.py` (legacy name) | Carving a workspace out re-creates the boundary; `/scope new` creates the plan folder instead |
-| `hierarchy_drift.check_children` and 8 drift kinds | `parent-added/changed/removed`, `decision-conflict`, `deployment-conflict`, `unmapped-sub`, `missing-link`, `stale-sub` are all impossible when there is one plan |
-| `loop scope eject` (removed) | There is no second layout to go back to |
-
-What replaced them is smaller and answers the same questions from files this workspace
-already holds: `plan/contracts/` with four deterministic checks, cross-scope `blocked_by`
-resolved by the task loader, and `scope_readiness.py` for `/status`, `/prod-gap` and
+What answers the same questions now is smaller and reads files this workspace already
+holds: `plan/contracts/` with four deterministic checks, cross-scope `blocked_by`
+resolved by the task loader, and `scope_readiness.py` behind `/status`, `/prod-gap` and
 `/release-check`.
 
-`loop scope absorb` **stays**. It is the way a sub-product that still has its own
-`.loop-engineer/` gets folded in - the migration path, one direction only.
+`loop scope absorb` **stays** - the one-directional migration path for a sub-product that
+still has its own `.loop-engineer/`.
 
 ## Sub-products in another repo
 
