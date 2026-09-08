@@ -175,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
 
     console_utf8()
     parser = argparse.ArgumentParser(description="Record a decision or an evidence finding in its final shape.")
-    parser.add_argument("kind", choices=("decision", "evidence", "handoff"))
+    parser.add_argument("kind", choices=("decision", "evidence", "handoff", "memory"))
     parser.add_argument("--workspace")
     parser.add_argument("--id", default="")
     parser.add_argument("--title", default="")
@@ -192,6 +192,11 @@ def main(argv: list[str] | None = None) -> int:
 
     workspace = resolve_workspace(args.workspace)
     try:
+        if args.kind == "memory":
+            r = add_memory(workspace, note=args.claim, on=args.on)
+            print(f"memory bullet written: {r['bullet_bytes']} bytes; "
+                  f"{r['pushed']} older bullet(s) pushed to {MEMORY_LOG}")
+            return 0
         if args.kind == "handoff":
             r = add_handoff(workspace, changed=args.claim, blocks=args.blocks,
                             next_action=args.next_action, command=args.command, on=args.on)
@@ -439,6 +444,64 @@ def add_handoff(
     rebuilt = head.rstrip("\n") + "\n\n" + block + "\n" + "\n".join(e["text"].rstrip("\n") for e in keep)
     path.write_text(rebuilt.rstrip("\n") + "\n", encoding="utf-8")
     return {"file": HANDOFF_FILE, "entry_bytes": len(block), "pushed": len(push), "size": len(rebuilt)}
+
+
+# ---------------------------------------------------------------------------
+# memories/MEMORY.md - the last core-read file without a writer
+# ---------------------------------------------------------------------------
+
+# Every other file in the session read order now bounds itself at write. This one
+# still relied on rotation cleaning up afterwards, and sat at 186% of the 2,200-byte
+# ceiling `memory_paths` has declared from the start.
+#
+# A memory bullet is what a future session must know, not the account of how this one
+# found out. 300 bytes is a sentence and its consequence; the reasoning belongs in the
+# decision or evidence record the bullet cites.
+MEMORY_LOG = "plan/archive/MEMORY_LOG.md"
+MEMORY_BULLET_MAX = 300
+MEMORY_KEEP = 6
+
+
+def add_memory(workspace: Path, *, note: str, on: str | None = None) -> dict:
+    """Write a memory bullet, and push the oldest out in the same write."""
+    import state_budget
+    from memory_paths import MEMORY_CHAR_LIMIT, memory_file
+
+    flat = " ".join(note.split())
+    if not flat:
+        raise RecordError("a memory bullet needs a note")
+    if len(flat) > MEMORY_BULLET_MAX:
+        raise RecordError(
+            f"the bullet is {len(flat)} chars, over the {MEMORY_BULLET_MAX} ceiling.\n"
+            "A memory bullet is what a future session must know. The reasoning belongs "
+            "in the decision or evidence record it cites - `loop record decision`."
+        )
+
+    stamp = on or date.today().isoformat()
+    bullet = f"- **{stamp}** {flat}\n"
+
+    path = memory_file(workspace)
+    text = path.read_text(encoding="utf-8", errors="ignore") if path.is_file() else "# Memory\n\n## Recent\n"
+    head, entries = state_budget.split_bullets(text)
+
+    keep = entries[: MEMORY_KEEP - 1]
+    push = entries[MEMORY_KEEP - 1 :]
+    # Trim further if the head plus the kept bullets would still breach the ceiling -
+    # the head carries hand-written sections that are never rotated.
+    while keep and len(head) + len(bullet) + sum(len(e["text"]) for e in keep) > MEMORY_CHAR_LIMIT:
+        push.insert(0, keep.pop())
+    if push:
+        _append(
+            workspace / MEMORY_LOG,
+            "# Memory log - bullets pushed out of memories/MEMORY.md\n\n"
+            "Written here when the next bullet was recorded. Full text, nothing summarized.\n",
+            "".join(e["text"].rstrip("\n") + "\n" for e in push),
+        )
+
+    rebuilt = head.rstrip("\n") + "\n\n" + bullet + "".join(e["text"].rstrip("\n") + "\n" for e in keep)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(rebuilt.rstrip("\n") + "\n", encoding="utf-8")
+    return {"file": str(path.name), "bullet_bytes": len(bullet), "pushed": len(push), "size": len(rebuilt)}
 
 if __name__ == "__main__":
     raise SystemExit(main())

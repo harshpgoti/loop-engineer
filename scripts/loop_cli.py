@@ -455,6 +455,11 @@ def cmd_archive(args: argparse.Namespace) -> int:
 
 
 def cmd_record(args: argparse.Namespace) -> int:
+    if args.record_cmd == "memory":
+        extra = ["memory", "--claim", args.note]
+        if args.on:
+            extra += ["--date", args.on]
+        return run_script("records.py", extra + _workspace_args(args))
     if args.record_cmd == "handoff":
         extra = ["handoff", "--claim", args.changed]
         for flag, value in (("--blocks", args.blocks), ("--next", args.next_action),
@@ -1090,6 +1095,12 @@ def build_parser() -> argparse.ArgumentParser:
     # 225KB. `DOUBTS.md` has had `loop doubts add/resolve` from the start and did not.
     record = sub.add_parser("record", help="Record a decision or evidence finding in its final shape.")
     record_sub = record.add_subparsers(dest="record_cmd", required=True)
+    mp = record_sub.add_parser("memory", help="Write a bounded memory bullet; push the overflow now.")
+    mp.add_argument("--note", required=True, help="What a future session must know. One sentence.")
+    mp.add_argument("--date", dest="on", default=None)
+    mp.add_argument("--workspace", default=argparse.SUPPRESS)
+    mp.set_defaults(func=cmd_record)
+
     hp = record_sub.add_parser("handoff", help="Write a bounded handoff entry; push the overflow now.")
     hp.add_argument("--changed", required=True, help="What changed. One or two sentences.")
     hp.add_argument("--blocks", default="", help="What it blocks.")

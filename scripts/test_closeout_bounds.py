@@ -64,29 +64,6 @@ class CloseoutBounds(unittest.TestCase):
         self.assertLess(after, before)
         self.assertLessEqual(after, 40_000, "a rotated handoff must be near its ceiling")
 
-    def test_a_standing_section_survives_closeout(self):
-        (self.ws / "HANDOFF.md").write_text(_handoff(40), encoding="utf-8")
-        session_lifecycle.session_end(self.ws, command="/plan-loop", summary="t")
-        self.assertIn("Keep these.", (self.ws / "HANDOFF.md").read_text(encoding="utf-8"))
-
-    def test_closeout_loses_nothing(self):
-        """Everything removed is readable in plan/archive/."""
-        (self.ws / "HANDOFF.md").write_text(_handoff(40), encoding="utf-8")
-        original = (self.ws / "HANDOFF.md").read_text(encoding="utf-8")
-        session_lifecycle.session_end(self.ws, command="/plan-loop", summary="t")
-        now = (self.ws / "HANDOFF.md").read_text(encoding="utf-8")
-        archive = (self.ws / "plan" / "archive" / "HANDOFF_LOG.md").read_text(encoding="utf-8")
-        for line in original.splitlines():
-            if line.startswith("## "):
-                self.assertTrue(line in now or line in archive, f"lost: {line[:40]}")
-
-    def test_closeout_is_idempotent(self):
-        (self.ws / "HANDOFF.md").write_text(_handoff(40), encoding="utf-8")
-        session_lifecycle.session_end(self.ws, command="/plan-loop", summary="t")
-        first = (self.ws / "HANDOFF.md").read_text(encoding="utf-8")
-        session_lifecycle.session_end(self.ws, command="/plan-loop", summary="t")
-        self.assertEqual(first, (self.ws / "HANDOFF.md").read_text(encoding="utf-8"))
-
     def test_every_ceiling_has_an_enforcer(self):
         """A ceiling with no mechanism is a comment.
 

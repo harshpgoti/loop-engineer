@@ -83,3 +83,52 @@ class Prune(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TotalSizeCeiling(unittest.TestCase):
+    """Age cannot bound a one-shot backup.
+
+    A migration writes one large entry; that entry is the newest of its family
+    forever, so `KEEP_PER_FAMILY` protects it at any age. Four such entries were
+    4.2MB of a 4.9MB store - as large as the workspace they protect.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ws = Path(self.tmp.name)
+        self.root = self.ws / gc.BACKUP_ROOT
+        self.root.mkdir(parents=True)
+        self.addCleanup(self.tmp.cleanup)
+
+    def _oneshot(self, name: str, size: int, age_days: float):
+        d = self.root / name
+        d.mkdir(parents=True, exist_ok=True)
+        p = d / "copy.md"
+        p.write_text("x" * size, encoding="utf-8")
+        t = time.time() - age_days * 86_400
+        os.utime(p, (t, t))
+        os.utime(d, (t, t))
+        return d
+
+    def test_a_single_entry_family_is_not_protected_forever(self):
+        for i in range(5):
+            self._oneshot(f"records-2026090{i}T10032{i}Z", 400_000, age_days=i)
+        report = gc.prune_backups(self.ws, total_budget=1_000_000)
+        self.assertTrue(report["removed"], "a one-shot family must be reachable by the size ceiling")
+
+    def test_the_newest_of_each_kind_always_survives(self):
+        for i in range(4):
+            self._oneshot(f"records-2026090{i}T10032{i}Z", 900_000, age_days=i)
+        gc.prune_backups(self.ws, total_budget=1)
+        left = [d for d in self.root.iterdir() if d.is_dir()]
+        self.assertGreaterEqual(len(left), 1, "one undo per kind must survive any ceiling")
+
+    def test_a_store_inside_the_ceiling_is_untouched(self):
+        self._oneshot("records-20260901T100323Z", 1000, age_days=100)
+        self.assertEqual([], gc.prune_backups(self.ws, total_budget=1_000_000)["removed"])
+
+    def test_oldest_go_first(self):
+        old = self._oneshot("records-20260801T100323Z", 600_000, age_days=30)
+        new = self._oneshot("records-20260906T100323Z", 600_000, age_days=1)
+        gc.prune_backups(self.ws, total_budget=700_000)
+        self.assertTrue(new.exists(), "the newest must outlive the oldest")

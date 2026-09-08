@@ -136,7 +136,19 @@ Return:
 
 ## Write budget
 
-`memories/MEMORY.md` is held to 2,200 bytes by `loop session-end`
-(`scripts/state_budget.py`), and it is read at every session start. Write bullets to
-that size: a bullet is what a future session must know, not the account of how this
-one found out. Older bullets rotate to `plan/archive/MEMORY_LOG.md` in full.
+Write bullets with the writer, not by hand:
+
+```bash
+loop record memory --note "<what a future session must know>"
+```
+
+It bounds the bullet (300 characters) **and** the file: older bullets past the newest
+few are pushed to `plan/archive/MEMORY_LOG.md` during the same write, in full. So
+`memories/MEMORY.md` is inside its 2,200-byte ceiling after every write rather than
+after a later rotation.
+
+An over-long bullet is refused. That is the signal it is an argument, not a memory -
+`loop record decision` and `loop record evidence` keep those, and the bullet cites them.
+
+Hand-written sections (the undated kind above `## Recent`) are never rotated, so
+standing guidance goes there and is kept current in place.

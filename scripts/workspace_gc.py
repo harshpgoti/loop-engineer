@@ -22,11 +22,15 @@ that was never superseded. Runs at session start; there is nothing to configure.
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import time
 from pathlib import Path
 
 BACKUP_ROOT = ".loop/backups"
+
+# `20260907T100323Z` - the stamp every one-shot backup carries in its name.
+STAMPED = re.compile(r"\d{8}T\d{6}Z")
 
 # Long enough to cover a weekend plus the week after, which is the realistic window
 # for noticing that an operation did the wrong thing to a file you were not reading.
@@ -35,6 +39,13 @@ KEEP_DAYS = 10
 # Below this, a family is left alone entirely - the most recent few are what an undo
 # actually reaches for, and keeping them costs almost nothing.
 KEEP_PER_FAMILY = 3
+
+# A ceiling on the whole store, because age cannot bound a one-shot backup. A
+# migration writes one large entry, that entry is the newest of its family forever,
+# and `KEEP_PER_FAMILY` protects it at any age. Past this size the oldest entries go
+# regardless of family - except the single newest of each kind, so one undo per kind
+# always survives.
+TOTAL_BUDGET = 1_500_000
 
 
 def _entries(root: Path) -> dict[str, list[Path]]:
@@ -50,13 +61,18 @@ def _entries(root: Path) -> dict[str, list[Path]]:
     if not root.is_dir():
         return groups
     for path in sorted(root.iterdir()):
-        if path.is_dir() and any(path.iterdir()):
+        stamped = STAMPED.search(path.name)
+        if stamped and path.name != stamped.group(0):
+            # `records-20260907T100323Z` - one run, named for when it happened. It
+            # belongs to family `records` as a single unit; descending into it would
+            # make its lone child the newest of its own family and protect it forever.
+            groups.setdefault(path.name[: stamped.start()].rstrip("-_") or path.name, []).append(path)
+        elif path.is_dir() and any(path.iterdir()):
             # A family directory: its children are the units.
             for child in path.iterdir():
                 groups.setdefault(path.name, []).append(child)
         else:
-            # A run directory or loose file directly under backups/.
-            groups.setdefault(path.name.split("-")[0] or path.name, []).append(path)
+            groups.setdefault(path.name, []).append(path)
     for paths in groups.values():
         paths.sort(key=lambda p: p.stat().st_mtime, reverse=True)
     return groups
@@ -73,6 +89,7 @@ def prune_backups(
     *,
     keep_days: int = KEEP_DAYS,
     keep_per_family: int = KEEP_PER_FAMILY,
+    total_budget: int = TOTAL_BUDGET,
     apply: bool = True,
 ) -> dict:
     """Drop backups that are both old and superseded. Returns what went."""
@@ -80,19 +97,36 @@ def prune_backups(
     result = {"removed": [], "freed": 0, "kept": 0}
     cutoff = time.time() - keep_days * 86_400
 
-    for _, paths in sorted(_entries(root).items()):
+    groups = _entries(root)
+    survivors: list[tuple[float, Path, int]] = []
+
+    def drop(path: Path) -> None:
+        result["freed"] += _size(path)
+        result["removed"].append(str(path.relative_to(workspace)))
+        if apply:
+            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+
+    for _, paths in sorted(groups.items()):
         for index, path in enumerate(paths):
             try:
-                recent = path.stat().st_mtime >= cutoff
+                mtime = path.stat().st_mtime
             except OSError:
                 continue
-            if index < keep_per_family or recent:
-                result["kept"] += 1
+            if index < keep_per_family or mtime >= cutoff:
+                survivors.append((mtime, path, index))
                 continue
-            result["freed"] += _size(path)
-            result["removed"].append(str(path.relative_to(workspace)))
-            if apply:
-                shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+            drop(path)
+
+    # Second pass: the store as a whole. Oldest first, never the newest of a family.
+    total = sum(_size(p) for _, p, _ in survivors)
+    for mtime, path, index in sorted(survivors):
+        if total <= total_budget:
+            break
+        if index == 0:
+            continue  # one undo per kind always survives
+        total -= _size(path)
+        drop(path)
+    result["kept"] = len(survivors) - len(result["removed"])
     return result
 
 

@@ -249,3 +249,47 @@ class HandoffWriter(unittest.TestCase):
             records.add_handoff(self.ws, changed=f"Change number {i}.", next_action="Carry on.")
         size = (self.ws / "HANDOFF.md").stat().st_size
         self.assertLess(size, 12_000, f"25 writes left the ledger at {size} bytes")
+
+
+class MemoryWriter(unittest.TestCase):
+    """The last core-read file to get a writer."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ws = Path(self.tmp.name)
+        (self.ws / "memories").mkdir()
+        (self.ws / "memories" / "MEMORY.md").write_text(
+            "# Memory\n\n> A warning the user keeps.\n\n## Recent\n\n"
+            + "".join(f"- **2026-09-0{i}** bullet {i} {'z' * 200}\n" for i in range(1, 9)),
+            encoding="utf-8",
+        )
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_a_bullet_is_bounded_at_write(self):
+        r = records.add_memory(self.ws, note="A short thing a future session must know.")
+        self.assertLess(r["bullet_bytes"], records.MEMORY_BULLET_MAX + 40)
+
+    def test_an_oversized_bullet_is_refused(self):
+        with self.assertRaises(records.RecordError) as caught:
+            records.add_memory(self.ws, note="q" * (records.MEMORY_BULLET_MAX + 1))
+        self.assertIn("decision or evidence record", str(caught.exception))
+
+    def test_the_users_own_sections_survive(self):
+        records.add_memory(self.ws, note="Something worth remembering.")
+        self.assertIn("A warning the user keeps.",
+                      (self.ws / "memories" / "MEMORY.md").read_text(encoding="utf-8"))
+
+    def test_pushed_bullets_are_kept_in_full(self):
+        original = (self.ws / "memories" / "MEMORY.md").read_text(encoding="utf-8")
+        records.add_memory(self.ws, note="New thing.")
+        now = (self.ws / "memories" / "MEMORY.md").read_text(encoding="utf-8")
+        log = (self.ws / records.MEMORY_LOG).read_text(encoding="utf-8")
+        for line in original.splitlines():
+            if line.startswith("- **"):
+                self.assertTrue(line in now or line in log, f"lost: {line[:40]}")
+
+    def test_repeated_writes_do_not_grow_the_file(self):
+        from memory_paths import MEMORY_CHAR_LIMIT
+        for i in range(30):
+            records.add_memory(self.ws, note=f"Change number {i} that a later session needs.")
+        self.assertLessEqual((self.ws / "memories" / "MEMORY.md").stat().st_size, MEMORY_CHAR_LIMIT)
