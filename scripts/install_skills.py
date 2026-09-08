@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -462,6 +463,31 @@ def _remove(path: Path) -> None:
         shutil.rmtree(path, ignore_errors=True)
 
 
+def _write_router(dst: Path, body: str) -> None:
+    """Refresh one router without its `SKILL.md` ever going missing.
+
+    This used to `rmtree` the directory and recreate it, so across an install every one
+    of ~105 routers had a window with no `SKILL.md` on disk. A coding agent has those
+    skills registered and reads the file lazily, when one is invoked - land in that
+    window and the agent reports `skills/loop-<name>/SKILL.md: failed to read file`,
+    for a router that is perfectly fine a second later.
+
+    So: write beside it and `os.replace`, which is atomic on Windows and POSIX. Stale
+    extras from older installs are cleared afterwards, once the new file is in place.
+    """
+    if dst.exists() and not dst.is_dir():
+        _remove(dst)
+    dst.mkdir(parents=True, exist_ok=True)
+
+    tmp = dst / "SKILL.md.tmp"
+    tmp.write_text(body, encoding="utf-8")
+    os.replace(tmp, dst / "SKILL.md")
+
+    for entry in dst.iterdir():
+        if entry.name != "SKILL.md":
+            _remove(entry)
+
+
 def _is_bootstrap(skill_dir: Path) -> bool:
     """`loop team-init` writes a `loop-engineer` bootstrap skill that carries the
     same generated marker but is not a router - it is a committed team artifact
@@ -508,9 +534,7 @@ def install_dest(dest: Path, names: list[str], *, dry_run: bool) -> tuple[int, i
             skipped += 1
             continue
         if not dry_run:
-            _remove(dst)
-            dst.mkdir(parents=True, exist_ok=True)
-            (dst / "SKILL.md").write_text(render_router(name, target), encoding="utf-8")
+            _write_router(dst, render_router(name, target))
         written += 1
 
     # Prune routers we own that no longer map to a command (renamed/removed), and
