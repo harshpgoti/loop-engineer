@@ -31,6 +31,29 @@ free-form model edits:
 The shell bridge is an implementation detail. Command and skill files may invoke it; normal
 user documentation must not require users to chain runtime commands.
 
+## Which name to write
+
+Some capabilities exist under both names - `loop doctor` and `/doctor`, `loop scope check`
+and `/scope`, `loop doubts ask` and `/resolve-doubts`. They are not synonyms, and the
+choice is not stylistic:
+
+| Write | When |
+|---|---|
+| `loop <cmd>` | The agent executes this step itself, now, inside a larger procedure. It returns data the procedure consumes. |
+| `/<skill>` | Routing to a whole capability with its own reads, terminus and output - the thing a user could also type. |
+
+A skill that names `/resolve-doubts` where it means "surface this round's blockers"
+promotes a mid-run query into a full plan-wide readiness review with a GO / NO-GO
+terminus. The reverse - naming `loop doubts ask` where the run genuinely needs readiness
+settled - stops at a printed list nobody acted on.
+
+The tell: if the next line of the procedure consumes a return value, it is the runtime
+call. If the next line is "and then continue from whatever that decided", it is the skill.
+
+Where a `loop` command has no skill at all (`glossary`, `fog`, `record`, `cloud`, `eval`,
+`feature`, `budget`), the runtime name is the only name - and `AGENTS.md` #14 still holds:
+the agent runs it and reports what it said, rather than printing it for the user.
+
 ## Compatibility policy
 
 - Primitive runtime operations remain supported for skills, tests, installers, and

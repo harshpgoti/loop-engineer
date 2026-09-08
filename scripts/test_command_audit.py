@@ -121,6 +121,33 @@ class CommandAuditTests(unittest.TestCase):
         self.assertIn(f"ceiling {command_audit.BODY_WORD_CEILING:,}",
                       "; ".join(data["findings"][0]["problems"]))
 
+    def test_always_on_layer_has_a_ceiling(self) -> None:
+        """`AGENTS.md` and the adapters are checked, not just the skills.
+
+        Nothing enforced these until now, and `AGENTS.md` drifted 9% over before a hand
+        count caught it - in the one file whose every word is paid on every session.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "skills").mkdir()
+            (root / "AGENTS.md").write_text("word " * 1200, encoding="utf-8")
+            (root / "CLAUDE.md").write_text("word " * 50, encoding="utf-8")
+            rc, data = _run(root)
+        self.assertEqual(1, rc)
+        by = {f["command"]: "; ".join(f["problems"]) for f in data["findings"]}
+        self.assertIn("AGENTS.md", by)
+        self.assertIn("ceiling 900", by["AGENTS.md"])
+        self.assertNotIn("CLAUDE.md", by)
+
+    def test_real_always_on_layer_is_within_budget(self) -> None:
+        for rel, ceiling in command_audit.ALWAYS_ON_CEILINGS.items():
+            path = REAL_ROOT / rel
+            if not path.exists():
+                continue
+            with self.subTest(file=rel):
+                words = len(path.read_text(encoding="utf-8").split())
+                self.assertLessEqual(words, ceiling, f"{rel} is {words} words")
+
     def test_grandfathered_skills_are_still_oversized(self) -> None:
         """The waiver list may only shrink - an entry that now fits must be removed."""
         for name in command_audit.SIZE_GRANDFATHERED:

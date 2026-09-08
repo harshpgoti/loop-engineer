@@ -70,6 +70,20 @@ BANNED_SECTIONS = [
 # (~3,000-word) ceiling `skill_audit.py` had been enforcing alone.
 BODY_WORD_CEILING = 1_000
 MAX_H2 = 8
+
+# The always-on layer: read every session whatever the task, so a word here is paid far
+# more often than a word in a skill. These are 2511.12884's numbers directly, unlike the
+# on-demand ceiling above.
+ALWAYS_ON_CEILINGS = {
+    "AGENTS.md": 900,
+    "CLAUDE.md": 300,
+    "CURSOR.md": 300,
+    "CODEX.md": 300,
+    "OPENCODE.md": 300,
+    "GROK.md": 300,
+    "PI.md": 300,
+    "CLINE.md": 300,
+}
 # Skills whose procedure genuinely does not compress below the ceiling. The list
 # may only shrink - `test_command_audit.py` fails when an entry drops under it.
 SIZE_GRANDFATHERED = frozenset({
@@ -139,8 +153,30 @@ def audit_one(path: Path) -> list[str]:
     return problems
 
 
-def audit(root: Path) -> dict[str, Any]:
+def audit_always_on(root: Path) -> list[dict[str, Any]]:
+    """The files loaded every session, whatever the task.
+
+    These were the one part of the standard nothing checked. `AGENTS.md` drifted to 980
+    words - 9% over - and only a hand count caught it, which is exactly the file where
+    drift is most expensive: every word is paid on every session, in every tool.
+    """
     findings = []
+    for rel, ceiling in ALWAYS_ON_CEILINGS.items():
+        path = root / rel
+        if not path.exists():
+            continue
+        words = len(path.read_text(encoding="utf-8").split())
+        if words > ceiling:
+            findings.append({
+                "command": rel,
+                "path": rel,
+                "problems": [f"always-on file is {words:,} words (ceiling {ceiling:,})"],
+            })
+    return findings
+
+
+def audit(root: Path) -> dict[str, Any]:
+    findings = audit_always_on(root)
     commands = _command_skills(root)
     for path in sorted(commands):
         problems = audit_one(path)
