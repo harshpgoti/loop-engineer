@@ -28,73 +28,6 @@ for **measuring** the impact of a change, not a benchmark for vanity.
 | A one-off test of a single agent | run the test once |
 | An ongoing quality gate | `/release-check` + `qa-validation` |
 | A benchmark for marketing | a real benchmark suite, not this |
-## Task Suite Format
-
-A task suite is a YAML file under `evals/suites/`:
-
-```yaml
-suite:
-  id: <name>
-  description: <one sentence>
-  task_count: <n>
-  tasks:
-    - id: <task-id>
-      prompt: |
-        <the task in plain language>
-      acceptance:
-        - <criterion 1>
-        - <criterion 2>
-      graders:
-        - kind: code
-          command: "<test command>"
-          exit_code: 0
-        - kind: code
-          command: "<lint command>"
-          exit_code: 0
-        - kind: model
-          rubric: "<5-point rubric, see below>"
-        - kind: human
-          notes: "<flag for manual review>"
-```
-
-Three grader kinds:
-
-- **code** - runs a shell command; checks exit code.
-- **model** - LLM-as-judge with a 1-5 rubric (Accuracy, Completeness,
-  Clarity, Actionability, Conciseness).
-- **human** - flags for manual review; the eval records the flag but does
-  not score it.
-
-A task's `pass_rate` is the fraction of graders that passed.
-
-## Worktree Isolation
-
-Each agent run executes in a **fresh git worktree** branched from the
-baseline. The worktree is created with `git worktree add`, the agent runs
-inside it, the diff is captured, the worktree is removed.
-
-Why worktree isolation:
-
-- the agent cannot pollute the working tree;
-- multiple runs (different agents) are reproducible against the same
-  baseline;
-- the diff is the unit of evidence; it is the ground truth of what
-  the agent did.
-
-## Comparison
-
-Multiple agents (or agent configurations) run the same suite. The report
-is a side-by-side table:
-
-```text
-| Agent | Pass rate | Median time | Cost (USD) | Consistency |
-|-------|-----------|-------------|------------|-------------|
-| A     | 0.78      | 12m         | 1.42       | 0.85        |
-| B     | 0.65      | 8m          | 0.91       | 0.79        |
-```
-
-`Consistency` is the pass rate across multiple runs of the same agent on
-the same task; high consistency is a stability signal.
 
 ## Output
 
@@ -144,12 +77,7 @@ report older than 30 days is stale; rerun before relying on it.
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ## Related Skills
 
-- `eval-loop` - the per-feature eval discipline.
-- `qa-validation` - the test suite the eval can borrow.
-- `agent-architecture-audit` - the diagnostic when the eval reveals a
-  regression.
-- `team-builder` - the picker when the eval result is "none of these
-  alone is good enough; compose them."
+`eval-loop` - the per-feature eval discipline; `qa-validation` - the test suite the eval can borrow; `agent-architecture-audit` - the diagnostic when the eval reveals a regression; `team-builder` - the picker when the eval result is "none of these alone is good enough; compose them."
 
 ## Approval Criteria (E5)
 
@@ -166,6 +94,74 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 ```text
 FOR each agent in agents[]: CREATE worktree -> RUN task suite -> SCORE per grader -> RECORD run -> REMOVE worktree
 ```
+
+### Task Suite Format
+
+A task suite is a YAML file under `evals/suites/`:
+
+```yaml
+suite:
+  id: <name>
+  description: <one sentence>
+  task_count: <n>
+  tasks:
+    - id: <task-id>
+      prompt: |
+        <the task in plain language>
+      acceptance:
+        - <criterion 1>
+        - <criterion 2>
+      graders:
+        - kind: code
+          command: "<test command>"
+          exit_code: 0
+        - kind: code
+          command: "<lint command>"
+          exit_code: 0
+        - kind: model
+          rubric: "<5-point rubric, see below>"
+        - kind: human
+          notes: "<flag for manual review>"
+```
+
+Three grader kinds:
+
+- **code** - runs a shell command; checks exit code.
+- **model** - LLM-as-judge with a 1-5 rubric (Accuracy, Completeness,
+  Clarity, Actionability, Conciseness).
+- **human** - flags for manual review; the eval records the flag but does
+  not score it.
+
+A task's `pass_rate` is the fraction of graders that passed.
+
+### Worktree Isolation
+
+Each agent run executes in a **fresh git worktree** branched from the
+baseline. The worktree is created with `git worktree add`, the agent runs
+inside it, the diff is captured, the worktree is removed.
+
+Why worktree isolation:
+
+- the agent cannot pollute the working tree;
+- multiple runs (different agents) are reproducible against the same
+  baseline;
+- the diff is the unit of evidence; it is the ground truth of what
+  the agent did.
+
+### Comparison
+
+Multiple agents (or agent configurations) run the same suite. The report
+is a side-by-side table:
+
+```text
+| Agent | Pass rate | Median time | Cost (USD) | Consistency |
+|-------|-----------|-------------|------------|-------------|
+| A     | 0.78      | 12m         | 1.42       | 0.85        |
+| B     | 0.65      | 8m          | 0.91       | 0.79        |
+```
+
+`Consistency` is the pass rate across multiple runs of the same agent on
+the same task; high consistency is a stability signal.
 
 ## Continuation
 

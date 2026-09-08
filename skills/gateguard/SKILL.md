@@ -28,7 +28,38 @@ gate; the gate is the proof that the terminus has been reached.
 | A human-review gate | `release-check` + explicit user approval |
 | A single-script check | run the script; the gate is the script |
 | A gate that requires subjective judgement | `release-check` (a different shape) |
-## Configuration
+
+## Failure modes
+
+### Anti-patterns
+
+- **A gate the agent can disable.** A gate in code that the agent
+  controls is not a gate. The gate lives in the harness.
+- **A gate with subjective checks.** "The code is good" is not a check.
+  The gate is machine-verifiable or it is not a gate.
+- **A gate that runs forever.** Each check has a timeout. A check that
+  hangs blocks the agent indefinitely. Configure timeouts.
+- **A gate that exists but is not wired.** A `.loop/gates.yml` that no
+  hook reads is documentation, not enforcement.
+- **A gate that lies.** A check that returns 0 even on failure is worse
+  than no check. Verify the gate's own correctness before relying on it.
+## Related Skills
+
+`release-check` - the human-readable report; this skill is the hook that enforces it.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `.loop/gates.yml` (the gate configuration)
+3. the harness adapter for the active tool
+
+## Loop
+
+```text
+READ .loop/gates.yml -> RUN EACH CHECK -> BLOCK OR ALLOW
+```
+
+### Configuration
 
 The gate is configured per workspace at `.loop/gates.yml`:
 
@@ -71,7 +102,7 @@ Each check is machine-verifiable:
 The gate is the only thing that may claim "the gate passed." A check that
 is not in `.loop/gates.yml` is not part of the gate.
 
-## Hook Wiring
+### Hook Wiring
 
 The gate is wired as a Stop hook in the harness. The hook:
 
@@ -85,7 +116,7 @@ The hook is run by the harness, not by the agent. The agent cannot
 disable the hook; the user cannot either (without editing the harness
 config).
 
-## Failure Format
+### Failure Format
 
 A failed gate produces:
 
@@ -101,41 +132,6 @@ The agent is blocked; the chain halts; the user sees the gate failure as
 the chain's last output. The user fixes the underlying problem and
 re-runs the chain; the hook re-runs; if the gate passes, the agent is
 allowed to finish.
-
-## Failure modes
-
-### Anti-patterns
-
-- **A gate the agent can disable.** A gate in code that the agent
-  controls is not a gate. The gate lives in the harness.
-- **A gate with subjective checks.** "The code is good" is not a check.
-  The gate is machine-verifiable or it is not a gate.
-- **A gate that runs forever.** Each check has a timeout. A check that
-  hangs blocks the agent indefinitely. Configure timeouts.
-- **A gate that exists but is not wired.** A `.loop/gates.yml` that no
-  hook reads is documentation, not enforcement.
-- **A gate that lies.** A check that returns 0 even on failure is worse
-  than no check. Verify the gate's own correctness before relying on it.
-## Related Skills
-
-- `release-check` - the human-readable report; this skill is the hook
-  that enforces it.
-- `verification-loop` - the deterministic check sequence (build, types,
-  lint, tests, security, diff).
-- `delivery-gate` - the upstream pattern this skill consolidates.
-- `delivery` - the capability that owns release-readiness.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `.loop/gates.yml` (the gate configuration)
-3. the harness adapter for the active tool
-
-## Loop
-
-```text
-READ .loop/gates.yml -> RUN EACH CHECK -> BLOCK OR ALLOW
-```
 
 ## Output
 

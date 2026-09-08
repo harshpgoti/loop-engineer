@@ -11,42 +11,6 @@ Search `state.db` and inject top hits before planning or building. Automatic
 recall lives in the manifest's `## Recall` section; this command is the
 explicit version that writes the full `plan/SESSION_RECALL.md` file.
 
-## Command
-
-`/session-recall`
-
-## Script
-
-```bash
-python scripts/session_recall.py
-loop recall
-```
-
-```bash
-python scripts/session_recall.py
-loop recall
-```
-
-Custom query:
-
-```bash
-python scripts/session_recall.py --query "deployment AWS"
-loop recall --query "deployment AWS"
-```
-## Bootstrap Order
-
-After recall, session reads should follow:
-
-```text
-memories/SOUL.md -> memories/USER.md -> memories/MEMORY.md -> CONTEXT.md -> manifest ## Recall
-```
-
-Use `loop bootstrap` to print the resolved list for the active workspace.
-
-## Reuse Rule
-
-If a past session or plan file already answers a question, inform the user and do not ask again unless they want to change it.
-
 ## Output
 
 - `plan/SESSION_RECALL.md` (explicit runs only)
@@ -76,6 +40,43 @@ Return:
 ```text
 INIT DB -> EXTRACT KEYWORDS -> FTS SEARCH -> WRITE SESSION_RECALL -> POINTER IN HANDOFF
 ```
+
+### Command
+
+`/session-recall`
+
+### Script
+
+```bash
+python scripts/session_recall.py
+loop recall
+```
+
+```bash
+python scripts/session_recall.py
+loop recall
+```
+
+Custom query:
+
+```bash
+python scripts/session_recall.py --query "deployment AWS"
+loop recall --query "deployment AWS"
+```
+
+### Bootstrap Order
+
+After recall, session reads should follow:
+
+```text
+memories/SOUL.md -> memories/USER.md -> memories/MEMORY.md -> CONTEXT.md -> manifest ## Recall
+```
+
+Use `loop bootstrap` to print the resolved list for the active workspace.
+
+### Reuse Rule
+
+If a past session or plan file already answers a question, inform the user and do not ask again unless they want to change it.
 
 ## When to use
 

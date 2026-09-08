@@ -29,22 +29,6 @@ parallelise without race conditions.
 | A single tool call | run it |
 | A chain run with dependencies between every step | run sequentially |
 | A real production workload with strict latency SLAs | the harness's parallel runtime, not this skill |
-## The Decision Rule
-
-The chain's parallelism is **safe** when:
-
-1. **Independent inputs** — the parallel steps do not read or write
-   the same file or state.
-2. **No shared workspace mutation** — the steps do not both run
-   `git add` or `git commit` against the same workspace.
-3. **No shared harness state** — the steps do not both invoke
-   the same tool with conflicting arguments.
-4. **Deterministic merge** — the post-step synthesis can combine
-   the results without ambiguity.
-
-When all four hold, the chain runs the steps in parallel. When
-any one fails, the chain runs sequentially and surfaces the
-dependency in `HANDOFF.md`.
 
 ## Output
 
@@ -89,10 +73,7 @@ the chain's run mode (sequential vs parallel).
   dependency check must catch this.
 ## Related Skills
 
-- `dynamic-workflow` - the harness design template; this skill is
-  the runtime check that the plan is actually parallelisable.
-- `plan-orchestrate` - the multi-plan DAG; this skill is the
-  intra-plan parallelism check.
+`dynamic-workflow-mode` - the harness design template; this skill is the runtime check that the plan is actually parallelisable; `plan-orchestrate` - the multi-plan DAG; this skill is the intra-plan parallelism check.
 
 ## Required Reads
 
@@ -104,6 +85,23 @@ the chain's run mode (sequential vs parallel).
 ```text
 IDENTIFY steps -> BUILD dependency graph -> COMPUTE parallel batches -> EMIT plan/PARALLEL_PLAN.md
 ```
+
+### The Decision Rule
+
+The chain's parallelism is **safe** when:
+
+1. **Independent inputs** — the parallel steps do not read or write
+   the same file or state.
+2. **No shared workspace mutation** — the steps do not both run
+   `git add` or `git commit` against the same workspace.
+3. **No shared harness state** — the steps do not both invoke
+   the same tool with conflicting arguments.
+4. **Deterministic merge** — the post-step synthesis can combine
+   the results without ambiguity.
+
+When all four hold, the chain runs the steps in parallel. When
+any one fails, the chain runs sequentially and surfaces the
+dependency in `HANDOFF.md`.
 
 ### 1. Identify the steps
 

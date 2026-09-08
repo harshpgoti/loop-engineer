@@ -9,54 +9,6 @@ Inherits `docs/SKILL_CONTRACT.md`.
 
 Provide a launch-focused gate review before production release or `G-RELEASE-01` approval.
 
-## Write
-
-- `RELEASE_CHECK.md`
-- `DEPLOYMENT_PLAN.md`
-- `.ai/SESSION_LOG.md`
-
-## Checks
-
-- tests
-- CI
-- env examples
-- secrets-like patterns
-- docs
-- deploy artifacts
-- rollback path
-- monitoring/ops gaps when visible
-- P0 blockers from prod gap analysis
-
-- tests
-- CI
-- env examples
-- secrets-like patterns
-- docs
-- deploy artifacts
-- rollback readiness
-- monitoring/ops gaps when visible
-- P0 blockers from `plan/PROD-GAP.md`
-- unresolved deployment questions in `DEPLOYMENT_PLAN.md`
-## Script
-
-### Optional script
-
-Use `scripts/release_check.py` for a structured draft, then refine with product-specific release requirements. Run `scripts/deployment_plan.py` to refresh deployment targets and ask only unresolved cloud/LLM questions.
-
-```bash
-python scripts/release_check.py
-```
-
-Custom workspace:
-
-```bash
-python scripts/release_check.py --workspace ../product
-```
-
-## Closeout
-
-If not ready, route technical blockers to `/develop-product` and human blockers to `DOUBTS.md` and `HANDOFF.md`. Refresh `DEPLOYMENT_PLAN.md` and inform the user about reused vs unresolved deployment decisions.
-
 ## Failure modes
 
 ### Stop conditions and rollback
@@ -92,6 +44,20 @@ In central-tool setup, read command/skill files from `loop-engineer/`, but read 
 READ PLAN/GATES/PROD-GAP -> SCAN SOURCE TREE -> CHECK TESTS/CI/ENV/SECRETS/DOCS/DEPLOY -> WRITE RELEASE_CHECK.md -> UPDATE DEPLOYMENT_PLAN.md
 ```
 
+### Optional script
+
+Use `scripts/release_check.py` for a structured draft, then refine with product-specific release requirements. Run `scripts/deployment_plan.py` to refresh deployment targets and ask only unresolved cloud/LLM questions.
+
+```bash
+python scripts/release_check.py
+```
+
+Custom workspace:
+
+```bash
+python scripts/release_check.py --workspace ../product
+```
+
 ## Continuation
 
 **Read-only - deliberately does not cascade.** Analysing and reporting is this
@@ -108,3 +74,36 @@ Return:
 3. Blockers and warnings
 4. Deployment plan status
 5. Next recommended command
+
+### Write
+
+- `RELEASE_CHECK.md`
+- `DEPLOYMENT_PLAN.md`
+- `.ai/SESSION_LOG.md`
+
+### Checks
+
+- tests
+- CI
+- env examples
+- secrets-like patterns
+- docs
+- deploy artifacts
+- rollback path
+- monitoring/ops gaps when visible
+- P0 blockers from prod gap analysis
+
+- tests
+- CI
+- env examples
+- secrets-like patterns
+- docs
+- deploy artifacts
+- rollback readiness
+- monitoring/ops gaps when visible
+- P0 blockers from `plan/PROD-GAP.md`
+- unresolved deployment questions in `DEPLOYMENT_PLAN.md`
+
+### Closeout
+
+If not ready, route technical blockers to `/develop-product` and human blockers to `DOUBTS.md` and `HANDOFF.md`. Refresh `DEPLOYMENT_PLAN.md` and inform the user about reused vs unresolved deployment decisions.

@@ -64,12 +64,7 @@ existence, total sessions, recent 5).
   after a feature.
 ## Related Skills
 
-- `latency-critical-systems` - the latency discipline; the benchmark
-  is the count discipline.
-- `agent-sort` - the DAILY vs LIBRARY classification; the benchmark
-  shows the totals that classification should reduce.
-- `eval-loop` - the per-feature scoring; the benchmark is the
-  chain-level scoring.
+`latency-critical-systems` - the latency discipline; the benchmark is the count discipline; `agent-sort` - the DAILY vs LIBRARY classification; the benchmark shows the totals that classification should reduce; `eval-loop` - the per-feature scoring; the benchmark is the chain-level scoring.
 
 ## Required Reads
 
@@ -112,7 +107,7 @@ Run the benchmark at the end of each round, save the JSON output under
 growing duplicate activation paths or overlapping roles is a sign
 of drift.
 
-## Script
+### Script
 
 ```bash
 python scripts/chain_bench.py --workspace <le-app-or-product-ws>

@@ -14,7 +14,7 @@ Structured clarification for the active feature spec.
 2. Active feature `spec.md`, `clarifications.md`
 3. `DOUBTS.md`, `DECISIONS.md`
 
-## Wired From
+### Wired From
 
 - `/plan-loop` after feature spec draft, before spec-checklist
 - `/develop-product` when blocked on ambiguous requirements

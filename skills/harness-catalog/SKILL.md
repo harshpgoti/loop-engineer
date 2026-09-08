@@ -59,12 +59,7 @@ section at the bottom.
   issues (missing file, broken trust level), not cosmetic ones.
 ## Related Skills
 
-- `self_audit` - the chain's self-check; the catalog is a separate
-  per-harness view.
-- `chain-catalog` - the chain's full surface; this skill is the
-  per-harness subset.
-- `safeguard` - the prompt-level defence; the harness's
-  `PreToolUse` hook can apply the baseline.
+`chain-catalog` - the chain's full surface; this skill is the per-harness subset; `safeguard` - the prompt-level defence; the harness's `PreToolUse` hook can apply the baseline.
 
 ## Required Reads
 
@@ -110,7 +105,7 @@ The catalog output is a single Markdown page. Save the page under
 `docs/HARNESS_CATALOG.md` at every release. Diff consecutive pages to
 see what changed.
 
-## Script
+### Script
 
 ```bash
 python scripts/harness_catalog.py --root <le-app>

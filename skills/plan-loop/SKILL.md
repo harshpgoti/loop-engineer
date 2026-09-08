@@ -11,13 +11,115 @@ Inherits `docs/SKILL_CONTRACT.md` and `docs/shared/concise-output.md`
 
 Turn a product idea into a validated, buildable plan. This skill is a **thin orchestrator**: it holds the loop, the read order, and a phase router. Each planning phase lives in its own file under `phases/` and is **loaded only when its trigger fires** - never preload all phases.
 
-## Command
+## Loop
+
+```text
+SESSION-START -> READ PHASE -> [grill -> (parent-findings) -> (hierarchy) -> council] -> (platform: ultraplan/step) -> spec-clarify -> spec-checklist -> resolve-doubts -> task-compiler -> SESSION-END
+```
+
+`SESSION-START` and `SESSION-END` are thin bookends (recall + manifest in,
+converge + memory out). In a scoped workspace, sibling findings are not merely
+acknowledged: accepted constraints are folded into this scope's plan/spec/tasks
+before the phase pipeline continues. Never return `loop scope check` or
+`/feature-converge` as user chores.
+
+```text
+SESSION-START → RECALL → PLAN → GRILL → EVIDENCE → PRD → ARCHITECTURE → FEATURE SPEC → TASKS → SESSION-END
+```
+
+1. Internally run `loop session-start --command /plan-loop --tool "<tool>"
+   --text "<user product idea>"`. Pass `--text` only when `plan/main_plan.md` is missing or
+   `UNINITIALIZED`; on an initialized plan the runtime treats it as routing context and
+   must not bootstrap, decompose, or rewrite `IDEA.md` / `PRODUCT_MAP.md` again. Then read
+   `plan/PLAN_BOOTSTRAP.md` and `plan/SESSION_MANIFEST.md`, and note the `PHASE:` line.
+   This runtime call belongs to the coding agent - never ask the user to run it, or to run
+   scale / decompose / ultraplan by hand.
+2. `session-start` auto-detects agent-development signals - if `plan/AUTO_AGENT_SKILLS.md` was written, read it and `skills/agent-builder/SKILL.md` before drafting architecture.
+3. **If product is uninitialized**, ask for product name, target user, problem, first product step, constraints, sensitive data, preferred stack, and deployment targets. Capture deployment choices in `plan/main_plan.md` → **Deployment & Infrastructure**:
+   - cloud provider; single-cloud vs multi-cloud; primary region(s); compute model; database hosting; LLM provider and model(s); embedding provider/model; agent runtime; CI/CD platform; secrets management.
+   The stack itself is finalized in the grill phase and captured in `plan/main_plan.md` → **Tech Stack**; the datastore row must match **Database hosting**.
+3a. **Ask for deployment inputs during planning:** cloud provider, single vs multi-cloud, primary region(s), compute model, database hosting, LLM provider/model, embedding model, agent runtime, CI/CD platform, secrets management. Use `templates/plan_deployment_questions.md` as the checklist.
+1. **Reuse rule:** if a deployment answer already exists in `DECISIONS.md`, resolved `DOUBTS.md`, or `plan/main_plan.md`, reuse it, inform the user, and do not ask again unless they want to change it.
+2. If the user is unavailable, record missing inputs in `DOUBTS.md` and do not invent product-specific facts.
+3. Restate the product state from `memories/MEMORY.md` and `plan/main_plan.md`.
+4. **Run the current phase** (load its file from the router), then **immediately advance**: recompute the phase and load the next phase file, repeating until the planning terminus (**tasks compiled + go/no-go**) or a Stop Condition. Do not end the turn asking the user to run the next phase - see `docs/CONTINUATION.md`. Validate claims with sources before adding product decisions; for research-grounded claims use `skills/research-search/SKILL.md` (`loop research "<query>"`) and cite in `EVIDENCE_LOG.md`.
+   Read `plan/AUTO_DOMAIN_SKILLS.md` and load only the selected data, ML, or operations
+   skill when deterministic product signals require it.
+5. Update `plan/main_plan.md`, `plan/step_XX_<name>.md`, `GATES.yml`, `DECISIONS.md`, and `EVIDENCE_LOG.md` as phases produce them.
+8a. When a phase reverses, withdraws, or reframes earlier planning, reconcile
+    before advancing: `loop plan-reconcile fanout --decision <id>`, update every
+    listed file, `loop plan-reconcile retire --id <old> --by <new> --reason "<why>"`,
+    then `loop plan-reconcile check` to 0 blockers. A reform is not done until no
+    live file still tells the old story (see `skills/plan-reconcile/SKILL.md`).
+1. Draft `DEPLOYMENT_PLAN.md` only when deployment inputs changed or no draft
+   exists (`python scripts/deployment_plan.py --source plan`). Never
+   blind-regenerate over a hand-maintained file.
+2. Update `memories/MEMORY.md`, `DOUBTS.md`, `HANDOFF.md`, and `.ai/SESSION_LOG.md` - pointers only (3-5 lines each), and only files this run changed.
+3. Run `memory-review` at closeout (applies directly; `--stage` only when the user asks for approval-gated writes).
+4. Long sessions recover from `plan/SESSION_MANIFEST.md` (`## Recall`, `## Last session`) and `HANDOFF.md` - both always current.
+5. Run `loop session-end --command /plan-loop` (mandatory closeout).
+
+6. **Review open doubts** with `loop doubts ask` - blocking doubts only, each with its recorded `Default if unavailable` as the recommended answer. Record answers with `loop doubts resolve <id> "<answer>"` or `loop doubts defer <id> "<reason>"`; never hand-edit the status. If the user is unavailable, defer with a risk note and continue only safe planning work.
+14a. **Settle cross-sub-product contracts.** Run the cross-scope check; an unprovided or still-draft contract another scope is building against is a planning question, not a build-time surprise. See `skills/scope/SKILL.md`.
+1. **Grill the plan** using:
+   - first customer ICP
+   - buyer and budget
+   - real data access
+   - compliance path
+   - wedge sharpness
+   - evidence quality
+   - cloud/deployment fit
+   - tech stack finalization (runtime, frameworks, datastore, migrations, auth, background work, test runners) - no layer left to a build-time default
+   - LLM vendor lock-in and cost
+2. **Run `skills/plan-loop/phases/council.md`** before major product or architecture decisions.
+16a. **For non-trivial architectural choices** (framework, library, database, deployment shape,
+    auth provider, model tier routing), capture the decision as an ADR via
+    `skills/architecture-decision-records/SKILL.md` after council locks it. The ADR is the
+    canonical place for the rationale that future sessions and tasks must cite.
+16b. **For decisions that benefit from constructive role-based feedback** (rather than
+    adversarial council), run `/dev-team` as the four-persona parallel review. Useful
+    when designing a feature, onboarding an initiative, or reframing a decision after
+    council has run once.
+16c. **Agent products:** run `loop auto-agent-skills --write`, read
+    `skills/agent-development/SKILL.md`, and carry its selected architecture, harness,
+    orchestration, evaluation, memory, and operations requirements into the PRD, ADRs,
+    feature spec, tasks, and gates.
+1. **Fact-check claims** before decisions. Add sources to `EVIDENCE_LOG.md`. For research-grounded
+    claims run `skills/research-search/SKILL.md` (`loop research "<query>"`): arXiv for methods and
+    benchmarks, PubMed for clinical/biomedical evidence (healthcare AI: run both), SSRN URL for
+    economics/policy. Preprint-only evidence behind a diagnosis, triage, or treatment claim is
+    recorded as low-confidence until peer-reviewed.
+2. **Update `plan/main_plan.md`** with product-level strategy and the **Deployment & Infrastructure** table. Use `templates/main_plan.template.md` on first initialization.
+3. **Follow `plan/PLAN_BOOTSTRAP.md`** for scale branch (already auto-detected):
+    - **`convenient`:** one step file + feature spec (steps 15-17).
+    - **`platform`:** ultraplan the step named in bootstrap (one step per session), then
+      run that step through feature spec, clarification, checklist, doubts, and task compilation.
+
+### Command
 
 `/plan-loop` (also the entry for `/ultraplan-loop`, `/spec-clarify`, `/spec-checklist`,
 `/resolve-doubts`, which **enter** at one phase and then continue down the pipeline
 to the planning terminus - see `docs/CONTINUATION.md`).
 
-## Progressive disclosure - the one rule
+### Optional Initializer
+
+```bash
+python scripts/init_product.py --name "<product>" --first-step "<step>" --cloud-provider "<cloud>" --cloud-strategy "<single|multi>" --llm-provider "<provider>" --llm-models "<models>"
+```
+
+### Recording a decision or a finding
+
+See `docs/shared/recording.md` - `loop record decision` / `loop record evidence`
+write the claim inline and the detail to `plan/archive/`. Never hand-append to
+`DECISIONS.md` or `EVIDENCE_LOG.md`.
+
+### After the plan exists
+
+Once `plan/main_plan.md` is initialized, route later corrections or additions (not a new
+planning session) to `skills/revise-plan/SKILL.md` (`/revise-plan`) instead of re-running
+grill/council - it loads the full plan surface and edits the right file directly.
+
+### Progressive disclosure - the one rule
 
 > Read the orchestrator (this file) every planning session. Load a **phase file** only when the harness or a command selects it - **and load the next one as you advance through the pipeline**. Do not read all `phases/*.md` up front.
 
@@ -29,7 +131,7 @@ computed from deterministic state (init status, `plan/PLAN_SCALE.md`, ultraplan
 progress, active feature, checklist verdict). Read that line, then open the matching
 phase file.
 
-## Phase router
+### Phase router
 
 | Phase | Load when | File |
 |-------|-----------|------|
@@ -41,7 +143,7 @@ phase file.
 | **resolve-doubts** | planning otherwise complete but `DOUBTS.md` has open items, `/resolve-doubts`, or `PHASE: resolve-doubts` | `phases/resolve-doubts.md` |
 | **task-compiler** | spec checklist Ready and no open doubts → compile tasks, or `PHASE: task-compiler` | `phases/task-compiler.md` |
 
-## Read First (orchestrator only - not the phase files)
+### Read First (orchestrator only - not the phase files)
 
 1. `AGENTS.md`
 2. `memories/SOUL.md`, `memories/USER.md`, `memories/MEMORY.md`
@@ -75,7 +177,7 @@ Read on demand, when the phase you are in actually needs it:
 | Session bookkeeping | `skills/session-lifecycle/SKILL.md`, `skills/memory-review/SKILL.md`, `plan/SESSION_MANIFEST.md` |
 | The product is/includes an AI agent | `skills/agent-builder/SKILL.md` then the selected lifecycle capabilities in `skills/agent-development/SKILL.md` (the manifest adds it when `plan/AUTO_AGENT_SKILLS.md` exists) |
 
-## Needs a decision
+### Needs a decision
 
 `plan/SESSION_MANIFEST.md` carries a **`## Needs a decision`** block when something in
 this workspace has gone out of date. It is absent when there is nothing to do, so if it
@@ -90,129 +192,6 @@ is there, work it before planning or building on top of it:
 
 Never report these to the user as a list of commands to run. Run them, act on what they
 say, and report what changed (`docs/CONTINUATION.md`).
-
-## Loop
-
-```text
-SESSION-START -> READ PHASE -> [grill -> (parent-findings) -> (hierarchy) -> council] -> (platform: ultraplan/step) -> spec-clarify -> spec-checklist -> resolve-doubts -> task-compiler -> SESSION-END
-```
-
-`SESSION-START` and `SESSION-END` are thin bookends (recall + manifest in,
-converge + memory out). In a scoped workspace, sibling findings are not merely
-acknowledged: accepted constraints are folded into this scope's plan/spec/tasks
-before the phase pipeline continues. Never return `loop scope check` or
-`/feature-converge` as user chores.
-
-```text
-SESSION-START → RECALL → PLAN → GRILL → EVIDENCE → PRD → ARCHITECTURE → FEATURE SPEC → TASKS → SESSION-END
-```
-
-1. Internally run `loop session-start --command /plan-loop --text "<user idea>"` for
-   an uninitialized plan. On an initialized plan, the runtime treats text as routing
-   context and does not bootstrap or decompose again. Read `plan/PLAN_BOOTSTRAP.md` +
-   `plan/SESSION_MANIFEST.md`. Note the `PHASE:` line.
-   This runtime call belongs to the coding agent; never ask the user to run it.
-2. `session-start` auto-detects agent-development signals - if `plan/AUTO_AGENT_SKILLS.md` was written, read it and `skills/agent-builder/SKILL.md` before drafting architecture.
-3. **If product is uninitialized**, ask for product name, target user, problem, first product step, constraints, sensitive data, preferred stack, and deployment targets. Capture deployment choices in `plan/main_plan.md` → **Deployment & Infrastructure**:
-   - cloud provider; single-cloud vs multi-cloud; primary region(s); compute model; database hosting; LLM provider and model(s); embedding provider/model; agent runtime; CI/CD platform; secrets management.
-   The stack itself is finalized in the grill phase and captured in `plan/main_plan.md` → **Tech Stack**; the datastore row must match **Database hosting**.
-4. **Reuse rule:** if a deployment answer already exists in `DECISIONS.md`, resolved `DOUBTS.md`, or `plan/main_plan.md`, reuse it, inform the user, and do not ask again unless they want to change it.
-5. If the user is unavailable, record missing inputs in `DOUBTS.md` and do not invent product-specific facts.
-6. Restate the product state from `memories/MEMORY.md` and `plan/main_plan.md`.
-7. **Run the current phase** (load its file from the router), then **immediately advance**: recompute the phase and load the next phase file, repeating until the planning terminus (**tasks compiled + go/no-go**) or a Stop Condition. Do not end the turn asking the user to run the next phase - see `docs/CONTINUATION.md`. Validate claims with sources before adding product decisions; for research-grounded claims use `skills/research-search/SKILL.md` (`loop research "<query>"`) and cite in `EVIDENCE_LOG.md`.
-   Read `plan/AUTO_DOMAIN_SKILLS.md` and load only the selected data, ML, or operations
-   skill when deterministic product signals require it.
-8. Update `plan/main_plan.md`, `plan/step_XX_<name>.md`, `GATES.yml`, `DECISIONS.md`, and `EVIDENCE_LOG.md` as phases produce them.
-7a. When a phase reverses, withdraws, or reframes earlier planning, reconcile
-    before advancing: `loop plan-reconcile fanout --decision <id>`, update every
-    listed file, `loop plan-reconcile retire --id <old> --by <new> --reason "<why>"`,
-    then `loop plan-reconcile check` to 0 blockers. A reform is not done until no
-    live file still tells the old story (see `skills/plan-reconcile/SKILL.md`).
-1. Draft `DEPLOYMENT_PLAN.md` only when deployment inputs changed or no draft
-   exists (`python scripts/deployment_plan.py --source plan`). Never
-   blind-regenerate over a hand-maintained file.
-2. Update `memories/MEMORY.md`, `DOUBTS.md`, `HANDOFF.md`, and `.ai/SESSION_LOG.md` - pointers only (3-5 lines each), and only files this run changed.
-3. Run `memory-review` at closeout (applies directly; `--stage` only when the user asks for approval-gated writes).
-4. Long sessions recover from `plan/SESSION_MANIFEST.md` (`## Recall`, `## Last session`) and `HANDOFF.md` - both always current.
-5. Run `loop session-end --command /plan-loop` (mandatory closeout).
-
-6. **Session start + auto-bootstrap** (pass the user's idea as `--text` only when
-   `plan/main_plan.md` is missing or `UNINITIALIZED`; on an initialized plan the text
-   is routing context and must not rewrite `IDEA.md` or `PRODUCT_MAP.md`):
-   ```bash
-   loop session-start --command /plan-loop --tool "<tool>" --text "<user product idea>"
-   ```
-   Read `plan/PLAN_BOOTSTRAP.md` then `plan/SESSION_MANIFEST.md`. Do **not** ask the user to run scale/decompose/ultraplan manually.
-7. **Detect initialization.** If `plan/main_plan.md` says `Status: **UNINITIALIZED**`, initialize the user's product plan.
-8. **Ask for required product inputs:** product name, target user, problem, first product step, constraints, sensitive data, preferred stack.
-9. **Ask for deployment inputs during planning:** cloud provider, single vs multi-cloud, primary region(s), compute model, database hosting, LLM provider/model, embedding model, agent runtime, CI/CD platform, secrets management. Use `templates/plan_deployment_questions.md` as the checklist.
-10. **Reuse prior answers** from `DECISIONS.md`, resolved `DOUBTS.md`, or existing `plan/main_plan.md` → **Deployment & Infrastructure**. Inform the user when reusing; do not ask again unless they want to change something.
-11. **If the user is unavailable**, record missing inputs in `DOUBTS.md` and do not invent product-specific facts.
-12. **Restate current product state** from `memories/MEMORY.md` and `plan/main_plan.md`, not from chat memory.
-6a. **Settle cross-sub-product contracts.** Run the cross-scope check; an unprovided or still-draft contract another scope is building against is a planning question, not a build-time surprise. See `skills/scope/SKILL.md`.
-1. **Review open doubts** with `loop doubts ask` - blocking doubts only, each with its recorded `Default if unavailable` as the recommended answer. Record answers with `loop doubts resolve <id> "<answer>"` or `loop doubts defer <id> "<reason>"`; never hand-edit the status. If the user is unavailable, defer with a risk note and continue only safe planning work.
-2. **Grill the plan** using:
-   - first customer ICP
-   - buyer and budget
-   - real data access
-   - compliance path
-   - wedge sharpness
-   - evidence quality
-   - cloud/deployment fit
-   - tech stack finalization (runtime, frameworks, datastore, migrations, auth, background work, test runners) - no layer left to a build-time default
-   - LLM vendor lock-in and cost
-3. **Run `skills/plan-loop/phases/council.md`** before major product or architecture decisions.
-9a. **For non-trivial architectural choices** (framework, library, database, deployment shape,
-    auth provider, model tier routing), capture the decision as an ADR via
-    `skills/architecture-decision-records/SKILL.md` after council locks it. The ADR is the
-    canonical place for the rationale that future sessions and tasks must cite.
-9b. **For decisions that benefit from constructive role-based feedback** (rather than
-    adversarial council), run `/dev-team` as the four-persona parallel review. Useful
-    when designing a feature, onboarding an initiative, or reframing a decision after
-    council has run once.
-9c. **Agent products:** run `loop auto-agent-skills --write`, read
-    `skills/agent-development/SKILL.md`, and carry its selected architecture, harness,
-    orchestration, evaluation, memory, and operations requirements into the PRD, ADRs,
-    feature spec, tasks, and gates.
-1. **Fact-check claims** before decisions. Add sources to `EVIDENCE_LOG.md`. For research-grounded
-    claims run `skills/research-search/SKILL.md` (`loop research "<query>"`): arXiv for methods and
-    benchmarks, PubMed for clinical/biomedical evidence (healthcare AI: run both), SSRN URL for
-    economics/policy. Preprint-only evidence behind a diagnosis, triage, or treatment claim is
-    recorded as low-confidence until peer-reviewed.
-2. **Update `plan/main_plan.md`** with product-level strategy and the **Deployment & Infrastructure** table. Use `templates/main_plan.template.md` on first initialization.
-3. **Follow `plan/PLAN_BOOTSTRAP.md`** for scale branch (already auto-detected):
-    - **`convenient`:** one step file + feature spec (steps 15-17).
-    - **`platform`:** ultraplan the step named in bootstrap (one step per session), then
-      run that step through feature spec, clarification, checklist, doubts, and task compilation.
-
-## Optional Initializer
-
-```bash
-python scripts/init_product.py --name "<product>" --first-step "<step>" --cloud-provider "<cloud>" --cloud-strategy "<single|multi>" --llm-provider "<provider>" --llm-models "<models>"
-```
-
-## Recording a decision or a finding
-
-Never hand-append to `DECISIONS.md` or `EVIDENCE_LOG.md`. Both are written with the
-schema-shaped writer, the same discipline `loop doubts resolve` has always had:
-
-```bash
-loop record decision --id D-M-071 --title "<short title>"   --claim "<the decision, one paragraph>"   --detail "<rationale, evidence, consequences - kept in full>" [--supersedes D-M-042]
-
-loop record evidence --id E-M-272 --title "<short title>"   --claim "<the finding, one paragraph>"   --detail "<citations, method, caveats>" --type "<source>" --confidence "<high|medium|low>"
-```
-
-The claim stays inline and is capped at 700 characters; the detail goes straight to
-`plan/archive/`. That is why these files stay inside their read ceilings without ever
-being compacted - a record written this way is already in its final shape. An
-over-long claim is **refused**, with the instruction to move the reasoning to
-`--detail`; do not work around it by editing the file directly.
-
-## After the plan exists
-
-Once `plan/main_plan.md` is initialized, route later corrections or additions (not a new
-planning session) to `skills/revise-plan/SKILL.md` (`/revise-plan`) instead of re-running
-grill/council - it loads the full plan surface and edits the right file directly.
 
 ## Failure modes
 
@@ -232,7 +211,7 @@ Stop and ask the user when:
 - Sensitive or regulated data is requested before the relevant gate passes.
 - A build task would create irreversible architecture.
 - Customer evidence is too weak to justify product development.
-## Scope resolution (unified workspaces)
+### Scope resolution (unified workspaces)
 
 When this workspace plans sub-products as scopes (`plan/products/` exists), decide **which
 sub-product** this run is about before reading a plan or writing a file. You run this,
@@ -262,8 +241,6 @@ Plus `skills/codebase-onboarding/SKILL.md` - and for hand-written legacy code
 `skills/inherit-legacy-style/SKILL.md` - when planning targets an existing product repo
 that has not been onboarded yet.
 
-Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read and write product-state files in the folder you run in - that folder is the workspace. See `docs/DATA_LAYOUT.md`.
-
 1. `AGENTS.md`
 2. `memories/SOUL.md`
 3. `memories/USER.md`
@@ -272,7 +249,7 @@ Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clon
 6. `DOUBTS.md`
 7. `skills/plan-loop/phases/ultraplan.md`
 8. `skills/session-lifecycle/SKILL.md`
-9a. `skills/feature-workflow/SKILL.md`
+8a. `skills/feature-workflow/SKILL.md`
 1. `skills/plan-loop/phases/spec-clarify.md`
 2. `skills/plan-loop/phases/spec-checklist.md`
 3. `skills/plan-loop/phases/council.md`
@@ -302,7 +279,7 @@ bound, and the manifest's `PHASE:` block names the skills the current phase need
 
 Product-state files (`plan/main_plan.md`, `plan/`, `memories/MEMORY.md`, `TASKS.yml`, etc.) must come from the product workspace, not from the reusable `loop-engineer/` repo.
 
-## Cycle checklist (all plan features)
+### Cycle checklist (all plan features)
 
 | Step | Feature | Command / script |
 |------|---------|------------------|
@@ -322,7 +299,7 @@ Product-state files (`plan/main_plan.md`, `plan/`, `memories/MEMORY.md`, `TASKS.
 Session start/end automatically sync the tree; closeout also converges an active feature.
 Never ask the user to run `/feature-converge` between planning steps.
 
-## Always-on lifecycle (first and last step)
+### Always-on lifecycle (first and last step)
 
 ```bash
 loop session-start --command /plan-loop --tool "<tool>"

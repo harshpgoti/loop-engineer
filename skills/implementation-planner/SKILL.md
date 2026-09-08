@@ -20,7 +20,7 @@ Prevent sloppy implementation by planning the smallest safe diff.
 - `skills/codebase-design/SKILL.md` - module, interface, depth, seam, adapter
 - product repo structure
 
-## Planning Checklist
+### Planning Checklist
 
 - What behavior changes?
 - What files/modules are likely touched?

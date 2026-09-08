@@ -30,30 +30,6 @@ Useful for the chain (chain health) and the active product
 | A full observability stack | Datadog, Grafana, or equivalent |
 | A real-time dashboard | a streaming pipeline |
 | An interactive dashboard | a JS framework, not this skill |
-## The Dashboard Spec
-
-The dashboard is described by a YAML file:
-
-```yaml
-dashboard:
-  title: "Chain Health"
-  panels:
-    - title: "Skill count"
-      type: counter
-      source: scripts/chain_bench.py
-    - title: "Test pass rate"
-      type: counter
-      source: python -m unittest discover -s scripts -p "test_*.py"
-    - title: "Open doubts"
-      type: counter
-      source: grep -c "^- \[" DOUBTS.md
-    - title: "Drift"
-      type: table
-      source: scripts/living_docs_audit.py
-```
-
-Each panel has a `title`, a `type` (counter, table, or sparkline), and
-a `source` (a script or a shell command that emits JSON).
 
 ## Output
 
@@ -96,47 +72,7 @@ works offline, in `file://`, on a USB stick. No JS frameworks, no CDN.
 
 ## Related Skills
 
-- `chain-bench` - the source of the data for the chain health
-  dashboard.
-- `release-check` - the trigger for the dashboard regeneration.
-- `living-docs-governance` - the source of the drift panel.
-
-### When to stop
-
-- The YAML spec is malformed or missing required fields; the script
-  emits a clear error and exits non-zero.
-- The spec declares panels whose `source` commands do not return
-  parseable JSON or text; the panel renders as `no data` and the
-  report flags it.
-- The output file's parent directory is not writable; the script
-  exits non-zero.
-- The HTML output exceeds 1 MB; the dashboard is too dense and the
-  output is split or the spec is reviewed.
-
-### When to escalate to the user
-
-- A panel's `source` runs a command that has never been run before;
-  the user verifies it is safe.
-- The dashboard spec is updated in a way that exposes sensitive data
-  to the dashboard (the user confirms what is shown).
-- A release of the chain or product wants to commit a dashboard
-  HTML that contains PII (the user reviews before commit).
-
-### Rollback path
-
-- **A single-panel rollback** is reverting the spec to the previous
-  version and re-running the script. The previous HTML is overwritten
-  on the same path; git `git restore <dashboard.html>` recovers the
-  old version.
-- **A spec rollback** is reverting the YAML spec file; the script
-  regenerates the HTML from the previous spec.
-- **A generated-HTML rollback** is `git checkout <previous-commit> --
-  <dashboard.html>`; the script is rerun on the next release to
-  produce a fresh HTML.
-- **A wrong-data rollback** is reverting the source of the data
-  (e.g. the script that emits the panel's JSON). The dashboard
-  reflects the source's state at regeneration time; the source is
-  the single source of truth.
+`chain-bench`; `release-check` - the trigger for the dashboard regeneration; `living-docs-governance` - the source of the drift panel.
 
 ## Required Reads
 
@@ -149,6 +85,31 @@ works offline, in `file://`, on a USB stick. No JS frameworks, no CDN.
 ```text
 READ the YAML spec -> RUN each panel's source -> EMIT a single self-contained HTML file
 ```
+
+### The Dashboard Spec
+
+The dashboard is described by a YAML file:
+
+```yaml
+dashboard:
+  title: "Chain Health"
+  panels:
+    - title: "Skill count"
+      type: counter
+      source: scripts/chain_bench.py
+    - title: "Test pass rate"
+      type: counter
+      source: python -m unittest discover -s scripts -p "test_*.py"
+    - title: "Open doubts"
+      type: counter
+      source: grep -c "^- \[" DOUBTS.md
+    - title: "Drift"
+      type: table
+      source: scripts/living_docs_audit.py
+```
+
+Each panel has a `title`, a `type` (counter, table, or sparkline), and
+a `source` (a script or a shell command that emits JSON).
 
 ### 1. Write the spec
 
@@ -169,7 +130,7 @@ The HTML is committed to the repo. The user opens it from the file
 system or serves it via a tiny static server. No JS frameworks, no
 CDN, no external dependencies.
 
-## Script
+### Script
 
 ```bash
 python scripts/dashboard.py --spec docs/CHAIN_DASHBOARD.yaml --out docs/CHAIN_DASHBOARD.html

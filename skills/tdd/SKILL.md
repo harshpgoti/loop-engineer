@@ -12,7 +12,23 @@ Inherits `docs/SKILL_CONTRACT.md`.
 The loop is red -> green: write the failing test, then only enough code to pass it. Everything
 below is what makes the tests that loop produces worth keeping.
 
-## Test behaviour, through the interface
+## Approval Criteria (E5)
+
+See `docs/shared/approval-criteria.md` (single copy - do not paste here).
+
+## Required Reads
+
+1. `AGENTS.md`
+2. the active task's acceptance criteria
+3. the test runner configuration
+
+## Loop
+
+```text
+READ acceptance -> WRITE failing test (RED) -> IMPLEMENT minimum passing change (GREEN) -> REFACTOR -> COMMIT checkpoints
+```
+
+### Test behaviour, through the interface
 
 A good test reads like a specification. `user can checkout with valid cart` names a capability
 and survives any refactor that keeps it true, because it does not know how the code is
@@ -28,7 +44,7 @@ Verify through the interface, never around it. Asserting on a database row after
 `create_user` tests the storage layout; asserting that `get_user` returns the name tests the
 capability.
 
-## Seams, agreed before the test is written
+### Seams, agreed before the test is written
 
 A **seam** is the public boundary a test observes from. Tests live at seams, never against
 internals. `skills/codebase-design/SKILL.md` holds the vocabulary.
@@ -41,7 +57,7 @@ checks the tests that were agreed rather than the tests that happened.
 Prefer an existing seam to a new one, and the highest one that reaches the behaviour. The
 fewer seams a codebase has, the better.
 
-## Three anti-patterns
+### Three anti-patterns
 
 **Implementation-coupled** - mocks internal collaborators, tests private methods, asserts call
 counts, or verifies through a side channel. The tell: the test breaks when you refactor and
@@ -66,7 +82,7 @@ imagined behaviour, commit to a structure before the implementation is understoo
 insensitive to real change. Work vertically: one test, one implementation, repeat, each cycle
 responding to what the last one taught you.
 
-## Mocking
+### Mocking
 
 Mock at system boundaries only: external APIs, time, randomness, sometimes the filesystem or
 the database - prefer a test database. Never mock your own modules or internal collaborators.
@@ -75,34 +91,18 @@ Make boundaries mockable by injecting them, and by giving each external operatio
 function rather than one generic fetcher with conditional logic inside it. One shape per mock,
 no branching in test setup.
 
-## Rules of the loop
+### Rules of the loop
 
 1. Red before green. The failing test first, then the minimum code that passes it.
 2. One slice at a time. One seam, one test, one implementation per cycle.
 3. Refactoring is not part of this loop. It belongs to review - `skills/code-reviewer/SKILL.md`.
 4. Do not anticipate the next test. Speculative generality is a review finding.
 
-## Reaching for a real bug
+### Reaching for a real bug
 
 A test that reproduces a reported bug is the feedback loop from
 `skills/diagnose-loop/SKILL.md`, and it must go **red on that bug** before the fix lands. A
 regression test written after a green fix, never seen failing, is evidence of nothing.
-
-## Approval Criteria (E5)
-
-See `docs/shared/approval-criteria.md` (single copy - do not paste here).
-
-## Required Reads
-
-1. `AGENTS.md`
-2. the active task's acceptance criteria
-3. the test runner configuration
-
-## Loop
-
-```text
-READ acceptance -> WRITE failing test (RED) -> IMPLEMENT minimum passing change (GREEN) -> REFACTOR -> COMMIT checkpoints
-```
 
 ## Output
 

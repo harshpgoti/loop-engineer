@@ -31,38 +31,6 @@ drift visible so a human (or a `/docs` pass) can act on it.
 | A first-time onboarding | `codebase-onboarding` |
 | A code-only audit | `code-reviewer` + `qa-validation` |
 | An ADR lifecycle | `/adr` |
-## Drift Categories
-
-| Category | Detection | Severity |
-|---|---|---|
-| **Outdated command or path** | doc references a command/path that does not exist in the repo | high |
-| **Stale API shape** | doc lists a parameter or status code that the code does not return | high |
-| **Wrong version pin** | doc names a version that is no longer the project's version | medium |
-| **Drifted `CLAUDE.md`** | `CLAUDE.md` says X; the code does X+1 | medium |
-| **Missing section** | a new code path has no corresponding doc section | low |
-| **Dead link** | doc links to a URL or path that 404s | low |
-| **Stale generated table** | a generated table (commands, paths, env vars) does not match the source | high |
-
-## Detection Mechanism
-
-For each drift category, a deterministic check:
-
-- **Outdated command/path** - run the command; check exit code; verify the path exists.
-- **Stale API shape** - read the API spec; cross-check against the route file's actual
-  response. Diff the parameter list, the status codes, the response envelope.
-- **Wrong version pin** - parse the version from the doc; parse the version from
-  the manifest; diff.
-- **Drifted `CLAUDE.md`** - read the rule; check the rule against the code's
-  actual behaviour. Diff the named file paths, the named commands, the named
-  env vars.
-- **Missing section** - for every new public function/class/route, check
-  whether the corresponding doc section exists.
-- **Dead link** - HEAD-request every URL in the doc; record non-2xx.
-- **Stale generated table** - regenerate the table; diff against the doc.
-
-A check that requires an LLM (semantic drift, "is this paragraph still true?")
-is **not** in scope for this skill. The deterministic checks are. The LLM
-check is `/docs` with a follow-up doubt.
 
 ## Failure modes
 
@@ -83,10 +51,7 @@ check is `/docs` with a follow-up doubt.
   documentation.
 ## Related Skills
 
-- `docs` - the writer; this skill is the auditor.
-- `codebase-onboarding` - generates docs; this skill keeps them honest.
-- `prod-gap` - the parent that triggers this skill at release time.
-- `release-check` - blocks release on unresolved drift (configurable).
+`docs` - the writer; this skill is the auditor; `codebase-onboarding` - generates docs; this skill keeps them honest; `prod-gap` - the parent that triggers this skill at release time; `release-check` - blocks release on unresolved drift (configurable).
 
 ## Approval Criteria (E5)
 
@@ -103,6 +68,39 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 ```text
 DISCOVER DOC SURFACE -> RUN DETERMINISTIC CHECKS -> EMIT DRIFT REPORT -> FILE TASKS OR DOUBTS
 ```
+
+### Drift Categories
+
+| Category | Detection | Severity |
+|---|---|---|
+| **Outdated command or path** | doc references a command/path that does not exist in the repo | high |
+| **Stale API shape** | doc lists a parameter or status code that the code does not return | high |
+| **Wrong version pin** | doc names a version that is no longer the project's version | medium |
+| **Drifted `CLAUDE.md`** | `CLAUDE.md` says X; the code does X+1 | medium |
+| **Missing section** | a new code path has no corresponding doc section | low |
+| **Dead link** | doc links to a URL or path that 404s | low |
+| **Stale generated table** | a generated table (commands, paths, env vars) does not match the source | high |
+
+### Detection Mechanism
+
+For each drift category, a deterministic check:
+
+- **Outdated command/path** - run the command; check exit code; verify the path exists.
+- **Stale API shape** - read the API spec; cross-check against the route file's actual
+  response. Diff the parameter list, the status codes, the response envelope.
+- **Wrong version pin** - parse the version from the doc; parse the version from
+  the manifest; diff.
+- **Drifted `CLAUDE.md`** - read the rule; check the rule against the code's
+  actual behaviour. Diff the named file paths, the named commands, the named
+  env vars.
+- **Missing section** - for every new public function/class/route, check
+  whether the corresponding doc section exists.
+- **Dead link** - HEAD-request every URL in the doc; record non-2xx.
+- **Stale generated table** - regenerate the table; diff against the doc.
+
+A check that requires an LLM (semantic drift, "is this paragraph still true?")
+is **not** in scope for this skill. The deterministic checks are. The LLM
+check is `/docs` with a follow-up doubt.
 
 ### 1. Discover doc surface
 

@@ -7,12 +7,6 @@ description: Designs and validates production operations, observability, SLOs, i
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Validation
-
-- Health, readiness, alert, and synthetic-journey checks
-- Restore and rollback evidence tied to environment and artifact version
-- Failure exercise evidence plus on-call ownership and escalation verification
-
 ## Output
 
 Return changes, SLO and monitoring coverage, validation evidence, structured findings,
@@ -25,21 +19,17 @@ rollback or recovery path, approval status, and residual reliability risk.
 - Approval status
 - Residual reliability risk
 - Findings (with the Pre-Report Gate applied)
-## Pre-Report Gate
 
-Each HIGH or CRITICAL must clear four questions before it ships. Drop or downgrade if
-any answer is "no":
+### Validation
 
-1. Can I name the exact SLI, SLO, alert, runbook step, or operational artifact (with
-   path and version) under concern?
-2. Can I describe the user-visible failure mode - what breaks, for whom, for how long,
-   in what scenario?
-3. Have I confirmed the rule still applies against the current deployment shape, not
-   against a stale runbook or a forgotten staging environment?
-4. Is the severity defensible at this stage of the product, not just in principle?
+- Health, readiness, alert, and synthetic-journey checks
+- Restore and rollback evidence tied to environment and artifact version
+- Failure exercise evidence plus on-call ownership and escalation verification
 
-A clean operations review is a valid outcome. Stating "no findings" beats manufacturing
-one to look thorough.
+### Pre-Report Gate
+
+`docs/shared/pre-report-gate.md` - the four questions every HIGH or CRITICAL
+clears before it ships. Here, "cite it exactly" means **the exact SLI, SLO, alert, or runbook step, with path and version**.
 
 ## Failure modes
 

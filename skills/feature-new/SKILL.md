@@ -14,14 +14,7 @@ Create a numbered feature spec folder and set it as the active feature.
 2. `plan/main_plan.md`
 3. Active `plan/step_*.md` (if any)
 
-## Script
-
-```bash
-loop feature new "<title>" --step plan/step_XX_<name>.md
-loop feature list
-```
-
-## Wired From
+### Wired From
 
 - `/plan-loop` step 14-15 (after step plan, before task-compiler)
 - `/loop-engine` when entering planning for a new module
@@ -55,3 +48,10 @@ resolve-doubts → task-compiler. See `docs/CONTINUATION.md`.
 6. Run `loop feature new` with `--step` pointing at the related step file.
 7. Fill `spec.md` from PRD / step plan content - do not duplicate entire step plan; link and summarize.
 8. **Continue into `/spec-clarify` yourself** - then `/spec-checklist` → resolve-doubts → task-compiler. Do not stop here and list those as steps for the user.
+
+### Script
+
+```bash
+loop feature new "<title>" --step plan/step_XX_<name>.md
+loop feature list
+```

@@ -11,42 +11,7 @@ Show the platform and every sub-product from the unified workspace. A sub-produc
 lives under `plan/products/<slug>/`; only its code may live in another directory or repo.
 There is no parent/child plan synchronization or second `.loop-engineer/` workspace.
 
-## Run
-
-Use `loop scope list` for dependency order and scope state, then `loop scope check` for
-contract integrity. Use `loop scope show <slug>` when one scope needs detail. The shell
-commands are internal runtime operations; run them for the user.
-
-## What to report
-
-- platform root;
-- each scope's map id, plan folder, code folder, status, and immediate task/gate;
-- dependency order and any cycles;
-- contracts provided and consumed;
-- contract findings: unprovided, unimplemented, breaking, or consumer-unnotified;
-- the next actionable scope or shared-platform task.
-
-## Rules
-
-- Resolve scope before any write.
-- Never infer a missing scope selection as shared-platform work.
-- Cross-scope interfaces live in `plan/contracts/`; do not infer them from prose.
-- A scope's deep product pack is its folder. Its internal steps and features live under
-  that folder's `steps/` and `features/`.
-- `loop scope absorb` is the one-way migration path for a legacy sub-product that still
-  has its own `.loop-engineer/`; it is not a second supported steady-state layout.
-
-- **Read-only.** Reporting is this command's product; changes belong to `/scope` or `/revise-plan`.
-- Sub-products are scopes discovered under `plan/products/` and bound by `scope.json.map_id`.
-- A legacy product folder with its own `.loop-engineer/` is only an absorb candidate;
-  do not report it as a second live plan workspace.
-## Closeout
-
-Report the scope table, dependency order, contract findings, and one next action.
-
 ## Required Reads
-
-Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read product-state files in the folder you run in.
 
 1. `AGENTS.md`
 2. `plan/SESSION_MANIFEST.md`
@@ -67,13 +32,42 @@ Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clon
 SESSION-START -> RESOLVE SCOPE -> LIST DEPENDENCIES -> CHECK CONTRACTS -> RECOMMEND NEXT COMMAND
 ```
 
-## Script
+### Rules
+
+- Resolve scope before any write.
+- Never infer a missing scope selection as shared-platform work.
+- Cross-scope interfaces live in `plan/contracts/`; do not infer them from prose.
+- A scope's deep product pack is its folder. Its internal steps and features live under
+  that folder's `steps/` and `features/`.
+- `loop scope absorb` is the one-way migration path for a legacy sub-product that still
+  has its own `.loop-engineer/`; it is not a second supported steady-state layout.
+- **Read-only.** Reporting is this command's product; changes belong to `/scope` or `/revise-plan`.
+- Sub-products are scopes discovered under `plan/products/` and bound by `scope.json.map_id`.
+- A legacy product folder with its own `.loop-engineer/` is only an absorb candidate;
+  do not report it as a second live plan workspace.
+
+### Script
 
 ```bash
 loop scope list                     # sub-products, in dependency order
 loop scope check                    # contracts, dangling refs, cycles
 loop workspace tree                 # this workspace and the scopes it holds
 ```
+
+### Run
+
+Use `loop scope list` for dependency order and scope state, then `loop scope check` for
+contract integrity. Use `loop scope show <slug>` when one scope needs detail. The shell
+commands are internal runtime operations; run them for the user.
+
+### What to report
+
+- platform root;
+- each scope's map id, plan folder, code folder, status, and immediate task/gate;
+- dependency order and any cycles;
+- contracts provided and consumed;
+- contract findings: unprovided, unimplemented, breaking, or consumer-unnotified;
+- the next actionable scope or shared-platform task.
 
 ## Continuation
 
@@ -92,3 +86,7 @@ Return:
 3. Dependency order and cycles
 4. Contract findings and their affected providers/consumers
 5. Next recommended command
+
+### Closeout
+
+Report the scope table, dependency order, contract findings, and one next action.

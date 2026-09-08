@@ -24,33 +24,6 @@ REQUIRED_PATHS = [
     "CODEX.md",
     "OPENCODE.md",
     "GROK.md",
-    "commands/setup-loop-engine.md",
-    "commands/plan-loop.md",
-    "commands/revise-plan.md",
-    "commands/ask-loop.md",
-    "commands/develop-product.md",
-    "commands/loop-engine.md",
-    "commands/prod-gap.md",
-    "commands/status.md",
-    "commands/doctor.md",
-    "commands/sync-loop-state.md",
-    "commands/release-check.md",
-    "commands/deployment-plan.md",
-    "commands/session-recall.md",
-    "commands/memory-review.md",
-    "commands/migrate-import.md",
-    "commands/session-start.md",
-    "commands/session-end.md",
-    "commands/frontend-animation.md",
-    "commands/feature-new.md",
-    "commands/spec-clarify.md",
-    "commands/spec-checklist.md",
-    "commands/resolve-doubts.md",
-    "commands/feature-converge.md",
-    "commands/product-tree.md",
-    "commands/eval-loop.md",
-    "commands/ultraplan-loop.md",
-    "commands/upgrade-loop-engineer.md",
     "skills/setup-loop-engine/SKILL.md",
     "skills/plan-loop/SKILL.md",
     "skills/revise-plan/SKILL.md",
@@ -66,13 +39,23 @@ REQUIRED_PATHS = [
     "skills/session-recall/SKILL.md",
     "skills/memory-review/SKILL.md",
     "skills/migrate-import/SKILL.md",
+    "skills/session-start/SKILL.md",
+    "skills/session-end/SKILL.md",
     "skills/frontend-animation/SKILL.md",
+    "skills/feature-new/SKILL.md",
+    "skills/spec-clarify/SKILL.md",
+    "skills/spec-checklist/SKILL.md",
+    "skills/resolve-doubts/SKILL.md",
+    "skills/feature-converge/SKILL.md",
+    "skills/product-tree/SKILL.md",
+    "skills/eval-loop/SKILL.md",
+    "skills/ultraplan-loop/SKILL.md",
+    "skills/upgrade-loop-engineer/SKILL.md",
     "skills/session-lifecycle/SKILL.md",
     "skills/feature-workflow/SKILL.md",
     "skills/plan-loop/phases/spec-clarify.md",
     "skills/plan-loop/phases/spec-checklist.md",
     "skills/plan-loop/phases/resolve-doubts.md",
-    "skills/feature-converge/SKILL.md",
     "skills/plan-loop/phases/ultraplan.md",
     "skills/frontend-animation/references/ui-motion.md",
     "skills/frontend-animation/references/gsap-animation.md",
@@ -84,7 +67,6 @@ REQUIRED_PATHS = [
     "skills/frontend-animation/references/quality-checklists.md",
     "skills/frontend-animation/references/external-skill-chain.md",
     "skills/frontend-animation/examples/motion-patterns.md",
-    "skills/upgrade-loop-engineer/SKILL.md",
     "skills/plan-loop/phases/council.md",
     "skills/plan-loop/phases/task-compiler.md",
     "skills/implementation-planner/SKILL.md",
@@ -109,7 +91,6 @@ REQUIRED_PATHS = [
     "templates/session_recall.template.md",
     "templates/memory_review.template.md",
     "templates/plan_deployment_questions.md",
-    "templates/compact.template.md",
     "templates/starter/docs/ACCEPTANCE_CRITERIA.md",
     "templates/starter/docs/TEST_PLAN.md",
     "templates/starter/docs/interview_script.md",
@@ -123,8 +104,6 @@ REQUIRED_PATHS = [
     "templates/feature_research.template.md",
     "templates/feature_spec_checklist.template.md",
     "templates/product_map.template.md",
-    "skills/product-tree/SKILL.md",
-    "skills/eval-loop/SKILL.md",
     "scripts/workspace_tree.py",
     "scripts/scope_paths.py",
     "scripts/scope_absorb.py",
@@ -237,10 +216,8 @@ REQUIRED_PATHS = [
     "loop",
     "install.sh",
     "install.ps1",
-    "scripts/compact_context.py",
     "scripts/upgrade_loop_engineer.py",
     "scripts/validate_outputs.py",
-    "templates/starter/COMPACT.md",
     "templates/starter/plan/main_plan.md",
     "templates/starter/plan/README.md",
     "templates/starter/DOUBTS.md",
@@ -264,19 +241,22 @@ SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".tmp"}
 FEATURE_WIRING = [
     ("AGENTS.md", "/feature-new"),
     ("AGENTS.md", "/feature-converge"),
-    ("commands/plan-loop.md", "PLAN_BOOTSTRAP"),
-    ("commands/plan-loop.md", "/plan-loop <user's full product idea>"),
-    ("commands/loop-engine.md", "PLAN_BOOTSTRAP"),
     ("skills/plan-loop/SKILL.md", "PLAN_BOOTSTRAP"),
-    ("commands/plan-loop.md", "loop feature new"),
-    ("commands/plan-loop.md", "loop session-end"),
-    ("commands/develop-product.md", "feature converge"),
-    ("commands/develop-product.md", "AUTO_SKILLS"),
-    ("commands/develop-product.md", "loop session-end"),
-    ("commands/loop-engine.md", "session-start"),
-    ("commands/loop-engine.md", "feature-converge"),
-    ("commands/loop-engine.md", "commands/plan-loop.md"),
-    ("commands/loop-engine.md", "commands/develop-product.md"),
+    # The old form asserted the usage line of `commands/plan-loop.md`, which no longer
+    # exists. What the assertion was protecting - that the user's idea is the input the
+    # command carries into the session - is now expressed by the session-start call.
+    ("skills/plan-loop/SKILL.md", '--text "<user product idea>"'),
+    ("skills/loop-engine/SKILL.md", "PLAN_BOOTSTRAP"),
+    ("skills/plan-loop/SKILL.md", "PLAN_BOOTSTRAP"),
+    ("skills/plan-loop/SKILL.md", "loop feature new"),
+    ("skills/plan-loop/SKILL.md", "loop session-end"),
+    ("skills/develop-product/SKILL.md", "feature converge"),
+    ("skills/develop-product/SKILL.md", "AUTO_SKILLS"),
+    ("skills/develop-product/SKILL.md", "loop session-end"),
+    ("skills/loop-engine/SKILL.md", "session-start"),
+    ("skills/loop-engine/SKILL.md", "feature-converge"),
+    ("skills/loop-engine/SKILL.md", "skills/plan-loop/SKILL.md"),
+    ("skills/loop-engine/SKILL.md", "skills/develop-product/SKILL.md"),
     ("skills/loop-engine/SKILL.md", "feature-converge"),
     ("skills/loop-engine/SKILL.md", "session-start"),
     ("skills/plan-loop/phases/task-compiler.md", "tasks.md"),
@@ -296,7 +276,7 @@ FEATURE_WIRING = [
     ("scripts/session_lifecycle.py", "read_active_feature"),
 ]
 
-MAIN_LOOP_COMMANDS = ["commands/plan-loop.md", "commands/develop-product.md", "commands/loop-engine.md"]
+MAIN_LOOP_COMMANDS = ["skills/plan-loop/SKILL.md", "skills/develop-product/SKILL.md", "skills/loop-engine/SKILL.md"]
 
 MAIN_LOOP_FEATURES = [
     "session-start",
@@ -446,25 +426,34 @@ def check_command_reachability(errors: list[str]) -> None:
         errors.append(f"MANUAL_BY_DESIGN lists `loop {name}`, which is no longer a command - drop it.")
 
 
-# A skill nothing points at is as unreachable as a CLI command nothing names. Users type
-# slash commands, so the only skills that ever run are the ones a command file reaches -
-# directly, or through another skill it already reaches. Reference skills such as
-# `codebase-design` are reached that way and are fine; a skill reached by nothing is dead
-# weight that still costs a reader's attention every time they scan the folder.
+# A skill nothing points at is as unreachable as a CLI command nothing names.
+#
+# What "points at it" means changed when `commands/` was removed. This check used to seed
+# its walk from root `*.md` plus `commands/*.md`, on the assumption that a command file
+# named each skill by path. With `commands/` gone and AGENTS.md's 101-row table gone with
+# it, that seed set collapsed and the check reported ~120 of 128 skills as dead - on every
+# `loop update`, for skills that route perfectly well.
+#
+# The routing model it should encode is the one AGENTS.md states and `skill_audit`'s
+# SKILL-REACHABILITY-006 already implements: **a user-invocable skill is reachable by
+# construction**, because its frontmatter `description` is the trigger the host routes on.
+# Only `user-invocable: false` skills - model-invoked knowledge like `codebase-design` -
+# need a parent that names them.
 def _skill_refs(text: str, known: set[str]) -> set[str]:
     return set(re.findall(r"skills/([a-z0-9-]+)/", text)) & known
 
 
 def check_skill_reachability(errors: list[str]) -> None:
-    skills = {p.parent.name: p.parent for p in (ROOT / "skills").glob("*/SKILL.md")}
+    from skill_meta import command_skills, skill_files
+
+    skills = {p.parent.name: p.parent for p in skill_files(ROOT)}
     if not skills:
         return
-    entry = list(ROOT.glob("*.md")) + list((ROOT / "commands").glob("*.md"))
-    queue = [
-        name
-        for path in entry
-        for name in _skill_refs(path.read_text(encoding="utf-8", errors="ignore"), set(skills))
-    ]
+    # Entry points: every skill a user can type, plus anything the root files name.
+    queue = [p.parent.name for p in command_skills(ROOT)]
+    for path in ROOT.glob("*.md"):
+        queue += _skill_refs(path.read_text(encoding="utf-8", errors="ignore"), set(skills))
+
     seen: set[str] = set()
     while queue:
         name = queue.pop()
@@ -476,9 +465,9 @@ def check_skill_reachability(errors: list[str]) -> None:
 
     for name in sorted(set(skills) - seen):
         errors.append(
-            f"`skills/{name}/` is reached by no command file and by no skill a command "
-            "reaches, so nothing will ever load it. Point at it from the command that owns "
-            "the capability, or from a skill that command already reads."
+            f"`skills/{name}/` sets `user-invocable: false` and no reachable skill names "
+            "it, so nothing will ever load it. Point at it from the skill that owns the "
+            "capability, or drop `user-invocable: false` so a user can type it."
         )
 
 
@@ -487,28 +476,36 @@ def check_skill_reachability(errors: list[str]) -> None:
 # `/resolve-doubts`, `/eval-loop`, `/product-tree-sync` and `/diagnose-loop` all shipped
 # without ever appearing in it. AGENTS.md's Portable Commands table is the source of truth;
 # an alias row does not need its own README entry, since it points at a command that has one.
-COMMAND_ROW = re.compile(r"^\| `(/[a-z0-9-]+)` \| (?P<meaning>[^|]*)\|", re.M)
+#
+# The source of truth moved. It used to be AGENTS.md's Portable Commands table, which was
+# deleted deliberately - it restated all 101 commands, named two files per row, and was
+# 20,878 bytes read on every invocation. With the table gone this check reported only
+# "AGENTS.md has no Portable Commands table", which is true and useless.
+#
+# The skills are the registry now, so ask them directly: every skill a user can type
+# should appear in the README under the name they would type it by (`/adr`, not
+# `/architecture-decision-records`). An alias needs no separate row - it points at a
+# command that has one.
+def documented_commands() -> dict[str, set[str]]:
+    from skill_meta import public_names
 
-
-def documented_commands() -> list[tuple[str, str]]:
-    text = (ROOT / "AGENTS.md").read_text(encoding="utf-8", errors="ignore")
-    return [(m.group(1), m.group("meaning").strip()) for m in COMMAND_ROW.finditer(text)]
+    return public_names(ROOT)
 
 
 def check_readme_covers_commands(errors: list[str]) -> None:
-    pairs = documented_commands()
-    if not pairs:
-        errors.append("AGENTS.md has no Portable Commands table - nothing can be checked against it.")
+    commands = documented_commands()
+    if not commands:
+        errors.append("no user-invocable skills found - nothing can be checked against README.md.")
         return
     readme = (ROOT / "README.md").read_text(encoding="utf-8", errors="ignore")
-    for name, meaning in pairs:
-        if meaning.lower().startswith("alias for"):
+    for skill, names in sorted(commands.items()):
+        if any(re.search(rf"/{re.escape(n)}\b", readme) for n in names):
             continue
-        if name not in readme:
-            errors.append(
-                f"`{name}` is in AGENTS.md's Portable Commands table but not in README.md, "
-                "so nobody reading the README knows it exists. Add it to the matching section."
-            )
+        typed = " or ".join(f"`/{n}`" for n in sorted(names))
+        errors.append(
+            f"{typed} reaches `skills/{skill}/` but no such name appears in README.md, "
+            "so nobody reading the README knows it exists. Add it to the matching section."
+        )
 
 
 # AGENTS.md #13: never end a turn by telling the user to run a command you could have
@@ -521,7 +518,7 @@ def check_readme_covers_commands(errors: list[str]) -> None:
 # declared, not inferred.
 HANDS_BACK = re.compile(r"hand off to\s+`?/", re.I)
 READ_ONLY_BY_DESIGN = {
-    "commands/product-tree.md": "a read-only view; resolving is a different command",
+    "skills/product-tree/SKILL.md": "a read-only view; resolving is a different command",
     "skills/ask-loop/SKILL.md": "answers questions without writing, by design",
 }
 
@@ -580,7 +577,7 @@ def check_flow_covers_phases(errors: list[str]) -> None:
         for phase in phases:
             if phase.lower() not in text:
                 errors.append(
-                    f"commands/loop-engine.md never names the `{phase}` phase, which the "
+                    f"skills/loop-engine/SKILL.md never names the `{phase}` phase, which the "
                     f"{branch} router can select. An agent following its flow would skip it."
                 )
 

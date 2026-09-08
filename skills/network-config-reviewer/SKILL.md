@@ -28,29 +28,6 @@ auditor.
 | A live diagnosis (a service is down) | `network-troubleshooter` |
 | A design question (the topology itself is wrong) | `network-architect` |
 | A code change | `/develop-product` |
-## The Audit Categories
-
-| Category | Severity | What to look for |
-|---|---|---|
-| **SSH v1 enabled** | Critical | `ip ssh version 2` (Cisco) — v1 must be disabled |
-| **Plaintext credentials** | Critical | `username X password 0 Y` — must use `secret` instead of `password` |
-| **SNMP public/private** | Critical | `snmp-server community public RO` — must be removed |
-| **Missing NTP** | High | `ntp server ...` — required for log correlation |
-| **Missing AAA** | High | `aaa new-model` + `aaa authentication login` — required for centralized auth |
-| **Telnet enabled** | High | `line vty 0 4` + `transport input telnet` — must be SSH only |
-| **HTTP server enabled** | Medium | `ip http server` — must be disabled |
-| **Logging insufficient** | Medium | `logging host ...` + `logging trap ...` — required for incident response |
-
-Each category has a one-line remediation. The audit is
-**read-only**: it does not modify the running-config.
-
-## Validation
-
-- The running-config is recent (the device was not rebooted
-  between retrieval and audit).
-- Each finding cites the config line; the maintainer verifies
-  before editing.
-- The audit is read-only; the chain does not modify the config.
 
 ## Output
 
@@ -72,6 +49,14 @@ line, category, severity, and remediation.
 | 24 | Plaintext credential | Critical | Use `secret` instead of `password` |
 | ... |
 ```
+
+### Validation
+
+- The running-config is recent (the device was not rebooted
+  between retrieval and audit).
+- Each finding cites the config line; the maintainer verifies
+  before editing.
+- The audit is read-only; the chain does not modify the config.
 
 ## Failure modes
 
@@ -121,10 +106,7 @@ The skill is read-only; rollback is N/A. The chain halts when:
 
 ## Related Skills
 
-- `network-architect` - the design counterpart.
-- `network-troubleshooter` - the live-diagnosis counterpart.
-- `security-compliance` - the chain's security review.
-- `operations-reviewer` - the role that owns this discipline.
+`network-architect`; `network-troubleshooter` - the live-diagnosis counterpart; `security-compliance`; `operations-reviewer` (role) - the role that owns this discipline.
 
 ## Required Reads
 
@@ -137,6 +119,22 @@ The skill is read-only; rollback is N/A. The chain halts when:
 ```text
 RETRIEVE the running-config -> WALK the audit categories -> CITE the line for each finding -> EMIT a report with severity and remediation
 ```
+
+### The Audit Categories
+
+| Category | Severity | What to look for |
+|---|---|---|
+| **SSH v1 enabled** | Critical | `ip ssh version 2` (Cisco) — v1 must be disabled |
+| **Plaintext credentials** | Critical | `username X password 0 Y` — must use `secret` instead of `password` |
+| **SNMP public/private** | Critical | `snmp-server community public RO` — must be removed |
+| **Missing NTP** | High | `ntp server ...` — required for log correlation |
+| **Missing AAA** | High | `aaa new-model` + `aaa authentication login` — required for centralized auth |
+| **Telnet enabled** | High | `line vty 0 4` + `transport input telnet` — must be SSH only |
+| **HTTP server enabled** | Medium | `ip http server` — must be disabled |
+| **Logging insufficient** | Medium | `logging host ...` + `logging trap ...` — required for incident response |
+
+Each category has a one-line remediation. The audit is
+**read-only**: it does not modify the running-config.
 
 1. **Retrieve the running-config** from the device (SSH + `show
    running-config` for Cisco, equivalent for other vendors).

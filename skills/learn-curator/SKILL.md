@@ -29,18 +29,6 @@ runtime that does the work.
 | Recording a one-off observation | `learn` (the user's intent for the v2 model) |
 | Reviewing the memory budget | `/memory-review` |
 | Archiving the session | `/session-end` |
-## Promotion Gate
-
-A candidate observation is eligible when **all** are true:
-
-- Same fingerprint in **3+ distinct sessions** (the promotion count).
-- Average confidence across sessions **≥ 0.8** (the promotion threshold).
-- The pattern + evidence contain no sensitive data (regex pre-check).
-- The pattern is not a per-product fact; the candidate is a general
-  pattern, not a per-build configuration.
-
-A candidate that fails the gate stays in `observations.jsonl` and is
-re-evaluated on the next curator run.
 
 ## Output
 
@@ -53,7 +41,7 @@ re-evaluated on the next curator run.
   (recommended answer: stage the promotion).
 - A staged record at `.loop/pending/learning-<fingerprint>.json`.
 - A short digest at `plan/LEARN_DIGEST.md`.
-## Sensitive Data
+### Sensitive Data
 
 The regex pre-check rejects any candidate whose pattern + evidence
 contains:
@@ -84,20 +72,8 @@ internal review.
   recurs 3+ times is a config bug, not a learning.
 ## Related Skills
 
-- `continuous-learning-v2` - the v2 model documentation; this skill
-  is the runtime.
-- `memory-review` - the consumer of the staged records; runs the
-  actual promotion to `memories/MEMORY.md`.
-- `recursive-decision-ledger` - the analogous skill for architecture
-  decisions; this skill is for behavioural patterns.
-- `/session-end` - the typical entry point; the curator runs as
-  part of session-end closeout.
+`continuous-learning-v2` - the v2 model documentation; this skill is the runtime; `memory-review` - the consumer of the staged records; runs the actual promotion to `memories/MEMORY.md`; `recursive-decision-ledger` - the analogous skill for architecture decisions; this skill is for behavioural patterns; `continuous-learning-v2` - the v2 model documentation; this command is the runtime; `memory-review` - the consumer of the staged records; `recursive-decision-ledger` - the analogous skill for architecture decisions.
 
-- `continuous-learning-v2` - the v2 model documentation; this
-  command is the runtime.
-- `memory-review` - the consumer of the staged records.
-- `recursive-decision-ledger` - the analogous skill for architecture
-  decisions.
 ## Required Reads
 
 1. `AGENTS.md`
@@ -110,6 +86,19 @@ internal review.
 ```text
 READ observations -> COMPUTE candidates (3+ sessions, 0.8+ confidence) -> APPLY promotion gate -> SURFACE eligible candidates (one at a time) -> STAGE record under .loop/pending/
 ```
+
+### Promotion Gate
+
+A candidate observation is eligible when **all** are true:
+
+- Same fingerprint in **3+ distinct sessions** (the promotion count).
+- Average confidence across sessions **≥ 0.8** (the promotion threshold).
+- The pattern + evidence contain no sensitive data (regex pre-check).
+- The pattern is not a per-product fact; the candidate is a general
+  pattern, not a per-build configuration.
+
+A candidate that fails the gate stays in `observations.jsonl` and is
+re-evaluated on the next curator run.
 
 ### 1. Read the observations
 

@@ -64,9 +64,70 @@ Run on a project that already has `.ai-style-rules.md`. The sniff:
 
 The output is a small delta against the existing file, not a full rewrite.
 
-## Output File
+The file lives in the active workspace, not in the app:
 
-```markdown
+```
+.ai-style-rules.md     # in repo root
+```
+
+The chain reads the file before any code change. `AGENTS.md` #9 (minimal diffs,
+match surrounding conventions) is enforced by this file.
+
+## Failure modes
+
+### Anti-patterns
+
+- **Imposing LE defaults on a legacy project.** A chain that writes async/await
+  into a synchronous codebase is a chain that has not read the file. Read the
+  file.
+- **Citing a pattern that is not actually common.** A pattern with one example
+  is a single data point, not a convention. Require at least three observations
+  before recording a rule.
+- **Listing "DONTs" that are obvious.** "Do not commit secrets" is in every
+  project; it is not a project-specific DONT. Reserve the section for
+  project-specific things the chain has been tempted to "fix."
+- **Treating the file as a refactor backlog.** The DONTs are not a punch list;
+  they are the boundary. Refactors belong in their own work.
+- **Updating the file on every commit.** The file is updated by `/inherit-legacy-style`
+  Branch B, not by routine commits. Stable style rules do not change weekly.
+## Related Skills
+
+`codebase-onboarding` - the parent workflow that triggers this when needed; `code-reviewer` - per-PR checks against the recorded style; `codebase-design` - the seam vocabulary that sits underneath style.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `docs/ONBOARDING.md` (when present)
+3. existing `.ai-style-rules.md`, if any
+4. the project's source tree
+
+## Loop
+
+```text
+DETECT existing .ai-style-rules.md -> Branch A (first-time) | Branch B (incremental sniff) -> WRITE .ai-style-rules.md
+```
+
+### Branch A (first-time)
+
+1. Walk four dimensions: file anatomy, state and control flow, infrastructure,
+   error handling.
+2. Cite `file:line` for every observed pattern; drop uncited patterns.
+3. Identify 3-5 Golden Files (most idiomatic in the project).
+4. List Naming, State-Control, and explicit DONTs.
+
+### Branch B (incremental)
+
+1. Read existing rules.
+2. Diff new code against the rules.
+3. Emit a small delta: which rules still hold, which are stale, which new ones
+   emerged.
+
+## Output
+
+`.ai-style-rules.md` in the repo root - a delta against the existing file on
+Branch B, a full write on Branch A:
+
+````markdown
 # Style rules for <project>
 
 ## Source of truth
@@ -101,76 +162,7 @@ The output is a small delta against the existing file, not a full rewrite.
 
 ## Evolution log
 - <date>: <change>
-```
-
-The file lives in the active workspace, not in the app:
-
-```
-.ai-style-rules.md     # in repo root
-```
-
-The chain reads the file before any code change. `AGENTS.md` #9 (minimal diffs,
-match surrounding conventions) is enforced by this file.
-
-## Failure modes
-
-### Anti-patterns
-
-- **Imposing LE defaults on a legacy project.** A chain that writes async/await
-  into a synchronous codebase is a chain that has not read the file. Read the
-  file.
-- **Citing a pattern that is not actually common.** A pattern with one example
-  is a single data point, not a convention. Require at least three observations
-  before recording a rule.
-- **Listing "DONTs" that are obvious.** "Do not commit secrets" is in every
-  project; it is not a project-specific DONT. Reserve the section for
-  project-specific things the chain has been tempted to "fix."
-- **Treating the file as a refactor backlog.** The DONTs are not a punch list;
-  they are the boundary. Refactors belong in their own work.
-- **Updating the file on every commit.** The file is updated by `/inherit-legacy-style`
-  Branch B, not by routine commits. Stable style rules do not change weekly.
-## Related Skills
-
-- `codebase-onboarding` - the parent workflow that triggers this when needed.
-- `code-reviewer` - per-PR checks against the recorded style.
-- `codebase-design` - the seam vocabulary that sits underneath style.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `docs/ONBOARDING.md` (when present)
-3. existing `.ai-style-rules.md`, if any
-4. the project's source tree
-
-## Loop
-
-```text
-DETECT existing .ai-style-rules.md -> Branch A (first-time) | Branch B (incremental sniff) -> WRITE .ai-style-rules.md
-```
-
-## Branch A (first-time)
-
-1. Walk four dimensions: file anatomy, state and control flow, infrastructure,
-   error handling.
-2. Cite `file:line` for every observed pattern; drop uncited patterns.
-3. Identify 3-5 Golden Files (most idiomatic in the project).
-4. List Naming, State-Control, and explicit DONTs.
-
-## Branch B (incremental)
-
-1. Read existing rules.
-2. Diff new code against the rules.
-3. Emit a small delta: which rules still hold, which are stale, which new ones
-   emerged.
-
-## Output
-
-`.ai-style-rules.md` in the active workspace, with:
-
-- Source of truth block (date, branch, generator)
-- Golden Files
-- Naming / State / Error handling / DONTs
-- Evolution log
+````
 
 ## Continuation
 

@@ -30,19 +30,6 @@ silently). The audit surfaces dead, broken, or unowned automations.
 | A security review | `security-compliance` |
 | A performance review | `latency-critical-systems` |
 | A docs review | `living-docs-governance` |
-## What the Audit Walks
-
-| Source | What it checks |
-|---|---|
-| `.claude/settings.json*` and equivalents | registered hooks; matched scripts exist |
-| `harnesses/*.json` | trust + invocation fields consistent with the LE app |
-| `scripts/` | every script has a matching test; deprecated scripts removed |
-| `manifests/install_profiles.json` | every capability in a profile has a positive context budget |
-| `manifests/capabilities.json` | every command in a capability is reachable from at least one activation source |
-| `manifests/agents.json` | every role has `model` and `hands_off_to`; assurance roles are independent from builders |
-| `docs/UPGRADE.md` and similar | upgrade paths reference current code, not deprecated scripts |
-| `templates/` | all templates are referenced by at least one command or skill |
-| GitHub Actions / `.github/workflows/` | all referenced scripts exist; all secrets are declared |
 
 ## Output
 
@@ -66,12 +53,7 @@ list. The report is read-only; the maintainer triages.
   name the fix for each finding, not just the finding.
 ## Related Skills
 
-- `code-reviewer` - the per-PR review; the audit is the whole-project
-  view.
-- `release-check` - the consumer of the audit; treats
-  stale or unowned automations as release blockers.
-- `living-docs-governance` - the docs side of the audit; this skill
-  is the automation side.
+`code-reviewer` - the per-PR review; the audit is the whole-project view; `release-check` - the consumer of the audit; treats stale or unowned automations as release blockers; `living-docs-governance`.
 
 ## Required Reads
 
@@ -84,6 +66,20 @@ list. The report is read-only; the maintainer triages.
 ```text
 WALK the LE app's automation surface -> CLASSIFY each automation (healthy / stale / unowned / risky) -> EMIT plan/AUTOMATION_AUDIT.md
 ```
+
+### What the Audit Walks
+
+| Source | What it checks |
+|---|---|
+| `.claude/settings.json*` and equivalents | registered hooks; matched scripts exist |
+| `harnesses/*.json` | trust + invocation fields consistent with the LE app |
+| `scripts/` | every script has a matching test; deprecated scripts removed |
+| `manifests/install_profiles.json` | every capability in a profile has a positive context budget |
+| `manifests/capabilities.json` | every command in a capability is reachable from at least one activation source |
+| `manifests/agents.json` | every role has `model` and `hands_off_to`; assurance roles are independent from builders |
+| `docs/UPGRADE.md` and similar | upgrade paths reference current code, not deprecated scripts |
+| `templates/` | all templates are referenced by at least one command or skill |
+| GitHub Actions / `.github/workflows/` | all referenced scripts exist; all secrets are declared |
 
 ### 1. Run the audit
 

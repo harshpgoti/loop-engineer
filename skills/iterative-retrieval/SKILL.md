@@ -91,12 +91,7 @@ the best available answer with a "low confidence" flag. The chain
   step.
 ## Related Skills
 
-- `research-search` - the literature search; this skill is the
-  in-workspace equivalent.
-- `ask-loop` - the question-answering skill; the output of
-  `iterative-retrieval` feeds into `ask-loop`'s synthesis.
-- `safeguard` - the prompt-level defence; the synthesis step
-  applies the E7 baseline to untrusted corpus content.
+`research-search`; `ask-loop` - the question-answering skill; the output of `iterative-retrieval` feeds into `ask-loop`'s synthesis; `safeguard` - the prompt-level defence; the synthesis step applies the E7 baseline to untrusted corpus content.
 
 ## Required Reads
 
@@ -144,7 +139,7 @@ presents the answer to the user; the user may accept or push back.
 A push-back triggers another round (the question is refined based
 on the user's correction).
 
-## Script
+### Script
 
 ```bash
 python scripts/iterative_retrieval.py --workspace <ws> --query "<the question>" --corpus <dir> --out plan/RETRIEVAL.json

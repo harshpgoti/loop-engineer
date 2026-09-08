@@ -5,20 +5,21 @@ metadata:
   origin: community
 user-invocable: false
 ---
+
+# Agent Payment Execution (x402)
+
+Enable AI agents to make policy-gated payments with built-in spending controls. Uses the x402 HTTP payment protocol and MCP tools so agents can pay for external services, APIs, or other agents without custodial risk.
+
 ## Loop Engineer integration
 
 See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-# Agent Payment Execution (x402)
-
-Enable AI agents to make policy-gated payments with built-in spending controls. Uses the x402 HTTP payment protocol and MCP tools so agents can pay for external services, APIs, or other agents without custodial risk.
-
 ## When to use
 
 Use when: your agent needs to pay for an API call, purchase a service, settle with another agent, enforce per-task spending limits, or manage a non-custodial wallet. Pairs naturally with cost-aware-llm-pipeline and security-review skills.
-## Decision Tree
+### Decision Tree
 
 Choose the integration path based on whether your agent is buying access to a paid API or charging others for one:
 
@@ -32,7 +33,7 @@ Choose the integration path based on whether your agent is buying access to a pa
 | Java API charges agents | Use the x402-compatible Java seller SDK docs for Spring Boot 2/3, Java EE, or Jakarta |
 | Python API charges agents | Check the current x402-compatible payment provider repository before implementation; a Python seller guide may not be available |
 
-## Supported Networks
+### Supported Networks
 
 - `agentwallet-sdk`: use the package docs to confirm current network coverage before production. Base Sepolia is the safest development default; Base mainnet is the production path called out by the original skill.
 - x402-compatible payment provider / X Layer: current seller docs target X Layer (`eip155:196`) and USDT0 settlement. Fetch current SDK docs before generating production code because payment packages and facilitator behavior can change quickly.
@@ -211,7 +212,7 @@ main().catch((err) => {
 });
 ```
 
-## Production Reference
+### Production Reference
 
 - **npm**: [`agentwallet-sdk`](https://www.npmjs.com/package/agentwallet-sdk)
 - **Protocol spec**: [x402.org](https://x402.org)

@@ -26,7 +26,7 @@ maintenance check, or when adding a new skill/command/role.
 LOAD manifests -> WALK inventory -> CHECK drift across 4 dimensions -> EMIT report
 ```
 
-## Script
+### Script
 
 ```bash
 python scripts/self_audit.py
@@ -69,10 +69,6 @@ as a doubt in `DOUBTS.md` (per the product convention; this script runs
 in the LE app, not the product, so doubts are recorded in
 `docs/LE_DRIFTS.md` instead).
 
-## Composed surface
+### Composed surface
 
 This skill is one member of the chain's meta surface; `skills/chain-meta/SKILL.md` describes how it relates to the others.
-
-## Prompt defense
-
-See `skills/safeguard/SKILL.md` (single copy - do not paste here).

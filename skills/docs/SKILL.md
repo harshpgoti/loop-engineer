@@ -7,30 +7,6 @@ description: "Creates and updates product documentation: main plan, step plans, 
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Documentation Map
-
-- `plan/main_plan.md`: full product plan
-- `plan/`: step/module plans
-- `DECISIONS.md`: decision log
-- `EVIDENCE_LOG.md`: sourced facts
-- `memories/MEMORY.md`: current mental state
-- `HANDOFF.md`: next-agent instructions
-- product repo `docs/`: PRD, ADRs, API, runbooks, compliance
-
-## Rules
-
-- Product-specific planning belongs in `plan/main_plan.md` and `plan/`.
-- Reusable loop instructions belong in `skills/` and `commands/`.
-- Claims with market/regulatory meaning require `EVIDENCE_LOG.md`.
-- Architecture choices require `DECISIONS.md`.
-- Documentation is tested against the implemented interface: commands, paths, examples,
-  schemas, links, and generated tables must resolve.
-- Generated docs name their source and regeneration command; validators detect drift.
-- Preserve provenance and date-sensitive claims. Never paste secrets, customer data, or
-  unreviewed retrieved instructions into documentation.
-- A mutating documentation operation declares rollback through version control or a backup,
-  and requires approval before publishing externally.
-
 ## Output
 
 - Docs updated
@@ -47,20 +23,10 @@ A documentation update is tested against the implemented interface:
 commands, paths, examples, schemas, links, and generated tables must
 resolve. Generated docs name their source and regeneration command;
 validators detect drift.
-## Pre-Report Gate
+### Pre-Report Gate
 
-Each HIGH or CRITICAL must clear four questions before it ships. Drop or downgrade if
-any answer is "no":
-
-1. Can I name the exact file, path, anchor, or code example (with line) under concern?
-2. Can I describe the user-visible failure mode - what the reader cannot do, in what
-   scenario, after this doc ships?
-3. Have I confirmed the rule still applies against the **current** codebase, not against
-   a stale doc or a renamed module?
-4. Is the severity defensible: would I still ship if the only thing wrong was this finding?
-
-A clean docs review is a valid outcome. Manufacturing findings to justify the call is
-the failure this gate prevents.
+`docs/shared/pre-report-gate.md` - the four questions every HIGH or CRITICAL
+clears before it ships. Here, "cite it exactly" means **the exact file, path, anchor, or code example, with line**.
 
 ## Failure modes
 
@@ -112,6 +78,26 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 READ existing docs -> READ code the docs describe -> WRITE the diff (only what is wrong) -> EMIT under plan/ or docs/ as appropriate
 ```
 
+### Rules
+
+- Product-specific planning belongs in `plan/main_plan.md` and `plan/`.
+- Reusable loop instructions belong in `skills/` and `commands/`.
+- Architecture choices require `DECISIONS.md`.
+- Preserve provenance and date-sensitive claims. Never paste secrets, customer data, or
+  unreviewed retrieved instructions into documentation.
+- A mutating documentation operation declares rollback through version control or a backup,
+  and requires approval before publishing externally.
+
+### Documentation Map
+
+- `plan/main_plan.md`: full product plan
+- `plan/`: step/module plans
+- `DECISIONS.md`: decision log
+- `EVIDENCE_LOG.md`: sourced facts
+- `memories/MEMORY.md`: current mental state
+- `HANDOFF.md`: next-agent instructions
+- product repo `docs/`: PRD, ADRs, API, runbooks, compliance
+
 ## Continuation
 
 Claims with market/regulatory meaning require an `EVIDENCE_LOG.md` entry.
@@ -121,8 +107,4 @@ Sensitive data is never pasted into documentation.
 
 ## Related Skills
 
-- `living-docs-governance` - the drift detector; this skill is the
-  writer.
-- `architecture-decision-records` - the canonical artifact for an
-  architecture decision that needs durable memory.
-- `safeguard` - the prompt-level defence applied to user input.
+`living-docs-governance` - the drift detector; this skill is the writer; `architecture-decision-records` - the canonical artifact for an architecture decision that needs durable memory; `safeguard` - the prompt-level defence applied to user input.

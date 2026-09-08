@@ -65,3 +65,34 @@ def command_skills(root: Path) -> list[Path]:
 
 def command_names(root: Path) -> list[str]:
     return [p.parent.name for p in command_skills(root)]
+
+
+# Documented aliases: the name a user types, mapped to the skill folder that serves it.
+# `install_skills` writes a router per alias so skills-only tools resolve it too, and
+# `self_audit` had grown its own partial copy of the same table. Two copies of the map
+# that decides what `/adr` means is how one of them comes to be missing `/all-in-one`.
+COMMAND_TO_SKILL: dict[str, str] = {
+    "startup-discovery-loop": "plan-loop",
+    "startup-build-loop": "develop-product",
+    "all-in-one": "loop-engine",
+    # Same capability under two names with identical descriptions - the pair the
+    # routing paper calls a confusion gap. One skill, and the old name still routes.
+    "decision-ledger": "recursive-decision-ledger",
+    "adr": "architecture-decision-records",
+    "dynamic-workflow": "dynamic-workflow-mode",
+}
+
+
+def public_names(root: Path) -> dict[str, set[str]]:
+    """Skill folder -> every `/name` a user could type to reach it.
+
+    Both directions of the alias table are real, which is why this is a set and not one
+    name. `/adr` is what the README documents and `architecture-decision-records` is not;
+    `/plan-loop` is what it documents and `/startup-discovery-loop` is the alias. A check
+    asking "is this command documented?" passes on any of the names.
+    """
+    aliases: dict[str, set[str]] = {}
+    for alias, skill in COMMAND_TO_SKILL.items():
+        aliases.setdefault(skill, set()).add(alias)
+    return {p.parent.name: {p.parent.name} | aliases.get(p.parent.name, set())
+            for p in command_skills(root)}

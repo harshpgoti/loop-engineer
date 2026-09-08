@@ -5,15 +5,16 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
+
+# Enterprise Agent Ops
+
+Use this skill for cloud-hosted or continuously running agent systems that need operational controls beyond single CLI sessions.
+
 ## Loop Engineer integration
 
 See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-# Enterprise Agent Ops
-
-Use this skill for cloud-hosted or continuously running agent systems that need operational controls beyond single CLI sessions.
 
 ## Operational Domains
 

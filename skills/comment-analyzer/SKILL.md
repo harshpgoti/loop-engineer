@@ -33,25 +33,6 @@ read-only: it produces a report, not edits.
 | A code review | `code-reviewer` |
 | A docs review | `living-docs-governance` |
 | A type design review | `type-design-analyzer` |
-## The Four Buckets
-
-| Bucket | Meaning | Action |
-|---|---|---|
-| **Inaccurate** | The comment does not match what the code does. | Edit the comment to match the code, or edit the code to match the comment. |
-| **Stale** | The comment was true at some point but the code has moved on. | Delete the comment, or update it. |
-| **Incomplete** | The comment is true but partial; it omits a case the code handles. | Add the missing case. |
-| **Low-value** | The comment is true but trivial; it restates the code's syntax. | Delete the comment. |
-
-A comment that is in any of the first three buckets is a finding. A
-comment in the fourth bucket is a suggestion, not a finding.
-
-## Validation
-
-- The classification is deterministic: the same input produces the
-  same output. The chain is not asked to be clever.
-- The findings cite the file and line; the maintainer verifies
-  before editing.
-- The report is read-only; the chain does not modify the code.
 
 ## Failure modes
 
@@ -87,13 +68,9 @@ The skill is read-only; rollback is N/A. The chain halts when:
 
 ## Related Skills
 
-- `code-reviewer` - reads the diff for Spec/Standards smells.
-- `code-simplifier` - edits the code based on the report.
-- `living-docs-governance` - the doc-side equivalent; the
-  comment-analyzer is the in-code equivalent.
-- `documentation-reviewer` - the role that owns this discipline.
+`code-reviewer` - reads the diff for Spec/Standards smells; `code-simplifier` - edits the code based on the report; `living-docs-governance` - the doc-side equivalent; the comment-analyzer is the in-code equivalent; `documentation-reviewer` (role) - the role that owns this discipline.
 
-## Related agents
+### Related agents
 
 - `documentation-reviewer` is the role that owns this discipline.
 
@@ -107,6 +84,18 @@ The skill is read-only; rollback is N/A. The chain halts when:
 ```text
 WALK the source files -> CLASSIFY each comment into 4 buckets -> EMIT a Markdown report
 ```
+
+### The Four Buckets
+
+| Bucket | Meaning | Action |
+|---|---|---|
+| **Inaccurate** | The comment does not match what the code does. | Edit the comment to match the code, or edit the code to match the comment. |
+| **Stale** | The comment was true at some point but the code has moved on. | Delete the comment, or update it. |
+| **Incomplete** | The comment is true but partial; it omits a case the code handles. | Add the missing case. |
+| **Low-value** | The comment is true but trivial; it restates the code's syntax. | Delete the comment. |
+
+A comment that is in any of the first three buckets is a finding. A
+comment in the fourth bucket is a suggestion, not a finding.
 
 ### 1. Walk the surface
 
@@ -141,6 +130,14 @@ code, compares it to the comment, and records the bucket.
 
 A Markdown report with the four-bucket classification and a per-comment
 list with file, line, comment snippet, bucket, and suggestion.
+
+### Validation
+
+- The classification is deterministic: the same input produces the
+  same output. The chain is not asked to be clever.
+- The findings cite the file and line; the maintainer verifies
+  before editing.
+- The report is read-only; the chain does not modify the code.
 
 ## Continuation
 

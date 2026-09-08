@@ -21,7 +21,7 @@ Use before release, after a feature, or as a CI gate.
 READ .loop/dev_config.json -> RUN the configured test command -> EMIT pass/fail
 ```
 
-## Script
+### Script
 
 ```bash
 python scripts/dev.py test --workspace <ws>            # standard

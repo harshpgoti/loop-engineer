@@ -30,47 +30,14 @@ truth for *what* HANDOFF.md must contain and *how* to write it well.
 | A short-lived internal note (use a TODO in the task body) | `/task` tools |
 | A per-file change (the commit message) | git |
 | A human-readable summary for non-engineers | `/docs` |
-## The 7-Field Format
-
-Every `HANDOFF.md` has the same seven fields. The order is fixed. Empty
-fields are recorded as "—"; the absence of a field is the bug.
-
-```markdown
-# HANDOFF
-
-**Date:** <ISO 8601 with timezone>
-**Last command:** <the command that wrote this>
-**Active feature:** <feature id, or "—">
-**Active task:** <task id, or "—">
-**Sub-product / scope:** <slug, or "—">
-**Session id:** <the state.db row id>
-
-## State
-<one paragraph: what changed in this run; what is true now>
-
-## Open questions
-- <doubt ids and one-line descriptions>
-
-## Next concrete action
-1. <the exact command, task, or manual action>
-2. <fallback if the first is blocked>
-```
-
-A hand-off with all seven fields filled is complete. A hand-off with
-"open questions" empty is a sign that the run finished without leaving
-a thread for the next session; the next session will rediscover the
-question.
 
 ## Output
 
-A single `HANDOFF.md` file with the seven fields. The chain's
-`loop session-end` reads it; the chain's `loop session-start` writes
-it (or accepts the prior one).
+A single `HANDOFF.md` with the canonical seven fields. `loop session-end` writes it;
+`loop session-start` reads it. A hand-off missing any field is incomplete, and
+`/self-audit` flags it.
 
-A single `HANDOFF.md` file with the canonical 7 fields. A hand-off
-without all seven fields is incomplete; the audit (via
-`/self-audit`) flags it.
-## Write budget
+### Write budget
 
 Write the entry with the writer, not by hand:
 
@@ -113,18 +80,7 @@ never rotated, so durable guidance goes there and is kept current in place.
   reconcile, not pick a winner.
 ## Related Skills
 
-- `session-lifecycle` - the always-on session management; this
-  skill is the HANDOFF.md discipline.
-- `plan-loop` - the planning chain; writes a hand-off at the end
-  of planning.
-- `develop-product` - the build chain; writes a hand-off at the
-  end of each task and at the end of the run.
-- `feature-converge` - the post-build drift check; writes a
-  hand-off if drift is found.
-- `release-check` - the pre-launch gate; writes a hand-off if
-  blockers are open.
-- `prod-gap` - the production-readiness report; writes a hand-off
-  when blockers are escalated.
+`session-lifecycle` - the always-on session management; this skill is the HANDOFF.md discipline; `plan-loop` - the planning chain; writes a hand-off at the end of planning; `develop-product` - the build chain; writes a hand-off at the end of each task and at the end of the run; `feature-converge` - the post-build drift check; writes a hand-off if drift is found; `release-check` - the pre-launch gate; writes a hand-off if blockers are open; `prod-gap` - the production-readiness report; writes a hand-off when blockers are escalated.
 
 ## Required Reads
 
@@ -138,6 +94,36 @@ never rotated, so durable guidance goes there and is kept current in place.
 ```text
 READ the current state (active feature, task, doubts) -> WRITE HANDOFF.md with the 7 fields -> UPDATE state.db
 ```
+
+### The 7-Field Format
+
+Every `HANDOFF.md` has the same seven fields. The order is fixed. Empty
+fields are recorded as "—"; the absence of a field is the bug.
+
+````markdown
+# HANDOFF
+
+**Date:** <ISO 8601 with timezone>
+**Last command:** <the command that wrote this>
+**Active feature:** <feature id, or "—">
+**Active task:** <task id, or "—">
+**Sub-product / scope:** <slug, or "—">
+**Session id:** <the state.db row id>
+
+## State
+<one paragraph: what changed in this run; what is true now>
+
+## Open questions
+- <doubt ids and one-line descriptions>
+
+## Next concrete action
+1. <the exact command, task, or manual action>
+2. <fallback if the first is blocked>
+````
+
+A hand-off with all seven fields filled is complete. One with "open questions"
+empty means the run left no thread for the next session, which will rediscover
+the question instead.
 
 ### 1. The writing rule
 

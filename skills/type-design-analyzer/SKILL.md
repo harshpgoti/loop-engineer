@@ -31,27 +31,6 @@ impossible to represent?"
 | A refactor | `code-simplifier` |
 | A dead-code removal | `refactor-cleaner` |
 | A performance fix | `performance-optimizer` |
-## The Four Axes
-
-| Axis | Question | What to look for |
-|---|---|---|
-| **Encapsulation** | Are the fields private? Are the invariants enforced? | Public fields; getters that return mutable state; no constructor validation. |
-| **Invariant Expression** | Do the types make the invariant obvious? | `string` for an enum, `int` for a state, `Optional[T]` for a required value. |
-| **Usefulness** | Do the operations do what the type is for? | A `User` type with no `login` method; a `Money` type with no `add`. |
-| **Enforcement** | Are the types enforced at runtime? | Type assertions in the constructor; `NewType` for distinct types; branded types for IDs. |
-
-Each axis is scored 0-3. The total is 0-12. A total of 0-4 is a finding
-("the type does not earn its keep"); 5-8 is acceptable; 9-12 is
-excellent.
-
-## Validation
-
-- The score is consistent: the same type scored twice produces the
-  same score.
-- The findings cite the file and line; the maintainer verifies
-  before editing.
-- The score is not a gate: a low score is a finding, not a stop
-  condition. The maintainer decides whether to fix.
 
 ## Output
 
@@ -78,6 +57,15 @@ with file, line, axis, and one-line remediation.
 2. Replace `status: str` with `status: Status` where `Status` is an
    enum.
 ```
+
+### Validation
+
+- The score is consistent: the same type scored twice produces the
+  same score.
+- The findings cite the file and line; the maintainer verifies
+  before editing.
+- The score is not a gate: a low score is a finding, not a stop
+  condition. The maintainer decides whether to fix.
 
 ## Failure modes
 
@@ -112,10 +100,7 @@ The skill is read-only; rollback is N/A. The chain halts when:
 
 ## Related Skills
 
-- `code-reviewer` - reads the diff for Spec/Standards smells.
-- `code-simplifier` - the behavior-preserving refactorer.
-- `refactor-cleaner` - the dead-code hunter.
-- `architect` - the role that owns this discipline.
+`code-reviewer` - reads the diff for Spec/Standards smells; `code-simplifier`; `refactor-cleaner`; `architect` (role) - the role that owns this discipline.
 
 ## Required Reads
 
@@ -128,6 +113,19 @@ The skill is read-only; rollback is N/A. The chain halts when:
 ```text
 READ the type and its callers -> SCORE each of 4 axes (Encapsulation, Invariant Expression, Usefulness, Enforcement) -> EMIT a report with score, findings, and remediation
 ```
+
+### The Four Axes
+
+| Axis | Question | What to look for |
+|---|---|---|
+| **Encapsulation** | Are the fields private? Are the invariants enforced? | Public fields; getters that return mutable state; no constructor validation. |
+| **Invariant Expression** | Do the types make the invariant obvious? | `string` for an enum, `int` for a state, `Optional[T]` for a required value. |
+| **Usefulness** | Do the operations do what the type is for? | A `User` type with no `login` method; a `Money` type with no `add`. |
+| **Enforcement** | Are the types enforced at runtime? | Type assertions in the constructor; `NewType` for distinct types; branded types for IDs. |
+
+Each axis is scored 0-3. The total is 0-12. A total of 0-4 is a finding
+("the type does not earn its keep"); 5-8 is acceptable; 9-12 is
+excellent.
 
 1. **Identify the type** under review. A single class, struct, or
    interface.

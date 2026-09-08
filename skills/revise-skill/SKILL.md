@@ -27,7 +27,7 @@ audit pattern to verify the result.
 IDENTIFY target skill -> READ existing SKILL.md + the contract -> STATE the revision in one sentence -> EDIT -> RUN audit (skill_audit, agent_registry, self_audit) -> RUN tests -> COMMIT minimal diff
 ```
 
-## Pre-Edit Checklist
+### Pre-Edit Checklist
 
 Before editing, confirm:
 
@@ -40,7 +40,7 @@ Before editing, confirm:
 
 If any of these is unclear, ask the user before editing.
 
-## Edit
+### Edit
 
 Open the skill's `SKILL.md` in the editor of choice. Use the existing
 section structure: `# Purpose`, `# Read First`, `# Workflow`, `# Output`,
@@ -58,7 +58,7 @@ update the manifests **in the same commit**:
 - The new role's `manifests/agents.json` entry — if a new role claims
   this skill.
 
-## Post-Edit Validation
+### Post-Edit Validation
 
 Run the three audits in order:
 
@@ -77,7 +77,7 @@ python -m unittest discover -s scripts -p "test_*.py"
 If any audit or test fails, the change is incomplete. Address the
 failure before committing.
 
-## Commit
+### Commit
 
 Single commit, single skill, minimal diff. The commit message names the
 skill and the rationale:
@@ -118,12 +118,7 @@ before it lands, and `git checkout -- <path>` (or the named backup) restores the
 prior state. See `docs/shared/stop-rollback.md`.
 ## Related Skills
 
-- `skill-scout` - the pre-creation scout; this command is for editing
-  existing skills, not creating new ones.
-- `safeguard` - the prompt-level defence; revisions to user-input-
-  processing skills should re-apply the baseline.
-- `codebase-design` - the seam vocabulary; revisions that touch
-  interfaces should re-cite it.
+`skill-scout` - the pre-creation scout; this command is for editing existing skills, not creating new ones; `safeguard` - the prompt-level defence; revisions to user-input- processing skills should re-apply the baseline; `codebase-design` - the seam vocabulary; revisions that touch interfaces should re-cite it.
 
 ## Output
 

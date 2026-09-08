@@ -29,18 +29,6 @@ Every claim is cited; no claim is unsourced.
 | A market size estimate (TAM/SAM/SOM) | `market-research` |
 | A product strategy decision | `product-manager` role |
 | A sales pitch | out of LE's scope |
-## The Three-Layer Map
-
-| Layer | Definition | Example |
-|---|---|---|
-| **Direct** | Same product, same wedge, same user | A competing CRUD app for the same role |
-| **Indirect** | Different product, same job | A spreadsheet solving the same user job |
-| **Substitute** | No product, manual workflow | A team doing the work by hand |
-
-A direct competitor is the hardest to differentiate from. An
-indirect competitor is the most dangerous when the user is "good
-enough" with the indirect. A substitute is the most dangerous when
-the manual workflow is "free" and the new product has a cost.
 
 ## Output
 
@@ -81,12 +69,7 @@ competitor table, and the sources. Every claim is cited.
   spreadsheet; the latter is strategy.
 ## Related Skills
 
-- `market-research` - the market sizing skill; this skill is the
-  competitor mapping.
-- `product-manager` - the role that owns positioning; this skill
-  is the data source.
-- `plan-loop` - the planning chain; the competitive map feeds
-  the wedge and the kill criterion.
+`market-research` - the market sizing skill; this skill is the competitor mapping; `product-manager` (role) - the role that owns positioning; this skill is the data source; `plan-loop` - the planning chain; the competitive map feeds the wedge and the kill criterion.
 
 ## Required Reads
 
@@ -99,6 +82,19 @@ competitor table, and the sources. Every claim is cited.
 ```text
 STATE the wedge -> DISCOVER competitors (direct / indirect / substitute) -> MAP wedge + advantage per competitor -> SYNTHESISE positioning -> EMIT plan/COMPETITIVE.md
 ```
+
+### The Three-Layer Map
+
+| Layer | Definition | Example |
+|---|---|---|
+| **Direct** | Same product, same wedge, same user | A competing CRUD app for the same role |
+| **Indirect** | Different product, same job | A spreadsheet solving the same user job |
+| **Substitute** | No product, manual workflow | A team doing the work by hand |
+
+A direct competitor is the hardest to differentiate from. An
+indirect competitor is the most dangerous when the user is "good
+enough" with the indirect. A substitute is the most dangerous when
+the manual workflow is "free" and the new product has a cost.
 
 ### 1. State the wedge
 

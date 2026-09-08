@@ -27,7 +27,36 @@ either refines the prior winner or replaces it through a promotion gate.
 | A tactical implementation choice | commit message, `TASKS.yml` |
 | A one-off product strategy decision | `plan/main_plan.md` and `DECISIONS.md` |
 | The same question repeating inside one session | `DOUBTS.md` |
-## File Layout
+
+## Failure modes
+
+### Anti-patterns
+
+- **Re-deciding without reading the prior.** A revisit that ignores the prior winner
+  is a fresh decision in disguise - use `/adr`.
+- **Promoting without evidence.** A `promote` outcome without `fresh_info` is an
+  unsourced reversal; the promotion gate rejects it.
+- **Dropping the prior winner silently.** A decision replaced without `Supersedes:`
+  is a lie future readers will believe.
+- **One file per decision.** The ledger is one JSONL file, one line per revisit.
+- **Rationale in chat only.** If the revisit is not in `decisions.jsonl`, it did
+  not happen.
+## Related Skills
+
+`architecture-decision-records` - the canonical artifact for the decision body; `session-recall` - surfaces prior decisions from `state.db`; `continuous-learning-v2` - records agent-level observations about decisions, not the decisions themselves.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `<workspace>/.loop/ledger/decisions.jsonl` (the existing ledger)
+
+## Loop
+
+```text
+READ the existing ledger -> DETERMINE outcome (reaffirm | promote | supersede) -> APPEND one line -> MIRROR to DECISIONS.md and/or ADR
+```
+
+### File Layout
 
 The ledger lives in the active workspace, not in the app:
 
@@ -40,7 +69,7 @@ The ledger lives in the active workspace, not in the app:
 Each line is a self-contained JSON object. The file is append-only; never rewrite an
 existing line. New lines either reaffirm the prior winner or attempt a promotion.
 
-## Record Schema
+### Record Schema
 
 ```json
 {
@@ -68,59 +97,24 @@ not invent a new choice. A revisit with new evidence that does not change the an
 should `reaffirm` and record what the new evidence was (so the next session can see
 the chain of evidence).
 
-## Promotion Gate
+### Promotion Gate
 
-A new choice replaces the prior winner only when **all** of these are true:
+A new choice replaces the prior winner only when **all** hold:
 
-1. The new evidence (`fresh_info`) was not available at the time of the prior winner.
-2. The new choice is recorded in `DECISIONS.md` or in an ADR with the same `id`.
-3. The change is approved by a named approver (the user, a `release-manager` role, or
-   a `product-manager` role when delegated).
-4. The previous decision's status moves to `superseded` in the same operation; the
-   prior winner is never silently dropped.
+1. The `fresh_info` was not available when the prior winner was chosen.
+2. The new choice is recorded in `DECISIONS.md` or an ADR under the same `id`.
+3. A named approver signed off (the user, or a `release-manager` / `product-manager`
+   role when delegated).
+4. The prior decision moves to `superseded` in the same operation - never dropped
+   silently.
 
-If any of these is missing, the new choice does not enter the ledger as `promote`. It
-is recorded as a `fresh_info` entry on the next revisit, until the gate is satisfied.
+Miss any one and the choice does not enter as `promote`; it is carried as `fresh_info`
+on the next revisit until the gate is satisfied.
 
-## Sensitive Data
+### Sensitive Data
 
-- Never include secrets, customer data, or PII in the ledger.
-- Truncate URLs to the host when they may carry credentials or tokens.
-- The ledger is debug-readable by anyone with workspace access; do not write what
-  should not be visible.
-
-## Failure modes
-
-### Anti-patterns
-
-- **Re-deciding without reading the prior.** A revisit that ignores the prior winner
-  is a fresh decision in disguise; use `/adr` instead.
-- **Promoting without evidence.** A `promote` outcome without `fresh_info` is an
-  unsourced reversal; the promotion gate rejects it.
-- **Silently dropping the prior winner.** A decision replaced without `Supersedes:`
-  is a lie future readers will believe.
-- **One big file per decision.** The ledger is a single JSONL file; each line is a
-  revisit. Do not split into one file per id.
-- **Recording the rationale in chat only.** The ledger is the durable record. If the
-  revisit is not in `decisions.jsonl`, it did not happen.
-## Related Skills
-
-- `architecture-decision-records` - the canonical artifact for the decision body.
-- `plan-loop/phases/council.md` - the venue for re-deciding under adversarial review.
-- `session-recall` - surfaces prior decisions from `state.db`.
-- `learn` - records agent-level observations about decisions, not the decisions
-  themselves.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `<workspace>/.loop/ledger/decisions.jsonl` (the existing ledger)
-
-## Loop
-
-```text
-READ the existing ledger -> DETERMINE outcome (reaffirm | promote | supersede) -> APPEND one line -> MIRROR to DECISIONS.md and/or ADR
-```
+Never write secrets, customer data, or PII to the ledger, and truncate URLs to the host
+when they may carry credentials. Anyone with workspace access can read it.
 
 ### 1. Detect a recurring decision
 
@@ -163,8 +157,8 @@ If the outcome is `promote` or `supersede`:
 - write or update the ADR (see `architecture-decision-records`);
 - the prior winner's status moves to `superseded` everywhere it appears.
 
-If the outcome is `reaffirm`: do not change `DECISIONS.md` or the ADR; the ledger line
-is the record that the decision was re-examined and held.
+On `reaffirm`, change neither - the ledger line is the record that the decision was
+re-examined and held.
 
 ## Output
 
@@ -178,23 +172,3 @@ The next session reads the ledger before any decision. A prior answer
 that was reaffirmed is the default; a prior answer that was superseded
 is the resolved answer; a prior answer that was deferred is a Stop
 Condition for the next revisit.
-
-## Invocation (merged from decision-ledger)
-
-description: "Append a revisit to the recursive decision ledger. Use when a recurring decision is Invoke when the user types /decision-ledger or asks for this workflow."
-If the user says `/decision-ledger`, `append a revisit`, `record this revisit`, or asks
-1. `.loop/ledger/decisions.jsonl` (existing ledger)
-2. `docs/adr/` (the canonical ADRs)
-3. `state.db` (search for prior revisits of the same id)
-READ LEDGER -> DETERMINE OUTCOME (reaffirm | promote | supersede) -> APPEND ONE LINE -> MIRROR TO DECISIONS.MD AND/OR ADR
-  "approved_by": "<required for promote or supersede>"
-A new choice replaces the prior winner only when **all** are true:
-1. The new evidence (`fresh_info`) was not available at the prior decision.
-2. The prior winner's status moves to `superseded` everywhere it appears.
-If any is missing, the new choice does not enter as `promote`. Record it as
-`fresh_info` on the next revisit until the gate is satisfied.
-`reaffirm` → no further action; the ledger line is the record.
-`promote` / `supersede` → mirror to `DECISIONS.md` and/or ADR, mark prior as superseded.
-1. The appended ledger line
-2. The mirrored updates to `DECISIONS.md` and/or ADR (if any)
-3. The next action (if a promotion gate was missing)

@@ -5,15 +5,16 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
+
+# Autonomous Agent Harness
+
+Turn agent harness into a persistent, self-directing agent system using only native features and MCP servers.
+
 ## Loop Engineer integration
 
 See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-# Autonomous Agent Harness
-
-Turn agent harness into a persistent, self-directing agent system using only native features and MCP servers.
 
 ## Consent and Safety Boundaries
 
@@ -29,7 +30,7 @@ Prefer dry-run plans and local queue files before enabling recurring or event-dr
 - User says "run this every day", "check on this regularly", "keep monitoring"
 - Wants autonomous loop behaviour on top of the host harness
 - Needs computer use combined with scheduled execution
-## Architecture
+### Architecture
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -177,7 +178,7 @@ description: Persistent task queue for autonomous operation
 - [x] Daily standup: reviewed 3 PRs, 2 issues
 ```
 
-## Loop Engineer Building Blocks
+### Loop Engineer Building Blocks
 
 | Capability | Loop Engineer Equivalent | How |
 |------------|---------------|----|
@@ -270,7 +271,7 @@ Trigger: 30 min before each calendar event
 5. Write prep doc to memory
 ```
 
-## Constraints
+### Constraints
 
 - Cron tasks run in isolated sessions — they don't share context with interactive sessions unless through memory.
 - Computer use requires explicit permission grants. Don't assume access.

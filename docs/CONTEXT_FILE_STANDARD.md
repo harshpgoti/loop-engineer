@@ -73,18 +73,47 @@ runtime, never what the file weighs on disk.
 
 ### 4. Budgets
 
+Two budgets, because two things are being paid for.
+
+**Always-on** - read every session, whatever the task. Every word is paid on every
+run, so the numbers are 2511.12884's directly: 500 is its 485-word median rounded,
+600 its "diminishing returns" line.
+
 | File | Target | Hard ceiling |
 |---|---|---|
 | `AGENTS.md` | <= 700 words | 900 |
 | Tool adapter (`CLAUDE.md`, ...) | <= 200 words | 300 |
-| `SKILL.md` body | <= 500 words | 600, waived only with a stated reason |
 | Frontmatter `description` | <= 25 words | 30 |
+
+The `description` cap is the sharpest of these: all 128 sit in context on every
+session before a single body loads, so each word is paid ~128 times over.
+
+**On demand** - read once, by the run that needs it.
+
+| File | Target | Hard ceiling |
+|---|---|---|
+| `SKILL.md` body | <= 800 words | 1,000, waived only with a stated reason |
 | `docs/*.md` | <= 1,200 words | split beyond that |
 
-500 is 2511.12884's 485-word median rounded; 600 is its "diminishing returns"
-line. The `description` cap is the sharpest one: all 128 descriptions sit in
-context on every session before a single body loads, so each word is paid ~128
-times over.
+These are *not* 2511.12884's numbers, and an earlier draft of this file wrongly made
+them so. That study measured `CLAUDE.md` / `AGENTS.md` / `copilot-instructions.md` -
+always-on files. It never measured skill files, and a budget for text read every
+session does not transfer to text read once, by the one run that needs it.
+
+Applied to skills, the borrowed 600 flagged two thirds of the corpus and its only
+available fix was to split working procedures across sibling files - adding exactly
+the hops rule 3 exists to prevent. A ceiling that makes rule 3 worse is the wrong
+ceiling.
+
+So these are anchored to what the corpus reaches once the duplication is gone: a
+median of 750 words and a p75 of 895. 800/1,000 keeps pressure on the tail without
+penalising a procedure that is honestly that long. It is also far tighter than the
+20,000-byte (~3,000-word) ceiling `skill_audit.py` had been enforcing, which only
+three skills ever hit.
+
+The test for a long skill is not its length but whether the length prevents search.
+A deploy sequence the agent would otherwise re-derive earns its words. A restated
+trigger does not.
 
 ## Skill file shape
 

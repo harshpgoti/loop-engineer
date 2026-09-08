@@ -7,18 +7,6 @@ description: "Runs product QA and auto-validation: unit tests, integration tests
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Required Checks
-
-- Unit tests
-- Integration tests
-- API contract tests
-- Database migration tests
-- Frontend type/lint/test
-- E2E smoke tests
-- Golden cases and evals
-- Tenant isolation tests
-- No-sensitive-data-in-logs tests
-
 ## Output
 
 - Tests run
@@ -35,19 +23,10 @@ Inherits `docs/SKILL_CONTRACT.md`.
 
 A clean run is a valid result. A finding must clear the Pre-Report Gate
 before it ships.
-## Pre-Report Gate
+### Pre-Report Gate
 
-Apply before publishing any finding. Each HIGH or CRITICAL must clear all four questions
-or be downgraded to LOW and dropped from the actionable set:
-
-1. Can I cite the exact failing assertion or behavior, with a stable command + artifact identity?
-2. Can I describe the user-visible failure mode (what breaks, for whom, in what scenario)?
-3. Have I read the surrounding code or test to confirm this is real, not a stale mock or
-   parallel-runner false positive?
-4. Is the severity defensible: would I still ship if the only thing wrong was this finding?
-
-A clean validation run is a valid result. Manufacturing findings to justify the call is the
-failure this gate prevents.
+`docs/shared/pre-report-gate.md` - the four questions every HIGH or CRITICAL
+clears before it ships. Here, "cite it exactly" means **the exact failing assertion or behavior, with a stable command and artifact identity**.
 
 ## Failure modes
 
@@ -107,6 +86,18 @@ READ TASKS.yml + GATES.yml -> RUN the smallest deterministic checks first -> RUN
 8. For every failure, record expected/actual behavior, reproduction command, environment,
    artifact identity, and whether it is new, baseline, flaky, or blocked.
 9. Quarantine requires owner, reason, expiry, and a replacement signal; retrying until green is not validation.
+
+### Required Checks
+
+- Unit tests
+- Integration tests
+- API contract tests
+- Database migration tests
+- Frontend type/lint/test
+- E2E smoke tests
+- Golden cases and evals
+- Tenant isolation tests
+- No-sensitive-data-in-logs tests
 
 ## Continuation
 

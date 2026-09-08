@@ -34,26 +34,6 @@ that matter, not to chase 100% line coverage.
 | A coverage report | `eval-loop` (it can compute coverage, but the quality is what this skill reports) |
 | A test runner failure | `diagnose-loop` |
 | A performance profile | `performance-optimizer` |
-## The Three Gap Categories
-
-| Category | Meaning | Severity |
-|---|---|---|
-| **Critical** | The test would pass even if the feature were broken (no-throw, equality on a never-set value, mock that always returns the expected value). | CRITICAL |
-| **Important** | The test exercises the happy path but misses a known edge case (empty input, error input, concurrency, large input). | IMPORTANT |
-| **Nice-to-have** | The test exercises the happy path and the main edge cases; further coverage is diminishing returns. | NICE-TO-HAVE |
-
-A test in the **Critical** category is a finding; the chain
-should halt the PR until the test is fixed. **Important** is a
-finding; the chain should surface it. **Nice-to-have** is a
-suggestion, not a finding.
-
-## Validation
-
-- The classification is consistent: the same test analyzed twice
-  produces the same category.
-- The findings cite the file and line; the maintainer verifies
-  before editing.
-- The report is read-only; the chain does not modify the tests.
 
 ## Output
 
@@ -72,6 +52,14 @@ with file, line, test, and the gap.
 |------|------|------|--------------|
 | ... |
 ```
+
+### Validation
+
+- The classification is consistent: the same test analyzed twice
+  produces the same category.
+- The findings cite the file and line; the maintainer verifies
+  before editing.
+- The report is read-only; the chain does not modify the tests.
 
 ## Failure modes
 
@@ -108,9 +96,7 @@ The skill is read-only; rollback is N/A. The chain halts when:
 
 ## Related Skills
 
-- `code-reviewer` - reads the diff for Spec/Standards smells.
-- `qa-evaluator` - the role that owns the test-quality discipline.
-- `tdd` - the test bar the analyzer enforces.
+`code-reviewer` - reads the diff for Spec/Standards smells; `qa-evaluator` (role) - the role that owns the test-quality discipline; `tdd` - the test bar the analyzer enforces.
 
 ## Required Reads
 
@@ -123,6 +109,19 @@ The skill is read-only; rollback is N/A. The chain halts when:
 ```text
 READ the test diff -> CLASSIFY each new or modified test (Critical / Important / Nice-to-have) -> EMIT a report with per-test findings
 ```
+
+### The Three Gap Categories
+
+| Category | Meaning | Severity |
+|---|---|---|
+| **Critical** | The test would pass even if the feature were broken (no-throw, equality on a never-set value, mock that always returns the expected value). | CRITICAL |
+| **Important** | The test exercises the happy path but misses a known edge case (empty input, error input, concurrency, large input). | IMPORTANT |
+| **Nice-to-have** | The test exercises the happy path and the main edge cases; further coverage is diminishing returns. | NICE-TO-HAVE |
+
+A test in the **Critical** category is a finding; the chain
+should halt the PR until the test is fixed. **Important** is a
+finding; the chain should surface it. **Nice-to-have** is a
+suggestion, not a finding.
 
 1. **Read the test diff** in the PR. No edits until the read is
    complete.

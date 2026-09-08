@@ -85,7 +85,7 @@ Two verifications, both required:
 Both verifications run in CI. The artifact is the test fixture; the
 provider and the consumer are the units under test.
 
-## The "Verify" Half
+### The "Verify" Half
 
 Most projects stop at step 4. They write the contract, generate types,
 ship the consumer, and assume the provider will conform. The provider
@@ -95,7 +95,7 @@ null. The consumer breaks at 03:00.
 The verify half is the discipline that closes the loop. Without it, the
 contract is documentation; with it, the contract is a test.
 
-## When the Contract Changes
+### When the Contract Changes
 
 A contract change is a breaking change. The discipline:
 
@@ -131,10 +131,7 @@ the contract.
   that no longer exists. Generate the mock from the artifact.
 ## Related Skills
 
-- `api-design` - the conventions the HTTP contract follows.
-- `error-handling` - the error envelope the contract exposes.
-- `architecture-decision-records` - the place to record a contract change.
-- `qa-validation` - the test discipline the contract test lives in.
+`api-design`; `error-handling`; `architecture-decision-records` - the place to record a contract change; `qa-validation` - the test discipline the contract test lives in.
 
 ## Required Reads
 

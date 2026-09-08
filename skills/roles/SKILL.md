@@ -21,7 +21,7 @@ responsibility matrix or to plan a role addition or handoff change.
 READ agents.json -> FILTER by class (optional) -> EMIT table
 ```
 
-## Script
+### Script
 
 ```bash
 python scripts/roles_list.py                 # Markdown
@@ -45,6 +45,6 @@ role with no `hands_off_to` is an island; consider wiring it to a
 sibling. The list is read-only; the chain does not modify roles from
 this command.
 
-## Composed surface
+### Composed surface
 
 This skill is one member of the chain's meta surface; `skills/chain-meta/SKILL.md` describes how it relates to the others.

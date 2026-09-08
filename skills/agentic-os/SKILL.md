@@ -5,15 +5,16 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
+
+# Agentic OS
+
+Treat agent harness as a persistent runtime / operating system rather than a chat session. This skill codifies the architecture used by production agentic setups: a kernel config that routes tasks to specialist agents, persistent file-based memory, scheduled automation, and a JSON/markdown data layer.
+
 ## Loop Engineer integration
 
 See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-# Agentic OS
-
-Treat agent harness as a persistent runtime / operating system rather than a chat session. This skill codifies the architecture used by production agentic setups: a kernel config that routes tasks to specialist agents, persistent file-based memory, scheduled automation, and a JSON/markdown data layer.
 
 ## When to use
 

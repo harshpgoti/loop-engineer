@@ -22,7 +22,7 @@ Use after `/lint`, `/test`, and `/format` have passed.
 READ .loop/dev_config.json -> VALIDATE the message against the template -> STAGE all changes -> COMMIT
 ```
 
-## Script
+### Script
 
 ```bash
 python scripts/dev.py commit --workspace <ws> --message "feat(loop): add /lint command"
@@ -41,7 +41,7 @@ After a successful commit, the chain continues with the next action
 (from `HANDOFF.md`). A validation failure is a Stop Condition; the user
 authors a corrected message and re-runs.
 
-## Commit Message Template
+### Commit Message Template
 
 ```
 <type>(<scope>): <subject>

@@ -21,7 +21,7 @@ Use before committing or as a CI gate.
 READ .loop/dev_config.json -> RUN the configured lint command -> EMIT pass/fail
 ```
 
-## Script
+### Script
 
 ```bash
 python scripts/dev.py lint --workspace <ws>            # check

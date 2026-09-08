@@ -61,7 +61,4 @@ the *contract*; `scripts/dev.py` owns the execution.
 
 ## Related Skills
 
-- `develop-product` (the chain that produces the gates)
-- `qa-validation` (deeper test review)
-- `code-reviewer` (post-edit review)
-- `tdd` (when writing tests for new code)
+`develop-product`; `qa-validation`; `code-reviewer`; `tdd`.

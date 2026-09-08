@@ -29,30 +29,6 @@ is a root cause and a narrow remediation.
 | A design question (the topology itself is wrong) | `network-architect` |
 | A config audit (a running-config has a problem) | `network-config-reviewer` |
 | A code-level bug | `diagnose-loop` |
-## The OSI Walk
-
-| Layer | Check | Tool |
-|---|---|---|
-| **L1 (physical)** | link state, interface up, optical power | `ethtool`, `ip link`, vendor CLI |
-| **L2 (data link)** | MAC table, VLAN membership, STP state | `bridge`, `arp -a` |
-| **L3 (network)** | routing table, reachability, MTU | `ip route`, `ping`, `traceroute` |
-| **L4 (transport)** | port open, listening, firewall state | `ss -tlnp`, `nc -z`, `iptables -L` |
-| **L7 (application)** | HTTP status, TLS handshake, response time | `curl -v`, `openssl s_client` |
-| **DNS** | resolution, TTL, authoritative answer | `dig`, `nslookup` |
-| **Policy** | ACL, security group, route map | `iptables -L`, vendor CLI |
-
-Each layer is checked in order. The first layer that fails is the
-candidate root cause. A layer that passes is marked as such; a
-layer that is not applicable is marked skip.
-
-## Validation
-
-- Every layer has evidence (the command output).
-- The root cause is the first layer that failed; later layers are
-  marked skip (a downstream failure is not the root cause).
-- The remediation is narrow (a specific allow rule, not a blanket
-  open).
-- The fix does not weaken the security posture.
 
 ## Output
 
@@ -79,6 +55,15 @@ L4 (transport): port 443 is not listening on host X.
 Add a listen rule for port 443 on host X. Do not open the
 firewall blanket; allow only this specific service.
 ```
+
+### Validation
+
+- Every layer has evidence (the command output).
+- The root cause is the first layer that failed; later layers are
+  marked skip (a downstream failure is not the root cause).
+- The remediation is narrow (a specific allow rule, not a blanket
+  open).
+- The fix does not weaken the security posture.
 
 ## Failure modes
 
@@ -111,28 +96,7 @@ firewall blanket; allow only this specific service.
 
 ## Related Skills
 
-- `network-architect` - the design counterpart.
-- `network-config-reviewer` - the running-config audit.
-- `diagnose-loop` - the code-level diagnose.
-- `operations-reviewer` - the role that owns this discipline.
-
-### When to stop
-
-- The root cause is identified and a narrow fix is proposed.
-- The service is restored; mark the symptom as resolved.
-- The fix requires a topology change; escalate to
-  `network-architect`.
-- The fix requires a config change to a running device; escalate
-  to the maintainer.
-
-### Rollback path
-
-- A network change is reverted by re-applying the previous config.
-  Always take a config backup before changing a running device.
-- A firewall change is reverted by removing the new rule. Do not
-  "compensate" with a wider rule.
-- A routing change is reverted by restoring the previous route map.
-  Always verify reachability after a rollback.
+`network-architect`; `network-config-reviewer`; `diagnose-loop` - the code-level diagnose; `operations-reviewer` (role) - the role that owns this discipline.
 
 ## Required Reads
 
@@ -146,6 +110,22 @@ firewall blanket; allow only this specific service.
 ```text
 STATE the symptom -> WALK L1 to L7 + DNS + policy -> CITE evidence per layer -> IDENTIFY the first layer that failed -> RECOMMEND a narrow remediation
 ```
+
+### The OSI Walk
+
+| Layer | Check | Tool |
+|---|---|---|
+| **L1 (physical)** | link state, interface up, optical power | `ethtool`, `ip link`, vendor CLI |
+| **L2 (data link)** | MAC table, VLAN membership, STP state | `bridge`, `arp -a` |
+| **L3 (network)** | routing table, reachability, MTU | `ip route`, `ping`, `traceroute` |
+| **L4 (transport)** | port open, listening, firewall state | `ss -tlnp`, `nc -z`, `iptables -L` |
+| **L7 (application)** | HTTP status, TLS handshake, response time | `curl -v`, `openssl s_client` |
+| **DNS** | resolution, TTL, authoritative answer | `dig`, `nslookup` |
+| **Policy** | ACL, security group, route map | `iptables -L`, vendor CLI |
+
+Each layer is checked in order. The first layer that fails is the
+candidate root cause. A layer that passes is marked as such; a
+layer that is not applicable is marked skip.
 
 1. **State the symptom** explicitly. "Service X is unreachable from
    client Y" is the question; "the network is down" is a guess.

@@ -23,7 +23,7 @@ Each question has a `Default if unavailable` answer.
 READ the question catalog -> ASK each question (or use the default) -> WRITE answers to <workspace>/plan/GRILL_ANSWERS.md
 ```
 
-## Script
+### Script
 
 ```bash
 python scripts/grill.py --workspace <ws> --non-interactive   # use defaults

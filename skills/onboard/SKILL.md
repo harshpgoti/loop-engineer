@@ -44,7 +44,7 @@ The contributor is now ready to ship a first PR. The chain's audit
 (`/self-audit`, `python scripts/skill_audit.py`, `python scripts/agent_registry.py`)
 is the safety net; the contributor's review is the second.
 
-## Guide contents (merged from contributor-onboarding)
+### Guide contents (merged from contributor-onboarding)
 
 description: Print or open the Loop Engineer contributor onboarding guide for new or returning maintainers. Routes to `docs/LE_ONBOARDING.md` and `docs/SKILL_CONTRACT.md`.
 Inherits `docs/SKILL_CONTRACT.md`. Risk and approval: this skill is

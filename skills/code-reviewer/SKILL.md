@@ -57,16 +57,8 @@ naming when you see it: an interface nearly as complex as what it hides.
 
 ### Pre-report gate
 
-Every HIGH or CRITICAL clears all four questions or drops to LOW and leaves the
-actionable set:
-
-1. Can I cite the exact lines in the diff, with surrounding context?
-2. Can I name the user-visible failure - what breaks, for whom, in what scenario?
-3. Does the rule still apply to the **current** codebase, not a stale mental model?
-4. Is the severity defensible - would I still ship if this were the only thing wrong?
-
-A clean review is a valid review. Manufacturing findings to justify the call is the
-failure this gate prevents.
+`docs/shared/pre-report-gate.md` - the four questions every HIGH or CRITICAL
+clears before it ships. Here, "cite it exactly" means **the exact lines in the diff, with surrounding context**.
 
 ## Output
 

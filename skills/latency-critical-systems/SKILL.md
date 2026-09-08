@@ -32,7 +32,22 @@ budget honest.
 | A one-off benchmark | `agent-eval` |
 | A CPU/GPU-bound ML serving layer | `ml-engineering` |
 | A generic performance bug | `diagnose-loop` |
-## Validation
+## Output
+
+Return:
+
+- The latency budget (p50, p95, p99, p99.9) and the user-visible
+  operation it applies to.
+- The hot path: route, function, or pipeline.
+- The profile: before and after, with the same harness.
+- The batching and caching decisions, with the math.
+- The regression test that lives in CI.
+- The expected degradation under load, with the
+  backpressure story.
+- Findings (with the Pre-Report Gate applied).
+- Rollback path.
+
+### Validation
 
 - **Hot-path profile** before and after, with the same load, the same
   scenario, the same harness.
@@ -50,29 +65,6 @@ budget honest.
   gracefully when the queue grows. A latency-critical system
   that melts under load is not a latency-critical system.
 
-## Output
-
-Return:
-
-- The latency budget (p50, p95, p99, p99.9) and the user-visible
-  operation it applies to.
-- The hot path: route, function, or pipeline.
-- The profile: before and after, with the same harness.
-- The batching and caching decisions, with the math.
-- The regression test that lives in CI.
-- The expected degradation under load, with the
-  backpressure story.
-- Findings (with the Pre-Report Gate applied).
-- Rollback path.
-
-- The latency budget (p50, p95, p99, p99.9) and the user-visible operation
-- The hot path: route, function, or pipeline
-- The profile: before and after, with the same harness
-- Batching and caching decisions, with the math
-- The regression test that lives in CI
-- The expected degradation under load
-- Findings (with the Pre-Report Gate applied)
-- Rollback path
 ## Failure modes
 
 ### Anti-patterns
@@ -97,14 +89,7 @@ Return:
   over time.
 ## Related Skills
 
-- `operations` - the runtime review; this skill is the latency
-  subset.
-- `diagnose-loop` - the debugging discipline; this skill is the
-  design discipline.
-- `eval-loop` - the golden-case scoring; the latency regression test
-  is a golden case.
-- `agent-eval` - the head-to-head agent comparison; useful for
-  measuring the latency cost of a model switch.
+`operations` - the runtime review; this skill is the latency subset; `diagnose-loop` - the debugging discipline; this skill is the design discipline; `eval-loop` - the golden-case scoring; the latency regression test is a golden case; `agent-eval` - the head-to-head agent comparison; useful for measuring the latency cost of a model switch.
 
 ## Required Reads
 

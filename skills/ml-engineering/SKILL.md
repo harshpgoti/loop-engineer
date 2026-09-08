@@ -7,12 +7,6 @@ description: Designs and validates ML datasets, training, evaluation, model regi
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Validation
-
-- Frozen-dataset evaluation or a documented nondeterminism budget
-- Leakage, drift, subgroup, robustness, latency, and cost checks where relevant
-- Model-card, provenance, online/offline agreement, and rollback evidence
-
 ## Output
 
 Return experiment identity, metrics versus baseline, slice results, provenance, validation
@@ -26,20 +20,17 @@ evidence, structured findings, deployment decision, and rollback conditions.
 - Model-card, online/offline agreement, rollback evidence
 - Deployment decision and rollback conditions
 - Findings (with the Pre-Report Gate applied)
-## Pre-Report Gate
 
-Each HIGH or CRITICAL must clear four questions before it ships. Drop or downgrade if
-any answer is "no":
+### Validation
 
-1. Can I name the exact experiment id, dataset version, model checkpoint, and slice?
-2. Can I describe the user-visible failure mode - which decision goes wrong, for whom, in
-   what slice, at what threshold?
-3. Have I confirmed the rule still applies after the current model/prompt/dataset change,
-   not against a stale baseline?
-4. Is the severity defensible at this stage of the product, not just in principle?
+- Frozen-dataset evaluation or a documented nondeterminism budget
+- Leakage, drift, subgroup, robustness, latency, and cost checks where relevant
+- Model-card, provenance, online/offline agreement, and rollback evidence
 
-A clean run is a valid outcome. Stating "no findings" beats manufacturing one to look
-thorough.
+### Pre-Report Gate
+
+`docs/shared/pre-report-gate.md` - the four questions every HIGH or CRITICAL
+clears before it ships. Here, "cite it exactly" means **the exact experiment id, dataset version, model checkpoint, and slice**.
 
 ## Failure modes
 

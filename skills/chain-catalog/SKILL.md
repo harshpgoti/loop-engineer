@@ -57,12 +57,7 @@ to commit.
   The catalog is a mirror, not a source.
 ## Related Skills
 
-- `agent-sort` - the DAILY vs LIBRARY classification; the catalog
-  shows the totals that classification should reduce.
-- `chain-bench` - the chain's own state benchmark; the catalog
-  shows what the benchmark measures.
-- `skill-list`, `roles` - the per-section discoveries; the catalog
-  is the single-page union of both.
+`agent-sort` - the DAILY vs LIBRARY classification; the catalog shows the totals that classification should reduce; `chain-bench`; `skill-list` - , `roles` - the per-section discoveries; the catalog is the single-page union of both.
 
 ## Required Reads
 
@@ -103,7 +98,7 @@ checklist).
 Two consecutive catalogs, side by side, answer "what changed in
 this round?" in a way that AGENTS.md's table cannot.
 
-## Script
+### Script
 
 ```bash
 python scripts/chain_catalog.py --root <le-app>            # Markdown

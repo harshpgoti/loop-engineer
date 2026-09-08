@@ -31,28 +31,6 @@ diffs (auth, RBAC, secrets, exfiltration).
 | A real-time eval dashboard | `eval-loop` |
 | A model switch decision | `benchmark` (the market-research-style comparison) |
 | A code-level change | `/develop-product` |
-## The Metrics
-
-| Metric | Meaning | Target |
-|---|---|---|
-| **`pass@1`** | First-try success rate on a single run | > 80% on the golden suite |
-| **`pass@3`** | Success rate within 3 attempts | > 95% |
-| **`pass^3`** | Three consecutive successes | > 90% on critical paths |
-
-`pass@k` is what most eval suites report; `pass^k` is the higher bar
-the chain holds for release-critical paths. The harness optimizer
-tunes the harness to raise `pass^3` because three consecutive
-successes is the signal of a stable configuration.
-
-## Validation
-
-- **Before and after snapshots are recorded** in the commit message.
-- **The golden-case suite is stable** (no case was added or removed
-  between snapshots).
-- **The harness is the only variable** (no code change, no
-  config change outside the harness).
-- **The metrics are reproducible** (the same harness produces the
-  same metrics within 1%).
 
 ## Output
 
@@ -63,7 +41,18 @@ successes is the signal of a stable configuration.
 
 A before/after pair of snapshots, the metrics deltas, the cost delta, and
 a one-paragraph decision.
-## Security-Sensitive Diffs (BLOCKED)
+
+### Validation
+
+- **Before and after snapshots are recorded** in the commit message.
+- **The golden-case suite is stable** (no case was added or removed
+  between snapshots).
+- **The harness is the only variable** (no code change, no
+  config change outside the harness).
+- **The metrics are reproducible** (the same harness produces the
+  same metrics within 1%).
+
+### Security-Sensitive Diffs (BLOCKED)
 
 The skill is **BLOCKED** on changes that touch:
 
@@ -106,28 +95,7 @@ surface.
 
 ## Related Skills
 
-- `eval-loop` - the per-feature eval.
-- `benchmark` - the model switch decision.
-- `agent-eval` - the head-to-head agent comparison.
-- `agent-evaluator` - the role that owns the eval discipline.
-
-### When to stop
-
-- `pass^k` regresses on a release-critical path; revert immediately.
-- The cost delta is unacceptable; revert and try a cheaper
-  configuration.
-- The diff is security-sensitive; BLOCKED; escalate to the user.
-- Three iterations without improvement; the harness is at a
-  local optimum; accept the current state and move on.
-
-### Rollback path
-
-- **A single-change rollback** is `git revert <sha>`; the per-change
-  commits make this a one-command operation.
-- **A multi-change rollback** is `git revert <first>..<last>` to undo
-  the whole optimization as one operation.
-- **A change that broke `pass^k`** is rolled back fully, then a
-  smaller change is attempted.
+`eval-loop`; `agent-eval` - the head-to-head agent comparison; `agent-evaluator` (role) - the role that owns the eval discipline.
 
 ## Required Reads
 
@@ -140,6 +108,19 @@ surface.
 ```text
 SNAPSHOT before (pass@1, pass@3, pass^3) -> MAKE one harness change -> SNAPSHOT after -> COMPARE the deltas -> DECIDE (keep, revert, iterate)
 ```
+
+### The Metrics
+
+| Metric | Meaning | Target |
+|---|---|---|
+| **`pass@1`** | First-try success rate on a single run | > 80% on the golden suite |
+| **`pass@3`** | Success rate within 3 attempts | > 95% |
+| **`pass^3`** | Three consecutive successes | > 90% on critical paths |
+
+`pass@k` is what most eval suites report; `pass^k` is the higher bar
+the chain holds for release-critical paths. The harness optimizer
+tunes the harness to raise `pass^3` because three consecutive
+successes is the signal of a stable configuration.
 
 1. **Snapshot before.** Run the golden-case suite; record
    `pass@1`, `pass@3`, `pass^3` per case.

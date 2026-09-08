@@ -38,7 +38,7 @@ Select supporting capabilities for the current loop phase without hard-coding on
 - What not to use yet
 - Any setup or security caveat
 
-## See also
+### See also
 
 `tools/registry.md` - the named external tool/repo for each capability above.
 

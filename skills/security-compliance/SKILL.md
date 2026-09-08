@@ -7,33 +7,6 @@ description: Reviews product work for security, privacy, sensitive-data handling
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Hard Rules
-
-- No real sensitive or regulated data until the relevant gate passes.
-- No sensitive data in logs, fixtures, screenshots, or third-party prompts.
-- All tenant data is server-scoped by `org_id`.
-- High-risk external actions require human approval in v1.
-
-## Review Areas
-
-- Product-specific regulatory requirements
-- Vendor/subprocessor risk
-- Secrets management
-- Encryption
-- Audit logging
-- IDOR and tenant isolation
-- Prompt injection
-- Workflow authorization
-- Incident response
-- Network device configuration (SSH versions, SNMP, AAA, NTP, plaintext protocols) via `skills/network-config-reviewer/SKILL.md` when the product includes managed network infrastructure
-
-## Policy outcome
-
-- `pass`: no finding crosses the active policy threshold.
-- `warn`: evidence is complete but non-blocking risk remains.
-- `fail`: a threshold is crossed, required evidence is missing, or verification failed.
-- `error`: the scan itself could not establish a trustworthy result; never convert this to pass.
-
 ## Output
 
 - Findings ordered by severity
@@ -122,6 +95,33 @@ READ GATES.yml + DOUBTS.md -> ESTABLISH scope and policy threshold -> RUN determ
 6. Verify high-severity findings independently and fail closed when required evidence or
    scanner provenance is missing.
 7. Mark counsel-needed issues in `DOUBTS.md` and update compliance evidence and memory.
+
+### Hard Rules
+
+- No real sensitive or regulated data until the relevant gate passes.
+- No sensitive data in logs, fixtures, screenshots, or third-party prompts.
+- All tenant data is server-scoped by `org_id`.
+- High-risk external actions require human approval in v1.
+
+### Review Areas
+
+- Product-specific regulatory requirements
+- Vendor/subprocessor risk
+- Secrets management
+- Encryption
+- Audit logging
+- IDOR and tenant isolation
+- Prompt injection
+- Workflow authorization
+- Incident response
+- Network device configuration (SSH versions, SNMP, AAA, NTP, plaintext protocols) via `skills/network-config-reviewer/SKILL.md` when the product includes managed network infrastructure
+
+### Policy outcome
+
+- `pass`: no finding crosses the active policy threshold.
+- `warn`: evidence is complete but non-blocking risk remains.
+- `fail`: a threshold is crossed, required evidence is missing, or verification failed.
+- `error`: the scan itself could not establish a trustworthy result; never convert this to pass.
 
 ## Continuation
 

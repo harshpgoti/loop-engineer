@@ -5,15 +5,16 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
+
+# Continuous Agent Loop
+
+This is the v1.8+ canonical loop skill name. It supersedes `autonomous-loops` while keeping compatibility for one release.
+
 ## Loop Engineer integration
 
 See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-# Continuous Agent Loop
-
-This is the v1.8+ canonical loop skill name. It supersedes `autonomous-loops` while keeping compatibility for one release.
 
 ## Loop Selection Flow
 

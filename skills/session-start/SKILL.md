@@ -8,22 +8,6 @@ description: "Always-on memory bootstrap - run **before** any loop work in any t
 Inherits `docs/SKILL_CONTRACT.md`.
 Always-on memory bootstrap - run **before** any loop work in any tool.
 
-## Agent (mandatory)
-
-```bash
-loop session-start --command "<active-command>" --tool "<tool-name>"
-```
-
-The workspace is the folder you run in - no detection, no registry. Then read
-**`plan/SESSION_MANIFEST.md`**: core reads first, on-demand reads only on their
-trigger. In a scoped workspace, the `## Scope` block names which sub-product
-this session is about; it is read during the active command, not a manual
-follow-up.
-
-## Tool names
-
-Use `--tool` hint when known: `cursor`, `claude`, `codex`, `opencode`, `grok`, `api`, `other`.
-
 ## Required Reads
 
 1. `AGENTS.md`
@@ -32,7 +16,7 @@ Use `--tool` hint when known: `cursor`, `claude`, `codex`, `opencode`, `grok`, `
 3. `plan/SESSION_MANIFEST.md` (after the script runs)
 4. the previous `state.db` rows and `HANDOFF.md` from the last session
 
-## Wired into
+### Wired into
 
 `/plan-loop`, `/develop-product`, `/loop-engine`, and ad-hoc product work - always run this first.
 
@@ -48,6 +32,22 @@ carry it to its terminus. See `docs/CONTINUATION.md`.
 2. RECALL any open doubts (`loop doubts ask`)
 3. RECONCILE the in-flight task with `TASKS.yml`
 4. RESUME the next concrete action from `HANDOFF.md`
+
+### Agent (mandatory)
+
+```bash
+loop session-start --command "<active-command>" --tool "<tool-name>"
+```
+
+The workspace is the folder you run in - no detection, no registry. Then read
+**`plan/SESSION_MANIFEST.md`**: core reads first, on-demand reads only on their
+trigger. In a scoped workspace, the `## Scope` block names which sub-product
+this session is about; it is read during the active command, not a manual
+follow-up.
+
+### Tool names
+
+Use `--tool` hint when known: `cursor`, `claude`, `codex`, `opencode`, `grok`, `api`, `other`.
 
 ## Output
 

@@ -29,32 +29,6 @@ the chain can adopt)?
 | Auditing skill quality (Keep / Improve / Update / Retire / Merge) | `skill-stocktake` |
 | Auditing a workspace's loaded set (DAILY vs LIBRARY) | `agent-sort` |
 | Implementing the skill | just write it |
-## The Four Sources, in Priority Order
-
-| Source | Trust | When to use |
-|---|---|---|
-| 1. **Name match in the local pack** (`skills/*/SKILL.md`) | high | the need is already there; link, do not duplicate |
-| 2. **Description match in the local pack** | high | the need is covered under a different name; alias the user's intent |
-| 3. **Maintained GitHub skill pack** (e.g. an LE sister project) | medium | the need is covered upstream; install with a known origin |
-| 4. **Web-only result** (forum post, blog, gist) | low | the need is novel or a recent invention; cite and vet |
-
-Lower-priority sources are reached only when higher-priority ones return
-no match.
-
-## Veto Triggers
-
-A candidate is rejected outright if:
-
-- the skill runs `curl | sh` against an external URL;
-- the skill reads env vars, secrets, or credential files and writes
-  them to an external service;
-- the skill's metadata claims provenance that does not match its
-  repository history;
-- the skill's installation hook modifies a file outside its scope;
-- the skill's behaviour cannot be explained from its source.
-
-A vetoed candidate is still listed (with `VETO` marked) so the user
-sees the full scout report.
 
 ## Failure modes
 
@@ -68,21 +42,14 @@ sees the full scout report.
 - **A scout that trusts a vague web post.** A blog post is a
   suggestion, not a skill. Cite, vet, but do not adopt without
   verification.
-- **A scout that proposes an "alias."** Aliasing the user's intent
-  to an existing skill is fine; aliasing a new name to an existing
-  skill is just renaming. The scout's output is a recommendation, not
-  a registry mutation.
-- **A scout that runs for hours.** The scout is a quick check, not a
-  research project. If the need is obscure enough to require hours,
-  the need is not yet concrete enough to write a skill.
+- **A scout that proposes an "alias."** Aliasing intent to an existing skill is
+  fine; aliasing a new *name* is just renaming. The output is a recommendation,
+  not a registry mutation.
+- **A scout that runs for hours.** A need obscure enough to need hours of research
+  is not concrete enough to write a skill for yet.
 ## Related Skills
 
-- `skill-stocktake` - the audit of existing skills; this skill is the
-  pre-check for new ones.
-- `agent-sort` - DAILY vs LIBRARY classification; this skill is the
-  pre-check for adding to the DAILY set.
-- `codebase-onboarding` - the workflow that triggers skill-scout when
-  a project needs a skill the pack does not have.
+`agent-sort` - DAILY vs LIBRARY classification; this skill is the pre-check for adding to the DAILY set; `codebase-onboarding` - the workflow that triggers skill-scout when a project needs a skill the pack does not have.
 
 ## Required Reads
 
@@ -95,6 +62,33 @@ sees the full scout report.
 ```text
 STATE THE NEED -> SEARCH LOCAL PACK -> SEARCH GITHUB ECOSYSTEMS -> WEB SEARCH (last resort) -> OUTPUT RANKED TABLE
 ```
+
+### The Four Sources, in Priority Order
+
+| Source | Trust | When to use |
+|---|---|---|
+| 1. **Name match in the local pack** (`skills/*/SKILL.md`) | high | the need is already there; link, do not duplicate |
+| 2. **Description match in the local pack** | high | the need is covered under a different name; alias the user's intent |
+| 3. **Maintained GitHub skill pack** (e.g. an LE sister project) | medium | the need is covered upstream; install with a known origin |
+| 4. **Web-only result** (forum post, blog, gist) | low | the need is novel or a recent invention; cite and vet |
+
+Lower-priority sources are reached only when higher-priority ones return
+no match.
+
+### Veto Triggers
+
+A candidate is rejected outright if:
+
+- the skill runs `curl | sh` against an external URL;
+- the skill reads env vars, secrets, or credential files and writes
+  them to an external service;
+- the skill's metadata claims provenance that does not match its
+  repository history;
+- the skill's installation hook modifies a file outside its scope;
+- the skill's behaviour cannot be explained from its source.
+
+A vetoed candidate is still listed (with `VETO` marked) so the user
+sees the full scout report.
 
 ### 1. State the need
 

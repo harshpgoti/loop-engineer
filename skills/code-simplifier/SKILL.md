@@ -33,15 +33,6 @@ discipline, not a redesign.
 | A type design review | `type-design-analyzer` |
 | A performance fix | `performance-optimizer` |
 | A full rewrite | `/plan-loop` then `/develop-product` |
-## Validation
-
-- **Tests pass** before and after each edit.
-- **Public API** is unchanged (names, signatures, JSON shape).
-- **Diff size** is small (one concern per commit; no drive-by
-  refactors).
-- **Cyclomatic complexity** drops or stays the same; never rises.
-- **Coverage** is unchanged or rises.
-
 ## Output
 
 A list of proposed edits, each with:
@@ -54,6 +45,16 @@ A list of proposed edits, each with:
 A list of proposed edits, each with the file, line range, the smell being
 addressed, the proposed change, and the test that proves behavior is
 preserved.
+
+### Validation
+
+- **Tests pass** before and after each edit.
+- **Public API** is unchanged (names, signatures, JSON shape).
+- **Diff size** is small (one concern per commit; no drive-by
+  refactors).
+- **Cyclomatic complexity** drops or stays the same; never rises.
+- **Coverage** is unchanged or rises.
+
 ## Failure modes
 
 ### Anti-patterns
@@ -82,42 +83,7 @@ preserved.
 
 ## Related Skills
 
-- `code-reviewer` - reads the diff for Spec/Standards smells.
-- `refactor-cleaner` - removes dead code (knip / depcheck / ts-prune).
-- `type-design-analyzer` - scores type design (Encapsulation /
-  Invariant Expression / Usefulness / Enforcement).
-- `codebase-design` - the seam vocabulary the simplify respects.
-- `tdd` - the test bar the simplify must clear.
-
-### When to stop
-
-- A test fails after the edit; revert immediately.
-- The diff grows beyond the original scope; revert and start over
-  with a narrower plan.
-- The simplify changes a public API; stop and split into a
-  separate refactor with its own migration.
-- The user asks to stop; respect the request and document the
-  partial state.
-
-### When to escalate to the user
-
-- The simplify touches a file the user has marked "do not touch"
-  (e.g. a vendor file, a generated file).
-- A behaviour change is detected after the edit; the chain halts
-  and the user reviews before any further edits.
-- The simplify's diff exceeds the user's stated scope (e.g. "fix
-  the loop" becomes "rewrite the module"); the user decides.
-
-### Rollback path
-
-- **A single-edit rollback** is `git restore <file>`; the simplify's
-  per-edit commits make this a one-command operation.
-- **A multi-edit rollback** is `git revert <first-commit>..<last-commit>`
-  to undo the whole simplify as one operation.
-- **A behaviour-change rollback** is the same as above, plus a
-  failing-test fix before the next simplify.
-- **A simplify that hid a bug** is rolled back fully, then the bug
-  is fixed in a separate commit with a regression test.
+`code-reviewer` - reads the diff for Spec/Standards smells; `refactor-cleaner`; `type-design-analyzer`; `codebase-design`; `tdd` - the test bar the simplify must clear.
 
 ## Required Reads
 

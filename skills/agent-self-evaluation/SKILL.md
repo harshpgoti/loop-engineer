@@ -3,11 +3,6 @@ name: agent-self-evaluation
 description: "Self-rate a completed non-trivial task on accuracy, completeness, clarity, actionability, and conciseness, with evidence per axis and a 1-5 scorecard."
 user-invocable: false
 ---
-## Loop Engineer integration
-
-See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
-
-Inherits `docs/SKILL_CONTRACT.md`.
 
 # Agent Self-Evaluation
 
@@ -89,6 +84,12 @@ If any axis scored 3 or below:
 1. State what you would do differently
 2. If the gap is fixable in < 30 seconds (missing link, unclear phrasing), fix it now
 3. If the gap requires rework, flag it explicitly: "This axis scored [reason] because [evidence]. Re-running with [specific fix] would likely raise it to [score]."
+
+### Loop Engineer integration
+
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
+Inherits `docs/SKILL_CONTRACT.md`.
 
 ## Code Examples
 
@@ -180,9 +181,7 @@ FAIL: "Score: 3. I don't like Python decorators."
 
 ## Related Skills
 
-- `agent-eval` — Head-to-head comparison of different coding agents on benchmark tasks
-- `verification-loop` — Systematic verification of outputs against expected results
-- `security-review` — Security-focused code review checklist
+`agent-eval` - Head-to-head comparison of different coding agents on benchmark tasks.
 
 ## Approval Criteria (E5)
 

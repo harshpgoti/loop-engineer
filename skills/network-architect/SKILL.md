@@ -31,31 +31,6 @@ implementer is the maintainer.
 | A config audit (a running-config has a problem) | `network-config-reviewer` |
 | A code change | `/develop-product` |
 | A deployment plan | `/deployment-plan` |
-## The Topology Stack
-
-| Layer | Tool | Output |
-|---|---|---|
-| **Subnets** | address-plan CSV | subnet CIDR, region, purpose |
-| **Firewall** | ruleset YAML | source, dest, port, action |
-| **DNS** | zone file or record set | name, type, value, TTL |
-| **Load balancer** | listener config | protocol, port, backends, health check |
-| **VPN / zero-trust** | tunnel config | peer, route, auth |
-| **Ingress** | ingress YAML | host, path, backend, TLS |
-| **Observability** | dashboards + alerts | metric, threshold, runbook |
-
-The skill walks each layer and emits a design spec. The spec is
-the input to `/deployment-plan` or to a manual review.
-
-## Validation
-
-- The topology matches the requirements (subnets cover the
-  services, firewall rules enforce the principle of least
-  privilege).
-- The config spec is implementable (no contradictory rules, no
-  missing pieces).
-- The observability plan is complete (every service has a metric
-  + an alert + a runbook).
-- The diagram and the spec agree (no drift).
 
 ## Output
 
@@ -66,6 +41,18 @@ the input to `/deployment-plan` or to a manual review.
 
 A topology diagram (ASCII or Mermaid) plus a config spec per layer. Each
 design decision is cited with the principle behind it.
+
+### Validation
+
+- The topology matches the requirements (subnets cover the
+  services, firewall rules enforce the principle of least
+  privilege).
+- The config spec is implementable (no contradictory rules, no
+  missing pieces).
+- The observability plan is complete (every service has a metric
+  + an alert + a runbook).
+- The diagram and the spec agree (no drift).
+
 ## Failure modes
 
 ### Anti-patterns
@@ -106,11 +93,7 @@ halts when:
 
 ## Related Skills
 
-- `network-troubleshooter` - the live-diagnosis counterpart.
-- `network-config-reviewer` - the running-config audit.
-- `operations` - the runtime review; this skill is the design
-  review.
-- `deployment-plan` - the implementation plan.
+`network-troubleshooter` - the live-diagnosis counterpart; `network-config-reviewer`; `operations` - the runtime review; this skill is the design review; `deployment-plan`.
 
 ## Required Reads
 
@@ -123,6 +106,21 @@ halts when:
 ```text
 STATE the requirements -> DRAW the topology (subnets, firewall, DNS, LB, VPN, ingress, observability) -> CITE the principle for each design choice -> SPEC the config
 ```
+
+### The Topology Stack
+
+| Layer | Tool | Output |
+|---|---|---|
+| **Subnets** | address-plan CSV | subnet CIDR, region, purpose |
+| **Firewall** | ruleset YAML | source, dest, port, action |
+| **DNS** | zone file or record set | name, type, value, TTL |
+| **Load balancer** | listener config | protocol, port, backends, health check |
+| **VPN / zero-trust** | tunnel config | peer, route, auth |
+| **Ingress** | ingress YAML | host, path, backend, TLS |
+| **Observability** | dashboards + alerts | metric, threshold, runbook |
+
+The skill walks each layer and emits a design spec. The spec is
+the input to `/deployment-plan` or to a manual review.
 
 1. **State the requirements** explicitly: regions, subnets, traffic
    shape, compliance posture, observability budget.

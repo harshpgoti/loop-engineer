@@ -30,27 +30,6 @@ profile is a guess.
 | A code-level smell | `code-simplifier` |
 | A code review | `code-reviewer` |
 | A type design | `type-design-analyzer` |
-## The Three Layers
-
-| Layer | Tool | Budget |
-|---|---|---|
-| **Algorithmic** | `cProfile`, `py-spy`, `chrome://tracing` | p99 < budget, hot path < 10ms |
-| **Web Vitals** | `web-vitals` library, Lighthouse, RUM | LCP < 2.5s, CLS < 0.1, INP < 200ms |
-| **Bundle** | `webpack-bundle-analyzer`, `rollup-plugin-visualizer` | initial < budget, no chunk > budget |
-
-Each layer has a profile tool and a budget. The skill measures
-before and after; the change is shipped only if the budget is met.
-
-## Validation
-
-- **Before profile** is recorded in the commit message.
-- **After profile** is recorded in the commit message.
-- **The budget is met.** The test in CI fails if the budget is
-  breached.
-- **Web Vitals** are measured on a real page, not a synthetic
-  fixture.
-- **Bundle size** is measured on the production build, not the
-  dev build.
 
 ## Output
 
@@ -63,6 +42,18 @@ before and after; the change is shipped only if the budget is met.
 A before/after pair of profiles, the bottleneck identified, the change
 made, the new budget met (yes/no), and the CI test that catches a
 regression.
+
+### Validation
+
+- **Before profile** is recorded in the commit message.
+- **After profile** is recorded in the commit message.
+- **The budget is met.** The test in CI fails if the budget is
+  breached.
+- **Web Vitals** are measured on a real page, not a synthetic
+  fixture.
+- **Bundle size** is measured on the production build, not the
+  dev build.
+
 ## Failure modes
 
 ### Anti-patterns
@@ -92,29 +83,7 @@ regression.
 
 ## Related Skills
 
-- `latency-critical-systems` - the p99 budget discipline; this
-  skill is the per-fix profiler.
-- `code-simplifier` - the per-fix refactorer.
-- `e2e-runner` - the Web Vitals collector.
-- `operations-reviewer` - the role that owns this discipline in
-  production.
-
-### When to stop
-
-- The budget is met; ship the fix.
-- A test fails; revert and start over with a smaller change.
-- The diff grows beyond the budget fix; revert and split into
-  a refactor + a perf change.
-- The user asks to stop; respect the request.
-
-### Rollback path
-
-- **A single-fix rollback** is `git revert <sha>`; the per-fix
-  commits make this a one-command operation.
-- **A multi-fix rollback** is `git revert <first>..<last>` to undo
-  the whole performance work as one operation.
-- **A fix that broke a test** is rolled back fully, then the test
-  is fixed in a separate commit.
+`latency-critical-systems` - the p99 budget discipline; this skill is the per-fix profiler; `code-simplifier` - the per-fix refactorer; `operations-reviewer` (role) - the role that owns this discipline in production.
 
 ## Required Reads
 
@@ -127,6 +96,17 @@ regression.
 ```text
 STATE the budget (p99 < 10ms, LCP < 2.5s, etc.) -> PROFILE the hot path -> CHANGE one thing at a time -> RE-PROFILE -> RECORD the before/after in the commit
 ```
+
+### The Three Layers
+
+| Layer | Tool | Budget |
+|---|---|---|
+| **Algorithmic** | `cProfile`, `py-spy`, `chrome://tracing` | p99 < budget, hot path < 10ms |
+| **Web Vitals** | `web-vitals` library, Lighthouse, RUM | LCP < 2.5s, CLS < 0.1, INP < 200ms |
+| **Bundle** | `webpack-bundle-analyzer`, `rollup-plugin-visualizer` | initial < budget, no chunk > budget |
+
+Each layer has a profile tool and a budget. The skill measures
+before and after; the change is shipped only if the budget is met.
 
 1. **State the budget** explicitly. p99 < 10ms is a budget; "fast"
    is not. A budget without a number is a budget that does not

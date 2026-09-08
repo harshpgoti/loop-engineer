@@ -8,32 +8,6 @@ description: "Deep per-step planning for **platform-scale** products (multiple s
 Inherits `docs/SKILL_CONTRACT.md`.
 Deep per-step planning for **platform-scale** products (multiple sub-products / AI agents).
 
-## Script
-
-```bash
-loop plan-loop scale --write
-loop plan-loop modules "Agent A" "Portal B" --types agent product
-loop plan-loop decompose
-loop plan-loop ultraplan next
-loop plan-loop ultraplan status
-```
-
-When the user names an existing step, target it explicitly instead of accepting the
-tracker's default:
-
-```bash
-loop plan-loop ultraplan next --step "<step id or exact title>"
-```
-
-Rows bound to `plan/products/<slug>` (by `scope.json` map id or plan path), or to an
-external `Workspace`, are planned by that owner and excluded from the root tracker.
-Deferred rows are excluded until promoted.
-
-## Wired From
-
-- `/plan-loop` when `plan/PLAN_SCALE.md` says `platform`
-- `/loop-engine` planning branch when ultraplan incomplete
-
 ## Continuation
 
 Terminus: **the active step is fully planned: pack complete, feature spec ready,
@@ -66,3 +40,29 @@ compiled tasks, a go/no-go, and `plan/ULTRAPLAN_STATUS.md` showing what remains.
 2. RUN the ultraplan harness on that step
 3. WRITE the per-step plan, sub-product, and feature structure
 4. EMIT the next plan to run
+
+### Script
+
+```bash
+loop plan-loop scale --write
+loop plan-loop modules "Agent A" "Portal B" --types agent product
+loop plan-loop decompose
+loop plan-loop ultraplan next
+loop plan-loop ultraplan status
+```
+
+When the user names an existing step, target it explicitly instead of accepting the
+tracker's default:
+
+```bash
+loop plan-loop ultraplan next --step "<step id or exact title>"
+```
+
+Rows bound to `plan/products/<slug>` (by `scope.json` map id or plan path), or to an
+external `Workspace`, are planned by that owner and excluded from the root tracker.
+Deferred rows are excluded until promoted.
+
+### Wired From
+
+- `/plan-loop` when `plan/PLAN_SCALE.md` says `platform`
+- `/loop-engine` planning branch when ultraplan incomplete

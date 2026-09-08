@@ -20,7 +20,7 @@ Reconcile a planning reform across every file its context upgrades.
 FANOUT (what does this reform touch?) -> EDIT EVERY FILE IT TOUCHES -> CHECK (drift clean?) -> RETIRE (dead items to the ledger)
 ```
 
-## Script
+### Script
 
 Files a reform of one decision can affect (analysis only, no writes):
 
@@ -41,7 +41,7 @@ Record a dead planning item so it stops haunting live files (nothing is deleted)
 loop plan-reconcile retire --id D-M-022 --by D-M-057 --reason "service, not library"
 ```
 
-## What check enforces
+### What check enforces
 
 - **Blockers:** a superseded or retired id cited as live; the same task/gate id with a
   different status in root vs scope files; a `PRODUCT_MAP.md` row claiming

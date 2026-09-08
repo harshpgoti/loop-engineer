@@ -23,7 +23,91 @@ services/auth/                         its code
 One workspace, so a portal task can be `blocked_by` an auth task, a contract has a real
 provider and real consumers, and nothing needs syncing.
 
-## Which sub-product is this command about?
+## Failure modes
+
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+## Required Reads
+
+1. `AGENTS.md`
+2. `plan/SESSION_MANIFEST.md` (the `## Scope` block)
+3. `plan/PRODUCT_MAP.md`
+4. `plan/products/<slug>/scope.json` for the scope in question
+5. `plan/contracts/` when the question is about one sub-product needing something from another
+
+- `plan/SESSION_MANIFEST.md` - the `## Scope` block says which sub-product this session is about
+- `plan/products/<slug>/scope.json`
+- `plan/contracts/` when the work crosses sub-products
+- `docs/SCOPES.md` for the full model
+## Loop
+
+```text
+SESSION-START -> RESOLVE SCOPE -> ACT (list | switch | check | absorb) -> REPORT -> NEXT COMMAND
+```
+
+### Rules
+
+- **The `loop` lines in this file are yours to run, never to print.** Report findings,
+  not commands. If you catch yourself writing "run `loop scope check`", run it instead
+  and report the result. Users only ever see slash commands.
+- Resolve the scope, announce it, then act. Exit `2` means ask.
+- Write inside the active scope. Crossing into another one requires the user's yes.
+- Platform-level work (CI, schema, design system, shared infra) is a **listed choice**,
+  never the fallback.
+- **Never show the user a `loop` command.** The shell bridge is yours (`docs/INTERNAL_RUNTIME.md`).
+  Run it, then report *what it found*. "Run `loop scope check`" is never an acceptable
+  answer - run it and say what it said. The only commands a user should ever see are
+  slash commands like `/scope` and `/develop-product`.
+- **Shared platform is explicit.** Phrases such as `shared platform`, `platform work`,
+  or `root plan` resolve to root plan/tasks; they are never a fallback.
+- **Never guess which sub-product.** `loop scope resolve` exits `2` when it cannot answer;
+  that is an instruction to ask the user, not a soft failure. A forgotten word must never
+  become edits to shared CI, database schema, or design-system code.
+- **A change needed in another sub-product is a question first.** Locate the impact site,
+  ask, then apply it there in the same run..
+- **Absorb refuses rather than half-migrates.** Unbound folder, staged writes, an existing
+  scope folder, or a decision conflict all stop the run before the first write.
+- **The archived workspace is a backup.** `.loop-engineer.absorbed-<date>/` is what the
+  absorb replaced. Nothing reads it; delete it once the absorb is verified.
+
+### Script
+
+Internal runtime the **agent** runs (`docs/INTERNAL_RUNTIME.md`). Never print these as
+steps for the user, and never ask them to run one:
+
+```bash
+loop scope list                       # every sub-product, in dependency order
+loop scope show auth                  # one scope: plan dir, code dir, contracts, tasks
+loop scope use auth                   # remember it for later commands
+loop scope clear                      # forget it, so the next command asks
+loop scope new auth --name "Auth and Identity" --code-dir services/auth --map-id 01
+loop scope rename auth identity       # folder and every reference, together
+loop scope check                      # contract, dependency, gate and cycle findings
+loop scope impact auth.session-v1     # who a change to this contract affects
+
+loop scope discover                   # sub-product workspaces that could be absorbed
+loop scope absorb ./auth-service --dry-run
+loop scope absorb ./auth-service
+loop scope absorb --all               # dependency order; stops at the first refusal
+```
+
+### What the user types
+
+They type `/scope`, or say it in words. Everything after the command name is theirs to
+phrase - resolve it, do not make them learn a syntax:
+
+```text
+/scope                                    -> list sub-products, say which is active
+/scope work on the payer forms product    -> switch to it
+/scope work on shared platform            -> select root plan/tasks explicitly
+/scope absorb the auth-service folder     -> fold its workspace into this one
+/scope what breaks if auth changes?       -> contract impact
+"merge my sub-products into the main workspace"
+"which sub-product am I on?"
+```
+
+### Which sub-product is this command about?
 
 The user runs **every** command from the main product folder and names the sub-product in
 the text:
@@ -57,7 +141,7 @@ remembered scope. Three rules make it safe:
 - **Shared platform phrases resolve.** `shared platform`, `platform work`, `root platform`,
   `root plan`, and `root tasks` are affirmative root selections, not missing scope names.
 
-## Announce it
+### Announce it
 
 Before writing anything, say which scope is active and where its plan and code are:
 
@@ -68,7 +152,7 @@ Scope: auth (plan/products/auth, code services/auth)
 A remembered scope silently carrying into the wrong command is the one way this model
 loses work.
 
-## Code layout is the user's decision
+### Code layout is the user's decision
 
 `scope.json.code_dir` is **not** set by this skill. It is asked once, during that scope's
 own `/plan-loop`, and recorded:
@@ -79,7 +163,7 @@ own `/plan-loop`, and recorded:
 | `shared` | Several scopes build into one app tree. Write-scoping is weaker - say so |
 | `external` | The code lives in another repo; the plan still lives here |
 
-## When work in one scope needs a change in another
+### When work in one scope needs a change in another
 
 This is the case the federated design could not handle. Do not switch scope, and do not
 queue a note. In the same run:
@@ -101,7 +185,7 @@ queue a note. In the same run:
 The old rule was "authored state never crosses a workspace boundary". Here the protection
 is the question, not the boundary.
 
-## One layout for every sub-product
+### One layout for every sub-product
 
 Root holds platform rows; each scope holds its own under `plan/products/<slug>/`. Keeping
 one sub-product's tasks in its own `TASKS.yml` and another's in the root file is the drift
@@ -117,7 +201,7 @@ no id. Do that when the user asks to tidy the layout, one scope at a time, and s
 rows moved. Rows nothing claims (`scope-unplanned`) need the user to say where they belong -
 never infer it from a title.
 
-## Contracts
+### Contracts
 
 `plan/contracts/<id>.yml` - one provider, many consumers, checked by `loop scope check`:
 
@@ -134,7 +218,7 @@ is a real decision, and saying so stops the checker guessing.
 Run `loop scope lock` when a contract reaches `agreed`: it records the surface, which is
 the only history `contract-breaking` needs.
 
-## Dependency order
+### Dependency order
 
 `loop scope list` orders sub-products so that what others depend on comes first, derived
 from `PRODUCT_MAP`'s `Depends on`, `scope.json` `depends_on`, and provider/consumer links.
@@ -144,7 +228,7 @@ scope that will immediately block on a contract nobody has written.
 A **cycle stops the run** and is printed. Two sub-products depending on each other is a
 planning problem; breaking an arbitrary edge would hide it.
 
-## Absorbing a federated sub-product
+### Absorbing a federated sub-product
 
 A sub-product that still has its own `.loop-engineer/`. The user asks for this in words -
 "merge the auth sub-product into main", `/scope absorb ./auth-service` - and **you** run
@@ -178,103 +262,13 @@ rename is load-bearing: leave the original path intact and every future session 
 that folder silently resolves to the dead workspace instead of the main one. It is also
 the backup of what was absorbed - nothing reads it, so delete it once you have verified the absorb.
 
-## Sub-products in another repo
+### Sub-products in another repo
 
 A sub-product big enough for its own repository still has no workspace of its own. Set
 `code_layout: "external"` and point `code_dir` at that checkout - the plan stays here, in
 `plan/products/<slug>/`, like every other scope. Splitting the code is a size decision;
 splitting the plan would cost cross-scope dependencies, which is the thing this design
 exists to keep.
-
-## Rules
-
-- **The `loop` lines in this file are yours to run, never to print.** Report findings,
-  not commands. If you catch yourself writing "run `loop scope check`", run it instead
-  and report the result. Users only ever see slash commands.
-- Resolve the scope, announce it, then act. Exit `2` means ask.
-- Write inside the active scope. Crossing into another one requires the user's yes.
-- Platform-level work (CI, schema, design system, shared infra) is a **listed choice**,
-  never the fallback.
-- Run the cross-scope check before handing off, and report what it found - an
-  unprovided contract or a dangling blocker is a build that will fail later.
-
-- **Never show the user a `loop` command.** The shell bridge is yours (`docs/INTERNAL_RUNTIME.md`).
-  Run it, then report *what it found*. "Run `loop scope check`" is never an acceptable
-  answer - run it and say what it said. The only commands a user should ever see are
-  slash commands like `/scope` and `/develop-product`.
-- **Shared platform is explicit.** Phrases such as `shared platform`, `platform work`,
-  or `root plan` resolve to root plan/tasks; they are never a fallback.
-- **Never guess which sub-product.** `loop scope resolve` exits `2` when it cannot answer;
-  that is an instruction to ask the user, not a soft failure. A forgotten word must never
-  become edits to shared CI, database schema, or design-system code.
-- **Announce the scope.** Every run states the active scope and where its plan and code
-  live, before writing anything.
-- **A change needed in another sub-product is a question first.** Locate the impact site,
-  ask, then apply it there in the same run. See `skills/scope/SKILL.md`.
-- **Absorb refuses rather than half-migrates.** Unbound folder, staged writes, an existing
-  scope folder, or a decision conflict all stop the run before the first write.
-- **The archived workspace is a backup.** `.loop-engineer.absorbed-<date>/` is what the
-  absorb replaced. Nothing reads it; delete it once the absorb is verified.
-## Failure modes
-
-### Stop conditions and rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-## Required Reads
-
-Read command/skill files from the tool app (`~/.loop-engineer/app/` or your clone). Read and write product-state files in the folder you run in.
-
-1. `AGENTS.md`
-2. `plan/SESSION_MANIFEST.md` (the `## Scope` block)
-3. `plan/PRODUCT_MAP.md`
-4. `plan/products/<slug>/scope.json` for the scope in question
-5. `plan/contracts/` when the question is about one sub-product needing something from another
-
-- `plan/SESSION_MANIFEST.md` - the `## Scope` block says which sub-product this session is about
-- `plan/products/<slug>/scope.json`
-- `plan/contracts/` when the work crosses sub-products
-- `docs/SCOPES.md` for the full model
-## Loop
-
-```text
-SESSION-START -> RESOLVE SCOPE -> ACT (list | switch | check | absorb) -> REPORT -> NEXT COMMAND
-```
-
-## What the user types
-
-They type `/scope`, or say it in words. Everything after the command name is theirs to
-phrase - resolve it, do not make them learn a syntax:
-
-```text
-/scope                                    -> list sub-products, say which is active
-/scope work on the payer forms product    -> switch to it
-/scope work on shared platform            -> select root plan/tasks explicitly
-/scope absorb the auth-service folder     -> fold its workspace into this one
-/scope what breaks if auth changes?       -> contract impact
-"merge my sub-products into the main workspace"
-"which sub-product am I on?"
-```
-
-## Script
-
-Internal runtime the **agent** runs (`docs/INTERNAL_RUNTIME.md`). Never print these as
-steps for the user, and never ask them to run one:
-
-```bash
-loop scope list                       # every sub-product, in dependency order
-loop scope show auth                  # one scope: plan dir, code dir, contracts, tasks
-loop scope use auth                   # remember it for later commands
-loop scope clear                      # forget it, so the next command asks
-loop scope new auth --name "Auth and Identity" --code-dir services/auth --map-id 01
-loop scope rename auth identity       # folder and every reference, together
-loop scope check                      # contract, dependency, gate and cycle findings
-loop scope impact auth.session-v1     # who a change to this contract affects
-
-loop scope discover                   # sub-product workspaces that could be absorbed
-loop scope absorb ./auth-service --dry-run
-loop scope absorb ./auth-service
-loop scope absorb --all               # dependency order; stops at the first refusal
-```
 
 ## Continuation
 

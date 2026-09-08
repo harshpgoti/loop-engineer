@@ -6,15 +6,16 @@ metadata:
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 user-invocable: false
 ---
+
+# Eval Harness Skill
+
+A formal evaluation framework for agent harness sessions, implementing eval-driven development (EDD) principles.
+
 ## Loop Engineer integration
 
 See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-# Eval Harness Skill
-
-A formal evaluation framework for agent harness sessions, implementing eval-driven development (EDD) principles.
 
 ## When to use
 
@@ -23,7 +24,7 @@ A formal evaluation framework for agent harness sessions, implementing eval-driv
 - Measuring agent reliability with pass@k metrics
 - Creating regression test suites for prompt or agent changes
 - Benchmarking agent performance across model versions
-## Philosophy
+### Philosophy
 
 Eval-Driven Development treats evals as the "unit tests of AI development":
 - Define expected behavior BEFORE implementation
@@ -188,7 +189,7 @@ Runs current evals and reports status
 ```
 Generates full eval report
 
-## Eval Storage
+### Eval Storage
 
 Store evals in project:
 ```

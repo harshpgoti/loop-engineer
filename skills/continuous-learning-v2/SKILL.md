@@ -6,18 +6,14 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
-## Loop Engineer integration
 
-See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+# Continuous Learning v2.1 - Instinct-Based Architecture
 
-Inherits `docs/SKILL_CONTRACT.md`.
+A learning system that turns agent-harness sessions into reusable knowledge through atomic
+"instincts" - small learned behaviours with confidence scoring.
 
-# Continuous Learning v2.1 - Instinct
--Based Architecture
-
-An advanced learning system that turns your agent harness sessions into reusable knowledge through atomic "instincts" - small learned behaviors with confidence scoring.
-
-**v2.1** adds **project-scoped instincts** — React patterns stay in your React project, Python conventions stay in your Python project, and universal patterns (like "always validate input") are shared globally.
+**v2.1** adds **project-scoped instincts**: React patterns stay in the React project,
+Python conventions in the Python project, and universal patterns are shared globally.
 
 ## When to use
 
@@ -28,53 +24,6 @@ An advanced learning system that turns your agent harness sessions into reusable
 - Evolving instincts into full skills, commands, or agents
 - Managing project-scoped vs global instincts
 - Promoting instincts from project to global scope
-## What's New in v2.1
-
-| Feature | v2.0 | v2.1 |
-|---------|------|------|
-| Storage | Global (`<agent-config-root>/instinct-store/`) | Project-scoped (`${XDG_DATA_HOME:-~/.local/share}/loop-engineer-instinct-store/projects/<hash>/`) |
-| Scope | All instincts apply everywhere | Project-scoped + global |
-| Detection | None | git remote URL / repo path |
-| Promotion | N/A | Project → global when seen in 2+ projects |
-| Commands | 4 (status/evolve/export/import) | 6 (+promote/projects) |
-| Cross-project | Contamination risk | Isolated by default |
-
-## What's New in v2 (vs v1)
-
-| Feature | v1 | v2 |
-|---------|----|----|
-| Observation | Stop hook (session end) | PreToolUse/PostToolUse (100% reliable) |
-| Analysis | Main context | Background agent (Haiku) |
-| Granularity | Full skills | Atomic "instincts" |
-| Confidence | None | 0.3-0.9 weighted |
-| Evolution | Direct to skill | Instincts -> cluster -> skill/command/agent |
-| Sharing | None | Export/import instincts |
-
-## The Instinct Model
-
-An instinct is a small learned behavior:
-
-```yaml
----
-id: prefer-functional-style
-trigger: "when writing new functions"
-confidence: 0.7
-domain: "code-style"
-source: "session-observation"
-scope: project
-project_id: "a1b2c3d4e5f6"
-project_name: "my-react-app"
----
-
-# Prefer Functional Style
-
-## Action
-Use functional patterns over classes when appropriate.
-
-## Evidence
-- Observed 5 instances of functional pattern preference
-- User corrected class-based approach to functional on 2025-01-15
-```
 
 **Properties:**
 - **Atomic** -- one trigger, one action
@@ -83,7 +32,7 @@ Use functional patterns over classes when appropriate.
 - **Evidence-backed** -- tracks what observations created it
 - **Scope-aware** -- `project` (default) or `global`
 
-## How It Works
+### How It Works
 
 ```
 Session Activity (in a git repo)
@@ -209,7 +158,9 @@ mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/loop-engineer-instinct-store"/{in
 /projects            # List all known projects and their instinct counts
 ```
 
-## Command
+## Loop
+
+### Command
 
 | Command | Description |
 |---------|-------------|
@@ -219,6 +170,12 @@ mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/loop-engineer-instinct-store"/{in
 | `/instinct-import <file>` | Import instincts with scope control |
 | `/promote [id]` | Promote project instincts to global scope |
 | `/projects` | List all known projects and their instinct counts |
+
+### Loop Engineer integration
+
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
+Inherits `docs/SKILL_CONTRACT.md`.
 
 ## Configuration
 
@@ -234,6 +191,61 @@ Edit `config.json` to control the background observer:
   }
 }
 ```
+
+### What's New in v2.1
+
+| Feature | v2.0 | v2.1 |
+|---------|------|------|
+| Storage | Global (`<agent-config-root>/instinct-store/`) | Project-scoped (`${XDG_DATA_HOME:-~/.local/share}/loop-engineer-instinct-store/projects/<hash>/`) |
+| Scope | All instincts apply everywhere | Project-scoped + global |
+| Detection | None | git remote URL / repo path |
+| Promotion | N/A | Project → global when seen in 2+ projects |
+| Commands | 4 (status/evolve/export/import) | 6 (+promote/projects) |
+| Cross-project | Contamination risk | Isolated by default |
+
+### What's New in v2 (vs v1)
+
+| Feature | v1 | v2 |
+|---------|----|----|
+| Observation | Stop hook (session end) | PreToolUse/PostToolUse (100% reliable) |
+| Analysis | Main context | Background agent (Haiku) |
+| Granularity | Full skills | Atomic "instincts" |
+| Confidence | None | 0.3-0.9 weighted |
+| Evolution | Direct to skill | Instincts -> cluster -> skill/command/agent |
+| Sharing | None | Export/import instincts |
+
+### The Instinct Model
+
+An instinct is a small learned behavior:
+
+```yaml
+---
+id: prefer-functional-style
+trigger: "when writing new functions"
+confidence: 0.7
+domain: "code-style"
+source: "session-observation"
+scope: project
+project_id: "a1b2c3d4e5f6"
+project_name: "my-react-app"
+---
+
+# Prefer Functional Style
+
+## Action
+Use functional patterns over classes when appropriate.
+
+## Evidence
+- Observed 5 instances of functional pattern preference
+- User corrected class-based approach to functional on 2025-01-15
+```
+
+**Properties:**
+- **Atomic** -- one trigger, one action
+- **Confidence-weighted** -- 0.3 = tentative, 0.9 = near certain
+- **Domain-tagged** -- code-style, testing, git, debugging, workflow, etc.
+- **Evidence-backed** -- tracks what observations created it
+- **Scope-aware** -- `project` (default) or `global`
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -259,7 +271,7 @@ survive several times in a row.
 |---------|---------|-------------|
 | `LOOP_ENGINEER_OBSERVER_NOSURVIVE_WARN_AFTER` | `3` | Consecutive non-survivals before the warning is logged |
 
-## File Structure
+### File Structure
 
 ```
 ${XDG_DATA_HOME:-~/.local/share}/loop-engineer-instinct-store/
@@ -289,7 +301,7 @@ ${XDG_DATA_HOME:-~/.local/share}/loop-engineer-instinct-store/
         +-- ...
 ```
 
-## Scope Decision Guide
+### Scope Decision Guide
 
 | Pattern Type | Scope | Examples |
 |-------------|-------|---------|
@@ -302,7 +314,7 @@ ${XDG_DATA_HOME:-~/.local/share}/loop-engineer-instinct-store/
 | Tool workflow preferences | **global** | "Grep before Edit", "Read before Write" |
 | Git practices | **global** | "Conventional commits", "Small focused commits" |
 
-## Instinct Promotion (Project -> Global)
+### Instinct Promotion (Project -> Global)
 
 When the same instinct appears in multiple projects with high confidence, it's a candidate for promotion to global scope.
 
@@ -325,7 +337,7 @@ python3 instinct-cli.py promote --dry-run
 
 The `/evolve` command also suggests promotion candidates.
 
-## Confidence Scoring
+### Confidence Scoring
 
 Confidence evolves over time:
 
@@ -346,7 +358,7 @@ Confidence evolves over time:
 - Pattern isn't observed for extended periods
 - Contradicting evidence appears
 
-## Why Hooks vs Skills for Observation?
+### Why Hooks vs Skills for Observation?
 
 > "v1 relied on skills to observe. Skills are probabilistic -- they fire ~50-80% of the time based on the agent's judgment."
 
@@ -355,7 +367,7 @@ Hooks fire **100% of the time**, deterministically. This means:
 - No patterns are missed
 - Learning is comprehensive
 
-## Backward Compatibility
+### Backward Compatibility
 
 v2.1 is fully compatible with v2.0 and v1:
 - Existing global instincts can be migrated from `<agent-config-root>/instinct-store/instincts/` with `skills/continuous-learning-v2/scripts/migrate-homunculus.sh`
@@ -363,7 +375,7 @@ v2.1 is fully compatible with v2.0 and v1:
 - Stop hook still runs (but now also feeds into v2)
 - Gradual migration: run both in parallel
 
-## Privacy
+### Privacy
 
 - Observations stay **local** on your machine
 - Project-scoped instincts are isolated per project
@@ -371,7 +383,7 @@ v2.1 is fully compatible with v2.0 and v1:
 - No actual code or conversation content is shared
 - You control what gets exported and promoted
 
-## Related
+### Related
 
 - Loop Engineer's own continuous learning system, refined over multiple rounds.
 

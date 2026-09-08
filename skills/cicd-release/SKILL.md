@@ -8,7 +8,16 @@ user-invocable: false
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## Scope
+## Loop
+
+### Rules
+
+- CI must run tests and security checks before deployment.
+- Staging uses synthetic data until sensitive-data gates pass.
+- Every deployment needs rollback instructions.
+- Release status must be reflected in `memories/MEMORY.md`, `HANDOFF.md`, and `DEPLOYMENT_PLAN.md`.
+
+### Scope
 
 - GitHub Actions
 - Docker and Docker Compose
@@ -20,20 +29,13 @@ Inherits `docs/SKILL_CONTRACT.md`.
 - Monitoring checks
 - Release checklist
 
-## Gates
+### Gates
 
 - `G-QA-01`
 - `G-SECURITY-01`
 - `G-COMPLIANCE-01`
 - `G-RELEASE-01`
 - `G-PILOT-01`
-
-## Rules
-
-- CI must run tests and security checks before deployment.
-- Staging uses synthetic data until sensitive-data gates pass.
-- Every deployment needs rollback instructions.
-- Release status must be reflected in `memories/MEMORY.md`, `HANDOFF.md`, and `DEPLOYMENT_PLAN.md`.
 
 ## Output
 

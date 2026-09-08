@@ -33,19 +33,6 @@ JSON snapshot. No LLM call.
 | A pre-deploy quality gate | `gateguard` |
 | A real MCP server deployment | this skill (the runtime is a script) |
 | A performance profile | `latency-critical-systems` |
-## The Five Signals
-
-| Signal | Source | Use |
-|---|---|---|
-| **lint_debt** | per-language linter output (ruff, eslint, golangci-lint) | the count of `warning|error` lines, broken down by file |
-| **test_coverage** | per-language coverage tool (coverage.py, istanbul) | the line + branch coverage of changed files |
-| **churn** | `git log --since=<window> --name-only` | the files with the most commits in the last N days |
-| **dep_freshness** | per-language lock file + registry | the count of outdated major-version pins |
-| **doc_coverage** | a static walk of `docs/` and a measure of which public surface the docs cover | the percentage of public modules with at least one doc reference |
-
-The five signals are measured deterministically; the output is a JSON
-snapshot. The discipline is that *any* consumer (the chain, an agent,
-a maintainer) can re-run the script and get the same numbers.
 
 ## Output
 
@@ -92,14 +79,7 @@ at release time.
   a starting point, not a verdict.
 ## Related Skills
 
-- `release-check` - the consumer of the snapshot; treats
-  `release_blockers` as Stop Conditions.
-- `prod-gap` - the production-readiness report; uses the same
-  signals but at the deploy boundary, not the change boundary.
-- `qa-validation` - the test suite half; the snapshot is the meta
-  view, the test run is the immediate view.
-- `living-docs-governance` - the docs side of the same idea; a doc
-  drift report is a different kind of health signal.
+`release-check` - the consumer of the snapshot; treats `release_blockers` as Stop Conditions; `prod-gap` - the production-readiness report; uses the same signals but at the deploy boundary, not the change boundary; `qa-validation` - the test suite half; the snapshot is the meta view, the test run is the immediate view; `living-docs-governance` - the docs side of the same idea; a doc drift report is a different kind of health signal.
 
 ## Required Reads
 
@@ -112,6 +92,20 @@ at release time.
 ```text
 WALK the workspace -> MEASURE the five signals (lint debt, coverage, churn, dep freshness, doc coverage) -> EMIT plan/CODEHEALTH.json
 ```
+
+### The Five Signals
+
+| Signal | Source | Use |
+|---|---|---|
+| **lint_debt** | per-language linter output (ruff, eslint, golangci-lint) | the count of `warning|error` lines, broken down by file |
+| **test_coverage** | per-language coverage tool (coverage.py, istanbul) | the line + branch coverage of changed files |
+| **churn** | `git log --since=<window> --name-only` | the files with the most commits in the last N days |
+| **dep_freshness** | per-language lock file + registry | the count of outdated major-version pins |
+| **doc_coverage** | a static walk of `docs/` and a measure of which public surface the docs cover | the percentage of public modules with at least one doc reference |
+
+The five signals are measured deterministically; the output is a JSON
+snapshot. The discipline is that *any* consumer (the chain, an agent,
+a maintainer) can re-run the script and get the same numbers.
 
 ### 1. Run the snapshot
 
@@ -135,7 +129,7 @@ Append the JSON snapshot to `plan/CODEHEALTH_HISTORY/<date>.json`.
 A spike in `churn` without a corresponding `lint_debt` drop is a sign
 that the project is moving fast but not paying the debt.
 
-## Script
+### Script
 
 ```bash
 python scripts/codehealth.py --workspace <ws> --out plan/CODEHEALTH.json

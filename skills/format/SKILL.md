@@ -21,7 +21,7 @@ after writing code, before a commit, or as a CI gate (with `--check`).
 READ .loop/dev_config.json -> RUN the configured format command -> EMIT pass/fail
 ```
 
-## Script
+### Script
 
 ```bash
 python scripts/dev.py format --workspace <ws>            # write

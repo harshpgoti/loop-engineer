@@ -32,19 +32,6 @@ separate, approved step.
 | Removing a single env var | edit the file |
 | A secret rotation | the secret store, not config-gc |
 | Renaming a config key | a planned migration, not GC |
-## The Walk
-
-For each config surface, four passes:
-
-| Pass | What it does |
-|---|---|
-| Inventory | list every key, value, and source location |
-| Reference scan | grep the entire codebase (excluding the config file itself) for each key |
-| Doc scan | grep docs, READMEs, runbooks, ADRs for each key |
-| Last-touched | git log -L on the key, when present |
-
-A key is **live** if any of the four passes finds a reference outside
-the config file. A key is **dead** if all four are empty.
 
 ## Output
 
@@ -77,7 +64,7 @@ The report is committed under `plan/CONFIG_GC.md` and (optionally) a
 re-runnable scanner under the active workspace's `scripts/` directory is
 generated for the user to invoke on demand.
 
-## Deletion Discipline
+### Deletion Discipline
 
 Dead-key removal is a mutating action. The skill's output is a
 **proposal**, not a deletion. The user approves the report; the
@@ -112,9 +99,7 @@ the code. The key is live; the skill that flagged it is the bug.
   `docker-compose.yml`). Scan all of them or the report is incomplete.
 ## Related Skills
 
-- `codebase-onboarding` - produces the initial config inventory.
-- `living-docs-governance` - the doc drift sister.
-- `setup-loop-engine` - the workflow that bootstraps the config tree.
+`codebase-onboarding` - produces the initial config inventory; `living-docs-governance`; `setup-loop-engine` - the workflow that bootstraps the config tree.
 
 ## Required Reads
 
@@ -128,6 +113,20 @@ the code. The key is live; the skill that flagged it is the bug.
 ```text
 INVENTORY keys -> REFERENCE SCAN -> DOC SCAN -> LAST-TOUCHED via git log -> EMIT REPORT
 ```
+
+### The Walk
+
+For each config surface, four passes:
+
+| Pass | What it does |
+|---|---|
+| Inventory | list every key, value, and source location |
+| Reference scan | grep the entire codebase (excluding the config file itself) for each key |
+| Doc scan | grep docs, READMEs, runbooks, ADRs for each key |
+| Last-touched | git log -L on the key, when present |
+
+A key is **live** if any of the four passes finds a reference outside
+the config file. A key is **dead** if all four are empty.
 
 ## Continuation
 

@@ -19,10 +19,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-# Skills that a user can invoke directly with a /<name> command. The
-# command name may equal the skill name (typical) or be a short alias
-# declared in COMMAND_TO_SKILL. Every entry here MUST have a corresponding
-# commands/<name>.md file.
+# Skills that a user can invoke directly with a /<name> command. The command name may
+# equal the skill name (typical), or be an alias declared in COMMAND_TO_SKILL, or both.
+# Every entry here MUST be reachable under at least one of those names - there is no
+# `commands/` directory any more, so the skill's own frontmatter is what makes it typeable.
 DIRECT_INVOCATION_SKILLS = {
     "agent-eval",
     "agent-sort",
@@ -82,28 +82,35 @@ DIRECT_INVOCATION_SKILLS = {
     "ultraplan-loop",
     "upgrade-loop-engineer",
 }
-# Map from command name (the user types /<name>) to the skill folder name.
-# Use this when a command is intentionally named differently from its
-# underlying skill (e.g. /adr -> skills/architecture-decision-records/).
-COMMAND_TO_SKILL = {
-    "adr": "architecture-decision-records",
-    "decision-ledger": "recursive-decision-ledger",
-    "dynamic-workflow": "dynamic-workflow-mode",
-}
+# Map from command name (the user types /<name>) to the skill folder name, for commands
+# intentionally named differently from their skill (`/adr` ->
+# `skills/architecture-decision-records/`).
+#
+# The table lives in `skill_meta` with the rest of the "what is a command" predicates.
+# The copy that used to sit here was missing `/all-in-one`, `/startup-build-loop` and
+# `/startup-discovery-loop`, which is what two copies of an alias map always come to.
+from skill_meta import COMMAND_TO_SKILL  # noqa: E402
 
 
 def _check_command_skill_consistency(root: Path, actual_skills: set[str], actual_commands: set[str]) -> list[str]:
-    """Every DIRECT_INVOCATION_SKILLS entry must have a corresponding
-    commands/<name>.md file. The COMMAND_TO_SKILL allowlist covers
-    intentional command-name vs skill-name divergences.
+    """Every DIRECT_INVOCATION_SKILLS entry must be typeable under some name.
+
+    A skill is typed under its own folder name, or under an alias, or both - so the
+    question is whether *any* of its names is a command, not whether one particular
+    one is. Picking a single name via a reverse lookup on the alias table gets
+    `plan-loop` wrong the moment `/startup-discovery-loop` is added beside it.
     """
+    aliases: dict[str, set[str]] = {}
+    for alias, skill in COMMAND_TO_SKILL.items():
+        aliases.setdefault(skill, set()).add(alias)
+
     findings: list[str] = []
     for skl in sorted(DIRECT_INVOCATION_SKILLS):
-        # Find the command name (either the same as the skill, or via the allowlist)
-        cmd = next((c for c, s in COMMAND_TO_SKILL.items() if s == skl), skl)
-        if cmd not in actual_commands:
+        names = {skl} | aliases.get(skl, set())
+        if not (names & actual_commands):
+            typed = " or ".join(f"/{n}" for n in sorted(names))
             findings.append(
-                f"direct-invocation skill {skl!r} is not user-invocable (no /{cmd})"
+                f"direct-invocation skill {skl!r} is not user-invocable (no {typed})"
             )
     return findings
 

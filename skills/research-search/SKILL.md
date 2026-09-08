@@ -15,25 +15,25 @@ Search public research-paper sources without vendoring a scraper or paying for a
 - `skills/agent-builder/SKILL.md` when justifying an agent architecture, evaluation method, or safety pattern with published work.
 - Any time the user asks to search arXiv, PubMed, SSRN, or Research Square directly.
 
-## Sources and how each works
+## Output
 
-| Source | Method | Coverage |
-|--------|--------|----------|
-| arXiv | Official Atom API (`export.arxiv.org/api/query`) - no key | CS/physics/math/stats preprints |
-| Research Square | Crossref REST API filtered to DOI prefix `10.21203` - no key | Multidisciplinary preprints |
-| PubMed | NCBI E-utilities (`eutils.ncbi.nlm.nih.gov`, esearch + esummary) - no key | Clinical and biomedical literature: trials, clinical decision support, medical AI benchmarks, safety findings |
-| SSRN | **No public API.** `papers.ssrn.com` returns HTTP 403 to every automated fetch attempted. `ssrn_search_url()` only builds a best-effort browser URL - open it yourself or fetch with a tool that has browser-grade access. Do not attempt to bypass its bot protection. | Social science, law, economics preprints |
+- Per-source result count and list of papers (title, authors, published date, url).
+- Non-zero exit if any requested source's fetch failed (network/HTTP error) - check the printed message.
 
-## Domain routing
+Per-source result count and paper list (title, authors, published date, URL). Non-zero exit if a requested source's fetch failed.
+## Required Reads
+### Handoff
 
-- **Healthcare / clinical / biomedical AI:** PubMed first (the primary record), arXiv second
-  (methods preprints land here months before journal publication), SSRN for health-economics
-  and policy angles.
-- **Method / architecture / benchmark claims (any domain):** arXiv first.
-- **Social science, law, economics:** SSRN URL for the user, Research Square API when a
-  preprint cross-listed there will do.
+Add cited sources to `EVIDENCE_LOG.md` when the result informs a product, architecture, or agent-design decision.
 
-## Command
+## Loop
+
+1. READ the user's claim that needs evidence
+2. SEARCH arXiv / Research Square / PubMed / SSRN via the script
+3. SCAN the abstracts for relevance
+4. EMIT a cited result with the source URLs
+
+### Command
 
 ```bash
 loop research "<query>"                          # all four sources
@@ -45,9 +45,25 @@ loop research "<query>" --limit 20
 python scripts/research_search.py "<query>" --source pubmed --limit 5
 ```
 
-Importable: `scripts/research_search.py` exposes `search(query, sources=None, limit=10) -> dict[str, (ok, papers, message)]`.
+### Sources and how each works
 
-## Follow every claim to the source that owns it
+| Source | Method | Coverage |
+|--------|--------|----------|
+| arXiv | Official Atom API (`export.arxiv.org/api/query`) - no key | CS/physics/math/stats preprints |
+| Research Square | Crossref REST API filtered to DOI prefix `10.21203` - no key | Multidisciplinary preprints |
+| PubMed | NCBI E-utilities (`eutils.ncbi.nlm.nih.gov`, esearch + esummary) - no key | Clinical and biomedical literature: trials, clinical decision support, medical AI benchmarks, safety findings |
+| SSRN | **No public API.** `papers.ssrn.com` returns HTTP 403 to every automated fetch attempted. `ssrn_search_url()` only builds a best-effort browser URL - open it yourself or fetch with a tool that has browser-grade access. Do not attempt to bypass its bot protection. | Social science, law, economics preprints |
+
+### Domain routing
+
+- **Healthcare / clinical / biomedical AI:** PubMed first (the primary record), arXiv second
+  (methods preprints land here months before journal publication), SSRN for health-economics
+  and policy angles.
+- **Method / architecture / benchmark claims (any domain):** arXiv first.
+- **Social science, law, economics:** SSRN URL for the user, Research Square API when a
+  preprint cross-listed there will do.
+
+### Follow every claim to the source that owns it
 
 Investigate against **primary** sources: the paper, the specification, the regulator's own
 text, the vendor's own API docs, the source code. A blog post summarising a study, an
@@ -61,7 +77,15 @@ somebody's summary into your plan.
 The tell that you have not reached the source yet: you can quote the figure but cannot say
 what was measured, on whom, or when.
 
-## Rules
+### Recording a decision or a finding
+
+See `docs/shared/recording.md` - `loop record decision` / `loop record evidence`
+write the claim inline and the detail to `plan/archive/`. Never hand-append to
+`DECISIONS.md` or `EVIDENCE_LOG.md`.
+
+Importable: `scripts/research_search.py` exposes `search(query, sources=None, limit=10) -> dict[str, (ok, papers, message)]`.
+
+### Rules
 
 - Cite the returned `url` (arXiv abstract page, PubMed record, or DOI link) in `EVIDENCE_LOG.md` - never just the search query.
 - Treat SSRN results as unverified until a human opens the link; do not report SSRN paper titles you have not actually seen.
@@ -76,36 +100,12 @@ what was measured, on whom, or when.
   several weak sources into one high-confidence claim.
 - Stop when additional searches no longer change the decision, or when a named evidence gap
   requires a human, paid source, or inaccessible primary record.
-
 - Cite the returned URL in `EVIDENCE_LOG.md`, not just the search term.
 - SSRN has no public API - `--source ssrn` only prints a search URL (unverified; SSRN blocks automated fetches). Open it yourself; do not report SSRN results you have not actually read.
 - Prefer this over a generic web search when the claim is research-grounded (architecture pattern, eval methodology, benchmark result, safety finding).
 - Healthcare/clinical AI: run PubMed alongside arXiv; preprint-only evidence for diagnosis, triage, or treatment claims is low-confidence until peer-reviewed.
-## Recording a decision or a finding
 
-Never hand-append to `DECISIONS.md` or `EVIDENCE_LOG.md`. Both are written with the
-schema-shaped writer, the same discipline `loop doubts resolve` has always had:
-
-```bash
-loop record decision --id D-M-071 --title "<short title>"   --claim "<the decision, one paragraph>"   --detail "<rationale, evidence, consequences - kept in full>" [--supersedes D-M-042]
-
-loop record evidence --id E-M-272 --title "<short title>"   --claim "<the finding, one paragraph>"   --detail "<citations, method, caveats>" --type "<source>" --confidence "<high|medium|low>"
-```
-
-The claim stays inline and is capped at 700 characters; the detail goes straight to
-`plan/archive/`. That is why these files stay inside their read ceilings without ever
-being compacted - a record written this way is already in its final shape. An
-over-long claim is **refused**, with the instruction to move the reasoning to
-`--detail`; do not work around it by editing the file directly.
-
-## Output
-
-- Per-source result count and list of papers (title, authors, published date, url).
-- Non-zero exit if any requested source's fetch failed (network/HTTP error) - check the printed message.
-
-Per-source result count and paper list (title, authors, published date, URL). Non-zero exit if a requested source's fetch failed.
-## Required Reads
-## One-shot commands
+### One-shot commands
 
 ```bash
 loop research "<query>"
@@ -115,14 +115,3 @@ loop research "<query>" --source pubmed
 loop research "<query>" --source ssrn
 loop research "<query>" --limit 20
 ```
-
-## Handoff
-
-Add cited sources to `EVIDENCE_LOG.md` when the result informs a product, architecture, or agent-design decision.
-
-## Loop
-
-1. READ the user's claim that needs evidence
-2. SEARCH arXiv / Research Square / PubMed / SSRN via the script
-3. SCAN the abstracts for relevance
-4. EMIT a cited result with the source URLs

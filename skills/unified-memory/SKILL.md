@@ -5,11 +5,6 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
-## Loop Engineer integration
-
-See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
-
-Inherits `docs/SKILL_CONTRACT.md`.
 
 # Unified Memory
 
@@ -17,7 +12,7 @@ Use the Loop Engineer Memory Vault as the common context layer between harnesses
 vault stores portable `loop-engineer.memory.v1` Markdown documents rather than
 harness-specific transcripts or inboxes.
 
-## Runtime Prerequisite
+### Runtime Prerequisite
 
 This skill is guidance, not the Memory Vault executable. Skill-only, minimal,
 manual, and Claude plugin installs do not create the required commands on
@@ -34,7 +29,7 @@ A repository checkout may instead run the CLI as
 `node scripts/loop_cli.py memory ...`, but MCP configurations that name
 `loop-engineer-memory-mcp` still require that binary on `PATH`.
 
-## When To Use
+### When To Use
 
 - Save durable context that another agent or later session will need.
 - Hand work between coding agents in any combination.
@@ -45,7 +40,7 @@ A repository checkout may instead run the CLI as
 Do not use the vault as a task tracker, secret store, policy engine, or
 substitute for governed project documentation.
 
-## Vault Scopes
+### Vault Scopes
 
 | Scope | Location | Use |
 |---|---|---|
@@ -131,7 +126,7 @@ loop memory doctor
 
 Repair reported files manually. The doctor does not delete or rewrite memory.
 
-## Trust And Data Boundaries
+### Trust And Data Boundaries
 
 - Never store passwords, tokens, private keys, cookies, credentials, or
   sensitive personal data. The runtime rejects known secret shapes, but that is
@@ -146,7 +141,7 @@ Repair reported files manually. The doctor does not delete or rewrite memory.
   governed decisions. Normal recall excludes rejected and superseded entries.
   Memory should link to authoritative sources.
 
-## MCP Setup
+### MCP Setup
 
 The stdio server is optional and is not enabled by Loop Engineer's default `.mcp.json`.
 After installing Loop Engineer, copy the `loop-engineer-memory-vault` entry from
@@ -173,6 +168,12 @@ It exposes only:
 
 The MCP surface deliberately has no review, promotion, overwrite, transcript
 import, or shell-execution tool.
+
+### Loop Engineer integration
+
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
+Inherits `docs/SKILL_CONTRACT.md`.
 
 ## Failure modes
 

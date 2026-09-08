@@ -71,11 +71,7 @@ table is the input to a release-readiness review.
   history is leaked.
 ## Related Skills
 
-- `chain-bench` - the single-snapshot command; this skill is the
-  history wrapper.
-- `dashboard-builder` - the consumer of the trend delta; the
-  dashboard can render a "skills over time" sparkline.
-- `release-check` - the trigger for appending a release benchmark.
+`chain-bench` - the single-snapshot command; this skill is the history wrapper; `dashboard-builder` - the consumer of the trend delta; the dashboard can render a "skills over time" sparkline; `release-check` - the trigger for appending a release benchmark.
 
 ## Required Reads
 
@@ -90,7 +86,7 @@ table is the input to a release-readiness review.
 READ the latest benchmarks/ snapshot -> RUN chain-bench -> APPEND to benchmarks/<date>.json (--append) | READ two snapshots and EMIT a trend delta (--diff)
 ```
 
-## Script
+### Script
 
 ```bash
 python scripts/bench_history.py --workspace <ws> --append

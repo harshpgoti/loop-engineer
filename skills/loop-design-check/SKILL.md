@@ -78,7 +78,7 @@ Reconciliation anchors: golden samples, upstream totals, financial
 tie-out, platform back-office numbers, customer-reported reality. The
 anchor is the proof that the loop's verdict is not an illusion.
 
-## Pass / Fail Outcomes
+### Pass / Fail Outcomes
 
 ```markdown
 ## Loop design check: <loop name>
@@ -115,10 +115,7 @@ anchor is the proof that the loop's verdict is not an illusion.
   ship" is a noun. The loop is a thing that runs, not a thing the agent does.
 ## Related Skills
 
-- `agent-architecture-audit` - 12-layer stack diagnostic for agent failures.
-- `council` - adversarial review of a loop's design.
-- `gan-style-harness` - the canonical closed-loop harness.
-- `eval-harness` - the eval-driven discipline the loop relies on.
+`agent-architecture-audit`; `council` - adversarial review of a loop's design; `gan-style-harness` - the canonical closed-loop harness; `eval-harness` - the eval-driven discipline the loop relies on.
 
 ## Required Reads
 

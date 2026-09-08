@@ -13,7 +13,7 @@ Validate active feature spec quality before feature-plan and tasks.
 1. `skills/plan-loop/phases/spec-checklist.md`
 2. Active feature `spec.md`, `clarifications.md`, `spec-checklist.md`
 
-## Wired From
+### Wired From
 
 - `/plan-loop` after `/spec-clarify`, before `feature-plan.md` and task-compiler
 
@@ -46,7 +46,3 @@ Updated `spec-checklist.md` with ready/blocked verdict, plus the downstream resu
 2. RUN each checklist item from `phases/spec-checklist.md`
 3. RECORD pass/fail per item
 4. EMIT the pass/fail decision; halt if any HIGH or CRITICAL item fails
-
-## Prompt defense
-
-See `skills/safeguard/SKILL.md` (single copy - do not paste here).

@@ -14,55 +14,6 @@ pending review artifact rather than mutating canonical instructions.
 
 Keep `memories/MEMORY.md` and `memories/USER.md` within bounded char limits, deduplicated, and aligned with product-state files.
 
-## Command
-
-`/memory-review`
-
-## Limits
-
-- `memories/MEMORY.md`: ~2,200 chars
-- `memories/USER.md`: ~1,375 chars
-- Entries separated by `§`
-
-## Script
-
-```bash
-python scripts/memory_curator.py
-loop memory review
-```
-
-Curate and write this workspace's memory (default):
-
-```bash
-python scripts/memory_curator.py
-loop memory review
-```
-
-This workspace's own memory applies directly - it is rule-derived, reversible,
-and not a "high-risk external action" under AGENTS.md non-negotiable #5. The
-approval queue is reserved for writes a human must judge: a parent workspace
-proposing into a sub-product, and agent-authored skill files.
-
-Report only, change nothing:
-
-```bash
-python scripts/memory_curator.py --review-only
-```
-
-Stage for approval instead of writing (opt-in):
-
-```bash
-python scripts/memory_curator.py
-loop memory review
-```
-## Closeout Rules
-
-1. Product facts belong in `plan/main_plan.md` and step plans - not duplicated in memory diary entries.
-2. User preferences belong in `memories/USER.md`.
-3. Session progress diary belongs in `memories/MEMORY.md`.
-4. Default is direct apply for this workspace's own memory; use `--stage` only when the user explicitly asks for approval-gated writes. Staged `replace` payloads go stale fast - approving one after the file moved on re-applies an old snapshot.
-5. Log the review in `state.db` via the script.
-
 ## Output
 
 - `plan/MEMORY_REVIEW.md`
@@ -105,13 +56,7 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ENSURE LAYOUT -> SCAN STATE -> CURATE -> WRITE MEMORY_REVIEW -> STAGE OR APPLY -> LOG SESSION
 ```
 
-## When to use
-
-- At closeout of `/plan-loop`, `/develop-product`, and `/loop-engine`
-- When memory feels duplicated across `HANDOFF.md`, `plan/SESSION_MANIFEST.md`, and `memories/MEMORY.md`
-- After `/migrate-import`
-
-## Write budget
+### Write budget
 
 Write bullets with the writer, not by hand:
 
@@ -129,3 +74,59 @@ An over-long bullet is refused. That is the signal it is an argument, not a memo
 
 Hand-written sections (the undated kind above `## Recent`) are never rotated, so
 standing guidance goes there and is kept current in place.
+
+### Command
+
+`/memory-review`
+
+### Script
+
+```bash
+python scripts/memory_curator.py
+loop memory review
+```
+
+Curate and write this workspace's memory (default):
+
+```bash
+python scripts/memory_curator.py
+loop memory review
+```
+
+This workspace's own memory applies directly - it is rule-derived, reversible,
+and not a "high-risk external action" under AGENTS.md non-negotiable #5. The
+approval queue is reserved for writes a human must judge: a parent workspace
+proposing into a sub-product, and agent-authored skill files.
+
+Report only, change nothing:
+
+```bash
+python scripts/memory_curator.py --review-only
+```
+
+Stage for approval instead of writing (opt-in):
+
+```bash
+python scripts/memory_curator.py
+loop memory review
+```
+
+### Limits
+
+- `memories/MEMORY.md`: ~2,200 chars
+- `memories/USER.md`: ~1,375 chars
+- Entries separated by `§`
+
+### Closeout Rules
+
+1. Product facts belong in `plan/main_plan.md` and step plans - not duplicated in memory diary entries.
+2. User preferences belong in `memories/USER.md`.
+3. Session progress diary belongs in `memories/MEMORY.md`.
+4. Default is direct apply for this workspace's own memory; use `--stage` only when the user explicitly asks for approval-gated writes. Staged `replace` payloads go stale fast - approving one after the file moved on re-applies an old snapshot.
+5. Log the review in `state.db` via the script.
+
+## When to use
+
+- At closeout of `/plan-loop`, `/develop-product`, and `/loop-engine`
+- When memory feels duplicated across `HANDOFF.md`, `plan/SESSION_MANIFEST.md`, and `memories/MEMORY.md`
+- After `/migrate-import`

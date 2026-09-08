@@ -9,44 +9,6 @@ Inherits `docs/SKILL_CONTRACT.md`.
 
 Keep durable loop state aligned so the next agent does not follow stale handoff or gate information.
 
-## Write
-
-- `SYNC_REPORT.md`
-- safe updates to `memories/MEMORY.md` and `HANDOFF.md`
-- `.ai/SESSION_LOG.md`
-
-## Rules
-
-- Do not overwrite product decisions or task content.
-- Record ambiguous drift instead of guessing.
-- Prefer pointers and sync notes over destructive edits.
-- Plan-surface drift is reported, not fixed here: run `loop plan-reconcile check`
-  and carry its blockers into the report with the owning command (`/revise-plan`
-  for plan edits). Sync never rewrites planning narrative to match memory.
-
-- Do not overwrite product decisions or task content.
-- Safe fixes only: missing pointers, sync notes, and obvious handoff/compact references.
-- Record drift instead of guessing when reconciliation is ambiguous.
-## Script
-
-### Optional script
-
-Use `scripts/sync_loop_state.py` for deterministic drift detection and safe fixes.
-
-```bash
-python scripts/sync_loop_state.py
-```
-
-Custom workspace:
-
-```bash
-python scripts/sync_loop_state.py --workspace ../product
-```
-
-## Closeout
-
-Recommend `/status` after sync so the user can see the reconciled snapshot.
-
 ## Failure modes
 
 ### Stop conditions and rollback
@@ -81,6 +43,31 @@ READ STATE FILES -> DETECT DRIFT -> APPLY SAFE FIXES -> WRITE SYNC_REPORT.md -> 
 Also run `loop plan-reconcile check` and carry any blockers into the report (owned
 by `/revise-plan`, not fixed here).
 
+### Rules
+
+- Do not overwrite product decisions or task content.
+- Record ambiguous drift instead of guessing.
+- Prefer pointers and sync notes over destructive edits.
+- Plan-surface drift is reported, not fixed here: run `loop plan-reconcile check`
+  and carry its blockers into the report with the owning command (`/revise-plan`
+  for plan edits). Sync never rewrites planning narrative to match memory.
+- Safe fixes only: missing pointers, sync notes, and obvious handoff/compact references.
+- Record drift instead of guessing when reconciliation is ambiguous.
+
+### Optional script
+
+Use `scripts/sync_loop_state.py` for deterministic drift detection and safe fixes.
+
+```bash
+python scripts/sync_loop_state.py
+```
+
+Custom workspace:
+
+```bash
+python scripts/sync_loop_state.py --workspace ../product
+```
+
 ## Continuation
 
 **Reconcile, then resume - do not stop.** `/sync-loop-state` is mid-flight repair:
@@ -96,3 +83,13 @@ Return:
 2. Drift items found
 3. Safe fixes applied
 4. Next recommended command
+
+### Write
+
+- `SYNC_REPORT.md`
+- safe updates to `memories/MEMORY.md` and `HANDOFF.md`
+- `.ai/SESSION_LOG.md`
+
+### Closeout
+
+Recommend `/status` after sync so the user can see the reconciled snapshot.

@@ -5,17 +5,18 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
-## Loop Engineer integration
-
-See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
-
-Inherits `docs/SKILL_CONTRACT.md`.
 
 # Ralphinho RFC Pipeline
 
 RFC-driven multi-unit orchestration pipeline.
 
 Use this skill when a feature is too large for a single agent pass and must be split into independently verifiable work units.
+
+## Loop Engineer integration
+
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
+Inherits `docs/SKILL_CONTRACT.md`.
 
 ## Pipeline Stages
 

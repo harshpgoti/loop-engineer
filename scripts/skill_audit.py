@@ -95,7 +95,8 @@ SKILL_BYTES_CEILING = 20_000
 SIZE_GRANDFATHERED = frozenset({
     "plan-loop",
     "autonomous-loops",
-    "develop-product",
+    # `develop-product` came off this list once it dropped under the ceiling - which is
+    # the only direction the list moves.
 })
 
 # Repeated prose is how one rule becomes several. The Prompt Defense Baseline had

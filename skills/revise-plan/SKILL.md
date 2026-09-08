@@ -19,16 +19,34 @@ one fact - they don't know or care which of a dozen files holds it.
 time, never progressively**. The command's whole value is that the agent - not the user -
 knows where a fact lives.
 
-## Command
+## Continuation
 
-`/revise-plan <free-form correction or addition>`
+Terminus: **plan consistent again.** The edit is not done until everything it
+invalidated is reconciled in the same run - gates walked back to `blocked`, rework
+tasks written, doubts resolved, decisions logged, active feature converged, and the
+product tree re-synced by session closeout. Never leave the workspace
+describing the old requirement. See `docs/CONTINUATION.md`.
+### Scope boundary
 
-Also treat plain language as this command (no explicit `/revise-plan` needed) whenever
-`plan/main_plan.md` is already past `Status: INITIALIZED` and the user says something that
-reads as a correction/addition rather than a new planning session - "actually...", "correct
-the...", "I forgot to mention...", "change X to Y", "add a note that...".
+- Edits **plan, spec, decision, doubt, gate and task files only** - never product code.
+  A revision affecting something already built becomes a `TASKS.yml` entry pointing at
+  `/develop-product` or `/feature-converge`, not a patch from here.
+- No `/spec-clarify`-style interview. If the statement is ambiguous about which file it
+  targets, ask one direct question about that ambiguity.
+- No re-litigating settled direction. A "correction" that contradicts the product thesis
+  rather than a detail is a pivot: say so and route to `skills/plan-loop/phases/council.md`
+  instead of editing silently.
 
-## Required Reads - full context, always, no progressive disclosure
+## Failure modes
+
+### Stop conditions and rollback
+
+`docs/shared/stop-rollback.md`, plus one specific to this command: a request that adds
+net-new scope rather than correcting existing scope is `/feature-new`, not this. The
+locked-area stop is step 6; the pivot stop is under Scope boundary.
+## Required Reads
+
+The whole plan surface, always - no progressive disclosure.
 
 1. `plan/main_plan.md`
 2. Every `plan/step_*.md`
@@ -41,92 +59,6 @@ the...", "I forgot to mention...", "change X to Y", "add a note that...".
 Skipping any of these defeats the purpose of the command - a routing decision made on partial
 context is exactly the failure mode this command exists to avoid.
 
-## Routing table (heuristic, not exhaustive - use judgment for edge cases)
-
-| The user's statement is about... | Target file(s) |
-|---|---|
-| Product name, one-liner, target user, buyer, problem, constraints, sensitive-data posture, preferred stack | `plan/main_plan.md` -> Product section |
-| Cloud/LLM/deployment choice | `plan/main_plan.md` -> Deployment & Infrastructure, and `DEPLOYMENT_PLAN.md` if already drafted |
-| Scope/requirement for one product step | the matching `plan/step_XX_<slug>.md` |
-| Requirement or acceptance criterion for the active buildable feature | active feature `spec.md` (+ `clarifications.md` if it was previously an open question) |
-| Feature task breakdown | active feature `tasks.md`, synced into `TASKS.yml` |
-| Architecture, data model, integration, or build/buy choice | the owning step file's architecture section, plus a `DECISIONS.md` entry |
-| Platform-scale module/agent detail | `plan/PRODUCT_MAP.md` plus its canonical owner: `plan/products/<slug>/` for a sub-product, otherwise `plan/steps/NN-slug/` |
-| Reversal of a prior committed decision | `DECISIONS.md` (mark prior entry superseded) + wherever that decision is materialized |
-| Answer to an existing open question | `DOUBTS.md` (mark resolved) + `DECISIONS.md` + destination file above |
-| Gate criteria itself changing (not just what satisfies it) | `GATES.yml` |
-| Reform spanning steps, scopes, or deployment (a decision reversing another) | `loop plan-reconcile fanout --decision <id>` first, then every listed file: `PRODUCT_MAP.md` rows **and** its `Updated:` header, sibling step files, scope `TASKS.yml`/`GATES.yml` mirrors, `DEPLOYMENT_PLAN.md` by hand, `plan/PROD-GAP.md`; then `loop plan-reconcile retire` + `check` to 0 blockers |
-| Dead planning the reform replaces (superseded decision, withdrawn row, deprecated pack) | `plan/RETIRED.md` via `loop plan-reconcile retire --id <old> --by <new> --reason "<why>"` - never leave it sitting live beside its replacement |
-
-A single user statement may fan out to more than one file (e.g. changing the target user
-touches `plan/main_plan.md` AND may resolve a `DOUBTS.md` entry AND invalidate a
-`DECISIONS.md` entry). Apply all of them, not just the first match.
-
-## Not a question - if the user is asking, not changing
-
-If the user's statement is a **question** about the existing plan/build ("why did we pick
-X?", "how does auth work?", "what's built so far?") rather than a correction or addition,
-that's `/ask-loop` (`skills/ask-loop/SKILL.md`) - the read-only mirror of this command. Route
-there instead of editing. Only stay in `/revise-plan` when something should actually change.
-
-## Continuation
-
-Terminus: **plan consistent again.** The edit is not done until everything it
-invalidated is reconciled in this same run - gates walked back to `blocked`,
-rework tasks written to `TASKS.yml`/`tasks.md`, doubts resolved, decisions logged.
-Never leave the workspace describing the old requirement. See
-`docs/CONTINUATION.md`.
-
-Terminus: **plan consistent again.** The edit isn't done until everything it
-invalidated is reconciled in the same run - gates walked back to `blocked`, rework
-tasks written, doubts resolved, decisions logged, active feature converged, and the
-product tree re-synced by session closeout. Never leave the workspace
-describing the old requirement. See `docs/CONTINUATION.md`.
-## Scope boundary
-
-- This command edits **plan, spec, decision, doubt, gate, and task files only**. It never
-  edits product/application code. If a revision affects something already built, the fix is
-  a new `TASKS.yml` entry plus a pointer to `/develop-product` or `/feature-converge` -
-  not a direct code patch from here.
-- Do not re-run `/spec-clarify`-style structured Q&A. If the user's statement is ambiguous
-  about which file it targets, ask one direct question about that ambiguity - don't turn
-  this into a multi-turn interview.
-- Do not re-litigate settled product direction. If the "correction" is actually a strategic
-  pivot (contradicts the product thesis, not just a detail), stop and say so - route back to
-  `/plan-loop` council phase (`skills/plan-loop/phases/council.md`) instead of silently
-  editing.
-
-## Output (always end a `/revise-plan` run with this, <= 15 lines)
-
-1. Which fact(s) changed, and in which file(s) (paths + ids, no pasted paragraphs)
-2. Any `GATES.yml` entry reopened / moved back to `blocked`, and why
-3. Any new/updated `TASKS.yml` entries created because of this revision, with their IDs
-4. Any `DOUBTS.md` entry resolved (`DQ-xxx`)
-5. Plain-language reminder of what still needs to be done to reconcile already-built work
-   with the revised plan (empty if nothing was built yet)
-6. Next command (usually back to whatever `HANDOFF.md` already pointed at, or
-   `/develop-product` if new tasks were created)
-
-## Failure modes
-
-### Stop conditions and rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-
-### Stop conditions
-
-- The target area is locked (passed gate or already-built feature) - confirm before writing.
-- The statement is a strategic pivot, not a detail correction - route to plan-loop council.
-- The user is asking to add net-new scope (a new feature) rather than correct existing scope
-  - that's `/feature-new`, not `/revise-plan`.
-## Required Reads
-
-Full plan context, always all of it - no progressive disclosure. See
-`skills/revise-plan/SKILL.md` -> Required Reads for the exact list
-(`plan/main_plan.md`, all `plan/step_*.md`, active feature folder, `DECISIONS.md`,
-`DOUBTS.md`, `TASKS.yml`, `GATES.yml`, `DEPLOYMENT_PLAN.md`, `CURRENT_STATE.md`,
-`HANDOFF.md`).
-
 ## Loop
 
 ```text
@@ -135,41 +67,30 @@ READ FULL PLAN CONTEXT -> ASSIMILATE PARENT CONTEXT/FINDINGS
 -> LOG DECISIONS.md -> UPDATE TASKS.yml IF NEEDED -> CONVERGE -> UPDATE HANDOFF/MEMORY
 ```
 
-When a revision adds or changes an agent, refresh `AUTO_AGENT_SKILLS.md` and reconcile the
-selected capability chain from `skills/agent-development/SKILL.md` before convergence.
-
 1. `loop session-start --command /revise-plan --text "<user statement>"`.
 2. Read everything in **Required Reads**.
 3. When the edit changes what one sub-product promises another, update `plan/contracts/`
    and re-run the cross-scope check in the same run.
-4. Parse the user's statement into one or more discrete facts. Handle multi-fact statements
-   as separate routed edits, not one blob.
-5. For each fact, find its current home (it may already be stated elsewhere and need
-   correcting, not just appending) using the routing table.
+4. Parse the statement into discrete facts. Route each one separately, never as a blob.
+5. For each fact, find its current home via the routing table - it may already be stated
+   somewhere and need correcting rather than appending.
 5a. If the revision introduces or changes an agent, re-run `loop auto-agent-skills --write`,
     read `skills/agent-development/SKILL.md`, and reconcile the selected capability chain,
     agent artifacts, eval requirements, tasks, and gates in the same revision.
-1. Before writing, check whether the fact's target area is **locked**:
-   - an unanswered finding from the parent product covering the same ground
-     and will simply be re-raised next session, or
-   - a feature already implemented (its tasks in `TASKS.yml` / `tasks.md` are `done`, or
-     `/feature-converge` has run against it).
-   - **If locked:** tell the user which gate/decision this reopens and get a go-ahead before
-     writing. This is a hard stop, not a note-and-continue.
-   - **If not locked:** apply the edit directly.
+1. Before writing, check whether the target area is **locked** - an unanswered finding
+   from another scope covers the same ground, or the feature is already built (tasks
+   `done`, or `/feature-converge` has run). If locked, name the gate or decision this
+   reopens and get a go-ahead first: a hard stop, not a note-and-continue. Otherwise
+   apply the edit.
 2. Apply the edit(s) - targeted patch to the specific section/line, not a rewrite of the file.
-3. **If the fact touches a locked/already-built area (user-approved in step 6):**
-   - Still make the plan/spec-level edit (never edit product code from this command).
-   - Add or update `TASKS.yml` entries for the rework this creates: new `id`, `phase`,
-     `gate`, `blocked_by` pointing at the now-stale build, and `acceptance` describing what
-     must change to reconcile the build with the revised plan. Mirror the same task in the
-     active feature's `tasks.md` if it's feature-scoped.
-   - If the invalidated `GATES.yml` entry's `status` was not `blocked`, set it back to
-     `blocked` and add a one-line `note:` explaining why - never leave a stale "passed" gate
-     next to a plan that no longer matches it.
-4. Log every applied revision in `DECISIONS.md` under a `## Revision Log` entry: date, what
-   changed, why (from the user's own words), files touched, and whether it reopened a gate
-   or created new tasks.
+3. **If the area was locked and the user approved (step 6):** make the plan-level edit
+   only - never product code. Write the rework into `TASKS.yml` with `blocked_by` on the
+   now-stale build and `acceptance` describing what reconciles it, mirrored into the
+   feature's `tasks.md` when feature-scoped. Walk the invalidated `GATES.yml` entry back
+   to `blocked` with a one-line `note:` - never leave a stale "passed" gate beside a plan
+   it no longer matches.
+4. Log the revision in `DECISIONS.md` under `## Revision Log`: date, what changed, why in
+   the user's own words, files touched, and whether it reopened a gate or made tasks.
 5. If the fact resolves an open `DOUBTS.md` question, close it with the command so the
    count every other command reads actually moves - never hand-edit the status:
 
@@ -180,11 +101,31 @@ selected capability chain from `skills/agent-development/SKILL.md` before conver
     tasks. Run `loop plan-reconcile check`: blockers must read 0 before the run is done.
 7. `loop session-end --command /revise-plan --summary "<what changed>"`. Closeout
     automatically runs feature convergence when active and re-syncs the product tree.
+
+### Command
+
+`/revise-plan <free-form correction or addition>`, or plain language once
+`plan/main_plan.md` is past `Status: INITIALIZED` and the user is correcting rather than
+starting a new planning session. The frontmatter description carries the trigger phrases.
+
+### Routing table
+
+`skills/revise-plan/routing.md` maps a fact to the file that owns it. Heuristic,
+not exhaustive - use judgement at the edges.
+
+### Not a question - if the user is asking, not changing
+
+If the user's statement is a **question** about the existing plan/build ("why did we pick
+X?", "how does auth work?", "what's built so far?") rather than a correction or addition,
+that's `/ask-loop` (`skills/ask-loop/SKILL.md`) - the read-only mirror of this command. Route
+there instead of editing. Only stay in `/revise-plan` when something should actually change.
+
 ## Output
 
-1. Which fact(s) changed and in which file(s)
-2. Any `GATES.yml` entry reopened / moved back to `blocked`
-3. Any new/updated `TASKS.yml` entries created by this revision, with IDs
-4. Any `DOUBTS.md` entry resolved
-5. What still needs doing to reconcile already-built work with the revised plan
-6. Next command
+1. Which facts changed, in which files - paths and ids, no pasted paragraphs
+2. Any `GATES.yml` entry walked back to `blocked`, and why
+3. Any `TASKS.yml` entries this revision created or changed, with ids
+4. Any `DOUBTS.md` entry resolved (`DQ-xxx`)
+5. What remains to reconcile already-built work with the revised plan
+6. Next command - usually whatever `HANDOFF.md` pointed at, or `/develop-product` if the
+   revision made tasks

@@ -9,17 +9,6 @@ Inherits `docs/SKILL_CONTRACT.md`.
 
 Post-build drift check: spec, feature-plan, tasks.md, and `TASKS.yml` stay aligned.
 
-## Command
-
-`/feature-converge`
-
-## Script
-
-```bash
-loop feature converge
-python scripts/feature_converge.py
-```
-
 ## Output
 
 - `converge-report.md`
@@ -27,7 +16,7 @@ python scripts/feature_converge.py
 
 `converge-report.md`, the drift items fixed or the task IDs created for them, and
 the next task.
-## When
+### When
 
 - End of each `/develop-product` session that touched code
 - Before `/prod-gap` for a feature milestone
@@ -67,3 +56,14 @@ nothing tracking it. See `docs/CONTINUATION.md`.
 6. Review gaps: missing artifacts, unchecked tasks, TASK id mismatch.
 7. Fix real drift via `task-compiler` or update spec if scope changed (with user approval). When the drift traces to a revised plan rather than the build - the spec matches code that the plan no longer wants - run `loop plan-reconcile check` and fix the plan side there instead of reshaping the spec around a stale build.
 8. Update `HANDOFF.md` with next task from active feature `tasks.md`.
+
+### Command
+
+`/feature-converge`
+
+### Script
+
+```bash
+loop feature converge
+python scripts/feature_converge.py
+```

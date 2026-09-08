@@ -32,26 +32,6 @@ report, not edits. The output feeds `continuous-learning-v2` and
 | A real-time transcript review | `code-reviewer` (on the diff) |
 | A hook for prompt-injection | `safeguard` (E7 runtime) |
 | A memory cleanup | `/memory-review` |
-## The Three Buckets
-
-| Bucket | Meaning | Action |
-|---|---|---|
-| **Corrections** | The user corrected the agent. The correction is a candidate instinct (same fingerprint 3+ sessions, 0.8+ confidence). | Hand off to `learn-curator`. |
-| **Repeated mistakes** | The same failure happened twice or more in the session. | File a finding; the next session should pre-empt this mistake. |
-| **Prompt-injection attempts** | Untrusted content steered the agent. | Flag the attempt; the chain learns a defensive rule. |
-
-The output is a report, not a learning. The `learn-curator` skill
-turns the report's corrections into instincts; the `continuous-
-learning-v2` skill turns them into rules.
-
-## Validation
-
-- The classification is consistent: the same transcript analyzed
-  twice produces the same report.
-- The findings cite the transcript position; the maintainer
-  verifies before acting.
-- The report is read-only; the chain does not modify the
-  transcript.
 
 ## Output
 
@@ -75,6 +55,15 @@ list with transcript position and recommendation.
 |---------------------|-------------------|---------------------|
 | ... |
 ```
+
+### Validation
+
+- The classification is consistent: the same transcript analyzed
+  twice produces the same report.
+- The findings cite the transcript position; the maintainer
+  verifies before acting.
+- The report is read-only; the chain does not modify the
+  transcript.
 
 ## Failure modes
 
@@ -113,13 +102,7 @@ The skill is read-only; rollback is N/A. The chain halts when:
 
 ## Related Skills
 
-- `continuous-learning-v2` - the v2 model; this skill is the
-  input.
-- `learn-curator` - the runtime that promotes observations to
-  staged records.
-- `safeguard` - the E7 baseline; the prompt-injection bucket
-  feeds the runtime hook.
-- `agent-evaluator` - the role that owns this discipline.
+`continuous-learning-v2` - the v2 model; this skill is the input; `learn-curator` - the runtime that promotes observations to staged records; `safeguard` - the E7 baseline; the prompt-injection bucket feeds the runtime hook; `agent-evaluator` (role) - the role that owns this discipline.
 
 ## Required Reads
 
@@ -132,6 +115,18 @@ The skill is read-only; rollback is N/A. The chain halts when:
 ```text
 READ the transcript -> CLASSIFY each pattern (Correction / Repeated mistake / Prompt-injection attempt) -> EMIT a report
 ```
+
+### The Three Buckets
+
+| Bucket | Meaning | Action |
+|---|---|---|
+| **Corrections** | The user corrected the agent. The correction is a candidate instinct (same fingerprint 3+ sessions, 0.8+ confidence). | Hand off to `learn-curator`. |
+| **Repeated mistakes** | The same failure happened twice or more in the session. | File a finding; the next session should pre-empt this mistake. |
+| **Prompt-injection attempts** | Untrusted content steered the agent. | Flag the attempt; the chain learns a defensive rule. |
+
+The output is a report, not a learning. The `learn-curator` skill
+turns the report's corrections into instincts; the `continuous-
+learning-v2` skill turns them into rules.
 
 1. **Read the session transcript** in full. The transcript is
    append-only; the chain reads from `state.db` or the session log.

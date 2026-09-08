@@ -16,7 +16,7 @@ root and `plan/products/*/DOUBTS.md`, `DECISIONS.md`, `EVIDENCE_LOG.md`, `GATES.
 `plan/main_plan.md`, active feature `spec.md` / `clarifications.md`,
 `plan/PROD-GAP.md` when present. See `skills/plan-loop/phases/resolve-doubts.md`.
 
-## Wired From
+### Wired From
 
 - `/plan-loop` - terminal readiness phase before `/develop-product`.
 - `/status`, `/ask-loop`, `/revise-plan` - point here when open doubts or blocked

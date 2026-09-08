@@ -22,7 +22,7 @@ prepare a change.
 WALK skills/ -> READ manifests -> BUILD owner + activation map -> EMIT table
 ```
 
-## Script
+### Script
 
 ```bash
 python scripts/skill_list.py                # Markdown table
@@ -46,6 +46,6 @@ to LIBRARY) or for deletion. A skill with multiple owners is a
 candidate for `skill-stocktake` (merge or keep with documented split).
 The list is read-only; the chain does not modify skills from this command.
 
-## Composed surface
+### Composed surface
 
 This skill is one member of the chain's meta surface; `skills/chain-meta/SKILL.md` describes how it relates to the others.

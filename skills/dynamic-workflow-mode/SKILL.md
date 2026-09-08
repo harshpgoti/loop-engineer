@@ -15,8 +15,7 @@ middle-ground task.
 ## Required Reads
 
 1. `AGENTS.md`
-2. `skills/dynamic-workflow-mode/SKILL.md` (this file)
-3. the task the harness is for - its current ad-hoc steps
+2. the task the harness is for - its current ad-hoc steps
 
 ## Loop
 
@@ -25,7 +24,43 @@ NAME THE TASK -> FILL {Objective, Inputs, Loop, Exit} -> PLACE THE HARNESS
   -> RUN IT ONCE -> KEEP OR DISCARD
 ```
 
-See `## Workflow` below for the step detail.
+### The Harness Template
+
+Every dynamic workflow has six fields. Fill each one explicitly; do not leave any blank.
+
+```yaml
+objective: <one sentence - what "done" means for one run>
+inputs: <what this run needs to start; concrete files, queries, decisions>
+loop: <the deterministic steps; numbered, each with success criterion>
+eval: <how a run is scored; pass@k, pass^k, or a fixed rubric>
+handoff: <what the run produces; the next consumer, file, or command>
+human_gate: <if any, what blocks the chain from continuing automatically>
+```
+
+If any field cannot be filled, the work is not yet a workflow - it is still a one-shot.
+Keep the work inline until the structure sharpens.
+
+Before locking the design, run the five-failure-mode review in
+`skills/loop-design-check/SKILL.md` - a harness that cannot fail, fall back, or anchor
+itself to something external is not a loop yet.
+
+### Decision Tree: where the harness lives
+
+```
+Is the task a single focused change?
+  +-- Yes -> do it inline; no harness
+  +-- No  -> is there a written spec or RFC?
+            +-- Yes -> is parallel implementation valuable?
+                      +-- Yes -> ralphinho-rfc-pipeline / team-agent-orchestration
+                      +-- No  -> continuous-agent-loop / develop-product
+            +-- No  -> do many variations of the same thing matter?
+                      +-- Yes -> infinite-loop with eval gate
+                      +-- No  -> sequential with a de-sloppify pass
+```
+
+The decision tree above decides **which** harness, not **whether** to use one. This
+skill is the place that picks the harness and writes the harness file. Use it before
+the work recurs a third time.
 
 ### 1. Identify the recurring task
 
@@ -88,43 +123,6 @@ A harness without stop conditions cannot be promoted to a skill later.
 | A feature that ships to users | `feature-workflow` / `feature-new` |
 | A permanent skill candidate (already known) | promote to a skill |
 | Cross-team coordination | `team-builder` or `team-agent-orchestration` |
-## The Harness Template
-
-Every dynamic workflow has six fields. Fill each one explicitly; do not leave any blank.
-
-```yaml
-objective: <one sentence - what "done" means for one run>
-inputs: <what this run needs to start; concrete files, queries, decisions>
-loop: <the deterministic steps; numbered, each with success criterion>
-eval: <how a run is scored; pass@k, pass^k, or a fixed rubric>
-handoff: <what the run produces; the next consumer, file, or command>
-human_gate: <if any, what blocks the chain from continuing automatically>
-```
-
-If any field cannot be filled, the work is not yet a workflow - it is still a one-shot.
-Keep the work inline until the structure sharpens.
-
-Before locking the design, run the five-failure-mode review in
-`skills/loop-design-check/SKILL.md` - a harness that cannot fail, fall back, or anchor
-itself to something external is not a loop yet.
-
-## Decision Tree: where the harness lives
-
-```
-Is the task a single focused change?
-  +-- Yes -> do it inline; no harness
-  +-- No  -> is there a written spec or RFC?
-            +-- Yes -> is parallel implementation valuable?
-                      +-- Yes -> ralphinho-rfc-pipeline / team-agent-orchestration
-                      +-- No  -> continuous-agent-loop / develop-product
-            +-- No  -> do many variations of the same thing matter?
-                      +-- Yes -> infinite-loop with eval gate
-                      +-- No  -> sequential with a de-sloppify pass
-```
-
-The decision tree above decides **which** harness, not **whether** to use one. This
-skill is the place that picks the harness and writes the harness file. Use it before
-the work recurs a third time.
 
 ## Output
 
@@ -151,30 +149,4 @@ the work recurs a third time.
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ## Related Skills
 
-- `continuous-agent-loop` - the canonical loop-pattern catalog;
-- `ralphinho-rfc-pipeline` - DAG decomposition for spec-driven work;
-- `eval-harness` - capability vs regression evals with `pass@k / pass^k`;
-- `team-agent-orchestration` - parallel Kanban for multi-agent work;
-- `gan-style-harness` - adversarial closed loop;
-- `team-builder` - interactive picker for composing ad-hoc teams.
-
-## Invocation (merged from /dynamic-workflow)
-
-description: "Design a task-local harness for a recurring multi-step task using the {Objective, Inputs, Loop, Eval, Handoff, Human_gate} template. Invoke when the user types /dynamic-workflow or asks for this workflow."
-Design a task-local harness for a recurring multi-step task using the
-If the user says `/dynamic-workflow`, `design a harness`, `recurring workflow`, or asks
-to formalise a multi-step task that keeps recurring without an obvious skill, execute
-1. `state.db` (search for prior invocations of the same task)
-2. `plan/main_plan.md` (project context)
-3. `TASKS.yml` (existing tasks)
-4. `capabilities.json` (what tools are reachable)
-DETECT RECURRING TASK -> FILL TEMPLATE -> PICK HARNESS SHAPE -> DECIDE STOP CONDITIONS -> WRITE HARNESS FILE
-- `max_iterations` (typical: 5 adversarial, 20 sequential);
-- `max_duration` in wall-clock;
-- `completion_signal` - the observable event declaring "done";
-- `fail_signal` - the observable event declaring "escalate to user."
-1. The picked harness shape and the LE skill that executes it
-2. Stop conditions with named observable signals
-3. The path of the harness file (typically `<workspace>/.loop/harnesses/<name>.md`)
-If the harness recurs a third time, promote it to a permanent skill in `skills/`. If the
-work becomes a product feature, route through `/feature-new` instead.
+`continuous-agent-loop` - the canonical loop-pattern catalog;; `ralphinho-rfc-pipeline`; `eval-harness` - capability vs regression evals with `pass@k / pass^k`;; `team-agent-orchestration`; `gan-style-harness` - adversarial closed loop;; `team-builder`.

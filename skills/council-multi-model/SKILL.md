@@ -28,34 +28,6 @@ the external call.
 | The decision is low-stakes | `/council` alone |
 | Same-provider reviews that pretend to be cross-provider | the honesty labels below |
 | Reviews that silently substitute a fallback model | never - the labels are the discipline |
-## Provider Relationship Labels
-
-Every review is labelled honestly:
-
-| Host | Reviewer | Label | Meaning |
-|---|---|---|---|
-| Provider A | Provider B | `cross-provider external critique` | Genuinely independent review |
-| Provider A | Provider A (different model) | `same-provider external critique` | Different model, same training; partial independence |
-| Provider B | Provider B | `same-provider external critique` | Same vendor, same provider; weak independence |
-| Unknown | Provider B | `provider relationship unverified` | Cannot guarantee independence; flag it |
-
-A `same-provider external critique` is not a true external review. It is
-useful for catching the host's blind spots, but it does not catch
-vendor-specific biases. Do not label it `cross-provider`.
-
-## Consent Gate
-
-Before the external call, the chain must:
-
-1. Name the host model.
-2. Name the reviewer model.
-3. Name the provider relationship label.
-4. State the cost estimate.
-5. Wait for explicit user consent.
-
-If the user does not consent, the chain falls through to the
-`review absent` branch. The decision is recorded as "council-only,
-external review not performed." No silent substitution.
 
 ## Review Absent Branch
 
@@ -104,13 +76,7 @@ happened.
   does not lower the host's score; a good review does not raise it.
 ## Related Skills
 
-- `council` - the parent skill; this skill is the optional second pass.
-- `santa-method` - the alternative verification pattern (dual independent
-  reviewers, not host-vs-external).
-- `architecture-decision-records` - the durable record the council
-  decision becomes.
-- `agent-eval` - the tool for measuring the impact of a model change,
-  not the council itself.
+`council` - the parent skill; this skill is the optional second pass; `santa-method` - the alternative verification pattern (dual independent reviewers, not host-vs-external); `architecture-decision-records`; `agent-eval` - the tool for measuring the impact of a model change, not the council itself.
 
 ## Required Reads
 
@@ -123,6 +89,35 @@ happened.
 ```text
 LOAD the council bundle -> NAME host, reviewer, label, cost -> CONSENT gate -> WRAP draft in untrusted-data envelope -> RUN review -> UPDATE synthesis
 ```
+
+### Provider Relationship Labels
+
+Every review is labelled honestly:
+
+| Host | Reviewer | Label | Meaning |
+|---|---|---|---|
+| Provider A | Provider B | `cross-provider external critique` | Genuinely independent review |
+| Provider A | Provider A (different model) | `same-provider external critique` | Different model, same training; partial independence |
+| Provider B | Provider B | `same-provider external critique` | Same vendor, same provider; weak independence |
+| Unknown | Provider B | `provider relationship unverified` | Cannot guarantee independence; flag it |
+
+A `same-provider external critique` is not a true external review. It is
+useful for catching the host's blind spots, but it does not catch
+vendor-specific biases. Do not label it `cross-provider`.
+
+### Consent Gate
+
+Before the external call, the chain must:
+
+1. Name the host model.
+2. Name the reviewer model.
+3. Name the provider relationship label.
+4. State the cost estimate.
+5. Wait for explicit user consent.
+
+If the user does not consent, the chain falls through to the
+`review absent` branch. The decision is recorded as "council-only,
+external review not performed." No silent substitution.
 
 ### 1. Run council first
 

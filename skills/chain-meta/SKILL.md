@@ -66,6 +66,4 @@ report; none of them mutate the chain.
 
 ## Related Skills
 
-- `agent-builder` (when a meta-report triggers a role or capability change)
-- `revise-skill` (when a meta-report triggers a skill change)
-- `doctor` (runtime health check, different scope)
+`agent-builder`; `revise-skill`; `doctor`.

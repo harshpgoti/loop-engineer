@@ -26,70 +26,6 @@ plus an enhanced (never overwritten) `CLAUDE.md`. The chain never edits an exist
 | A review of a specific code area | `codebase-design` |
 | A structural refactor | `implementation-planner` |
 | A legacy codebase's style codification | `inherit-legacy-style` |
-## Phase 1 - Reconnaissance
-
-Parallel checks. Read-only.
-
-| Signal | Where to look |
-|---|---|
-| Manifests | `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `pom.xml`, `Package.swift`, `composer.json` |
-| Frameworks | imports in the entry points, framework-specific config files |
-| Entry points | `bin/`, `cmd/`, `src/index.*`, `app/main.*`, the script registered in the manifest |
-| Test runner | `package.json` scripts, `Makefile`, `tox.ini`, `pytest.ini`, CI workflow files |
-| CI | `.github/workflows/`, `.circleci/`, `buildkite.yml`, `Jenkinsfile` |
-| Existing `CLAUDE.md` | repo root + sub-folders (most projects have a partial one) |
-| Existing `AGENTS.md` | repo root + the Loop Engineer `app/` install, if any |
-
-Each parallel check produces one line of structured output. The lines are the
-raw material for Phase 2.
-
-## Phase 2 - Architecture Mapping
-
-Trace entry points to execution paths to architecture layers to dependencies.
-
-```text
-Entry points   -> HTTP/gRPC/CLI surface, server bootstrap, event handlers
-Execution path -> a single request/job from entry to response, with one branch
-Architecture   -> the named layers: presentation / application / domain / data
-Dependencies   -> first-party modules + external packages the request touches
-```
-
-The output is a small **architecture index**, not a full diagram. The diagram
-lives in the LE `plan-canvas` skill, not here. This phase produces the
-textual index the diagram derives from.
-
-## Phase 3 - Convention Detection
-
-Read the existing code to extract the conventions the project actually uses.
-Cite the file and line for every claim. Do not impose conventions the project
-does not already follow.
-
-- **File layout** - directory conventions, naming, `src/` vs flat, monorepo.
-- **State and control flow** - sync vs async, callbacks vs promises vs
-  coroutines, error handling shape.
-- **Infrastructure** - config loading, logging, secrets, env management.
-- **Error handling** - typed errors vs exceptions vs Result, where the boundary is.
-- **Test conventions** - naming, fixtures, what gets tested vs what is not.
-- **Existing `CONTEXT.md` vocabulary** - read the file; do not re-derive.
-
-Each convention is recorded with one example citation (`<file>:<line>`) so the
-reader can verify. Conventions without citation are dropped.
-
-## Phase 4 - Generate Onboarding Guide + CLAUDE.md Patch
-
-Two artifacts:
-
-1. **`docs/ONBOARDING.md`** (always). The full onboarding narrative: what the
-   project is, how to run it, how to test it, where the seams are, what the
-   conventions are. Phase 1-3 outputs as the source.
-
-2. **`CLAUDE.md` patch** (only if a `CLAUDE.md` does not already exist; if it
-   does, the patch is **appended**, not replaced). The patch is a small,
-   opinionated addition: "in this repo, also do X." It is not a full rewrite.
-
-The patch is written under `.loop/pending/CLAUDE_PATCH.md` for the user to
-review and apply, never auto-applied. A user who has already curated a
-`CLAUDE.md` does not want the chain to overwrite it.
 
 ## Failure modes
 
@@ -107,10 +43,7 @@ review and apply, never auto-applied. A user who has already curated a
   parallel sub-agents per Phase 1's table.
 ## Related Skills
 
-- `codebase-design` - module, interface, and seam vocabulary.
-- `inherit-legacy-style` - codify the style of a hand-written legacy codebase.
-- `setup-loop-engine` - the command that triggers this skill.
-- `plan-canvas` - the visual diagram that Phase 2's textual index feeds.
+`codebase-design`; `inherit-legacy-style`; `setup-loop-engine` - the command that triggers this skill.
 
 ## Required Reads
 
@@ -124,6 +57,71 @@ review and apply, never auto-applied. A user who has already curated a
 ```text
 DETECT existing CLAUDE.md -> Phase 1 (parallel recon) -> Phase 2 (architecture) -> Phase 3 (convention detection with citation) -> Phase 4 (write ONBOARDING.md + CLAUDE.md patch under .loop/pending/)
 ```
+
+### Phase 1 - Reconnaissance
+
+Parallel checks. Read-only.
+
+| Signal | Where to look |
+|---|---|
+| Manifests | `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `pom.xml`, `Package.swift`, `composer.json` |
+| Frameworks | imports in the entry points, framework-specific config files |
+| Entry points | `bin/`, `cmd/`, `src/index.*`, `app/main.*`, the script registered in the manifest |
+| Test runner | `package.json` scripts, `Makefile`, `tox.ini`, `pytest.ini`, CI workflow files |
+| CI | `.github/workflows/`, `.circleci/`, `buildkite.yml`, `Jenkinsfile` |
+| Existing `CLAUDE.md` | repo root + sub-folders (most projects have a partial one) |
+| Existing `AGENTS.md` | repo root + the Loop Engineer `app/` install, if any |
+
+Each parallel check produces one line of structured output. The lines are the
+raw material for Phase 2.
+
+### Phase 2 - Architecture Mapping
+
+Trace entry points to execution paths to architecture layers to dependencies.
+
+```text
+Entry points   -> HTTP/gRPC/CLI surface, server bootstrap, event handlers
+Execution path -> a single request/job from entry to response, with one branch
+Architecture   -> the named layers: presentation / application / domain / data
+Dependencies   -> first-party modules + external packages the request touches
+```
+
+The output is a small **architecture index**, not a full diagram. The diagram
+lives in the LE `plan-canvas` skill, not here. This phase produces the
+textual index the diagram derives from.
+
+### Phase 3 - Convention Detection
+
+Read the existing code to extract the conventions the project actually uses.
+Cite the file and line for every claim. Do not impose conventions the project
+does not already follow.
+
+- **File layout** - directory conventions, naming, `src/` vs flat, monorepo.
+- **State and control flow** - sync vs async, callbacks vs promises vs
+  coroutines, error handling shape.
+- **Infrastructure** - config loading, logging, secrets, env management.
+- **Error handling** - typed errors vs exceptions vs Result, where the boundary is.
+- **Test conventions** - naming, fixtures, what gets tested vs what is not.
+- **Existing `CONTEXT.md` vocabulary** - read the file; do not re-derive.
+
+Each convention is recorded with one example citation (`<file>:<line>`) so the
+reader can verify. Conventions without citation are dropped.
+
+### Phase 4 - Generate Onboarding Guide + CLAUDE.md Patch
+
+Two artifacts:
+
+1. **`docs/ONBOARDING.md`** (always). The full onboarding narrative: what the
+   project is, how to run it, how to test it, where the seams are, what the
+   conventions are. Phase 1-3 outputs as the source.
+
+2. **`CLAUDE.md` patch** (only if a `CLAUDE.md` does not already exist; if it
+   does, the patch is **appended**, not replaced). The patch is a small,
+   opinionated addition: "in this repo, also do X." It is not a full rewrite.
+
+The patch is written under `.loop/pending/CLAUDE_PATCH.md` for the user to
+review and apply, never auto-applied. A user who has already curated a
+`CLAUDE.md` does not want the chain to overwrite it.
 
 ```text
 DETECT existing CLAUDE.md

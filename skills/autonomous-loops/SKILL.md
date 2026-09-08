@@ -5,11 +5,6 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
-## Loop Engineer integration
-
-See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
-
-Inherits `docs/SKILL_CONTRACT.md`.
 
 # Autonomous Loops Skill
 
@@ -20,6 +15,12 @@ Inherits `docs/SKILL_CONTRACT.md`.
 
 Patterns, architectures, and reference implementations for running agent harness autonomously in loops. Covers everything from simple `claude -p` pipelines to full RFC-driven multi-agent DAG orchestration.
 
+## Loop Engineer integration
+
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
+Inherits `docs/SKILL_CONTRACT.md`.
+
 ## When to use
 
 - Setting up autonomous development workflows that run without human intervention
@@ -28,7 +29,7 @@ Patterns, architectures, and reference implementations for running agent harness
 - Running parallel agents with merge coordination
 - Implementing context persistence across loop iterations
 - Adding quality gates and cleanup passes to autonomous workflows
-## Loop Pattern Spectrum
+### Loop Pattern Spectrum
 
 From simplest to most sophisticated:
 
@@ -610,6 +611,6 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 
 ---
 
-## References
+### References
 
 - Loop Engineer provides a built-in autonomous loop harness in `skills/continuous-agent-loop/` and related.

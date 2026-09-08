@@ -30,26 +30,6 @@ classifies each finding and removes one category at a time.
 | A type design review | `type-design-analyzer` |
 | A behavior-changing refactor | `code-simplifier` |
 | A full rewrite | `/plan-loop` then `/develop-product` |
-## The Three Categories
-
-| Category | Tool | Severity |
-|---|---|---|
-| **Unused exports** | `knip` (TS/JS), `vulture` (Python), `unused` (Go) | SAFE |
-| **Unused dependencies** | `depcheck` (Node), `pip-check-reqs` (Python), `go mod tidy` (Go) | CAREFUL |
-| **Unreachable code** | static analysis + coverage report | RISKY |
-
-The categories are removed in order. Unused exports are safe to
-delete; unused dependencies need a package.json update; unreachable
-code needs a test that proves it is unreachable before deletion.
-
-## Validation
-
-- **The test suite passes** after each removal.
-- **The static analysis tool reports zero** for the removed
-  category (a re-run is the proof).
-- **The build size drops** by the expected amount.
-- **The package manager agrees** with the change (lock file
-  updated, no orphan deps).
 
 ## Output
 
@@ -64,6 +44,16 @@ A report listing each finding with:
 A list of findings, each with the file, line, category, severity, and
 proposed change. After each category is removed, the re-run of the
 static analysis tool reports zero for that category.
+
+### Validation
+
+- **The test suite passes** after each removal.
+- **The static analysis tool reports zero** for the removed
+  category (a re-run is the proof).
+- **The build size drops** by the expected amount.
+- **The package manager agrees** with the change (lock file
+  updated, no orphan deps).
+
 ## Failure modes
 
 ### Anti-patterns
@@ -94,28 +84,7 @@ static analysis tool reports zero for that category.
 
 ## Related Skills
 
-- `code-simplifier` - the behavior-preserving refactorer.
-- `type-design-analyzer` - the type design reviewer.
-- `codebase-design` - the seam vocabulary the cleaner respects.
-- `tdd` - the test bar the cleaner must clear.
-
-### When to stop
-
-- A test fails; revert immediately.
-- A category has no clear before/after evidence; defer the
-  removal.
-- The user marks a file as "do not touch"; respect the marker.
-- The cleaner is producing more findings than it can fix; pause
-  and triage.
-
-### Rollback path
-
-- **A single-category rollback** is `git revert <sha>`; the
-  per-category commits make this a one-command operation.
-- **A multi-category rollback** is `git revert <first>..<last>` to
-  undo the whole cleanup.
-- **A cleanup that hid a bug** is rolled back fully, then the bug
-  is fixed in a separate commit with a regression test.
+`code-simplifier`; `type-design-analyzer`; `codebase-design`; `tdd` - the test bar the cleaner must clear.
 
 ## Required Reads
 
@@ -128,6 +97,18 @@ static analysis tool reports zero for that category.
 ```text
 RUN the static analysis tool -> CLASSIFY each finding (SAFE / CAREFUL / RISKY) -> REMOVE one category at a time -> RE-RUN the tool -> RE-RUN the test suite
 ```
+
+### The Three Categories
+
+| Category | Tool | Severity |
+|---|---|---|
+| **Unused exports** | `knip` (TS/JS), `vulture` (Python), `unused` (Go) | SAFE |
+| **Unused dependencies** | `depcheck` (Node), `pip-check-reqs` (Python), `go mod tidy` (Go) | CAREFUL |
+| **Unreachable code** | static analysis + coverage report | RISKY |
+
+The categories are removed in order. Unused exports are safe to
+delete; unused dependencies need a package.json update; unreachable
+code needs a test that proves it is unreachable before deletion.
 
 1. **Run the static analysis tool** for the project's language.
 2. **Classify each finding** as SAFE / CAREFUL / RISKY.

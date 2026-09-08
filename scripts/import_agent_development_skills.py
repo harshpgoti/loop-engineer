@@ -102,8 +102,16 @@ def adapt_text(text: str, *, skill_file: bool = False) -> str:
     frontmatter = re.sub(r"(?m)^origin:.*\n?", "", frontmatter)
     text = frontmatter + text[end:]
     end = text.find("\n---", 3)
-    insert_at = end + len("\n---")
-    return text[:insert_at] + "\n" + PORTABILITY_BLOCK.strip() + "\n" + text[insert_at:].lstrip("\n")
+    body_at = end + len("\n---")
+    body = text[body_at:].lstrip("\n")
+    # After the title and its lead paragraph, not before them. Inserting directly after
+    # the frontmatter left 21 imported skills whose first heading was this H2, so each
+    # file announced its portability note before it said what the skill was.
+    first_h2 = re.search(r"(?m)^## ", body)
+    cut = first_h2.start() if first_h2 else len(body)
+    lead = body[:cut].rstrip("\n")
+    prefix = text[:body_at] + "\n" + (lead + "\n\n" if lead else "")
+    return prefix + PORTABILITY_BLOCK.strip() + "\n\n" + body[cut:]
 
 
 def import_skills(source_root: Path, destination_root: Path, *, force: bool = False) -> list[Path]:

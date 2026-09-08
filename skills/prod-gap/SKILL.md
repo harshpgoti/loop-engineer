@@ -17,16 +17,6 @@ Create a clear production-readiness gap report between:
 - what the agent can fix
 - what requires the user or another human
 
-## Write
-
-Write or update:
-
-- `plan/PROD-GAP.md`
-- `DOUBTS.md` for human-required blockers/questions
-- `HANDOFF.md`
-- `memories/MEMORY.md`
-- `.ai/SESSION_LOG.md`
-
 ## Gap Types
 
 ### Non-Technical
@@ -54,45 +44,6 @@ Write or update:
 - missing release/rollback path
 - implementation does not match plan
 - production config, credentials, deploy, monitoring, rollback, performance, data migration, or operational readiness gaps
-
-## Severity
-
-- `P0`: blocks planning, development, release, or safe operation
-- `P1`: important gap that should be scheduled soon
-- `P2`: useful improvement or later cleanup
-
-## Ownership
-
-- `agent-solvable`: technical or documentation work the agent can perform.
-- `human-required`: needs user action such as signing an agreement, creating an account, choosing a vendor, approving spend, providing credentials, legal review, or business decision.
-- `shared`: agent can prepare artifacts, but user must approve or complete final step.
-
-## Script
-
-### Optional script
-
-Use `scripts/prod_gap.py` to create a structured draft. The script also scans the product source tree for missing tests, CI, env examples, README, deploy artifacts, TODO/FIXME markers, and secret-like patterns. Then improve the draft with actual product and code analysis.
-
-Use this to create or refresh the file structure. The script scans state files and the product source tree:
-
-```bash
-python scripts/prod_gap.py
-```
-
-Custom workspace:
-
-```bash
-python scripts/prod_gap.py --workspace ../product
-```
-
-## Closeout
-
-After writing `plan/PROD-GAP.md`:
-
-1. Add technical P0/P1 blockers to `TASKS.yml`.
-2. Add human-required P0/P1 blockers to `DOUBTS.md` and `HANDOFF.md`.
-3. If called from `/develop-product` or `/loop-engine`, continue fixing agent-solvable P0/P1 technical blockers when safe.
-4. Ask the user for human-required blockers at the end of the loop.
 
 ## Failure modes
 
@@ -138,7 +89,35 @@ In central-tool setup, read command/skill files from `loop-engineer/`, but read 
 READ PLAN -> READ PROGRESS -> INSPECT PRODUCT -> CLASSIFY LAUNCH GAPS -> SPLIT TECH/HUMAN -> PRIORITIZE -> WRITE plan/PROD-GAP.md -> UPDATE TASKS/HANDOFF
 ```
 
-## Gap Categories
+### Optional script
+
+Use `scripts/prod_gap.py` to create a structured draft. The script also scans the product source tree for missing tests, CI, env examples, README, deploy artifacts, TODO/FIXME markers, and secret-like patterns. Then improve the draft with actual product and code analysis.
+
+Use this to create or refresh the file structure. The script scans state files and the product source tree:
+
+```bash
+python scripts/prod_gap.py
+```
+
+Custom workspace:
+
+```bash
+python scripts/prod_gap.py --workspace ../product
+```
+
+### Rules
+
+- Do not invent product facts. Mark unknowns as gaps.
+- Separate technical and non-technical gaps.
+- Separate agent-solvable technical blockers from human-required blockers.
+- Tie each gap to evidence, task, gate, or missing source when possible.
+- Prioritize gaps as P0, P1, P2.
+- For each P0/P1 gap, propose the next action.
+- For technical P0/P1 gaps, create or update a task in `TASKS.yml`.
+- For human-required P0/P1 gaps, list the exact human ask in `plan/PROD-GAP.md`, `DOUBTS.md`, and `HANDOFF.md`.
+- Write output to `plan/PROD-GAP.md` in the product workspace.
+
+### Gap Categories
 
 - Product / user gaps
 - Market / evidence gaps
@@ -156,17 +135,17 @@ READ PLAN -> READ PROGRESS -> INSPECT PRODUCT -> CLASSIFY LAUNCH GAPS -> SPLIT T
 - Operational / support gaps
 - Human-required launch blockers such as contracts, accounts, API keys, vendor signups, approvals, pricing, legal review, or production credentials
 
-## Rules
+### Severity
 
-- Do not invent product facts. Mark unknowns as gaps.
-- Separate technical and non-technical gaps.
-- Separate agent-solvable technical blockers from human-required blockers.
-- Tie each gap to evidence, task, gate, or missing source when possible.
-- Prioritize gaps as P0, P1, P2.
-- For each P0/P1 gap, propose the next action.
-- For technical P0/P1 gaps, create or update a task in `TASKS.yml`.
-- For human-required P0/P1 gaps, list the exact human ask in `plan/PROD-GAP.md`, `DOUBTS.md`, and `HANDOFF.md`.
-- Write output to `plan/PROD-GAP.md` in the product workspace.
+- `P0`: blocks planning, development, release, or safe operation
+- `P1`: important gap that should be scheduled soon
+- `P2`: useful improvement or later cleanup
+
+### Ownership
+
+- `agent-solvable`: technical or documentation work the agent can perform.
+- `human-required`: needs user action such as signing an agreement, creating an account, choosing a vendor, approving spend, providing credentials, legal review, or business decision.
+- `shared`: agent can prepare artifacts, but user must approve or complete final step.
 
 ## Continuation
 
@@ -206,3 +185,22 @@ report, not a ledger:
 - Gate impact
 - Recommended next tasks
 - Open questions
+
+### Write
+
+Write or update:
+
+- `plan/PROD-GAP.md`
+- `DOUBTS.md` for human-required blockers/questions
+- `HANDOFF.md`
+- `memories/MEMORY.md`
+- `.ai/SESSION_LOG.md`
+
+### Closeout
+
+After writing `plan/PROD-GAP.md`:
+
+1. Add technical P0/P1 blockers to `TASKS.yml`.
+2. Add human-required P0/P1 blockers to `DOUBTS.md` and `HANDOFF.md`.
+3. If called from `/develop-product` or `/loop-engine`, continue fixing agent-solvable P0/P1 technical blockers when safe.
+4. Ask the user for human-required blockers at the end of the loop.

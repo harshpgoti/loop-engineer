@@ -4,21 +4,13 @@ description: Convene a four-voice council for ambiguous decisions, tradeoffs, an
 metadata:
   origin: Loop Engineer
 ---
-## Loop Engineer integration
-
-See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
-
-Inherits `docs/SKILL_CONTRACT.md`.
-
 # Council
 
-Convene four advisors for ambiguous decisions:
-- the in-context host-agent voice
-- a Skeptic subagent
-- a Pragmatist subagent
-- a Critic subagent
+Inherits `docs/SKILL_CONTRACT.md` and `docs/shared/loop-engineer-integration.md`.
 
-This is for **decision-making under ambiguity**, not code review, implementation planning, or architecture design.
+Four advisors for a decision under ambiguity: the in-context host-agent voice plus
+Skeptic, Pragmatist and Critic subagents. Not for code review, implementation planning,
+or architecture design.
 
 ## When to use
 
@@ -34,7 +26,7 @@ Examples:
 - ship now vs hold for polish
 - feature flag vs full rollout
 - simplify scope vs keep strategic breadth
-## When NOT to Use
+### When not to use
 
 | Instead of council | Use |
 | --- | --- |
@@ -44,37 +36,6 @@ Examples:
 | Reviewing code for bugs or security | `code-reviewer` or `santa-method` |
 | Straight factual questions | just answer directly |
 | Obvious execution tasks | just do the task |
-
-## Roles
-
-| Voice | Lens |
-| --- | --- |
-| Architect | correctness, maintainability, long-term implications |
-| Skeptic | premise challenge, simplification, assumption breaking |
-| Pragmatist | shipping speed, user impact, operational reality |
-| Critic | edge cases, downside risk, failure modes |
-
-The three external voices should be launched as fresh subagents with **only the question and relevant context**, not the full ongoing conversation. That is the anti-anchoring mechanism.
-
-## Persistence Rule
-
-Do **not** write ad-hoc notes to `<agent-config-root>/notes` or other shadow paths from this skill.
-
-If the council materially changes the recommendation:
-- use `knowledge-ops` to store the lesson in the right durable location
-- or use `/save-session` if the outcome belongs in session memory
-- or update the relevant GitHub / Linear issue directly if the decision changes active execution truth
-
-Only persist a decision when it changes something real.
-
-## Multi-Round Follow-up
-
-Default is one round.
-
-If the user wants another round:
-- keep the new question focused
-- include the previous verdict only if it is necessary
-- keep the Skeptic as clean as possible to preserve anti-anchoring value
 
 ## Failure modes
 
@@ -87,12 +48,9 @@ If the user wants another round:
 - persisting every decision as a note regardless of importance
 ## Related Skills
 
-- `santa-method` — adversarial verification
-- `knowledge-ops` — persist durable decision deltas correctly
-- `search-first` — gather external reference material before the council if needed
-- `architecture-decision-records` — formalize the outcome when the decision becomes long-lived system policy
+`santa-method`; `architecture-decision-records` - formalize the outcome when the decision becomes long-lived system policy.
 
-## Example
+### Example
 
 Question:
 
@@ -100,13 +58,11 @@ Question:
 Should we ship Loop Engineer 2.0 as alpha now, or hold until the control-plane UI is more complete?
 ```
 
-Likely council shape:
-- Architect pushes for structural integrity and avoiding a confused surface
-- Skeptic questions whether the UI is actually the gating factor
-- Pragmatist asks what can be shipped now without harming trust
-- Critic focuses on support burden, expectation debt, and rollout confusion
+Likely shape: the Architect defends structural integrity, the Skeptic questions whether
+the UI is the gating factor at all, the Pragmatist asks what ships now without harming
+trust, the Critic weighs support burden and rollout confusion.
 
-The value is not unanimity. The value is making the disagreement legible before choosing.
+The value is not unanimity - it is making the disagreement legible before choosing.
 
 ## Required Reads
 
@@ -115,7 +71,7 @@ The value is not unanimity. The value is making the disagreement legible before 
 3. the active `plan/step_*.md` or feature `spec.md`
 4. `DOUBTS.md`, `EVIDENCE_LOG.md`, `DECISIONS.md`, `GATES.yml`
 
-## Anti-Anchoring Rule
+### Anti-Anchoring Rule
 
 Each of the four voices (Architect, Skeptic, Pragmatist, Critic) receives
 **only** the question and the relevant context. The full conversation
@@ -127,6 +83,29 @@ cannot participate.
 ```text
 EXTRACT the real question -> GATHER compact context -> FORM the Architect position first -> LAUNCH three independent voices in parallel -> SYNTHESIZE with bias guardrails -> EMIT locked schema
 ```
+
+### Roles
+
+| Voice | Lens |
+| --- | --- |
+| Architect | correctness, maintainability, long-term implications |
+| Skeptic | premise challenge, simplification, assumption breaking |
+| Pragmatist | shipping speed, user impact, operational reality |
+| Critic | edge cases, downside risk, failure modes |
+
+The three external voices should be launched as fresh subagents with **only the question and relevant context**, not the full ongoing conversation. That is the anti-anchoring mechanism.
+
+### Persistence Rule
+
+Never write ad-hoc notes to shadow paths from this skill. When the council materially
+changes the recommendation, record it where the chain already looks: `DECISIONS.md` via
+`docs/shared/recording.md`, or an ADR through `architecture-decision-records` when the
+decision is long-lived. Persist only what changes something real.
+
+### Multi-Round Follow-up
+
+One round by default. For another: keep the question focused, carry the previous verdict
+only if necessary, and keep the Skeptic clean to preserve anti-anchoring.
 
 ### 1. Extract the real question
 
@@ -183,11 +162,6 @@ Respond with:
 
 Be direct. No hedging. Keep it under 300 words.
 ```
-
-Role emphasis:
-- Skeptic: challenge framing, question assumptions, propose the simplest credible alternative
-- Pragmatist: optimize for speed, simplicity, and real-world execution
-- Critic: surface downside risk, edge cases, and reasons the plan could fail
 
 ### 5. Synthesize with bias guardrails
 

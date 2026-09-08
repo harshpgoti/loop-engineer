@@ -76,12 +76,7 @@ recurring because the rule stops the agent before the mistake.
   the user cannot understand. The message is the user-facing surface.
 ## Related Skills
 
-- `learn` (continuous-learning-v2) - the project-scoped instinct
-  system for patterns that need context, not rules.
-- `safeguard` - the prompt-level defense; this skill is the agent-
-  level enforcement.
-- `codebase-onboarding` - the workflow that triggers hookify-rules
-  when a project has recurring failure patterns.
+`continuous-learning-v2` - the project-scoped instinct system for patterns that need context, not rules; `safeguard`; `codebase-onboarding` - the workflow that triggers hookify-rules when a project has recurring failure patterns.
 
 ## Required Reads
 

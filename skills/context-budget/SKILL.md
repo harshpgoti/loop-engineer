@@ -5,15 +5,16 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
+
+# Context Budget
+
+Analyze token overhead across every loaded component in a agent harness session and surface actionable optimizations to reclaim context space.
+
 ## Loop Engineer integration
 
 See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-# Context Budget
-
-Analyze token overhead across every loaded component in a agent harness session and surface actionable optimizations to reclaim context space.
 
 ## When to use
 
@@ -108,7 +109,7 @@ Potential savings: ~XX,XXX tokens (XX% of current overhead)
 
 In verbose mode, additionally output per-file token counts, line-by-line breakdown of the heaviest files, specific redundant lines between overlapping components, and MCP tool list with per-tool schema size estimates.
 
-## Examples
+### Examples
 
 **Basic audit**
 ```

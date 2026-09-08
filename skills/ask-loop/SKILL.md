@@ -20,25 +20,18 @@ the plan rather than reading it. Otherwise the user has to open a dozen plan fil
 
 Its only job is: load full context, answer the question, cite the source, change nothing.
 
-## Command
+## Failure modes
 
-`/ask-loop <free-form question>`
+### Stop conditions
 
-Also treat plain language as this command (no explicit `/ask-loop` needed) whenever
-`plan/main_plan.md` is already past `Status: INITIALIZED` and the user asks a question about
-the existing product rather than requesting a change - "why did we pick X?", "what is the
-target user again?", "how does auth work?", "where is the billing logic?", "what's built vs
-still pending?", "explain the architecture / this decision / this step".
+- The question is actually a change request - answer, then hand off, do not edit.
+- The answer requires sensitive/regulated data that a gate hasn't cleared - say so, don't
+  surface it.
+- The question is a net-new feature request - route to `/feature-new`.
+## Required Reads
 
-## Read-only guarantee (non-negotiable)
-
-This command **never writes** to plan, spec, decision, doubt, gate, task, or product-code
-files. The only file writes it performs are the session lifecycle log
-(`loop session-start` / `loop session-end`) and, optionally, a scratch answer file the user
-explicitly asks for. If the user wants something changed, hand off to `/revise-plan` (plan
-edits) or `/develop-product` (code) - do not edit here.
-
-## Required Reads - full context, always, no progressive disclosure
+The whole plan surface, always - no progressive disclosure - plus build artifacts, and the
+product source when the question is implementation-level.
 
 Plan surface:
 
@@ -57,76 +50,6 @@ Build surface:
 
 Answering on partial context is the failure mode this command exists to avoid - load the
 whole surface before answering, the same way `/revise-plan` does.
-
-## Reading the product code (escalation, when needed)
-
-For implementation-level questions ("how does auth work?", "where is the retry logic?",
-"does this endpoint validate tenant?"), the plan/docs layer may be stale or silent. When it
-cannot fully answer:
-
-1. First answer from plan/docs if they cover it, and say so.
-2. If they do not, **read the actual product source code** (locate the product repo via
-   `plan/main_plan.md` -> product repo strategy and `CURRENT_STATE.md`), and answer from
-   what is actually built.
-3. Prefer the built code as the source of truth for "how it works *now*"; prefer plan/docs
-   for "why it was decided / what it's supposed to do."
-4. If code and plan/docs disagree, that is **drift** - report both and flag it (see routing).
-
-Reading code is still read-only. Never patch code from this command.
-
-## Answer routing (by intent, not just topic)
-
-| The user's question is really... | Do |
-|---|---|
-| A genuine question about the plan/build | Answer it, with citations. |
-| A disguised change request ("shouldn't the target user be X?") | Answer what it currently is, then offer `/revise-plan` to change it. Do not change it yourself. |
-| Asking for something the plan never decided | Say it's undecided, point at the `DOUBTS.md` entry if one exists, offer `/revise-plan` or `/plan-loop` to decide it. |
-| "Are we ready to build?" / many open doubts before dev | Summarize the open items, then point at `/resolve-doubts` to clear them all interactively and get a go/no-go. |
-| Answerable only from code, plan/docs silent | Read code, answer, note the plan/docs gap. |
-| Revealing drift (plan says X, code/tasks say Y) | Report both sides, cite each, recommend `/sync-loop-state` (state drift) or `/feature-converge` (spec-vs-build drift). Do not silently reconcile. |
-| Net-new scope ("can we add feature Z?") | Answer feasibility from context, then point at `/feature-new` - that's not a question about the existing plan. |
-
-## Citations
-
-Every substantive claim in the answer names its source, e.g.
-`(plan/step_02_billing.md -> Architecture)`, `(DECISIONS.md -> D-014)`, or
-`(src/auth/session.ts:42)`. This keeps answers auditable and consistent with the OS's
-evidence-first rule. If a claim has no source in context, say so explicitly rather than
-inventing one.
-
-## Scope boundary
-
-- **Read-only.** No edits to plan, spec, decision, doubt, gate, task, or code files.
-- Does not run structured Q&A interviews - that's `/spec-clarify`. One question in, one
-  answer out (plus at most one clarifying question).
-- Does not decide undecided things or change decided things - it reports and hands off.
-- Does not analyze production readiness gaps in depth - that's `/prod-gap`. For a quick "am I
-  ready?" it may summarize `plan/PROD-GAP.md` and point there.
-
-## Output (always end an `/ask-loop` run with this)
-
-1. The answer, in plain language
-2. Citations for each claim (file -> section, or code path:line)
-3. Any drift or undecided item surfaced while answering
-4. Suggested next command if the question implies an action (`/revise-plan`,
-   `/develop-product`, `/feature-new`, `/sync-loop-state`, `/feature-converge`) - otherwise none
-
-## Failure modes
-
-### Stop conditions
-
-- The question is actually a change request - answer, then hand off, do not edit.
-- The answer requires sensitive/regulated data that a gate hasn't cleared - say so, don't
-  surface it.
-- The question is a net-new feature request - route to `/feature-new`.
-## Required Reads
-
-Full plan context, always all of it - no progressive disclosure - plus build artifacts and,
-when a question is implementation-level, the product source code. See
-`skills/ask-loop/SKILL.md` -> Required Reads for the exact list (`plan/main_plan.md`, all
-`plan/step_*.md`, active feature folder, `DECISIONS.md`, `DOUBTS.md`, `EVIDENCE_LOG.md`,
-`TASKS.yml`, `GATES.yml`, `CURRENT_STATE.md`, `HANDOFF.md`, `plan/PROD-GAP.md`,
-`DEPLOYMENT_PLAN.md`, `docs/`).
 
 ## Loop
 
@@ -147,9 +70,65 @@ READ FULL PLAN + BUILD CONTEXT -> PARSE QUESTION -> ANSWER FROM PLAN/DOCS
 6. Attach citations to every claim.
 7. `loop session-end --command /ask-loop` (read-only closeout - no memory/plan writes beyond
    the lifecycle log unless the user asked for a saved answer file).
+
+### Command
+
+`/ask-loop <free-form question>`, or plain language once `plan/main_plan.md` is past
+`Status: INITIALIZED` - any question about the existing product rather than a request to
+change it. The frontmatter description carries the trigger phrases.
+
+### Reading the product code (escalation, when needed)
+
+For implementation-level questions ("how does auth work?", "where is the retry logic?",
+"does this endpoint validate tenant?"), the plan/docs layer may be stale or silent. When it
+cannot fully answer:
+
+1. First answer from plan/docs if they cover it, and say so.
+2. If they do not, **read the actual product source code** (locate the product repo via
+   `plan/main_plan.md` -> product repo strategy and `CURRENT_STATE.md`), and answer from
+   what is actually built.
+3. Prefer the built code as the source of truth for "how it works *now*"; prefer plan/docs
+   for "why it was decided / what it's supposed to do."
+4. If code and plan/docs disagree, that is **drift** - report both and flag it (see routing).
+
+Reading code is still read-only. Never patch code from this command.
+
+### Answer routing (by intent, not just topic)
+
+| The user's question is really... | Do |
+|---|---|
+| A genuine question about the plan/build | Answer it, with citations. |
+| A disguised change request ("shouldn't the target user be X?") | Answer what it currently is, then offer `/revise-plan` to change it. Do not change it yourself. |
+| Asking something the plan never decided | Say so, cite the `DOUBTS.md` entry if one exists, offer `/revise-plan` or `/plan-loop`. |
+| "Are we ready to build?" | Summarize the open items, then point at `/resolve-doubts` for a go/no-go. |
+| Answerable only from code, plan/docs silent | Read code, answer, note the plan/docs gap. |
+| Revealing drift (plan says X, code says Y) | Report and cite both sides, recommend `/sync-loop-state` (state) or `/feature-converge` (spec-vs-build). Never reconcile silently. |
+| Net-new scope ("can we add Z?") | Answer feasibility, then point at `/feature-new` - not a question about the existing plan. |
+
+### Citations
+
+Every substantive claim in the answer names its source, e.g.
+`(plan/step_02_billing.md -> Architecture)`, `(DECISIONS.md -> D-014)`, or
+`(src/auth/session.ts:42)`. This keeps answers auditable and consistent with the OS's
+evidence-first rule. If a claim has no source in context, say so explicitly rather than
+inventing one.
+
+### Scope boundary
+
+- **Read-only, non-negotiable.** No edits to plan, spec, decision, doubt, gate, task,
+  or code files. The only writes are the session lifecycle log and, on request, a
+  scratch answer file. Something to change means handing off to `/revise-plan` (plan)
+  or `/develop-product` (code).
+- No structured Q&A interview - that is `/spec-clarify`. One question in, one answer
+  out, plus at most one clarifying question.
+- Decides nothing, undecided or otherwise: it reports and hands off.
+- No depth on production readiness - that is `/prod-gap`. For a quick "am I ready?" it
+  may summarize `plan/PROD-GAP.md` and point there.
+
 ## Output
 
 1. The answer, in plain language
 2. Citations for each claim (file -> section, or code path:line)
 3. Any drift or undecided item surfaced while answering
-4. Suggested next command if the question implies an action - otherwise none
+4. Suggested next command if the question implies an action (`/revise-plan`,
+   `/develop-product`, `/feature-new`, `/sync-loop-state`, `/feature-converge`) - otherwise none

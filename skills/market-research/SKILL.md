@@ -34,21 +34,6 @@ discarded.
 | A feature priority inside an existing product | `product-manager` |
 | A go-to-market execution | (out of scope; LE is product engineering) |
 | A sales pitch | (out of scope) |
-## Validation
-
-- **Source citation** for every market number. A claim without a
-  source is a guess; the chain records the source or drops the
-  claim.
-- **Verbatim quotes** for every customer interview insight. The
-  paraphrase may be wrong; the verbatim is the evidence.
-- **Independent review** by a non-author. A market-research
-  output that only the author has read is one that has not been
-  tested.
-- **Kill-criterion test.** If the chain's number is below the
-  kill criterion, the chain recommends stopping. A research
-  output that does not name a kill criterion is one that the
-  user can always argue with.
-
 ## Output
 
 - TAM / SAM / SOM with citations
@@ -67,6 +52,22 @@ discarded.
 - Kill criterion
 - Findings (with the Pre-Report Gate applied)
 - Open questions for the next round of research
+
+### Validation
+
+- **Source citation** for every market number. A claim without a
+  source is a guess; the chain records the source or drops the
+  claim.
+- **Verbatim quotes** for every customer interview insight. The
+  paraphrase may be wrong; the verbatim is the evidence.
+- **Independent review** by a non-author. A market-research
+  output that only the author has read is one that has not been
+  tested.
+- **Kill-criterion test.** If the chain's number is below the
+  kill criterion, the chain recommends stopping. A research
+  output that does not name a kill criterion is one that the
+  user can always argue with.
+
 ## Failure modes
 
 ### Anti-patterns
@@ -93,13 +94,7 @@ discarded.
   to before the research started.
 ## Related Skills
 
-- `product-manager` - the in-product priority; this skill is the
-  out-of-product market view.
-- `research-search` - the arXiv/SSRN literature search; this skill
-  is the customer + competitor view.
-- `architecture-decision-records` - the durable record; the
-  positioning and kill criterion are recorded as ADRs.
-- `plan-loop` - the planning chain; this skill feeds it.
+`product-manager` (role) - the in-product priority; this skill is the out-of-product market view; `research-search`; `architecture-decision-records` - the durable record; the positioning and kill criterion are recorded as ADRs; `plan-loop` - the planning chain; this skill feeds it.
 
 ## Required Reads
 

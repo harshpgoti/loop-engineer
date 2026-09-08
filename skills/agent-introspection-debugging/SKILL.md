@@ -5,17 +5,18 @@ metadata:
   origin: Loop Engineer
 user-invocable: false
 ---
-## Loop Engineer integration
-
-See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
-
-Inherits `docs/SKILL_CONTRACT.md`.
 
 # Agent Introspection Debugging
 
 Use this skill when an agent run is failing repeatedly, consuming tokens without progress, looping on the same tools, or drifting away from the intended task.
 
 This is a workflow skill, not a hidden runtime. It teaches the agent to debug itself systematically before escalating to a human.
+
+## Loop Engineer integration
+
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
+Inherits `docs/SKILL_CONTRACT.md`.
 
 ## When to use
 
@@ -24,7 +25,7 @@ This is a workflow skill, not a hidden runtime. It teaches the agent to debug it
 - Context growth or prompt drift that starts degrading output quality
 - File-system or environment state mismatch between expectation and reality
 - Tool failures that are likely recoverable with diagnosis and a smaller corrective action
-## Scope Boundaries
+### Scope Boundaries
 
 Activate this skill for:
 - capturing failure state before retrying blindly
@@ -122,7 +123,7 @@ End with a report that makes the recovery legible to the next agent or human.
 - Preventive change to encode later:
 ```
 
-## Recovery Heuristics
+### Recovery Heuristics
 
 Prefer these interventions in order:
 
@@ -141,7 +142,7 @@ Good pattern:
 - run one direct check
 - change the plan only if the check supports it
 
-## Integration with Loop Engineer
+### Integration with Loop Engineer
 
 - Use `verification-loop` after recovery if code was changed.
 - Use `continuous-learning-v2` when the failure pattern is worth turning into an instinct or later skill.

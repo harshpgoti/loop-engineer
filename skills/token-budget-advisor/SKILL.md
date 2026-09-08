@@ -5,15 +5,16 @@ metadata:
   origin: community
 user-invocable: false
 ---
+
+# Token Budget Advisor (TBA)
+
+Intercept the response flow to offer the user a choice about response depth **before** Claude answers.
+
 ## Loop Engineer integration
 
 See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-# Token Budget Advisor (TBA)
-
-Intercept the response flow to offer the user a choice about response depth **before** Claude answers.
 
 ## When to use
 
@@ -86,7 +87,7 @@ Level token estimates (within the response window):
 | 75% Detailed     | Structured response | Multiple examples, pros/cons, alternatives          | Extreme edge cases, exhaustive references         |
 | 100% Exhaustive  | No restriction      | Everything — full analysis, all code, all perspectives | Nothing                                        |
 
-## Shortcuts — skip the question
+### Shortcuts — skip the question
 
 If the user already signals a level, respond at that level immediately without asking:
 
@@ -99,7 +100,7 @@ If the user already signals a level, respond at that level immediately without a
 
 If the user set a level earlier in the session, **maintain it silently** for subsequent responses unless they change it.
 
-## Precision note
+### Precision note
 
 This skill uses heuristic estimation — no real tokenizer. Accuracy ~85-90%, variance ±15%. Always show the disclaimer.
 
@@ -121,7 +122,7 @@ This skill uses heuristic estimation — no real tokenizer. Accuracy ~85-90%, va
 - "Complete the refactor."
 - Follow-up questions after the user already chose a depth for the session
 
-## Source
+### Source
 
 Loop Engineer's built-in token budget advisor for agent harnesses.
 Original project also ships a Python estimator script, but this repository keeps the skill self-contained and heuristic-only.

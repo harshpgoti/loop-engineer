@@ -6,15 +6,16 @@ metadata:
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 user-invocable: false
 ---
+
+# Agent Architecture Audit
+
+A diagnostic workflow for agent systems that hide failures behind wrapper layers, stale memory, retry loops, or transport/rendering mutations.
+
 ## Loop Engineer integration
 
 See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
 
 Inherits `docs/SKILL_CONTRACT.md`.
-
-# Agent Architecture Audit
-
-A diagnostic workflow for agent systems that hide failures behind wrapper layers, stale memory, retry loops, or transport/rendering mutations.
 
 ## When to use
 
@@ -38,7 +39,7 @@ A diagnostic workflow for agent systems that hide failures behind wrapper layers
 - Security scanning — use `security-review` or `security-review/scan`
 - Agent performance benchmarking — use `agent-eval`
 - Writing new features — use the appropriate workflow skill
-## The 12-Layer Stack
+### The 12-Layer Stack
 
 Every agent system has these layers. Any of them can corrupt the answer:
 
@@ -176,7 +177,7 @@ Default fix order (code-first, not prompt-first):
 6. **Reduce rendering mutation** — pass-through, don't transform
 7. **Convert to typed JSON envelopes** — structured internal flow, not freeform prose
 
-## Severity Model
+### Severity Model
 
 | Level | Meaning | Action |
 |-------|---------|--------|
@@ -195,7 +196,7 @@ Present findings to the user in this order:
 
 Do not lead with compliments or summaries. If the system is broken, say so directly.
 
-## Quick Diagnostic Questions
+### Quick Diagnostic Questions
 
 When auditing an agent system, answer these:
 
@@ -209,7 +210,7 @@ When auditing an agent system, answer these:
 | 6 | Are "must use tool X" rules only in prompt text? | Tool discipline failure |
 | 7 | Can the agent's own monologue become persistent memory? | Memory poisoning |
 
-## Anti-Patterns to Avoid
+### Anti-Patterns to Avoid
 
 - Avoid blaming the model before falsifying wrapper-layer regressions.
 - Avoid blaming memory without showing the contamination path.
@@ -218,7 +219,7 @@ When auditing an agent system, answer these:
 - Do not accept "must use tool" in prompt text when code never enforces it.
 - Keep findings direct, evidence-backed, and severity-ranked.
 
-## Report Schema
+### Report Schema
 
 Audits should produce structured reports following this shape:
 
@@ -255,11 +256,7 @@ Audits should produce structured reports following this shape:
 
 ## Related Skills
 
-- `agent-introspection-debugging` — Debug agent runtime failures (loops, timeouts, state errors)
-- `agent-eval` — Benchmark agent performance head-to-head
-- `security-review` — Security audit for code and configuration
-- `autonomous-agent-harness` — Set up autonomous agent operations
-- `agent-harness-construction` — Build agent harnesses from scratch
+`agent-introspection-debugging` - Debug agent runtime failures (loops, timeouts, state errors); `agent-eval` - Benchmark agent performance head-to-head; `autonomous-agent-harness`; `agent-harness-construction` - Build agent harnesses from scratch.
 
 ## Failure modes
 

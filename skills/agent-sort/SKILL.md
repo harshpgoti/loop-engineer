@@ -30,7 +30,48 @@ context and focus.
 
 - The project is tiny and a single load is fine.
 - The audit is per-skill; sort the whole surface, not one skill.
-## The Five Parallel Review Passes
+
+## Failure modes
+
+### Anti-patterns
+
+- **A DAILY set that is too small.** A DAILY set that excludes something
+  the chain uses every session forces a reload mid-flow. The set is
+  the working memory; it is large enough to cover the common cases.
+- **A LIBRARY set that is too small.** A LIBRARY set that is missing
+  something the user wants to invoke means the chain cannot find it.
+  LIBRARY is "not auto-loaded," not "doesn't exist."
+- **No evidence.** A classification without a grep citation is a
+  guess. The whole point of agent-sort is to replace vibes with
+  evidence; an ungrounded sort is worse than no sort.
+- **A sort that runs forever.** The sort is a one-shot per workspace,
+  not a continuous classification. Re-run when the surface changes
+  (a new skill, a new command), not on every commit.
+- **A DAILY set determined by a single user.** The sort is evidence-
+  based; the user's gut is one input, not the only input.
+
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+## Related Skills
+
+`skill-scout` - the audit before the sort (find what exists); `codebase-onboarding` - the trigger for a first-time sort.
+
+## Required Reads
+
+1. `AGENTS.md`
+2. `manifests/skill_policy.json`
+3. `manifests/capabilities.json`
+4. `manifests/agents.json`
+5. the workspace's `skills/`
+
+## Loop
+
+```text
+LAUNCH 5 PARALLEL SUBAGENTS (skills, commands, agents, rules, hooks+extras) -> COLLECT evidence_tables -> WRITE REPORT
+```
+
+### The Five Parallel Review Passes
 
 Five surfaces, five parallel subagent reviews. Each surface produces an
 `evidence_table` row:
@@ -69,55 +110,12 @@ Cite grep evidence. Do not classify without evidence. Output an
 evidence_table with one row per element.
 ```
 
-## Default Working Set
+### Default Working Set
 
 The "DAILY" set is what the chain auto-loads. The "LIBRARY" set is
 discoverable but not loaded. The chain's `loop auto-skills` or equivalent
 honours the split; a user-invoked command always loads regardless of
 its bucket.
-
-## Failure modes
-
-### Anti-patterns
-
-- **A DAILY set that is too small.** A DAILY set that excludes something
-  the chain uses every session forces a reload mid-flow. The set is
-  the working memory; it is large enough to cover the common cases.
-- **A LIBRARY set that is too small.** A LIBRARY set that is missing
-  something the user wants to invoke means the chain cannot find it.
-  LIBRARY is "not auto-loaded," not "doesn't exist."
-- **No evidence.** A classification without a grep citation is a
-  guess. The whole point of agent-sort is to replace vibes with
-  evidence; an ungrounded sort is worse than no sort.
-- **A sort that runs forever.** The sort is a one-shot per workspace,
-  not a continuous classification. Re-run when the surface changes
-  (a new skill, a new command), not on every commit.
-- **A DAILY set determined by a single user.** The sort is evidence-
-  based; the user's gut is one input, not the only input.
-
-### Stop conditions and rollback
-
-See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-## Related Skills
-
-- `skill-scout` - the audit before the sort (find what exists).
-- `skill-stocktake` - the periodic verdict on each skill's quality.
-- `codebase-onboarding` - the trigger for a first-time sort.
-- `harness` - the per-coding-agent loader that honours the DAILY set.
-
-## Required Reads
-
-1. `AGENTS.md`
-2. `manifests/skill_policy.json`
-3. `manifests/capabilities.json`
-4. `manifests/agents.json`
-5. the workspace's `skills/`
-
-## Loop
-
-```text
-LAUNCH 5 PARALLEL SUBAGENTS (skills, commands, agents, rules, hooks+extras) -> COLLECT evidence_tables -> WRITE REPORT
-```
 
 ## Output
 
@@ -144,6 +142,7 @@ LAUNCH 5 PARALLEL SUBAGENTS (skills, commands, agents, rules, hooks+extras) -> C
 ...
 
 ### Rules
+
 ...
 
 ### Hooks + Extras

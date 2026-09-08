@@ -13,7 +13,9 @@ Lifecycle transitions are also appended idempotently to `.loop/events.jsonl` thr
 
 Persistent memory that works in **Cursor, Claude Code, Codex, OpenCode, Grok, or any LLM with filesystem access** - not tied to one IDE.
 
-## Command
+## Loop
+
+### Command
 
 | When | Command | Slash |
 |------|---------|-------|
@@ -27,7 +29,7 @@ loop session-start --command /develop-product --tool cursor
 loop session-end --summary "Built hero section; next: API wiring"
 ```
 
-## What session-start does
+### What session-start does
 
 1. Ensures memory layout (`memories/`, `state.db`, etc.) in the folder you run in - that folder is the workspace, no detection
 2. Recalls past sessions from `state.db` → inline `## Recall` in the manifest (top 5, one line each)
@@ -39,7 +41,7 @@ loop session-end --summary "Built hero section; next: API wiring"
 
 Skips rescans and rebuilds when product state is unchanged since the last start (fingerprint-gated) - a repeat start costs a recall query plus a manifest render.
 
-## What session-end does
+### What session-end does
 
 1. **Enforces the state budget** (`loop budget`) - every canonical state file has a
    declared byte ceiling in `scripts/state_budget.py`. Dated ledgers (`HANDOFF.md`,
@@ -60,7 +62,7 @@ Nothing is left for the user to run. `.loop/pending/` collects only
 agent-authored skill files waiting for a human decision - a single-product
 loop never fills it.
 
-## Parent-context assimilation
+### Parent-context assimilation
 
 Sub-products are scopes in this workspace (`plan/products/<slug>/`), not
 separate workspaces - there is nothing to sync across. A scope's plan, spec,
@@ -68,14 +70,14 @@ and tasks live here; cross-scope contracts are checked deterministically
 (`loop scope check`), and that check remains an explicit diagnostic command
 for a requested mid-session recheck only.
 
-## Agent rules (all tools)
+### Agent rules (all tools)
 
 1. **First action** when user runs `/plan-loop`, `/develop-product`, `/loop-engine`, or any product work: `loop session-start` (workspace = the folder you run in)
 2. **Read** `plan/SESSION_MANIFEST.md` - core reads first, on-demand reads only on their trigger
 3. **Last action** before ending the turn/session: update `HANDOFF.md` (the discipline is `skills/handoff/SKILL.md`) + `memories/MEMORY.md`, then `loop session-end`
 4. Do not skip because the tool changed - memory lives in the workspace folder, not the chat
 
-## What HANDOFF.md has to carry
+### What HANDOFF.md has to carry
 
 The next agent starts cold. `HANDOFF.md` is the only thing that survives the gap, so it is
 written for someone with no memory of this session and no way to ask you a question.
@@ -99,11 +101,11 @@ Four things, in this order:
 **Redact.** `AGENTS.md` #6 applies here too: no credentials, no regulated data, no customer
 identifiers - not in a path, a sample payload, or a quoted error.
 
-## Idempotent
+### Idempotent
 
 Safe to run `session-start` multiple times per day; each run refreshes recall and manifest.
 
-## See also
+### See also
 
 - `docs/SESSION_LIFECYCLE.md`
 - `skills/session-recall/SKILL.md`

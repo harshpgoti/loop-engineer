@@ -112,12 +112,14 @@ class CommandAuditTests(unittest.TestCase):
         self.assertEqual([], data["findings"])
 
     def test_body_word_ceiling(self) -> None:
+        over = command_audit.BODY_WORD_CEILING + 100
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            _write(root, "long", GOOD.format(name="long") + ("word " * 700))
+            _write(root, "long", GOOD.format(name="long") + ("word " * over))
             rc, data = _run(root)
         self.assertEqual(1, rc)
-        self.assertIn("ceiling 600", "; ".join(data["findings"][0]["problems"]))
+        self.assertIn(f"ceiling {command_audit.BODY_WORD_CEILING:,}",
+                      "; ".join(data["findings"][0]["problems"]))
 
     def test_grandfathered_skills_are_still_oversized(self) -> None:
         """The waiver list may only shrink - an entry that now fits must be removed."""

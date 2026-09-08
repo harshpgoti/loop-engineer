@@ -5,17 +5,18 @@ metadata:
   origin: "Ronald Skelton - Founder, RapportScore.ai"
 user-invocable: false
 ---
-## Loop Engineer integration
-
-See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
-
-Inherits `docs/SKILL_CONTRACT.md`.
 
 # Santa Method
 
 Multi-agent adversarial verification framework. Make a list, check it twice. If it's naughty, fix it until it's nice.
 
 The core insight: a single agent reviewing its own output shares the same biases, knowledge gaps, and systematic errors that produced the output. Two independent reviewers with no shared context break this failure mode.
+
+## Loop Engineer integration
+
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
+Inherits `docs/SKILL_CONTRACT.md`.
 
 ## When to use
 
@@ -28,7 +29,7 @@ Invoke this skill when:
 - Hallucination risk is elevated (claims, statistics, API references, legal language)
 
 Do NOT use for internal drafts, exploratory research, or tasks with deterministic verification (use build/test/lint pipelines for those).
-## Architecture
+### Architecture
 
 ```
 ┌─────────────┐
@@ -141,7 +142,7 @@ The rubric is the most important input. Vague rubrics produce vague reviews. Eve
 | Internal consistency | No contradictions within the output | Section A says X, section B says not-X |
 | Technical correctness | Code compiles/runs, algorithms are sound | Syntax errors, logic bugs, wrong complexity claims |
 
-#### Domain-Specific Rubric Extensions
+**Domain-specific rubric extensions.**
 
 **Content/Marketing:**
 - Brand voice adherence
@@ -270,7 +271,7 @@ def santa_batch(items, rubric, sample_rate=0.15):
     return items  # Clean sample → ship batch
 ```
 
-## Failure Modes and Mitigations
+### Failure Modes and Mitigations
 
 | Failure Mode | Symptom | Mitigation |
 |-------------|---------|------------|
@@ -281,7 +282,7 @@ def santa_batch(items, rubric, sample_rate=0.15):
 | Reviewer agreement bias | Both reviewers miss the same thing | Mitigated by independence, not eliminated. For critical output, add a third reviewer or human spot-check. |
 | Cost explosion | Too many iterations on large outputs | Batch sampling pattern. Budget caps per verification cycle. |
 
-## Integration with Other Skills
+### Integration with Other Skills
 
 | Skill | Relationship |
 |-------|-------------|
@@ -290,7 +291,7 @@ def santa_batch(items, rubric, sample_rate=0.15):
 | Continuous Learning v2 | Santa findings become instincts. Repeated failures on the same criterion → learned behavior to avoid the pattern. |
 | Strategic Compact | Run Santa BEFORE compacting. Don't lose review context mid-verification. |
 
-## Metrics
+### Metrics
 
 Track these to measure Santa Method effectiveness:
 
@@ -300,7 +301,7 @@ Track these to measure Santa Method effectiveness:
 - **Reviewer agreement**: % of issues flagged by both reviewers vs. only one (low agreement = rubric needs tightening)
 - **Escape rate**: issues found post-ship that Santa should have caught (target: 0)
 
-## Cost Analysis
+### Cost Analysis
 
 Santa Method costs approximately 2-3x the token cost of generation alone per verification cycle. For most high-stakes output, this is a bargain:
 

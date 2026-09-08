@@ -57,9 +57,18 @@ BANNED_SECTIONS = [
     "Summary",
 ]
 
-# `docs/CONTEXT_FILE_STANDARD.md` rule 4. 600 is the "diminishing returns" line
-# from the 2,303-file corpus study; 500 is the target.
-BODY_WORD_CEILING = 600
+# `docs/CONTEXT_FILE_STANDARD.md` rule 4.
+#
+# Not the corpus study's 600. That number came from a survey of always-on context files
+# (CLAUDE.md / AGENTS.md), and a SKILL.md is read once, by the run that needs it. Applied
+# here the borrowed figure flagged two thirds of the corpus, and the only fix it left was
+# splitting live procedures across sibling files - adding the hops the standard's rule 3
+# exists to prevent.
+#
+# 1,000 is anchored to what the corpus reaches with the duplication gone: median 750,
+# p75 895. It still bites on the tail, and it is far tighter than the 20,000-byte
+# (~3,000-word) ceiling `skill_audit.py` had been enforcing alone.
+BODY_WORD_CEILING = 1_000
 MAX_H2 = 8
 # Skills whose procedure genuinely does not compress below the ceiling. The list
 # may only shrink - `test_command_audit.py` fails when an entry drops under it.

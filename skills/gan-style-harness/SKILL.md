@@ -6,17 +6,18 @@ metadata:
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Task
 user-invocable: false
 ---
-## Loop Engineer integration
-
-See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
-
-Inherits `docs/SKILL_CONTRACT.md`.
 
 # GAN-Style Harness Skill
 
 > Generator-evaluator harness pattern: a producer crafts an output, an evaluator scores it, and the loop continues until the output clears the bar.
 
 A multi-agent harness that separates **generation** from **evaluation**, creating an adversarial feedback loop that drives quality far beyond what a single agent can achieve.
+
+## Loop Engineer integration
+
+See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here).
+
+Inherits `docs/SKILL_CONTRACT.md`.
 
 ## Core Insight
 
@@ -31,14 +32,14 @@ This is the same dynamic as GANs (Generative Adversarial Networks): the Generato
 - Full-stack projects that need working features, not just code
 - Any task where "AI slop" aesthetics are unacceptable
 - Projects where you want to invest $50-200 for production-quality output
-## When NOT to Use
+### When NOT to Use
 
 - Quick single-file fixes (use standard `claude -p`)
 - Tasks with tight budget constraints (<$10)
 - Simple refactoring (use de-sloppify pattern instead)
 - Tasks that are already well-specified with tests (use TDD workflow)
 
-## Architecture
+### Architecture
 
 ```
                     ┌─────────────┐
@@ -267,7 +268,7 @@ The harness should simplify as models improve. As models improve,
 ### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
-## Results: What to Expect
+### Results: What to Expect
 
 In practice:
 
@@ -281,6 +282,6 @@ In practice:
 
 **The tradeoff is clear:** ~20x more time and cost for a qualitative leap in output quality. This is for projects where quality matters.
 
-## References
+### References
 
 - See "Related skills" below for adjacent harnesses in the Loop Engineer chain.

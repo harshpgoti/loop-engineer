@@ -9,12 +9,61 @@ Inherits `docs/SKILL_CONTRACT.md`.
 
 Detect broken setup, missing files, validator failures, and product/tool separation issues before long loops fail mid-run.
 
-## Write
+## Approval Criteria (E5)
+
+See `docs/shared/approval-criteria.md` (single copy - do not paste here).
+
+## Required Reads
+
+1. `AGENTS.md`
+2. Registered workspace config
+3. Product-state files in the active workspace
+
+- workspace registry config
+- product-state files in the active workspace
+## Loop
+
+```text
+CHECK TOOL FILES -> CHECK WORKSPACE -> IMPORT SCRIPTS -> RUN VALIDATORS -> WRITE DOCTOR.md
+```
+
+### Optional script
+
+Use `scripts/doctor.py` first, then explain results to the user.
+
+```bash
+python scripts/doctor.py
+loop doctor
+```
+
+Custom workspace:
+
+```bash
+python scripts/doctor.py --workspace ../product
+```
+
+## Continuation
+
+**Read-only - deliberately does not cascade.** Analysing and reporting is this
+command's product; recommending a next command is correct here, not a
+continuation failure. Any *fix* it identifies belongs to `/revise-plan`,
+`/develop-product`, or a `TASKS.yml` entry. See `docs/CONTINUATION.md`.
+
+## Output
+
+Return:
+
+1. `DOCTOR.md` path
+2. Overall health status
+3. Errors and warnings
+4. Next recommended command
+
+### Write
 
 - `DOCTOR.md`
 - optional note in `.ai/SESSION_LOG.md`
 
-## Checks
+### Checks
 
 - required tool files exist
 - workspace registered or detectable
@@ -43,57 +92,7 @@ Detect broken setup, missing files, validator failures, and product/tool separat
 - Pending staged writes under `.loop/pending/`
 - Plan-surface drift (`loop plan-reconcile check`: dead planning cited as live)
 - User skill frontmatter validation
-## Script
 
-### Optional script
-
-Use `scripts/doctor.py` first, then explain results to the user.
-
-```bash
-python scripts/doctor.py
-loop doctor
-```
-
-Custom workspace:
-
-```bash
-python scripts/doctor.py --workspace ../product
-```
-
-## Closeout
+### Closeout
 
 If unhealthy, recommend `/setup-loop-engine`, `/sync-loop-state`, or `/upgrade-loop-engineer` as appropriate.
-
-## Approval Criteria (E5)
-
-See `docs/shared/approval-criteria.md` (single copy - do not paste here).
-
-## Required Reads
-
-1. `AGENTS.md`
-2. Registered workspace config
-3. Product-state files in the active workspace
-
-- workspace registry config
-- product-state files in the active workspace
-## Loop
-
-```text
-CHECK TOOL FILES -> CHECK WORKSPACE -> IMPORT SCRIPTS -> RUN VALIDATORS -> WRITE DOCTOR.md
-```
-
-## Continuation
-
-**Read-only - deliberately does not cascade.** Analysing and reporting is this
-command's product; recommending a next command is correct here, not a
-continuation failure. Any *fix* it identifies belongs to `/revise-plan`,
-`/develop-product`, or a `TASKS.yml` entry. See `docs/CONTINUATION.md`.
-
-## Output
-
-Return:
-
-1. `DOCTOR.md` path
-2. Overall health status
-3. Errors and warnings
-4. Next recommended command
