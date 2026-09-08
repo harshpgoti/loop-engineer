@@ -50,7 +50,9 @@ import json
 import os
 import re
 import shutil
+import stat
 import sys
+import time
 from pathlib import Path
 
 from harness_adapters import path_table
@@ -463,26 +465,81 @@ def _remove(path: Path) -> None:
         shutil.rmtree(path, ignore_errors=True)
 
 
+def _replace_with_retry(src: Path, dst: Path, attempts: int = 5) -> bool:
+    """`os.replace`, tolerant of a destination another process is holding.
+
+    On Windows the swap is `MoveFileEx(MOVEFILE_REPLACE_EXISTING)`, which returns
+    ERROR_ACCESS_DENIED (WinError 5) when either file is open without share-delete -
+    a real-time virus scanner reading the file we just wrote is enough, and an install
+    writes 1,890 of them. The condition clears in milliseconds, so retry briefly.
+    """
+    for attempt in range(attempts):
+        try:
+            os.replace(src, dst)
+            return True
+        except PermissionError:
+            if attempt == attempts - 1:
+                return False
+            # A read-only destination denies the swap permanently, not transiently.
+            try:
+                if dst.exists():
+                    os.chmod(dst, stat.S_IWRITE)
+            except OSError:
+                pass
+            time.sleep(0.05 * (attempt + 1))
+        except OSError:
+            return False
+    return False
+
+
 def _write_router(dst: Path, body: str) -> None:
     """Refresh one router without its `SKILL.md` ever going missing.
 
     This used to `rmtree` the directory and recreate it, so across an install every one
-    of ~105 routers had a window with no `SKILL.md` on disk. A coding agent has those
+    of ~1,890 routers had a window with no `SKILL.md` on disk. A coding agent holds those
     skills registered and reads the file lazily, when one is invoked - land in that
-    window and the agent reports `skills/loop-<name>/SKILL.md: failed to read file`,
-    for a router that is perfectly fine a second later.
+    window and the agent reports `skills/loop-<name>/SKILL.md: failed to read file`, for
+    a router that is perfectly fine a second later.
 
-    So: write beside it and `os.replace`, which is atomic on Windows and POSIX. Stale
-    extras from older installs are cleared afterwards, once the new file is in place.
+    Three things keep that from being traded for a worse failure:
+
+    * **Unchanged routers are left alone.** A `loop update` that changes no command
+      rewrites nothing, which is the common case and removes the risk entirely.
+    * The swap retries, because Windows denies it while any process holds either file.
+    * If it still cannot swap, the file is overwritten in place. That is not atomic,
+      but it never leaves the router missing and never aborts the install - which is
+      what a raised `PermissionError` did, halfway through the third harness.
     """
     if dst.exists() and not dst.is_dir():
         _remove(dst)
     dst.mkdir(parents=True, exist_ok=True)
+    target = dst / "SKILL.md"
+
+    try:
+        unchanged = target.read_text(encoding="utf-8") == body
+    except OSError:
+        unchanged = False
+    if unchanged:
+        _clear_extras(dst)
+        return
 
     tmp = dst / "SKILL.md.tmp"
     tmp.write_text(body, encoding="utf-8")
-    os.replace(tmp, dst / "SKILL.md")
+    if not _replace_with_retry(tmp, target):
+        try:
+            os.chmod(target, stat.S_IWRITE)
+        except OSError:
+            pass
+        try:
+            target.write_text(body, encoding="utf-8")
+        finally:
+            tmp.unlink(missing_ok=True)
+    _clear_extras(dst)
 
+
+def _clear_extras(dst: Path) -> None:
+    """Drop anything beside `SKILL.md` - stale files from older installs, and any
+    `SKILL.md.tmp` left behind by an install that was interrupted mid-swap."""
     for entry in dst.iterdir():
         if entry.name != "SKILL.md":
             _remove(entry)

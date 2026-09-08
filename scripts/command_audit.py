@@ -7,8 +7,13 @@ A command is a skill that does not set `user-invocable: false` - there is no
 - ## Loop
 - ## Output
 
-and may add: When to use, Failure modes, Continuation, Approval Criteria,
-Related Skills, Script.
+and may add any of: When to use, Failure modes, Continuation, Approval Criteria,
+Related Skills, Script, Command - optional sections are not enumerated here, because a
+list that is never checked reads as policy while enforcing nothing.
+
+Old names for the required three (`Workflow`, `Read First`, `Output (locked)`, ...) are
+reported with the name to move to. They used to be accepted as aliases, which put this
+audit at odds with the standard that lists them under "Headings this replaces".
 
 Some headings are *banned*. `## How To Interpret`, `## Invocation`, `## Purpose`
 and `## When to Activate` all restated the frontmatter `description`, which is
@@ -33,21 +38,21 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Canonical sections and the legacy aliases that still satisfy them.
-REQUIRED_SECTIONS: dict[str, list[str]] = {
-    "Required Reads": ["Required Reads", "Read First"],
-    "Loop": ["Loop", "Process", "Workflow", "Required method"],
-    "Output": ["Output", "Output (locked)", "Output Schema (locked)"],
+REQUIRED_SECTIONS = ["Required Reads", "Loop", "Output"]
+
+# Old names for the required three. These were accepted as aliases, which quietly put
+# the audit at odds with the standard that lists them under "Headings this replaces":
+# a skill could reintroduce `## Workflow` and pass. The corpus now has none of them, so
+# they are reported by the name to move to rather than silently tolerated.
+RENAMED_SECTIONS = {
+    "Read First": "Required Reads",
+    "Process": "Loop",
+    "Workflow": "Loop",
+    "Required method": "Loop",
+    "Output (locked)": "Output",
+    "Output Schema (locked)": "Output",
 }
-OPTIONAL_SECTIONS = [
-    "When to use",
-    "Failure modes",
-    "Continuation",
-    "Approval Criteria (E5)",
-    "Related Skills",
-    "Script",
-    "Command",
-]
+
 # Restate the frontmatter `description`; see the module docstring.
 BANNED_SECTIONS = [
     "How To Interpret",
@@ -132,9 +137,12 @@ def audit_one(path: Path) -> list[str]:
     h2 = [n for lvl, n in heads if lvl == 2]
     problems: list[str] = []
 
-    for canon, aliases in REQUIRED_SECTIONS.items():
-        if not any(a in h2 for a in aliases):
+    renamed = {old: new for old, new in RENAMED_SECTIONS.items() if old in h2}
+    for canon in REQUIRED_SECTIONS:
+        if canon not in h2 and canon not in renamed.values():
             problems.append(f"missing `## {canon}`")
+    for old, new in sorted(renamed.items()):
+        problems.append(f"`## {old}` is the old name for `## {new}` - rename it")
     for banned in BANNED_SECTIONS:
         if banned in h2:
             problems.append(f"banned `## {banned}` (the frontmatter description is the trigger)")

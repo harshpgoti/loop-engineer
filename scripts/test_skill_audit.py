@@ -18,6 +18,23 @@ class SkillAuditTests(unittest.TestCase):
     def test_all_canonical_skills_satisfy_shared_contract(self) -> None:
         self.assertEqual([], SkillAudit(ROOT, self.policy).validate())
 
+    def test_workspace_path_suppressions_are_all_live(self) -> None:
+        """Every `WORKSPACE_PATHS` entry must suppress something real.
+
+        The list is how a skill names a product-workspace path the app does not ship,
+        without `SKILL-REFERENCE-005` calling it missing. When a skill is retired its
+        entry stays behind, suppressing nothing - eight had accumulated that way
+        (`plan/A11Y`, `plan/STOCKTAKE`, ...), two of them for paths the corpus never
+        wrote in that form at all. The other waiver lists are checked; this one was not.
+        """
+        audit = SkillAudit(ROOT, self.policy)
+        corpus = "\n".join(audit.skill_text.values())
+        stale = sorted(w for w in skill_audit.WORKSPACE_PATHS if w not in corpus)
+        self.assertEqual(
+            [], stale,
+            "these suppress nothing - drop them from WORKSPACE_PATHS: " + ", ".join(stale),
+        )
+
     def test_grandfathered_skills_are_still_oversized(self) -> None:
         """The waiver list may only shrink.
 

@@ -56,8 +56,12 @@ class CommandAuditTests(unittest.TestCase):
         self.assertIn("## Loop", joined)
         self.assertIn("## Output", joined)
 
-    def test_legacy_aliases_accepted(self) -> None:
-        """`## Process` still satisfies Loop; `## Read First` still satisfies Reads."""
+    def test_old_section_names_are_reported_with_their_replacement(self) -> None:
+        """`## Process` and `## Read First` used to be accepted silently.
+
+        That let a skill reintroduce a heading the standard lists under "Headings this
+        replaces" and still pass. They are named, with the heading to move to, instead.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _write(root, "legacy",
@@ -66,8 +70,18 @@ class CommandAuditTests(unittest.TestCase):
                    "## Process\n\nLegacy form.\n\n"
                    "## Output\n\nLegacy form.\n\n")
             rc, data = _run(root)
-        self.assertEqual(0, rc)
-        self.assertEqual([], data["findings"])
+        self.assertEqual(1, rc)
+        joined = "; ".join(data["findings"][0]["problems"])
+        self.assertIn("`## Read First` is the old name for `## Required Reads`", joined)
+        self.assertIn("`## Process` is the old name for `## Loop`", joined)
+        # the old name still counts as present, so it is not also "missing"
+        self.assertNotIn("missing `## Loop`", joined)
+        self.assertNotIn("missing `## Required Reads`", joined)
+
+    def test_every_renamed_section_maps_to_a_required_one(self) -> None:
+        for old, new in command_audit.RENAMED_SECTIONS.items():
+            with self.subTest(old=old):
+                self.assertIn(new, command_audit.REQUIRED_SECTIONS)
 
     def test_banned_trigger_restating_sections_are_flagged(self) -> None:
         """`## How To Interpret` and friends restate the frontmatter description.
