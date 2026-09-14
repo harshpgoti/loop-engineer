@@ -1,6 +1,6 @@
 ---
 name: format
-description: "Format the project. Stack-agnostic via <workspace>/.loop/dev_config.json. Use after writing code, before a commit, or as a CI gate (with --check). Invoke when the user types /format or asks for this workflow."
+description: "Format the project with the command in .loop/dev_config.json, or check formatting with --check."
 ---
 
 # format

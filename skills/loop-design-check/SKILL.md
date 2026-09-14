@@ -1,6 +1,6 @@
 ---
 name: loop-design-check
-description: "Apply a five-failure-mode review to a closed loop: anti-Goodhart, missing boundaries, no fallback, no layering, no reconciliation. Use before locking a loop or when one misbehaves."
+description: "Review a closed loop for five failure modes - Goodhart, missing boundaries, no fallback, no layering, no reconciliation - before locking it."
 ---
 
 # Loop Design Check

@@ -85,15 +85,24 @@ def cmd_lint(workspace: Path, *, fix: bool = False) -> int:
     return _run(cmd, workspace)
 
 
-def cmd_test(workspace: Path, *, coverage: bool = False) -> int:
-    config = _read_config(workspace).get("test", {})
-    cmd = config.get("coverage_command" if coverage else "command")
-    if not cmd:
-        print("No test config found at <workspace>/.loop/dev_config.json -> 'test.command'.")
-        print("Add a config file with at minimum a 'test.command' key. Example:")
-        print('  {"test": {"command": "pytest -q"}}')
+def cmd_test(workspace: Path, *, coverage: bool = False, task: str | None = None) -> int:
+    """Run the tests and record the run in the verification ledger.
+
+    The record is what `loop verify done` and the build router read; an unrecorded
+    pass is indistinguishable from a claimed one.
+    """
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from verification import VerificationError, run_tests
+
+    try:
+        entry = run_tests(workspace, task=task, coverage=coverage)
+    except VerificationError as exc:
+        print(str(exc))
         return 1
-    return _run(cmd, workspace, timeout=600)
+    print(f"\nverification: {entry['id']} {'PASSED' if entry['passed'] else 'FAILED'} (exit {entry['exit_code']})")
+    return 0 if entry["passed"] else 1
 
 
 def cmd_format(workspace: Path, *, check: bool = False) -> int:
@@ -140,6 +149,20 @@ def cmd_commit(workspace: Path, *, message: str | None = None) -> int:
         print(f"Subject is {len(subject)} chars, max is {max_subject}")
         return 1
 
+    # Executable constraints before anything is staged: a credential value, an unscoped
+    # tenant query, or a diff over the task's cap is a finding, not a commit.
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from constraints import check as check_constraints
+
+    blocking = [f for f in check_constraints(workspace) if f["severity"] == "high"]
+    if blocking:
+        for finding in blocking:
+            print(f"HIGH {finding['rule']} {finding['location']}: {finding['evidence']} - {finding['remediation']}")
+        print("Commit stopped by `loop check`. Fix the findings above, then commit again.")
+        return 1
+
     # Stage and commit.
     rc = _run("git add -A", workspace)
     if rc != 0:
@@ -158,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_test = sub.add_parser("test", help="Run the project's test suite")
     p_test.add_argument("--coverage", action="store_true", help="Run with coverage if configured")
+    p_test.add_argument("--task", default=None, help="Task id the run verifies (default: the active task)")
 
     p_format = sub.add_parser("format", help="Format the project")
     p_format.add_argument("--check", action="store_true", help="Check formatting without writing")
@@ -170,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "lint":
         return cmd_lint(workspace, fix=args.fix)
     if args.command == "test":
-        return cmd_test(workspace, coverage=args.coverage)
+        return cmd_test(workspace, coverage=args.coverage, task=args.task)
     if args.command == "format":
         return cmd_format(workspace, check=args.check)
     if args.command == "commit":

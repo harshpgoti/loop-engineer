@@ -1,6 +1,6 @@
 ---
 name: product-tree
-description: Shows the sub-product scopes in one product workspace, their plan/build state, dependency order, and unsatisfied contracts. Use for /product-tree or questions about how sub-products fit together.
+description: "Show the sub-product scopes in one workspace: plan and build state, dependency order, and unsatisfied contracts."
 ---
 
 # Product Tree

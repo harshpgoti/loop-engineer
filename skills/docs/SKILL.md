@@ -1,6 +1,6 @@
 ---
 name: docs
-description: "Creates and updates product documentation: main plan, step plans, PRDs, ADRs, API specs, runbooks, onboarding, compliance docs, release notes, and handoffs. Use whenever product or architecture docs need updating."
+description: "Create and update product documentation - plans, PRDs, ADRs, API specs, runbooks, onboarding, compliance docs, release notes, handoffs."
 ---
 
 # Docs

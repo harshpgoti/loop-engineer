@@ -20,6 +20,7 @@ import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from source_tree_scan import SKIP_DIRS
 from workspace_resolver import (
@@ -182,7 +183,8 @@ def _map_rows(workspace: Path) -> list[dict]:
         from ultraplan_harness import parse_product_map
 
         return parse_product_map(workspace)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("workspace_tree._map_rows", _degraded_exc)
         return []
 
 
@@ -522,5 +524,6 @@ def _scope_lines(workspace: Path) -> list[str]:
         for cycle in cycles:
             out.append("    ! dependency cycle: " + " -> ".join(cycle))
         return out
-    except Exception:  # noqa: BLE001 - a federated workspace has no scopes
+    except Exception as _degraded_exc:  # noqa: BLE001 - a federated workspace has no scopes
+        _degraded_note("workspace_tree._scope_lines", _degraded_exc)
         return []

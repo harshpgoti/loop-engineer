@@ -1,6 +1,6 @@
 ---
 name: release-check
-description: Runs a focused pre-production release readiness check and writes RELEASE_CHECK.md. Use when the user types /release-check or asks if the product is ready to launch.
+description: "Run a focused pre-production readiness check and write RELEASE_CHECK.md: is the product ready to launch?"
 ---
 
 # Release Check

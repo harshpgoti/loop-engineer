@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from source_tree_scan import scan_source_tree
 from workspace_utils import (
@@ -214,7 +216,8 @@ def _blocking_doubts(workspace: Path) -> list:
         from doubts import blocking_doubts
 
         return blocking_doubts(workspace, all_scopes=True)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("prod_gap._blocking_doubts", _degraded_exc)
         return []
 
 

@@ -36,7 +36,9 @@ governs shape.
 
 ## Validation and findings
 
-- Test the public seam affected by the work; record the exact command and result.
+- Test the public seam affected by the work and record the run with `loop test`, which stores
+  the command, the result and the source fingerprint. A task closes only through
+  `loop verify done`.
 - The builder cannot approve its own change. Review Spec and Standards independently.
 - Report every actionable finding with: `rule_id`, `severity`, `confidence`, `location`,
   `evidence`, `remediation`, and a stable `fingerprint`.

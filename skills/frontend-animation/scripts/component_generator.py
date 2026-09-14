@@ -39,7 +39,7 @@ Options:
 
 import argparse
 import sys
-from typing import List, Dict, Optional
+from typing import List, Optional
 
 
 class R3FComponentGenerator:
@@ -158,8 +158,6 @@ class R3FComponentGenerator:
         props_interface = self._get_props_interface()
         props_sig = self._get_props_signature()
 
-        default_props = ["position = [0, 0, 0]", "color = 'orange'"]
-        props_str = ', '.join(default_props + self.props)
 
         return f"""{imports}
 {props_interface}
@@ -182,7 +180,7 @@ export function {self.name}{props_sig} {{
         return f"""{imports}
 {props_interface}
 export function {self.name}{props_sig} {{
-  const meshRef = useRef{f'<THREE.Mesh>(null)' if self.typescript else '()'}
+  const meshRef = useRef{'<THREE.Mesh>(null)' if self.typescript else '()'}
 
   return (
     <mesh ref={{meshRef}}>
@@ -285,7 +283,7 @@ export function {self.name}{props_sig} {{
         return f"""{imports}
 {props_interface}
 export function {self.name}{props_sig} {{
-  const meshRef = useRef{f'<THREE.Mesh>(null!)' if self.typescript else '()'}
+  const meshRef = useRef{'<THREE.Mesh>(null!)' if self.typescript else '()'}
 
   useFrame((state, delta) => {{
     {chr(10).join(f'    {line}' for line in animation_code)}
@@ -309,7 +307,7 @@ export function {self.name}{props_sig} {{
         return f"""{imports}
 {props_interface}
 export function {self.name}{props_sig} {{
-  const groupRef = useRef{f'<THREE.Group>(null!)' if self.typescript else '()'}
+  const groupRef = useRef{'<THREE.Group>(null!)' if self.typescript else '()'}
 
   useFrame((state, delta) => {{
     groupRef.current.rotation.y += delta * 0.5
@@ -340,7 +338,7 @@ export function {self.name}{props_sig} {{
         return f"""{chr(10).join(imports)}
 
 export function {self.name}({{ count = 1000 }}) {{
-  const meshRef = useRef{f'<THREE.InstancedMesh>(null!)' if self.typescript else '()'}
+  const meshRef = useRef{'<THREE.InstancedMesh>(null!)' if self.typescript else '()'}
 
   const particles = useMemo(() => {{
     const temp = []
@@ -399,7 +397,7 @@ export function {self.name}({{ count = 1000 }}) {{
         return f"""{chr(10).join(imports)}
 
 export function {self.name}({{ children }}) {{
-  const groupRef = useRef{f'<THREE.Group>(null!)' if self.typescript else '()'}
+  const groupRef = useRef{'<THREE.Group>(null!)' if self.typescript else '()'}
 
   useFrame((state) => {{
     // Smooth camera follow
@@ -533,7 +531,7 @@ export function {self.name}() {{
         return f"""{imports}
 {props_interface}
 export function {self.name}{props_sig} {{
-  const meshRef = useRef{f'<THREE.Mesh>(null!)' if self.typescript else '()'}
+  const meshRef = useRef{'<THREE.Mesh>(null!)' if self.typescript else '()'}
 
   // Add your custom logic here
   useFrame((state, delta) => {{

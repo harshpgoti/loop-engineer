@@ -1,6 +1,6 @@
 ---
 name: status
-description: Shows current workspace, product, gate, task, human blockers, and next recommended command in STATUS.md. Use when the user types /status or asks what is happening now.
+description: "Summarise the current workspace, gates, tasks, human blockers and the next recommended command into STATUS.md."
 ---
 
 # Status

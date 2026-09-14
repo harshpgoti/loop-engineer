@@ -4,9 +4,14 @@
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
+import shutil
+import subprocess
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from feature_paths import feature_artifact_paths, read_active_feature
 from workspace_utils import resolve_workspace
@@ -86,10 +91,137 @@ def render_report(
     return "\n".join(lines)
 
 
+def _int(value) -> int | None:
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                          check=False, encoding="utf-8", errors="replace")
+
+
+def _task_under_convergence(workspace: Path) -> dict | None:
+    try:
+        from task_context import ACTIVE_STATUSES, parse_tasks
+
+        tasks = parse_tasks(workspace)
+    except Exception as _degraded_exc:  # noqa: BLE001 - no task model, nothing to cap
+        _degraded_note("feature_converge._task_under_convergence", _degraded_exc)
+        return None
+    for statuses in (ACTIVE_STATUSES, ("review", "verifying")):
+        for task in tasks:
+            if str(task.get("status", "")).lower() in statuses:
+                return task
+    return None
+
+
+def _changed_lines(root: Path) -> int:
+    total = 0
+    for line in _git(root, "diff", "HEAD", "--numstat").stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+            total += int(parts[0]) + int(parts[1])
+    for rel in _git(root, "ls-files", "--others", "--exclude-standard").stdout.splitlines():
+        try:
+            total += len((root / rel).read_text(encoding="utf-8", errors="ignore").splitlines())
+        except OSError:
+            continue
+    return total
+
+
+def _duplicates(root: Path, task_id: str) -> list[str]:
+    """Other branches or open pull requests that already carry this task."""
+    found: list[str] = []
+    current = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    branches = [b.strip() for b in _git(root, "branch", "-a", "--format=%(refname:short)").stdout.splitlines()]
+    others = [b for b in branches if task_id.lower() in b.lower() and b != current and not b.endswith("/" + current)]
+    if others:
+        found.append(f"{task_id} also appears on branch(es) {', '.join(others[:3])} - reconcile before continuing.")
+    if os.environ.get("LOOP_NO_GH") != "1" and shutil.which("gh"):
+        try:
+            result = subprocess.run(
+                ["gh", "pr", "list", "--state", "open", "--search", task_id, "--json", "number,title,headRefName"],
+                cwd=root, capture_output=True, text=True, timeout=20, check=False,
+            )
+            if result.returncode == 0:
+                prs = [p for p in json.loads(result.stdout or "[]") if p.get("headRefName") != current]
+                if prs:
+                    listed = ", ".join(f"#{p['number']}" for p in prs[:3])
+                    found.append(f"{task_id} matches open pull request(s) {listed} - reconcile before continuing.")
+        except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
+            pass
+    return found
+
+
+ACCEPTANCE_ID = re.compile(r"\bAC-\d+\b")
+
+
+def acceptance_gaps(workspace: Path, task: dict) -> list[str]:
+    """Acceptance ids no test names.
+
+    The task compiler numbers acceptance lines (`AC-1: ...`) and a test cites the id in
+    its name or a comment, so "every acceptance line has a test" is a lookup instead of a
+    reviewer's impression. Tasks written without ids are not flagged.
+    """
+    lines = task.get("acceptance") or []
+    lines = [lines] if isinstance(lines, str) else lines
+    ids = sorted({m for line in lines for m in ACCEPTANCE_ID.findall(str(line))})
+    if not ids:
+        return []
+    try:
+        import verification
+
+        base, tests = verification._all_tests(verification.code_root(workspace))
+    except Exception as _degraded_exc:  # noqa: BLE001
+        _degraded_note("feature_converge.acceptance_gaps", _degraded_exc)
+        return []
+    corpus = "\n".join((base / rel).read_text(encoding="utf-8", errors="ignore") for rel in tests if (base / rel).is_file())
+    corpus += "\n" + "\n".join(tests)
+    missing = [i for i in ids if not re.search(rf"\b{re.escape(i)}\b|{re.escape(i.replace('-', '_').lower())}", corpus)]
+    return [f"{task['id']}: {', '.join(missing)} named by no test - name the acceptance id in the test that proves it."] if missing else []
+
+
+def size_and_duplicate_gaps(workspace: Path) -> list[str]:
+    """A diff over the task's cap, and other branches or pull requests carrying the task.
+
+    Agent pull requests that were not merged were larger and touched more files, and
+    duplicates were 23% of the rejected ones (33,596 agent PRs, arXiv:2601.15195).
+    """
+    task = _task_under_convergence(workspace)
+    if not task:
+        return []
+    try:
+        import verification
+
+        changed = verification.changed_files(workspace)
+        root = verification.code_root(workspace)
+    except Exception as _degraded_exc:  # noqa: BLE001 - no git repo, nothing to measure
+        _degraded_note("feature_converge.size_and_duplicate_gaps", _degraded_exc)
+        return []
+    if _git(root, "rev-parse", "--git-dir").returncode != 0:
+        return []
+    gaps: list[str] = []
+    max_files = _int(task.get("max_files"))
+    if max_files and len(changed) > max_files:
+        gaps.append(f"{task['id']} changes {len(changed)} files; its cap is {max_files}. Split the task or record why.")
+    max_loc = _int(task.get("max_loc"))
+    if max_loc:
+        loc = _changed_lines(root)
+        if loc > max_loc:
+            gaps.append(f"{task['id']} changes {loc} lines; its cap is {max_loc}. Split the task or record why.")
+    gaps.extend(_duplicates(root, str(task["id"])))
+    gaps.extend(acceptance_gaps(workspace, task))
+    return gaps
+
+
 def converge(workspace: Path) -> tuple[Path | None, list[str]]:
     feature = read_active_feature(workspace)
+    task_gaps = size_and_duplicate_gaps(workspace)
     if not feature:
-        return None, ["No active feature. Run `loop feature new \"<title>\"` first."]
+        return None, task_gaps + ["No active feature. Run `loop feature new \"<title>\"` first."]
     feat = Path(feature["abs_path"])
     artifacts = feature_artifact_paths(feat)
     # A feature is one document with `##` sections now; `feature_sections` reads it
@@ -124,6 +256,15 @@ def converge(workspace: Path) -> tuple[Path | None, list[str]]:
         if yaml_ids and not any("TASK-" in ln for ln in extract_feature_task_lines(tasks_md)):
             gaps.append("feature tasks do not reference TASKS.yml ids - sync via task-compiler.")
 
+    gaps.extend(task_gaps)
+    try:
+        import plan_check
+
+        for item in plan_check.check_diff(workspace):
+            suggestions.append(f"spec-silent [{item['kind']}] {item['question']}")
+    except Exception as _degraded_exc:  # noqa: BLE001 - a plan check that cannot run never blocks converge
+        _degraded_note("feature_converge.converge", _degraded_exc)
+        pass
     report_path = artifacts["converge"]
     findings = gaps + suggestions
     if gaps:

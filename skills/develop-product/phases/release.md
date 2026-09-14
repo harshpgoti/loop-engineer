@@ -39,6 +39,19 @@ Load with them when the run needs them:
 5. **Release readiness**: `loop release-check`. `error` findings are launch blockers,
    including unresolved findings in any sub-product.
 
+## Done means
+
+The product is not done until each of these holds, and each is checked, not asserted:
+
+- PRD and ADRs exist; every feature spec passed its checklist and its `tasks.md` matches `TASKS.yml`
+- Every done task carries `verified_by` - a green run or a recorded waiver
+- Backend, database migrations and frontend work; agent loops are schema-validated
+- Tests and evals pass; security scans pass or carry documented waivers
+- The product's risk and compliance packet exists
+- CI/CD deploys to staging; rollback and smoke tests are documented
+- `converge-report.md` shows no critical drift; `plan/PROD-GAP.md` has no open P0
+- `DEPLOYMENT_PLAN.md`, `memories/MEMORY.md` and `HANDOFF.md` are current
+
 ## Human approval
 
 Deploying, spending, publishing and anything irreversible or external needs explicit

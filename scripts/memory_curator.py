@@ -7,6 +7,7 @@ import argparse
 import re
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from memory_paths import (
     MEMORY_CHAR_LIMIT,
@@ -362,7 +363,8 @@ def backup_memory_file(path: Path, workspace: Path) -> Path | None:
         for old in existing[:-10]:
             old.unlink(missing_ok=True)
         return dest
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("memory_curator.backup_memory_file", _degraded_exc)
         return None
 
 

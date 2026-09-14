@@ -1,6 +1,6 @@
 ---
 name: setup-loop-engine
-description: First-time setup with global (~/.loop-engineer/data/) or local (<product-folder>/.loop-engineer/) memory. Local data dirs are auto-detected on return. Use when the user types /setup-loop-engine.
+description: "First-time setup of a product workspace and its memory location, and wiring of skill routers into installed coding agents."
 ---
 
 # Setup Loop Engine

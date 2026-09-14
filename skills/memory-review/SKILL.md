@@ -1,6 +1,6 @@
 ---
 name: memory-review
-description: Curates bounded memory at loop closeout with size limits, dedupe, drift detection, and optional write-approval staging. Use when the user types /memory-review or at plan/develop/loop closeout.
+description: "Curate bounded memory at closeout: size limits, dedupe, drift detection, and optional approval-gated writes."
 ---
 
 # Memory Review

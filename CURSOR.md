@@ -19,4 +19,6 @@ loop session-end --tool cursor
   ```
 
   The loop still routes through `skills/`.
-- Optional Cursor hooks: `docs/SESSION_LIFECYCLE.md`.
+- Hard enforcement: `loop hooks install --host cursor` wires the protect-tests, stop and
+  trace hooks into `.cursor/hooks.json`. Cursor cannot block `stop`; the hook asks the
+  agent to continue instead.

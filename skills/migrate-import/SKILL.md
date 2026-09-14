@@ -1,6 +1,6 @@
 ---
 name: migrate-import
-description: Imports memory and skills from an external agent workspace into the active Loop Engineer product workspace. Use when the user types /migrate-import.
+description: "Import memory and skills from another agent workspace into the active Loop Engineer product workspace."
 ---
 
 # Migrate Import

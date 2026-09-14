@@ -24,7 +24,6 @@ from memory_paths import ensure_memory_layout, memory_file  # noqa: E402
 from pending_writes import (  # noqa: E402
     approve_pending,
     list_pending,
-    reject_pending,
     stage_memory_write,
 )
 from session_lifecycle import session_end  # noqa: E402

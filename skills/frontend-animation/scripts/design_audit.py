@@ -322,7 +322,7 @@ def audit_file(filepath, output_file=None):
     if output_file:
         output_path = Path(output_file)
         output_path.write_text(report)
-        print(f"✅ Audit complete!")
+        print("✅ Audit complete!")
         print(f"   Report saved to: {output_path}")
     else:
         print(report)

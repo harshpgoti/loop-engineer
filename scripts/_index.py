@@ -108,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     current = README.read_text(encoding="utf-8") if README.exists() else ""
     if args.check:
         if current != new_content:
-            print(f"README.md is out of date (regenerate with: python scripts/_index.py)")
+            print("README.md is out of date (regenerate with: python scripts/_index.py)")
             return 1
         return 0
     README.write_text(new_content, encoding="utf-8")

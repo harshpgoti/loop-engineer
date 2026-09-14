@@ -19,8 +19,12 @@ Use after `/lint`, `/test`, and `/format` have passed.
 ## Loop
 
 ```text
-READ .loop/dev_config.json -> VALIDATE the message against the template -> STAGE all changes -> COMMIT
+READ .loop/dev_config.json -> RUN `loop check` -> VALIDATE the message against the template -> STAGE all changes -> COMMIT
 ```
+
+`loop check` runs the executable constraints first - credential values, unscoped tenant
+queries, diffs over the task's cap, source with no covering test. A `high` finding stops
+the commit; the script enforces it, so it holds in every harness.
 
 ### Script
 

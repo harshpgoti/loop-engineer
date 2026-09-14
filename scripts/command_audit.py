@@ -91,13 +91,7 @@ ALWAYS_ON_CEILINGS = {
 }
 # Skills whose procedure genuinely does not compress below the ceiling. The list
 # may only shrink - `test_command_audit.py` fails when an entry drops under it.
-SIZE_GRANDFATHERED = frozenset({
-    "plan-loop",
-    "autonomous-loops",
-    "develop-product",
-    "loop-engine",
-    "scope",
-})
+SIZE_GRANDFATHERED: frozenset[str] = frozenset()
 
 
 def _command_skills(root: Path) -> list[Path]:

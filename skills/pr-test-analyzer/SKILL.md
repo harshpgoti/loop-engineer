@@ -1,6 +1,6 @@
 ---
 name: pr-test-analyzer
-description: Test quality not test count. Rates gaps as critical / important / nice-to-have. Read-only. Use in PR review to surface meaningful-assertion gaps, isolation issues, and missing edge cases — not the count.
+description: "Rate test quality, not test count: meaningful assertions, isolation, missing edge cases, and mutation score where configured. Read-only."
 ---
 
 # PR Test Analyzer

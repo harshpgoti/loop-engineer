@@ -1,6 +1,6 @@
 ---
 name: council-multi-model
-description: "Run an external-model critique of a council decision, labelling the provider relationship honestly and requiring consent before the call. Use when a decision warrants an outside check."
+description: "Run an external-model critique of a council decision, labelling the provider relationship honestly and asking consent before the call."
 ---
 
 # Council Multi-Model

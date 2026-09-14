@@ -1,6 +1,6 @@
 ---
 name: contract-first
-description: "Design each cross-boundary contract as one canonical artifact (OpenAPI / AsyncAPI / Protobuf / JSON Schema), generating consumer types from it. Use when designing or reviewing a boundary."
+description: "Design each cross-boundary contract as one canonical artifact - OpenAPI, AsyncAPI, Protobuf, JSON Schema - and generate consumer types from it."
 ---
 
 # Contract First

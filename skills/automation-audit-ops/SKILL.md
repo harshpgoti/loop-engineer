@@ -1,6 +1,6 @@
 ---
 name: automation-audit-ops
-description: "Audit every automation the chain runs - CI workflows, scheduled jobs, hooks, scripts - for dead, broken, or unowned entries. Use for 'is this CI still running'."
+description: "Audit every automation the chain runs - CI workflows, scheduled jobs, hooks, scripts - for dead, broken or unowned entries."
 ---
 
 # Automation Audit Ops

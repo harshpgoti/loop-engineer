@@ -118,6 +118,25 @@ explicitly; `loop memory review` writes `plan/MEMORY_REVIEW.md` explicitly.
 
 Verify: `loop bootstrap`
 
+## What the manifest now reports
+
+- **`## Build phase`** names the verification state: a green `loop test` run for the current
+  source, or why not. A built task with no green run routes to `test`, not `converge`.
+- **`## Library skills matched`** lists library-tier skills whose signals appear in the
+  user's words or the active task (`manifests/skill_triggers.json`).
+- **`## Second provider`** appears when `loop.config.yml` names a review or council provider.
+- **`## Degraded`** appears when a runtime step fell back on an exception. Anything that step
+  computed may be wrong; fix it or say why it still holds.
+
+## Typed memory
+
+Start a `memories/MEMORY.md` bullet or a `HANDOFF.md` heading with `[rule]` or
+`[constraint]` when its exact wording must survive. Closeout rotation never moves or trims
+a typed rule; episodes rotate as before. Summarising rules and episodes at the same rate
+kept 53% of safety rules after one compaction and 10% after five, where type-aware retention
+kept 96% ([arXiv:2608.22752](https://arxiv.org/abs/2608.22752)). `loop recall --since
+YYYY-MM-DD` bounds recall to a date window.
+
 ## Keeping the boot cost flat
 
 `loop budget` reports every state file against its ceiling and prints the session

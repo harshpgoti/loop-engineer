@@ -1,6 +1,6 @@
 ---
 name: agent-sort
-description: "Classify a workspace's skills, commands, agents, rules, and hooks as DAILY (auto-load) or LIBRARY (on demand). Use for 'what should we auto-load' or to keep the loaded set small."
+description: "Classify a workspace's skills, commands, agents, rules and hooks as daily (auto-load) or library (on demand) to keep the loaded set small."
 ---
 
 # Agent Sort

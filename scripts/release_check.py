@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from source_tree_scan import scan_source_tree
 from workspace_utils import bullet, extract_line, load_template, read_text, render_template as render, resolve_workspace
@@ -23,7 +24,8 @@ def _hierarchy(workspace: Path) -> dict:
         from scope_readiness import readiness
 
         return readiness(workspace)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("release_check._hierarchy", _degraded_exc)
         return {"children": 0, "blockers": []}
 
 
@@ -117,7 +119,7 @@ def assess(workspace: Path) -> dict:
 def analyze(workspace: Path) -> str:
     state = assess(workspace)
     blockers, warnings, passed = state["blockers"], state["warnings"], state["passed"]
-    findings, status = state["findings"], state["status"]
+    status, prod_gap = state["status"], state["prod_gap"]
     main_plan, current_state = state["main_plan"], state["current_state"]
 
     return render(

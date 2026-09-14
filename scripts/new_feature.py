@@ -9,7 +9,6 @@ from datetime import date
 from pathlib import Path
 
 from feature_paths import (
-    feature_artifact_paths,
     feature_dir_name,
     features_dir,
     next_feature_id,

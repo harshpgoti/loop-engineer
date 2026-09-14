@@ -14,6 +14,7 @@ new copy (AGENTS.md non-negotiable #8).
 """
 
 from __future__ import annotations
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 import json
 from datetime import datetime, timezone
@@ -189,7 +190,8 @@ def _backup_target(path: Path, workspace: Path) -> None:
         dest.write_text(path.read_text(encoding="utf-8", errors="ignore"), encoding="utf-8")
         for old in sorted(dest_dir.glob(f"{path.stem}-*.md"))[:-10]:
             old.unlink(missing_ok=True)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("pending_writes._backup_target", _degraded_exc)
         pass
 
 

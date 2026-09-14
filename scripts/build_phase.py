@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import re
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 PHASE_FILES = {
     "scaffold": "skills/develop-product/phases/scaffold.md",
@@ -77,13 +78,15 @@ def _tasks(workspace: Path) -> list[dict]:
             active = sp.resolve(workspace)
             slug = active.scope.slug if active.scope is not None else None
             return scope_state.load_tasks(workspace, scope=slug)
-    except Exception:  # noqa: BLE001 - a workspace without scopes reads as it always did
+    except Exception as _degraded_exc:  # noqa: BLE001 - a workspace without scopes reads as it always did
+        _degraded_note("build_phase._tasks", _degraded_exc)
         pass
     try:
         from task_context import parse_tasks
 
         return parse_tasks(workspace)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("build_phase._tasks", _degraded_exc)
         return []
 
 
@@ -97,7 +100,8 @@ def _active(workspace: Path, tasks: list[dict]) -> dict | None:
     """
     try:
         from task_context import active_task
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("build_phase._active", _degraded_exc)
         return None
 
     try:
@@ -109,12 +113,14 @@ def _active(workspace: Path, tasks: list[dict]) -> dict | None:
             chosen = active_task(mine) if mine else None
             if chosen is not None:
                 return chosen
-    except Exception:  # noqa: BLE001
+    except Exception as _degraded_exc:  # noqa: BLE001
+        _degraded_note("build_phase._active", _degraded_exc)
         pass
 
     try:
         return active_task(tasks)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("build_phase._active", _degraded_exc)
         return None
 
 
@@ -139,14 +145,16 @@ def _scope_code_roots(workspace: Path) -> tuple[Path | None, list[Path]]:
             active_root = path if path and path.is_dir() else None
         roots = [p for p in (s.code_path(workspace) for s in scopes) if p and p.is_dir()]
         return active_root, roots
-    except Exception:  # noqa: BLE001 - a workspace without scopes behaves as before
+    except Exception as _degraded_exc:  # noqa: BLE001 - a workspace without scopes behaves as before
+        _degraded_note("build_phase._scope_code_roots", _degraded_exc)
         return None, []
 
 
 def _has_source_tree(workspace: Path) -> bool:
     try:
         from source_tree_scan import find_source_root
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("build_phase._has_source_tree", _degraded_exc)
         return False
 
     active_root, roots = _scope_code_roots(workspace)
@@ -157,7 +165,8 @@ def _has_source_tree(workspace: Path) -> bool:
     try:
         if find_source_root(workspace) is not None:
             return True
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("build_phase._has_source_tree", _degraded_exc)
         return False
     # No scope selected and no root tree: if any sub-product is already built, this is
     # not a fresh product. Scaffolding here would be scaffolding over existing work.
@@ -186,7 +195,8 @@ def _evals_needed(workspace: Path) -> str:
     """
     try:
         import eval_suite
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("build_phase._evals_needed", _degraded_exc)
         return ""
     if not eval_suite.discover_cases(workspace):
         return ""  # no suite: nothing to be stale about
@@ -256,6 +266,47 @@ def cloud_inventory_environments(plan_text: str) -> set[str]:
 
 
 
+def _verification(workspace: Path, task_id: str | None = None) -> dict:
+    """Ledger state for the current source. An unreadable ledger reads as unverified."""
+    try:
+        import verification
+
+        return verification.status(workspace, task=task_id)
+    except Exception as exc:  # noqa: BLE001
+        return {"verified": False, "reason": f"verification ledger unreadable ({exc.__class__.__name__})"}
+
+
+def _worker_lines(workspace: Path, task_id: str | None, phase: str) -> list[str]:
+    """The isolated-run command for the active task, when `worker.command` is configured.
+
+    One task per fresh context window is what keeps compliance from decaying as a session
+    generates more code (arXiv:2605.10039). When the workspace names a headless agent
+    command, running the implement phase through `loop worker` is the default, and the
+    manifest carries the exact command rather than a description of it.
+    """
+    if not task_id or phase not in ("implement", "test"):
+        return []
+    try:
+        import json as _json
+
+        import verification
+
+        argv = (verification._dev_config(workspace).get("worker") or {}).get("command")
+        if not isinstance(argv, list) or not argv:
+            return []
+        prompt = f"/develop-product\n\nBuild task {task_id} only, through `loop test` and `loop verify done {task_id}`."
+        command = [str(part).replace("{prompt}", prompt) for part in argv]
+        repository = verification.code_root(workspace)
+        return [
+            f"- Isolated run (default - `worker.command` is configured): "
+            f"`loop worker enqueue {task_id} --repository \"{repository}\" --command-json '{_json.dumps(command)}'` "
+            "then `loop worker dispatch`"
+        ]
+    except Exception as _degraded_exc:  # noqa: BLE001
+        _degraded_note("build_phase._worker_lines", _degraded_exc)
+        return []
+
+
 def _blocking_doubts(workspace: Path) -> list[str]:
     """Blocking doubts that can be answered *this round*, by id.
 
@@ -270,7 +321,8 @@ def _blocking_doubts(workspace: Path) -> list[str]:
             d.id
             for d in doubts.frontier(workspace, scope=doubts.selected_scope(workspace))
         ]
-    except Exception:  # noqa: BLE001 - a malformed DOUBTS.md must not stop a build
+    except Exception as _degraded_exc:  # noqa: BLE001 - a malformed DOUBTS.md must not stop a build
+        _degraded_note("build_phase._blocking_doubts", _degraded_exc)
         return []
 
 
@@ -280,6 +332,7 @@ def compute_build_phase(workspace: Path) -> dict:
     task = _active(workspace, tasks)
     remaining = [t for t in tasks if str(t.get("status", "")).lower() not in DONE]
 
+    verification_state = None
     askable = _blocking_doubts(workspace)
     if askable:
         # Ahead of everything, including evals. Building on an unanswered blocking
@@ -337,7 +390,13 @@ def compute_build_phase(workspace: Path) -> dict:
         elif "test" in phase_hint or "qa" in phase_hint:
             phase, reason = "test", f"{task['id']} is a QA task"
         elif status in ("review", "verifying"):
-            phase, reason = "converge", f"{task['id']} is built and awaiting verification"
+            verified = verification_state = _verification(workspace, task["id"])
+            if verified.get("verified", True):
+                phase, reason = "converge", f"{task['id']} is built and awaiting verification"
+            else:
+                # Converge reviews what was built against the spec. Reviewing code no
+                # recorded test run has passed is how "looks done" becomes "done".
+                phase, reason = "test", f"{task['id']} is built but not verified - {verified['reason']}"
         else:
             phase, reason = "implement", f"{task['id']} is the active build task"
 
@@ -348,6 +407,7 @@ def compute_build_phase(workspace: Path) -> dict:
         "pipeline": list(PHASE_FILES),
         "reason": reason,
         "task": task.get("id") if task else None,
+        "verification": verification_state,
     }
 
 
@@ -368,6 +428,12 @@ def render_phase_block(workspace: Path, *, heading: str = "## Build phase") -> s
     ]
     if result["task"]:
         lines.append(f"- Active task: `{result['task']}` - detail in `plan/BUILD_CONTEXT.md`")
+    state = result.get("verification") or _verification(workspace, result["task"])
+    lines.append(
+        f"- Verification: {'green' if state.get('verified') else 'NOT verified'} - {state.get('reason', '')}. "
+        "Record runs with `loop test`; mark a task done only with `loop verify done <task>`."
+    )
+    lines.extend(_worker_lines(workspace, result["task"], result["phase"]))
     return "\n".join(lines)
 
 

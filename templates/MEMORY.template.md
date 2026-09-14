@@ -48,3 +48,4 @@ This is the human-mind file for the product loop. Every agent must update it aut
 - Keep this file concise but complete enough for a new agent to understand the product state without asking the user to repeat context.
 - Do not duplicate detailed task lists; link to `TASKS.yml`, `HANDOFF.md`, and `DOUBTS.md`.
 - If uncertain, write the uncertainty in `DOUBTS.md` and continue only on safe, reversible work.
+- Start a line with `[rule]` or `[constraint]` when its exact wording must survive: rules are never rotated out or trimmed at closeout, episodes are.

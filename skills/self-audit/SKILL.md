@@ -1,6 +1,6 @@
 ---
 name: self-audit
-description: "Walk the chain's own state: skill-policy vs capabilities, command reachability, harness compatibility, install-profile budget, role manifest. Use before an LE release or when adding a skill."
+description: "Walk the chain's own state - skill policy, capabilities, reachability, tiers, harnesses, install profiles, roles - before a Loop Engineer release."
 ---
 
 # self-audit

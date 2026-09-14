@@ -1,6 +1,6 @@
 ---
 name: ask-loop
-description: "Answer a question about an existing plan or build from full plan context, with citations. Read-only. Use for 'why did we', 'how does X work', 'what's built vs pending'."
+description: "Answer a question about the existing plan or build with citations, read-only: why did we, how does it work, what is built."
 ---
 
 # Ask Loop

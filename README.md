@@ -18,209 +18,69 @@ do not operate the product through a terminal CLI. See
 
 Everything else in this repo (AI-agent-development scaffolding, research search, feature specs, frontend animation, deployment, release checks, ...) is auto-detected and wired into these three - see [`docs/PROCESS.md`](docs/PROCESS.md) and the full command table in [`AGENTS.md`](AGENTS.md).
 
-## The four master chains, step by step
+## How the master commands run
 
-A **chain of skills** is the set of skills a master command actually loads, in execution
-order - directly or through another skill it already reached. Four commands are masters:
-`/plan-loop`, `/develop-product`, `/loop-engine`, `/revise-plan`. Everything in the diagrams
-below is a real skill in `skills/`; a skill marked **(on demand)** loads only when its
-stated trigger fires, never preloaded. Every chain opens and closes with the session
-lifecycle, which is what makes memory durable across tools.
+Each master command is a router. A deterministic script reads the workspace - plan state,
+doubts, tasks, gates, the source tree, the verification ledger - and writes one phase line
+into `plan/SESSION_MANIFEST.md`. The command loads that phase's file, finishes it,
+recomputes, and continues until its terminus or a named Stop Condition. Every run opens
+with `loop session-start` and closes with `loop session-end`, which is what keeps memory
+durable across tools.
 
-### 1. `/plan-loop` - planning (76 skills reachable)
+### 1. `/plan-loop` - planning
 
-Initialize the product, grill assumptions, run the council, lock architecture, compile buildable tasks.
+| Phase | Runs when |
+|---|---|
+| grill | the plan is uninitialized, or pivoting |
+| resolve-doubts | a blocking doubt can be answered now |
+| council | an open decision records two or more options |
+| ultraplan | platform scale with an incomplete step |
+| spec-clarify / spec-checklist | the active feature spec is missing, open, or unchecked |
+| task-compiler | the spec is ready: AC-numbered acceptance, files, size caps |
 
-```text
-0. SESSION-START          session-lifecycle
-        ↓
-1. MANIFEST + RECALL      SESSION_MANIFEST.md (inline ## Recall + ## Last session)
-        ↓
-2. SCOPE RESOLVE          scope (on demand: plan/products/ exists), product-tree
-        ↓
-3. ONBOARD EXISTING REPO  codebase-onboarding, inherit-legacy-style (both on demand:
-        ↓                 planning targets an existing repo)
-4. DETECT INIT            ask-loop (UNINITIALIZED? ask product inputs)
-        ↓
-5. GRILL                  phases/grill.md
-                          market-research, competitive-platform-analysis, (on demand:
-                          positioning evidence), iterative-retrieval (on demand:
-                          multi-faceted question), research-search → EVIDENCE_LOG
-        ↓
-6. COUNCIL                phases/council.md, council, council-multi-model, dev-team,
-                          safeguard
-        ↓
-7. ARCHITECTURE / ADRs    architecture-decision-records
-                          api-design, error-handling, contract-first,
-                          network-architect (all on demand: surface being designed)
-        ↓
-8. AGENT PRODUCT          agent-builder → agent-development (+ its 25-skill library;
-                          on demand: agent signals match)
-                          loop-design-check (on demand: a closed loop is being locked)
-        ↓
-9. SCALE BRANCH           convenient: step + feature spec
-                          platform:    phases/ultraplan.md, plan-orchestrate (on demand:
-                          several plans advance together)
-        ↓
-10. FEATURE SPEC          feature-workflow → feature-new → spec-clarify → spec-checklist
-        ↓
-11. TASKS                 phases/task-compiler.md
-                          parallel-execution-optimizer (on demand: work decomposes)
-        ↓
-12. DEPLOYMENT DRAFT      deployment-plan
-        ↓
-13. CLOSEOUT              validate_outputs, memory-review, session-start
-                          handoff, conversation-analyzer, learn-curator
-        ↓
-SESSION-END              (feature converge runs automatically)
-```
+Terminus: tasks compiled and a go/no-go for build.
 
-### 2. `/develop-product` - build and release (92 skills reachable)
+### 2. `/develop-product` - build and release
 
-Build from the approved plan one task at a time, then take the slice through review, QA, security, and the release phase.
+| Phase | Runs when |
+|---|---|
+| clarify | a blocking doubt can be answered now |
+| scaffold | there is no source tree yet |
+| implement | a task is active - plan the diff, `loop plan-check`, build, `loop test` |
+| test | a QA task, or built but not verified for the current source |
+| converge | verified - drift, caps, duplicates, independent review, `loop verify done` |
+| evaluate | eval cases exist and the score is stale or regressed |
+| release / deploy | every task done - prod-gap, security, CI/CD, then approved deployment |
 
-```text
-0. SESSION-START          session-lifecycle
-        ↓
-1. MANIFEST + RECALL      SESSION_MANIFEST.md (inline ## Recall + ## Last session)
-                          frontend-animation (on demand: motion/3D signals),
-                          agent-development (on demand: AUTO_AGENT_SKILLS.md)
-        ↓
-2. SCOPE + GATE CHECK     scope, product-tree, loop doubts ask
-        ↓
-3. SELECT TASK            feature-workflow (tasks.md / TASKS.yml),
-                          spec-clarify (on demand: requirements ambiguous)
-        ↓
-4. IMPLEMENTATION PLAN    implementation-planner
-                          ├─ codebase-design (seam / interface / depth)
-                          ├─ tdd (the bar the tests clear)
-                          └─ parallel-execution-optimizer (on demand: multi-step)
-        ↓
-5. BUILD                  smallest safe diff
-                          dev-tooling (lint / format / test / commit),
-                          latency-critical-systems (on demand: hot path touched)
-        ↓
-6. DIAGNOSE (if red)      diagnose-loop - build a loop that goes red first
-                          network-troubleshooter (on demand: network-layer symptom)
-        ↓
-7. CODE REVIEW            code-reviewer - Spec and Standards, reported separately
-                          follow-ups, each on demand when the diff shows the signal:
-                          ├─ code-simplifier        (complexity, dead branches)
-                          ├─ comment-analyzer       (stale / inaccurate comments)
-                          ├─ performance-optimizer  (algorithmic / Web Vitals)
-                          ├─ refactor-cleaner       (unused exports / dependencies)
-                          ├─ type-design-analyzer  (invariant not expressed)
-                          └─ pr-test-analyzer       (trivial assertions, isolation)
-        ↓
-8. QA + SECURITY          qa-validation, safeguard, security-compliance,
-                          network-config-reviewer (on demand: managed infra)
-        ↓
-9. CONVERGE               feature-converge
-                          living-docs-governance (on demand: product docs exist)
-        ↓
-10. EVAL (on demand)      eval-loop (product has cases / agent behaviour changed)
-                          harness-optimizer (on demand: regression is in the harness)
-        ↓
-11. RELEASE PHASE         phases/release.md loads, in order:
-                          ├─ security-compliance
-                          ├─ prod-gap
-                          ├─ deployment-plan
-                          ├─ cicd-release
-                          ├─ release-check
-                          └─ on demand: codehealth-mcp (health snapshot),
-                             config-gc (config audit), gateguard (gate enforcement),
-                             dashboard-builder (release dashboard)
-        ↓
-12. CLOSEOUT              memory-review, session-start, handoff,
-                          conversation-analyzer, learn-curator
-        ↓
-SESSION-END              (converge runs automatically)
-```
+Terminus: the build slice is complete, verified, reviewed and converged.
 
-### 3. `/loop-engine` - all-in-one, the primary entry point (93 skills reachable)
+### 3. `/loop-engine` - all-in-one
 
-Routes between the two branches from state, then cascades plan into develop when gates allow.
+Routes to the planning branch while plan gates are blocked, and carries straight on into
+the build branch when they pass. Needs-a-decision blocks, unsatisfied contracts between
+sub-products and blocking doubts are worked first.
 
-```text
-0. SESSION-START          session-lifecycle
-        ↓
-1. MANIFEST + RECALL      SESSION_MANIFEST.md (inline ## Recall + ## Last session),
-                          loop-engine (the router), auto-skills (frontend / agent)
-        ↓
-2. SCOPE + DOUBTS         scope, product-tree, loop doubts ask
-        ↓
-3. PLAN BRANCH            executes the FULL /plan-loop flow above
-   (plan gates blocked)   end-to-end - grill, council, architecture,
-                          ultraplan, feature spec, task-compiler
-        ↓                    then keep cascading into the develop branch
-4. DEVELOP BRANCH         executes the FULL /develop-product flow above
-   (build gates clear)    end-to-end - build, review, QA, converge,
-                          release phase
-        ↓
-5. RECOVERY               doctor (health check), release-check (gate verdict),
-   (router-only)          sync-loop-state (memory / handoff / task drift)
-        ↓
-6. CLOSEOUT               memory-review, session-start, handoff,
-                          conversation-analyzer, learn-curator
-        ↓
-SESSION-END
-```
+### 4. `/revise-plan` - correct an existing plan
 
-### 4. `/revise-plan` - correct an existing plan (71 skills reachable)
+Loads the full plan surface, routes each stated fact to the file that owns it, reopens any
+gate the change invalidates, and records the revision - instead of re-running grill.
 
-The user talks; the agent loads the full plan surface and routes each fact to the file that owns it. Runs instead of re-grilling an initialized plan.
+## What loads, and when
 
-```text
-0. SESSION-START          session-lifecycle
-        ↓
-1. READ FULL PLAN         main_plan.md, every step_*.md, active feature folder,
-   (no progressive        DECISIONS.md, DOUBTS.md, TASKS.yml, GATES.yml,
-    disclosure)           DEPLOYMENT_PLAN.md, CURRENT_STATE.md, HANDOFF.md,
-                          session-recall, SESSION_MANIFEST.md
-        ↓
-2. SCOPE + PARENT         scope, product-tree,
-                          codebase-onboarding, inherit-legacy-style (on demand)
-        ↓
-3. PARSE FACTS            ask-loop (one round, if needed),
-                          iterative-retrieval (on demand), research-search
-        ↓
-4. ROUTE EACH FACT        plan-loop structure; architecture-decision-records,
-                          api-design, contract-first, error-handling,
-                          network-architect; market-research,
-                          competitive-platform-analysis (on demand: positioning);
-                          council / dev-team (on demand: adversarial review);
-                          loop-design-check (on demand: loop design changed)
-        ↓
-5. GATE / BUILD LOCK      implementation-planner, tdd, codebase-design,
-                          plan-orchestrate (on demand: several plans affected)
-        ↓
-6. APPLY EDITS            one file per fact; agent-development (on demand:
-                          an agent capability changed), eval-loop (on demand:
-                          behaviour changed), conversation-analyzer (logs the
-                          correction as a pattern)
-        ↓
-7. RECONCILE              DECISIONS.md, TASKS.yml (gates back to blocked),
-                          DOUBTS.md resolved, feature-converge re-check
-        ↓
-8. CLOSEOUT               memory-review, session-start, handoff, learn-curator
-        ↓
-SESSION-END
-```
+Every skill stays; not every skill sits in every session. A skill description in front
+of the model on every run is paid for on every run, and a large menu is itself a failure
+mode - gains from skills halve past three per task, and self-generated or heavyweight
+skills made tasks worse ([SkillsBench](https://arxiv.org/abs/2602.12670)).
 
-### Chain coverage
-
-| Master chain | Skills reachable | Notes |
+| Tier | What it is | How it loads |
 |---|---|---|
-| `/plan-loop` | 76 | Planning, design, architecture, market evidence |
-| `/develop-product` | 92 | Superset of plan-loop (it routes through it) + build, review, release |
-| `/loop-engine` | 93 | The union; primary entry point |
-| `/revise-plan` | 71 | Full plan surface, edit routing, reconciliation |
+| **Core** (38) | Entry points and the skills most runs need | Listed in every harness with its description |
+| **Library** (90) | Everything else, none removed | A phase file names it; the session manifest matches its signals against your words and the active task; or `loop skills find "<need>"` |
 
-The remaining ~13 skills are deliberately standalone: tool infrastructure
-(`/setup-loop-engine`, `/migrate-import`, `/upgrade-loop-engineer`), chain maintenance
-(`/chain-bench`, `/bench-history`, `/chain-catalog`, `/harness-catalog`, `/skill-scout`,
-`/hookify-rules`, `/automation-audit-ops`), and `/status`. They run on the tool or the
-chain itself, before or outside any product loop.
+`manifests/skill_triggers.json` holds the split and the signals. Each harness gets the
+cheapest install it supports: Claude Code hides library descriptions and keeps `/name`
+typable (`disable-model-invocation`), slash-command harnesses keep every command with a
+one-line description, and natural-language-only harnesses get core routers only.
 
 ## Quick start (any agent)
 
@@ -309,6 +169,16 @@ loop session-end --summary "<progress>"
 These are internal runtime calls shown for maintainers; the user does not run them. This is
 what makes memory durable across chat sessions and tool switches - see
 [`docs/SESSION_LIFECYCLE.md`](docs/SESSION_LIFECYCLE.md). The agent runs it, not the user.
+
+## Done means verified
+
+A task is not done because an agent said so. `loop test` records every run with a
+fingerprint of the source it ran against, and `loop verify done <task>` is the only way a
+task closes: it needs a green run for the current source, or a written reason tests could
+not run. The build router sends built-but-unverified work back to `test`, `/commit` runs
+`loop check` (credential values, unscoped tenant queries, diffs over the task's cap,
+untested source), and where hooks are installed an existing test cannot be edited to get
+green. A red test is a finding; stopping with a named blocker is a successful outcome.
 
 ## Questions get asked, not queued
 
@@ -654,12 +524,28 @@ Details: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 /agent-sort      # classify skills/commands/agents as DAILY vs LIBRARY with evidence tables
 /skill-scout     # before creating a skill, search local + adjacent ecosystems; vet externals
 /hookify-rules   # turn a one-off hook event into a reusable rule; verify before adoption
-/chain-bench     # benchmark the chain's own state (skills, commands, roles, plan, tests)
+/chain-bench     # inventory of the chain's size - not a quality score (quality is `loop chain-eval`)
 /bench-history   # record and diff chain benchmarks over time; trend deltas vs prior snapshot
 /chain-catalog   # render the full chain surface as a single Markdown catalog page
 /harness-catalog # consolidate per-coding-agent harness JSON into one discoverable view
 /onboard         # print/open the Loop Engineer contributor onboarding guide
 /conversation-analyzer  # mine session transcripts for corrections, repeated mistakes, injection attempts
+```
+
+### Verification, checks and evals (agents run these, not you)
+
+```text
+loop test                      # run the configured tests and record the result against the current source
+loop tests impacted            # the tests that cover the files you changed
+loop verify done <task>        # close a task, citing the green run (or --waiver "<why>")
+loop plan-check --plan <file>  # what an implementation plan names that the spec never does
+loop check                     # executable constraints on the working tree
+loop mutation                  # mutation score for the task's tests, when a mutator is configured
+loop skills find "<need>"      # the skill for a need, core or library
+loop hooks install             # hard enforcement hooks where the format is verified (Claude Code, Cursor)
+loop providers --tool <tool>   # whether review and council run on a second provider
+loop probe                     # which context-file lines agents actually use, from the trace
+loop chain-eval --reference    # the loop's own outcome evals: fixture tasks, code graders, pass^k
 ```
 
 ### Session lifecycle (agents run these, not you)
@@ -671,7 +557,7 @@ Details: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 /memory-review        # memory curation only (normally inside session-end)
 ```
 
-Full, current list: [`AGENTS.md`](AGENTS.md)'s Portable Commands table.
+Full, current list: `loop skill-list`. Find one for a need: `loop skills find "<need>"`.
 
 For recurring Cursor work:
 
@@ -757,6 +643,8 @@ python scripts/validate_outputs.py --workspace <your-product-workspace>
 python scripts/doctor.py
 python scripts/detect_workspace.py
 python scripts/migrate_workspace.py --list
+python scripts/skill_triggers.py check        # every skill has a tier; descriptions fit 25 words
+python scripts/chain_eval.py --reference     # every eval task is solvable and every grader works
 ```
 
 ## Operations Commands

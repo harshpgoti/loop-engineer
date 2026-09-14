@@ -4,9 +4,8 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 
-from workspace_utils import ROOT, load_config, normalize_path, save_config
+from workspace_utils import load_config, normalize_path, save_config
 
 
 def cmd_register(args: argparse.Namespace) -> int:

@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: "Review changed code on two separate axes - Spec (did it do what the task asked?) and Standards (is it built the way this repo builds things?)."
+description: "Review a diff in a fresh context on two separate axes: Spec (did it do what the task asked) and Standards (built the repo's way)."
 ---
 
 # Code Reviewer
@@ -15,8 +15,11 @@ implementing the wrong thing, or code that does exactly what was asked while bre
 the codebase's conventions. Report them under separate headings and never merge or
 re-rank across them - one axis masking the other is what the separation prevents.
 
-The builder does not approve its own work (`AGENTS.md`). Run this as a separate pass
-with the diff in front of you, not as a self-assessment from memory of what you intended.
+The builder does not approve its own work (`AGENTS.md`). Run this in a fresh context -
+a subagent, a separate session, or the second provider `loop providers` reports - that
+receives only the diff, the task's acceptance list and `CONTEXT.md`, never the reasoning
+that produced the change. A judge favours output from its own model (Panickssery et al.,
+NeurIPS 2024), which is why a configured second provider is the default reviewer.
 
 ## Required Reads
 
@@ -59,6 +62,13 @@ naming when you see it: an interface nearly as complex as what it hides.
 
 `docs/shared/pre-report-gate.md` - the four questions every HIGH or CRITICAL
 clears before it ships. Here, "cite it exactly" means **the exact lines in the diff, with surrounding context**.
+
+**A Spec finding at HIGH or above ships with executable evidence**: a failing test, or a
+command whose output shows the criterion unmet. Without one it is reported at LOW. LLM
+reviewers systematically judge correct code non-conformant, and more detailed review
+prompts made that worse; running the proposed fix as a counterexample removed the error
+(arXiv:2603.00539). Try to refute each finding before reporting it - adversarial
+refutation killed 79-83% of candidate defects before disclosure (arXiv:2604.19049).
 
 ## Output
 

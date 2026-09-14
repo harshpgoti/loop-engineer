@@ -1,6 +1,6 @@
 ---
 name: session-end
-description: "Always-on memory closeout - run **before stopping** in any tool. Invoke when the user types /session-end or asks for this workflow."
+description: "Always-on memory closeout: run before stopping in any tool to update memory, handoff and closeout records."
 ---
 
 # session-end

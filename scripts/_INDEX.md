@@ -1,6 +1,6 @@
 # scripts/
 
-107 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
+131 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
 
 | Script | Purpose |
 |---|---|
@@ -16,12 +16,14 @@
 | `capabilities.py` | Inspect and validate Loop's capability registry and install profiles |
 | `chain_bench.py` | Chain benchmark: measure the chain's own behaviour over time |
 | `chain_catalog.py` | Chain catalog: a single command that emits the full chain surface as one |
+| `chain_eval.py` | Outcome evals for the loop itself: real tasks, code-based graders, pass^k |
 | `cloud_inventory.py` | What this product has actually created in a cloud account, and why |
 | `codehealth.py` | Code-health snapshot for the active workspace |
-| `command_audit.py` | Audit the chain's command files for canonical-template compliance |
-| `compact_context.py` | Create a durable plan/SESSION_MANIFEST.md summary for long-running product loops |
+| `command_audit.py` | Audit the chain's commands against `docs/CONTEXT_FILE_STANDARD.md` |
+| `constraints.py` | Executable constraints: the non-negotiables a machine can check, checked on the diff |
 | `contracts.py` | Cross-scope interfaces: one provider, many consumers, checked deterministically |
 | `dashboard.py` | Build a self-contained HTML dashboard from a YAML spec |
+| `degraded.py` | Loud failures: a runtime step that fell back on an exception says so |
 | `dependency_ledger.py` | What a sub-product has *declared* about the modules it depends on |
 | `deployment_plan.py` | Create or refresh DEPLOYMENT_PLAN.md from product decisions and open deployment questions |
 | `deployment_topics.py` | Shared deployment topic definitions and helpers for planning and release workflows |
@@ -38,8 +40,10 @@
 | `execution_runtime.py` | Durable, worktree-isolated execution runs for compiled Loop tasks |
 | `execution_schemas.py` | Dependency-free deterministic validators for durable execution records |
 | `execution_supervisor.py` | Persistent local supervisor lifecycle for durable queued worker dispatch |
+| `external_review.py` | Run review or council on the second provider `loop.config.yml` names - actually run it |
 | `feature_converge.py` | Compare active feature spec/plan/tasks against TASKS.yml and repo signals |
 | `feature_paths.py` | Feature spec paths and active-feature resolution |
+| `fix_mojibake.py` | Repair double-encoded text (mojibake) in place |
 | `fog.py` | What the plan knows it does not know yet |
 | `freshness.py` | Is a generated file still true of the files it was generated from? |
 | `frontend_scope.py` | Resolve the active scope's frontend code roots in a unified workspace |
@@ -51,9 +55,14 @@
 | `harness_adapters.py` | Load the declarative coding-harness capability registry |
 | `harness_catalog.py` | Harness catalog: consolidate per-coding-agent harness JSON files into one view |
 | `hierarchy_drift.py` | Deterministic drift checks between a main product plan and its sub-products |
+| `hook_io.py` | One reader for hook payloads, whichever coding agent sent them |
+| `hook_protect_tests.py` | Pre-tool hook: during a build task, do not rewrite an existing test to get green |
+| `hook_stop_gate.py` | Stop hook: a build turn does not end on unverified source changes |
+| `hook_trace.py` | Hook: one trace span per tool call, and per turn end with token usage. Never blocks |
 | `import_agent_development_skills.py` | Import and adapt the approved agent-development skill pack |
 | `import_scanner.py` | Scan a folder of another tool's arbitrary data/memory files and route each |
 | `init_product.py` | Initialize product-specific planning files from templates |
+| `install_hooks.py` | Wire Loop's hooks into the coding agents whose hook format is verified |
 | `install_skills.py` | Install thin router skills into every coding agent, pointing at the installed app |
 | `iterative_retrieval.py` | Three-round iterative retrieval against a corpus |
 | `learning_candidates.py` | Govern repeated observations without silently rewriting skills or rules |
@@ -64,23 +73,31 @@
 | `loop_update.py` | Update Loop Engineer app runtime without touching product memory |
 | `memory_curator.py` | Curate bounded memory files and detect drift |
 | `memory_paths.py` | Resolve product memory file paths with backward-compatible fallbacks |
+| `merge_commands_into_skills.py` | Fold `commands/<name>.md` into `skills/<name>/SKILL.md`, one document per capability |
+| `merge_packs.py` | Fold a step or feature pack into one document |
 | `migrate_import.py` | Import memory and skills from an external agent workspace into Loop Engineer |
 | `migrate_legacy_layout.py` | One-time migration: move an existing flat Loop Engineer layout into the new |
 | `migrate_workspace.py` | Apply safe product-workspace migrations as Loop Engineering OS evolves |
+| `mutation.py` | Mutation score for the tests a task relies on |
 | `new_feature.py` | Create a numbered feature spec folder and set it as active |
+| `pack_doc.py` | A step or feature as one document with named sections |
 | `pending_writes.py` | Queue for writes that need a human decision |
+| `plan_check.py` | Mid-build clarification: what an implementation plan names that the spec and task never do |
 | `plan_extract.py` | Extract sub-product / agent modules from free-text product ideas |
 | `plan_idea.py` | One-shot plan bootstrap from a user's product idea (auto scale + ultraplan route) |
 | `plan_paths.py` | Paths and constants for plan scale and ultraplan harness |
 | `plan_phase.py` | Deterministic planning-phase router for the plan-loop orchestrator |
-| `plan_reconcile.py` | Reconcile a planning reform across every file it touches; retire dead planning to `plan/RETIRED.md` |
+| `plan_reconcile.py` | Reconcile a planning reform across every file its context upgrades |
 | `plan_scale.py` | Detect whether a product idea is convenient (single wedge) or platform-scale |
+| `probe.py` | Which lines of the context files agents actually use - measured from the trace |
 | `prod_gap.py` | Create a structured product gap analysis draft in plan/PROD-GAP.md |
+| `providers.py` | Which model provider reviews and councils run on, and whether that is a second opinion |
+| `records.py` | Write a decision or an evidence finding in its final shape, once |
 | `release_check.py` | Run a focused pre-production release readiness check |
-| `research_search.py` | Search public research-paper sources: arXiv, Research Square, SSRN |
+| `research_search.py` | Search public research-paper sources: arXiv, Research Square, PubMed, SSRN |
 | `roles_list.py` | List the Loop Engineer chain's roles with class, model, skills, and handoffs |
 | `runtime_update.py` | Recoverably update the globally installed Loop runtime checkout |
-| `safeguard_hook.py` | E7 hook: apply the Prompt Defense Baseline to every tool call |
+| `safeguard_hook.py` | Pre-tool hook: block what a deterministic check can prove; report the rest |
 | `scope_absorb.py` | Fold a sub-product's own `.loop-engineer/` workspace into the main product as a scope |
 | `scope_cli.py` | `loop scope ...` - the runtime every scope-aware command calls |
 | `scope_layout.py` | One layout for every sub-product, checked rather than assumed |
@@ -89,27 +106,33 @@
 | `scope_state.py` | Tasks, gates and doubts unioned across the platform and every scope |
 | `self_audit.py` | Self-audit the Loop Engineer chain's own state |
 | `session_lifecycle.py` | Always-on session lifecycle: start recall + end memory review (tool-agnostic) |
-| `session_recall.py` | Recall relevant past sessions from state.db (explicit runs write plan/SESSION_RECALL.md) |
+| `session_recall.py` | Recall relevant past sessions from state.db (explicit `loop recall` writes plan/SESSION_RECALL.md) |
 | `session_search.py` | Search past Loop Engineering OS sessions stored in workspace state.db |
 | `session_store.py` | SQLite session store with FTS5 search for past session recall |
 | `setup_loop_engine.py` | First-time setup for Loop Engineering OS |
 | `setup_options.py` | Shared setup helpers for local vs global product memory layout |
 | `skill_audit.py` | Audit every canonical skill against the shared operating contract |
 | `skill_list.py` | List the Loop Engineer chain's skills with class, capability, and reachability |
+| `skill_meta.py` | One answer to "what is a skill, and can a user type it?" |
 | `skill_resolver.py` | Resolve canonical vs user skills with product-workspace priority |
+| `skill_triggers.py` | Which skills sit in every session's context, and when the rest are loaded |
 | `source_tree_scan.py` | Shared source-tree checks for production readiness scripts |
 | `state_archive.py` | Shrink finished work in place, without letting the plan forget it happened |
+| `state_budget.py` | A ceiling on every canonical state file, checked at write time |
 | `status.py` | Write a quick STATUS.md snapshot for the active product workspace |
 | `supervisor_process.py` | Background loop for the persistent local execution supervisor |
 | `sync_loop_state.py` | Reconcile product-loop state files and report drift |
 | `task_context.py` | The slice of build state one task actually needs |
 | `team_init.py` | Team mode: commit a path-free bootstrap so teammates get Loop automatically |
+| `trace_log.py` | A per-workspace trace: one span per tool call, phase, and verification |
 | `ultraplan_harness.py` | Platform-scale ultraplan harness: decompose, init deep step packs, track status |
 | `upgrade_loop_engineer.py` | Safely copy Loop Engineering OS tool files into a product workspace |
 | `validate_outputs.py` | Validate product-loop outputs after /plan-loop or /develop-product |
 | `validate_template.py` | Validate the Loop Engineering OS template before publishing |
+| `verification.py` | The verification ledger: what was actually run, against which source, with what result |
+| `workspace_gc.py` | Keep `.loop/backups/` from becoming the largest thing in the workspace |
 | `workspace_registry.py` | Register and switch product workspaces |
-| `workspace_resolver.py` | Resolve product workspace: explicit path or the folder you run in |
+| `workspace_resolver.py` | Resolve product workspace: the folder the agent runs in |
 | `workspace_tree.py` | Product hierarchy: a main product workspace and its sub-product workspaces |
 | `workspace_utils.py` | Shared workspace helpers for Loop Engineering OS scripts |
 

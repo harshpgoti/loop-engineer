@@ -64,14 +64,48 @@ def candidates(workspace: Path, *, min_sessions: int = 3, min_confidence: float 
     return sorted(result, key=lambda item: (-item["distinct_sessions"], item["fingerprint"]))
 
 
-def promote(workspace: Path, fingerprint: str, *, approved_by: str) -> Path:
+PROMOTION_TARGETS = ("memory", "decision", "doubt", "context", "skill")
+
+
+def promote(workspace: Path, fingerprint: str, *, approved_by: str, target: str = "memory",
+            before_run: str = "", after_run: str = "") -> Path:
+    """Stage an eligible candidate for promotion into durable state.
+
+    A skill is the one target that needs more than approval. Self-generated skills
+    scored 8-12 points *below* having no skills at all (SkillsBench,
+    arXiv:2602.12670), and induced routines help only when an in-domain success signal
+    confirms them (Agent Workflow Memory, ICML 2025). So promoting to a skill needs two
+    recorded eval runs - before and after the proposed skill - with a higher score after.
+    """
     if not approved_by.strip():
         raise ValueError("explicit approver identity is required")
+    if target not in PROMOTION_TARGETS:
+        raise ValueError(f"target must be one of: {', '.join(PROMOTION_TARGETS)}")
     match = next((item for item in candidates(workspace) if item["fingerprint"] == fingerprint), None)
     if not match or not match["eligible"]:
         raise ValueError("candidate is not eligible for promotion")
+    record = {"version": 2, "candidate": match, "approved_by": approved_by, "target": target,
+              "status": "pending-review"}
+    if target == "skill":
+        record["eval_uplift"] = _eval_uplift(workspace, before_run, after_run)
     destination = workspace / ".loop" / "pending" / f"learning-{fingerprint}.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps({"version": 1, "candidate": match, "approved_by": approved_by,
-                                       "status": "pending-review"}, indent=2) + "\n", encoding="utf-8")
+    destination.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return destination
+
+
+def _eval_uplift(workspace: Path, before_run: str, after_run: str) -> dict[str, Any]:
+    if not before_run or not after_run:
+        raise ValueError("promoting to a skill needs a before and an after eval run id")
+    try:
+        from eval_suite import runs
+    except ImportError as exc:  # pragma: no cover - the runtime always ships eval_suite
+        raise ValueError("eval runs are unavailable") from exc
+    by_id = {str(run.get("id")): run for run in runs(workspace)}
+    before, after = by_id.get(before_run), by_id.get(after_run)
+    if before is None or after is None:
+        raise ValueError("both eval runs must exist among the workspace's recorded runs")
+    if float(after.get("score", 0)) <= float(before.get("score", 0)):
+        raise ValueError(f"no measured uplift: {before.get('score')} -> {after.get('score')}")
+    return {"before_run": before_run, "after_run": after_run,
+            "before_score": before.get("score"), "after_score": after.get("score")}

@@ -332,6 +332,15 @@ def split_bullets(text: str) -> tuple[str, list[dict]]:
 SPLITTERS = {"ledger": split_ledger, "bullets": split_bullets}
 
 
+RULE_MARK = re.compile(r"\[(?:rule|constraint)\]|\*\*(?:rule|constraint):\*\*", re.I)
+
+
+def is_rule(entry: dict) -> bool:
+    """An entry whose first line types it as a rule or constraint."""
+    lines = entry.get("lines") or [""]
+    return bool(RULE_MARK.search(lines[0]))
+
+
 def trim_entry(entry: dict, max_bytes: int = LEDGER_ENTRY_MAX) -> tuple[str, bool]:
     """(inline text, was_trimmed) for one entry.
 
@@ -374,6 +383,14 @@ def plan_ledger(
     stays a scannable index of recent work, and the full record is one file away.
     """
     head, entries = SPLITTERS[shape](text)
+    # A rule needs its exact wording to stay enforceable; an episode does not. Treating
+    # both alike kept 53% of safety rules after one compaction round and 10% after five,
+    # where type-aware retention kept 96% (arXiv:2608.22752). So an entry typed `[rule]`
+    # or `[constraint]` is standing: never rotated to the sink, never trimmed.
+    rules = [e for e in entries if is_rule(e)]
+    if rules:
+        entries = [e for e in entries if not is_rule(e)]
+        head = head.rstrip("\n") + "\n" + "".join(e["text"] for e in rules)
     if not entries:
         return {"head": head, "keep": [], "move": [], "sink_writes": [], "trimmed": 0, "entries": 0}
 

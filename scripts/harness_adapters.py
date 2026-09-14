@@ -81,6 +81,23 @@ def write_compatibility_matrix(path: Path) -> Path:
     return path
 
 
+LIBRARY_MODES = ("hidden", "short", "index")
+
+
+def library_mode(name: str) -> str:
+    """How a harness receives library-tier skill routers (`manifests/skill_triggers.json`).
+
+    - hidden: installed with the host's flag that keeps the description out of the
+      model's context while `/name` still works. Verified for Claude Code only
+      (`disable-model-invocation: true`).
+    - short:  installed with a one-line description, so `/name` keeps working.
+    - index:  not installed - natural-language-only hosts cannot type it anyway; the
+      session manifest and `loop skills find` reach it.
+    """
+    mode = ADAPTERS.get(name, {}).get("library_mode", "short")
+    return mode if mode in LIBRARY_MODES else "short"
+
+
 def path_table(field: str) -> dict[str, dict[str, str]]:
     if field not in PATH_FIELDS:
         raise ValueError(f"unknown harness path field: {field}")

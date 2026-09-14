@@ -1,6 +1,6 @@
 ---
 name: test
-description: "Run the project's test suite. Stack-agnostic via `<workspace>/.loop/dev_config.json`. Invoke when the user types /test or asks for this workflow."
+description: "Run the project's tests with the configured command and record the result in the verification ledger."
 ---
 
 # test

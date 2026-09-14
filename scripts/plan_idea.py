@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from plan_extract import extract_modules
 from plan_paths import SCALE_PLATFORM, product_map_file, scale_file
@@ -81,7 +82,8 @@ def render_bootstrap(
         from plan_phase import render_phase_block
 
         lines.extend(["", render_phase_block(workspace)])
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("plan_idea.render_bootstrap", _degraded_exc)
         pass
 
     lines.extend(["", "## Agent next action", ""])

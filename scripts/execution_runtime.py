@@ -347,7 +347,9 @@ class ExecutionRuntime:
                 fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 os.write(fd, f"pid={os.getpid()}\ncreated={_now()}\n".encode()); os.close(fd)
                 break
-            except FileExistsError as exc:
+            # Windows raises PermissionError, not FileExistsError, while another thread's
+            # lock file is pending deletion - the same "busy, retry" condition.
+            except (FileExistsError, PermissionError) as exc:
                 if time.monotonic() >= deadline:
                     raise ExecutionError("dispatch queue is busy; retry safely") from exc
                 time.sleep(0.05)

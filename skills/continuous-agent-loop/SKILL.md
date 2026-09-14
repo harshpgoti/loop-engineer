@@ -1,6 +1,6 @@
 ---
 name: continuous-agent-loop
-description: Patterns for continuous autonomous agent loops with quality gates, evals, and recovery controls. Use when running an agent loop that must self-check, gate on evals, and recover from failures.
+description: "Run a continuous autonomous agent loop that self-checks, gates on evals and recovers from failures."
 metadata:
   origin: Loop Engineer
 user-invocable: false

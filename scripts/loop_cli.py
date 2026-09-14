@@ -126,6 +126,8 @@ def cmd_session(args: argparse.Namespace) -> int:
         extra.extend(["--query", args.query])
     if args.recent:
         extra.extend(["--recent", str(args.recent)])
+    if getattr(args, "id", None) is not None:
+        extra.extend(["--id", str(args.id)])
     return run_script("session_search.py", extra)
 
 
@@ -135,6 +137,8 @@ def cmd_recall(args: argparse.Namespace) -> int:
         extra.extend(["--query", args.query])
     if args.limit:
         extra.extend(["--limit", str(args.limit)])
+    if getattr(args, "since", None):
+        extra.extend(["--since", args.since])
     return run_script("session_recall.py", extra)
 
 
@@ -236,7 +240,15 @@ def cmd_skills(args: argparse.Namespace) -> int:
             extra.append("--list")
         return run_script("install_skills.py", extra)
 
-    workspace = resolve_workspace(args.workspace)
+    if args.skills_cmd in ("find", "match", "check"):
+        tail = [args.skills_cmd]
+        if args.skills_cmd == "find":
+            tail += [*args.query, "--limit", str(args.limit), *(["--json"] if args.json else [])]
+        elif args.skills_cmd == "match" and args.text:
+            tail += ["--text", args.text]
+        return run_script("skill_triggers.py", [*_workspace_args(args), *tail])
+
+    workspace = resolve_workspace(getattr(args, "workspace", None))
     if args.skills_cmd == "list":
         for item in list_skills(workspace):
             print(f"{item['name']}\t{item['source']}\t{item['path']}")
@@ -293,10 +305,15 @@ def cmd_auto_agent_skills(args: argparse.Namespace) -> int:
 
 
 def cmd_session_lifecycle(args: argparse.Namespace) -> int:
+    sys.path.insert(0, str(SCRIPTS))
     extra: list[str] = [args.phase]
     extra.extend(_workspace_args(args))
     if getattr(args, "command", None):
-        extra.extend(["--command", args.command])
+        from workspace_utils import normalize_command
+
+        # Normalized here as well as in the script: `run_script` passes argv to a new
+        # process, and on Git Bash the value is already a Windows path by this point.
+        extra.extend(["--command", normalize_command(args.command)])
     if getattr(args, "tool", None):
         extra.extend(["--tool", args.tool])
     if getattr(args, "text", None):
@@ -310,6 +327,95 @@ def cmd_session_lifecycle(args: argparse.Namespace) -> int:
     if getattr(args, "summary", None):
         extra.extend(["--summary", args.summary])
     return run_script("session_lifecycle.py", extra)
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    extra = _workspace_args(args)
+    sub = args.verify_cmd
+    if sub == "status":
+        tail = ["status", *(["--task", args.task] if args.task else []), *(["--json"] if args.json else [])]
+    elif sub == "done":
+        tail = ["done", args.task, *(["--waiver", args.waiver] if args.waiver else [])]
+    else:
+        tail = [sub]
+    return run_script("verification.py", [*extra, *tail])
+
+
+def cmd_test(args: argparse.Namespace) -> int:
+    tail = ["run"]
+    if args.task:
+        tail += ["--task", args.task]
+    if args.coverage:
+        tail.append("--coverage")
+    if args.impacted:
+        tail.append("--impacted")
+    return run_script("verification.py", [*_workspace_args(args), *tail])
+
+
+def cmd_tests(args: argparse.Namespace) -> int:
+    return run_script("verification.py", [*_workspace_args(args), "impacted", *args.files])
+
+
+def cmd_hooks(args: argparse.Namespace) -> int:
+    tail = [args.hooks_cmd, "--project", args.project]
+    for host in args.hosts or []:
+        tail += ["--host", host]
+    if args.dry_run:
+        tail.append("--dry-run")
+    return run_script("install_hooks.py", tail)
+
+
+def cmd_review(args: argparse.Namespace) -> int:
+    tail = [*_workspace_args(args), "--role", args.role]
+    if args.question:
+        tail += ["--question", args.question]
+    if args.dry_run:
+        tail.append("--dry-run")
+    return run_script("external_review.py", tail)
+
+
+def cmd_trace(args: argparse.Namespace) -> int:
+    tail = [*_workspace_args(args), *(["--trace-id", args.trace_id] if args.trace_id is not None else [])]
+    return run_script("trace_log.py", [*tail, *(["--json"] if args.json else [])])
+
+
+def cmd_probe(args: argparse.Namespace) -> int:
+    return run_script("probe.py", [*_workspace_args(args), *(["--json"] if args.json else [])])
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    return run_script("constraints.py", [*_workspace_args(args), *(["--json"] if args.json else [])])
+
+
+def cmd_providers(args: argparse.Namespace) -> int:
+    tail = [*_workspace_args(args), *(["--tool", args.tool] if args.tool else []), *(["--json"] if args.json else [])]
+    return run_script("providers.py", tail)
+
+
+def cmd_chain_eval(args: argparse.Namespace) -> int:
+    tail: list[str] = []
+    if args.agent_cmd:
+        tail += ["--agent-cmd", args.agent_cmd]
+    for flag in ("reference", "keep", "validate", "json"):
+        if getattr(args, flag):
+            tail.append(f"--{flag}")
+    if args.k:
+        tail += ["--k", str(args.k)]
+    for task in args.tasks or []:
+        tail += ["--task", task]
+    tail += ["--timeout", str(args.timeout)]
+    return run_script("chain_eval.py", tail)
+
+
+def cmd_plan_check(args: argparse.Namespace) -> int:
+    tail = [*(["--plan", args.plan] if args.plan else []), *(["--text", args.text] if args.text else [])]
+    if args.json:
+        tail.append("--json")
+    return run_script("plan_check.py", [*_workspace_args(args), *tail])
+
+
+def cmd_mutation(args: argparse.Namespace) -> int:
+    return run_script("mutation.py", [*_workspace_args(args), "run", *(["--task", args.task] if args.task else [])])
 
 
 def cmd_eval(args: argparse.Namespace) -> int:
@@ -530,6 +636,7 @@ def cmd_doubts(args: argparse.Namespace) -> int:
             ("--default", args.default_answer),
             ("--depends-on", args.depends_on),
             ("--ask", args.ask),
+            ("--options", args.options),
         ):
             if value:
                 tail += [flag, value]
@@ -797,11 +904,13 @@ def build_parser() -> argparse.ArgumentParser:
     session = sub.add_parser("session", help="Search past sessions in state.db.")
     session.add_argument("query", nargs="?", default=None, help="FTS5 query.")
     session.add_argument("--recent", type=int, default=10)
+    session.add_argument("--id", type=int, default=None, help="Print one session in full.")
     session.set_defaults(func=cmd_session)
 
     recall = sub.add_parser("recall", help="Recall past sessions into plan/SESSION_RECALL.md.")
     recall.add_argument("--query", default=None)
     recall.add_argument("--limit", type=int, default=5)
+    recall.add_argument("--since", default=None, help="Only sessions on or after this date (YYYY-MM-DD).")
     recall.set_defaults(func=cmd_recall)
 
     for phase in ("session-start", "session-end"):
@@ -856,6 +965,15 @@ def build_parser() -> argparse.ArgumentParser:
     skills = sub.add_parser("skills", help="List, resolve, or install skills for coding agents.")
     skills_sub = skills.add_subparsers(dest="skills_cmd", required=True)
     skills_sub.add_parser("list", help="List resolved skills.").set_defaults(func=cmd_skills)
+    find_p = skills_sub.add_parser("find", help="Find the skill for a need stated in plain words (core and library).")
+    find_p.add_argument("query", nargs="+")
+    find_p.add_argument("--limit", type=int, default=5)
+    find_p.add_argument("--json", action="store_true")
+    find_p.set_defaults(func=cmd_skills)
+    match_p = skills_sub.add_parser("match", help="Library skills the current workspace and text would load.")
+    match_p.add_argument("--text", default="")
+    match_p.set_defaults(func=cmd_skills)
+    skills_sub.add_parser("check", help="Every skill has a tier; descriptions fit the cap.").set_defaults(func=cmd_skills)
     resolve = skills_sub.add_parser("resolve", help="Resolve one skill path.")
     resolve.add_argument("name")
     resolve.set_defaults(func=cmd_skills)
@@ -1025,6 +1143,95 @@ def build_parser() -> argparse.ArgumentParser:
         gl_obj.add_argument("--workspace", default=argparse.SUPPRESS)
         gl_obj.set_defaults(func=cmd_glossary)
     gl.set_defaults(func=cmd_glossary)
+
+    test_p = sub.add_parser("test", help="Run the configured tests and record the run in the verification ledger.")
+    test_p.add_argument("--task", default=None)
+    test_p.add_argument("--coverage", action="store_true")
+    test_p.add_argument("--impacted", action="store_true", help="Only tests impacted by changed files (needs test.impacted_command).")
+    test_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    test_p.set_defaults(func=cmd_test)
+
+    tests_p = sub.add_parser("tests", help="Test selection helpers.")
+    tests_sub = tests_p.add_subparsers(dest="tests_cmd", required=True)
+    impacted_p = tests_sub.add_parser("impacted", help="Tests that exercise the changed (or given) files.")
+    impacted_p.add_argument("files", nargs="*")
+    impacted_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    impacted_p.set_defaults(func=cmd_tests)
+
+    verify_p = sub.add_parser("verify", help="Verification ledger: is the current source verified, mark a task done.")
+    verify_sub = verify_p.add_subparsers(dest="verify_cmd", required=True)
+    v_status = verify_sub.add_parser("status", help="Is there a green run for the current source?")
+    v_status.add_argument("--task", default=None)
+    v_status.add_argument("--json", action="store_true")
+    v_status.add_argument("--workspace", default=argparse.SUPPRESS)
+    v_status.set_defaults(func=cmd_verify)
+    v_done = verify_sub.add_parser("done", help="Mark a task done, citing the green run (or --waiver).")
+    v_done.add_argument("task")
+    v_done.add_argument("--waiver", default="")
+    v_done.add_argument("--workspace", default=argparse.SUPPRESS)
+    v_done.set_defaults(func=cmd_verify)
+    v_changed = verify_sub.add_parser("changed", help="Source files changed against HEAD.")
+    v_changed.add_argument("--workspace", default=argparse.SUPPRESS)
+    v_changed.set_defaults(func=cmd_verify)
+
+    hooks_p = sub.add_parser("hooks", help="Wire Loop hooks into agents with a verified hook format (claude, cursor).")
+    hooks_p.add_argument("hooks_cmd", choices=("install", "uninstall", "status"))
+    hooks_p.add_argument("--project", default=".")
+    hooks_p.add_argument("--host", action="append", dest="hosts")
+    hooks_p.add_argument("--dry-run", action="store_true")
+    hooks_p.set_defaults(func=cmd_hooks)
+
+    review_p = sub.add_parser("review", help="Send the diff (or a decision) to the configured second provider.")
+    review_p.add_argument("--role", choices=("review", "council"), default="review")
+    review_p.add_argument("--question", default="")
+    review_p.add_argument("--dry-run", action="store_true")
+    review_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    review_p.set_defaults(func=cmd_review)
+
+    trace_p = sub.add_parser("trace", help="What the current session did and cost: spans, files, tokens, duration.")
+    trace_p.add_argument("--trace-id", default=None)
+    trace_p.add_argument("--json", action="store_true")
+    trace_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    trace_p.set_defaults(func=cmd_trace)
+
+    check_p = sub.add_parser("check", help="Executable constraints on the working tree: secrets, tenant scope, diff caps, tests.")
+    check_p.add_argument("--json", action="store_true")
+    check_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    check_p.set_defaults(func=cmd_check)
+
+    probe_p = sub.add_parser("probe", help="Which context-file lines agents actually use, from the trace.")
+    probe_p.add_argument("--json", action="store_true")
+    probe_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    probe_p.set_defaults(func=cmd_probe)
+
+    providers_p = sub.add_parser("providers", help="Which provider review and council run on, and whether it is a second opinion.")
+    providers_p.add_argument("--tool", default=None)
+    providers_p.add_argument("--json", action="store_true")
+    providers_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    providers_p.set_defaults(func=cmd_providers)
+
+    chain_eval_p = sub.add_parser("chain-eval", help="Outcome evals for the loop itself: fixture tasks, code graders, pass^k.")
+    chain_eval_p.add_argument("--agent-cmd", default="")
+    chain_eval_p.add_argument("--reference", action="store_true")
+    chain_eval_p.add_argument("--k", type=int, default=None)
+    chain_eval_p.add_argument("--task", action="append", dest="tasks")
+    chain_eval_p.add_argument("--timeout", type=int, default=1800)
+    chain_eval_p.add_argument("--keep", action="store_true")
+    chain_eval_p.add_argument("--validate", action="store_true")
+    chain_eval_p.add_argument("--json", action="store_true")
+    chain_eval_p.set_defaults(func=cmd_chain_eval)
+
+    plan_check_p = sub.add_parser("plan-check", help="What an implementation plan names that the spec and task never do.")
+    plan_check_p.add_argument("--plan", default="", help="File holding the implementation plan.")
+    plan_check_p.add_argument("--text", default="", help="The plan as text.")
+    plan_check_p.add_argument("--json", action="store_true")
+    plan_check_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    plan_check_p.set_defaults(func=cmd_plan_check)
+
+    mutation_p = sub.add_parser("mutation", help="Run the configured mutation tool and record the score.")
+    mutation_p.add_argument("--task", default=None)
+    mutation_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    mutation_p.set_defaults(func=cmd_mutation)
 
     ev = sub.add_parser("eval", help="Eval cases, recorded runs, regressions, error analysis.")
     ev.add_argument("--workspace", default=argparse.SUPPRESS)
@@ -1201,6 +1408,7 @@ def build_parser() -> argparse.ArgumentParser:
     d_add.add_argument("--depends-on", default="")
     d_add.add_argument("--ask", default="")
     d_add.add_argument("--non-blocking", action="store_true")
+    d_add.add_argument("--options", default="", help="Live options separated by |.")
     d_add.add_argument("--workspace", default=argparse.SUPPRESS)
     d_add.set_defaults(func=cmd_doubts)
     d_defer = doubts_sub.add_parser("defer", help="Mark a doubt deferred, recording why.")

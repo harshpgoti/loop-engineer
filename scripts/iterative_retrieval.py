@@ -44,8 +44,7 @@ def _tokenize(text: str) -> list[str]:
 def _score(query_tokens: set[str], doc_tokens: Counter) -> float:
     if not query_tokens or not doc_tokens:
         return 0.0
-    overlap = sum((query_tokens & set(doc_tokens.keys())).__len__() for _ in [None])
-    # Simpler: sum of term frequencies for query terms present.
+    # Sum of term frequencies for query terms present.
     return float(sum(doc_tokens[t] for t in query_tokens if t in doc_tokens))
 
 

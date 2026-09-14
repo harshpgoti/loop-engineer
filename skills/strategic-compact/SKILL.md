@@ -1,6 +1,6 @@
 ---
 name: strategic-compact
-description: "Propose /compact at a phase boundary rather than an arbitrary token threshold, picking the most valuable target from transcript usage. Use late in a long session."
+description: "Propose compaction at a phase boundary rather than a token threshold, choosing what to keep from what the session used."
 ---
 
 # Strategic Compact

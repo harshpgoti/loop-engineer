@@ -19,8 +19,8 @@ installed app. The old per-tool command-wrapper spray is opt-in legacy.
 ## 1. Router skills in every agent's skills dir
 
 Loop generates one ~15-line **router skill per command**. Frontmatter carries the
-command's clean `name:` and description-plus-trigger
-(`Invoke when the user types /plan-loop ...`); the body points the agent at the
+command's clean `name:` and the skill's own description (at most 25 words, with no
+stock "invoke when the user types" suffix); the body points the agent at the
 installed app (`AGENTS.md` → `skills/<name>/SKILL.md` → `skills/<name>/SKILL.md`) and
 at the active workspace. The directory is prefixed `loop-<command>` for
 collision-safety; `name:` stays clean so `/plan-loop` still resolves.
@@ -85,6 +85,30 @@ describing the task) routes to the right command in the app. In Claude Code,
 skills and slash commands are unified — a router in `~/.claude/skills/` is
 directly invokable as `/plan-loop` *and* auto-activates by description, so no
 separate plugin is needed.
+
+## Core and library skills
+
+`manifests/skill_triggers.json` puts each skill in one of two tiers. **Core** routers carry
+their full description everywhere. **Library** skills are never removed; how their routers
+are installed is declared per harness as `library_mode` in `harnesses/<name>.json`:
+
+| Mode | Harnesses | What is installed |
+|---|---|---|
+| `hidden` | Claude Code | Every router; library ones carry `disable-model-invocation: true`, which keeps the description out of context while `/name` still works (verified against the Claude Code docs) |
+| `short` | Codex, Cursor, Cline, Grok, Kimi, OpenCode, Pi, ZCode | Every router; library ones carry a one-line description |
+| `index` | Factory, Gemini, Hermes, Kiro, Slate, universal | Core routers only; library skills are reached through the session manifest and `loop skills find` |
+
+A directory shared by several harnesses gets the mode all of them can read. Slash-command
+namespaces (OpenCode, Pi, Cline, ZCode) always receive every command. A mode is only marked
+`hidden` for a harness whose flag has been checked against its documentation.
+
+## Hooks
+
+`loop hooks install` wires three hooks where the wire format is verified - Claude Code
+(`.claude/settings.json`) and Cursor (`.cursor/hooks.json`): protect existing tests during a
+build task, keep a build turn from ending on unverified source changes, and trace tool
+calls. Other harnesses are reported as "runtime gates only": `loop verify done`, the build
+router and closeout enforce the same rules without a hook.
 
 ## Auto-update at session-start
 

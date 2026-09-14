@@ -35,6 +35,7 @@ import argparse
 import re
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 RETIRED_LEDGER = "plan/RETIRED.md"
 RECONCILE_REPORT = "plan/RECONCILE_REPORT.md"
@@ -270,7 +271,8 @@ def check_mirrors(workspace: Path, *, scope: str | None = None) -> list[dict]:
         import scope_paths as sp
 
         scopes = [s for s in sp.list_scopes(workspace) if scope is None or s.slug == scope]
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("plan_reconcile.check_mirrors", _degraded_exc)
         return findings
     root_tasks = {str(t.get("id")): str(t.get("status", "")).lower() for t in parse_tasks_file(workspace / "TASKS.yml") if t.get("id")}
     root_gates = {str(g.get("id")): str(g.get("status", "")).lower() for g in parse_gates_file(workspace / "GATES.yml") if g.get("id")}
@@ -407,11 +409,13 @@ def check_deployment(workspace: Path) -> list[dict]:
 def check_contracts(workspace: Path) -> list[dict]:
     try:
         from scope_state import cross_scope_blocks, load_tasks
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("plan_reconcile.check_contracts", _degraded_exc)
         return []
     try:
         blocks = [b for b in cross_scope_blocks(load_tasks(workspace)) if not b.get("satisfied")]
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("plan_reconcile.check_contracts", _degraded_exc)
         return []
     if not blocks:
         return []

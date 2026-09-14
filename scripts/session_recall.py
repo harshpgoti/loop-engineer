@@ -92,6 +92,7 @@ def main() -> int:
     parser.add_argument("--workspace", default=None)
     parser.add_argument("--query", default=None, help="Override FTS query.")
     parser.add_argument("--limit", type=int, default=5)
+    parser.add_argument("--since", default=None, help="Only sessions on or after this date (YYYY-MM-DD).")
     args = parser.parse_args()
 
     workspace = resolve_workspace(args.workspace)
@@ -100,9 +101,9 @@ def main() -> int:
 
     keywords = extract_keywords(workspace)
     query = args.query or build_query(keywords)
-    hits = search_sessions(db, query, limit=args.limit)
+    hits = search_sessions(db, query, limit=args.limit, since=args.since)
     if not hits:
-        hits = recent_sessions(db, limit=args.limit)
+        hits = recent_sessions(db, limit=args.limit, since=args.since)
 
     output = workspace / "plan" / "SESSION_RECALL.md"
     output.parent.mkdir(parents=True, exist_ok=True)

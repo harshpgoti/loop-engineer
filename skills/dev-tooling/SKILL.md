@@ -1,6 +1,6 @@
 ---
 name: dev-tooling
-description: Workspace-scoped developer tooling that runs the project's linter, formatter, and test suite as configured in `.loop/dev_config.json`. Composes `/lint`, `/format`, `/test`, and `/commit` so a workspace's gate checks share one routing layer (`scripts/dev.py`).
+description: "Run the workspace's configured linter, formatter and tests from .loop/dev_config.json - one routing layer for /lint, /format, /test and /commit."
 class: stateful
 capability: developer-tooling
 activation:

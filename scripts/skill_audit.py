@@ -78,18 +78,13 @@ SAFEGUARD_EXEMPT = frozenset({"safeguard"})
 # tokens spent before the skill does anything, which is the cost the median skill
 # (6.1 KB) shows is avoidable. Reported at `medium`: visible in every audit, never a
 # build break, because a long skill is a smell and not a defect.
-SKILL_BYTES_CEILING = 20_000
+SKILL_WORD_CEILING = 1_000
 
 # Three skills predate the ceiling. They are named here rather than waived silently,
 # and `test_grandfathered_skills_are_still_oversized` fails once one drops under the
 # ceiling - so the list can only shrink, and cannot quietly become permanent cover.
 # Anything not on it is flagged the moment it crosses.
-SIZE_GRANDFATHERED = frozenset({
-    "plan-loop",
-    "autonomous-loops",
-    # `develop-product` came off this list once it dropped under the ceiling - which is
-    # the only direction the list moves.
-})
+SIZE_GRANDFATHERED: frozenset[str] = frozenset()
 
 # Repeated prose is how one rule becomes several. The Prompt Defense Baseline had
 # drifted into three wordings across 31 skills before anyone noticed, and the fix -
@@ -118,6 +113,13 @@ class SkillAudit:
         }
         self.skill_text = {name: path.read_text(encoding="utf-8") for name, path in self.skill_files.items()}
         self.assignments = policy.get("assignments", {})
+        # The trigger index decides which skills sit in every session and which load on
+        # a signal. A library skill it can load has an activation path of its own.
+        tiers_path = root / "manifests" / "skill_triggers.json"
+        self.has_tiers = tiers_path.is_file()
+        tiers = json.loads(tiers_path.read_text(encoding="utf-8")) if self.has_tiers else {}
+        self.tier_core = set(tiers.get("core", []))
+        self.tier_library = {n for n, e in tiers.get("library", {}).items() if e.get("signals")}
 
     def _activation_sources(self) -> dict[Path, str]:
         """Files that can activate a skill.
@@ -181,14 +183,31 @@ class SkillAudit:
         classes = self.policy.get("classes", {})
         activation_sources = self._activation_sources()
         for name, text in self.skill_text.items():
-            if len(text) > SKILL_BYTES_CEILING and name not in SIZE_GRANDFATHERED:
+            body_words = len(re.sub(r"^---\n.*?\n---\n", "", text, flags=re.S).split())
+            if body_words > SKILL_WORD_CEILING and name not in SIZE_GRANDFATHERED:
                 findings.append(self._finding(
                     "SKILL-SIZE-001", "medium", name,
-                    f"SKILL.md is {len(text):,} B, over the {SKILL_BYTES_CEILING:,} B ceiling - "
+                    f"SKILL.md body is {body_words:,} words, over the {SKILL_WORD_CEILING:,}-word ceiling - "
                     "the whole body enters context when the skill loads",
                     "Move reference material to a sibling file the skill points at, or split "
                     "the procedure into a skill that selects sub-skills.",
                 ))
+            if self.has_tiers:
+                from skill_meta import field as fm_field
+
+                desc_words = len(fm_field(text, "description").split())
+                if desc_words > 25:
+                    findings.append(self._finding(
+                        "SKILL-DESC-001", "high", name,
+                        f"description is {desc_words} words; every skill listing pays for it (cap 25)",
+                        "Cut it to the trigger: what the skill does and when, in 25 words or fewer.",
+                    ))
+                if name not in self.tier_core and name not in self.tier_library:
+                    findings.append(self._finding(
+                        "SKILL-TIER-001", "high", name,
+                        "no tier in manifests/skill_triggers.json",
+                        "Add it to `core`, or to `library` with the signals that should load it.",
+                    ))
             if self.contract_marker not in text:
                 findings.append(self._finding("SKILL-CONTRACT-001", "high", name, "Shared contract reference missing", f"Reference `{self.contract_marker}`."))
             class_name = self.assignments.get(name)
@@ -265,6 +284,8 @@ class SkillAudit:
                 for path, source in activation_sources.items()
                 if path != self.skill_files[name] and canonical_path in source
             ]
+            if not incoming and name in self.tier_library:
+                incoming = [Path("manifests/skill_triggers.json")]
             if not incoming and not self.is_user_invocable(name):
                 findings.append(
                     self._finding(

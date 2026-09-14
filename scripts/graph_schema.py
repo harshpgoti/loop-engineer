@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 import graph_index as gi
 
@@ -201,7 +202,8 @@ def check_expired_evidence(graph: dict, workspace: Path | None = None) -> list[d
         import evidence_review
 
         expired = {e["id"]: e for e in evidence_review.review_due(workspace)}
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("graph_schema.check_expired_evidence", _degraded_exc)
         return []
     if not expired:
         return []

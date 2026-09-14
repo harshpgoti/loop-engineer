@@ -22,6 +22,7 @@ import argparse
 import subprocess
 import sys
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 ROOT = Path(__file__).resolve().parents[1]
 BEGIN = "<!-- loop-engineer:team-init -->"
@@ -37,7 +38,8 @@ def _project_skill_dirs() -> list[str]:
 
         dirs = {v["project"] for v in HOSTS.values()}
         return sorted(dirs)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("team_init._project_skill_dirs", _degraded_exc)
         return [".agents/skills", ".claude/skills", ".cursor/skills", ".opencode/skills"]
 
 

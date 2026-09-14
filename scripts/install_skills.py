@@ -54,8 +54,9 @@ import stat
 import sys
 import time
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
-from harness_adapters import path_table
+from harness_adapters import library_mode, path_table
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_DIR = ROOT / "skills"
@@ -63,6 +64,32 @@ MANIFEST_NAME = ".loop-engineer-manifest.json"
 GENERATOR = "loop-engineer"
 MARKER = "loop-engineer:generated"
 DIR_PREFIX = "loop-"
+
+
+def _core_names() -> set[str] | None:
+    """Core-tier skills, or None when there is no trigger index (then everything is core)."""
+    path = ROOT / "manifests" / "skill_triggers.json"
+    if not path.is_file():
+        return None
+    try:
+        return set(json.loads(path.read_text(encoding="utf-8")).get("core", []))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def is_core(name: str) -> bool:
+    core = _core_names()
+    return core is None or name in core
+
+
+def combined_mode(hosts: list[str]) -> str:
+    """One skills directory can serve several hosts; use a mode every one of them can read."""
+    modes = {library_mode(h) for h in hosts}
+    if modes == {"hidden"}:
+        return "hidden"
+    if modes == {"index"}:
+        return "index"
+    return "short"
 
 # Loaded from one declarative file per supported agent. `user` is the global
 # skills dir; `project` is the optional per-repo skills dir.
@@ -141,7 +168,8 @@ def app_globs() -> list[str]:
         home = loop_home().resolve().as_posix()
         if not home.startswith(str(Path.home().as_posix()) + "/.loop-engineer"):
             globs.append(f"{home}/**")
-    except Exception:  # noqa: BLE001 - a missing home must not stop the install
+    except Exception as _degraded_exc:  # noqa: BLE001 - a missing home must not stop the install
+        _degraded_note("install_skills.app_globs", _degraded_exc)
         pass
     app = APP_ROOT.resolve().as_posix()
     if not any(app.startswith(g.rstrip("*").rstrip("/").replace("~", Path.home().as_posix())) for g in globs):
@@ -202,19 +230,19 @@ def ensure_permissions(folder: Path, *, dry_run: bool) -> tuple[Path, list[str],
     return path, added, ""
 
 
-def render_command(name: str, target: str | None = None) -> str:
+def render_command(name: str, target: str | None = None, mode: str = "core") -> str:
     """A slash command for a host that keeps commands separate from skills.
 
     The filename is the command, so the frontmatter carries no `name`; the body is
     the template opencode runs when the user types `/<name>`.
     """
     target = target or name
-    desc = command_description(target)
+    desc = short_description(name, target) if mode != "core" and not is_core(target) else command_description(target)
     body = render_router(name, target).split("---\n", 2)[-1].lstrip()
     return "---\n" + f'description: "{desc}"\n' + "---\n\n" + body
 
 
-def install_commands(dest: Path, names: list[str], *, dry_run: bool) -> tuple[int, int]:
+def install_commands(dest: Path, names: list[str], *, dry_run: bool, mode: str = "core") -> tuple[int, int]:
     """Write slash commands into one directory. Returns (written, pruned)."""
     want: dict[str, str] = {n: n for n in names}
     for alias, target in ALIASES.items():
@@ -231,7 +259,7 @@ def install_commands(dest: Path, names: list[str], *, dry_run: bool) -> tuple[in
         if path.exists() and MARKER not in path.read_text(encoding="utf-8", errors="ignore"):
             continue
         if not dry_run:
-            path.write_text(render_command(name, target), encoding="utf-8")
+            path.write_text(render_command(name, target, mode), encoding="utf-8")
         written += 1
 
     pruned = 0
@@ -304,7 +332,8 @@ def router_app_root(from_here: bool = False) -> Path:
         from loop_home import app_path
 
         installed = app_path()
-    except Exception:  # noqa: BLE001 - no loop home yet; this checkout is the runtime
+    except Exception as _degraded_exc:  # noqa: BLE001 - no loop home yet; this checkout is the runtime
+        _degraded_note("install_skills.router_app_root", _degraded_exc)
         return ROOT
     if installed.resolve() == ROOT.resolve():
         return ROOT
@@ -338,15 +367,32 @@ def command_description(name: str) -> str:
     return re.sub(r'[`*"]', "", value).strip()
 
 
-def render_router(name: str, target: str | None = None) -> str:
+def short_description(name: str, target: str) -> str:
+    """A library router's one-line description: enough to recognise, cheap to list."""
+    words = command_description(target).split()
+    head = " ".join(words[:10]).rstrip(".,;:")
+    return f"Loop library skill /{name}: {head}" + ("..." if len(words) > 10 else ".")
+
+
+def render_router(name: str, target: str | None = None, mode: str = "core") -> str:
     """Router for command `name`. When `target` differs, `name` is an alias that
-    executes the `target` command's files."""
+    executes the `target` command's files.
+
+    `mode` applies to library-tier skills only: `hidden` adds the host flag that keeps
+    the description out of context, `short` writes a one-line description. A core skill
+    always carries its full description - and no stock "invoke when the user types"
+    suffix, which added eleven words to every listing and told a host nothing the
+    command name did not.
+    """
     target = target or name
-    desc = command_description(target)
-    if target != name:
-        trigger = f" Alias for /{target}; invoke when the user types /{name}."
+    library = mode in ("hidden", "short") and not is_core(target)
+    if library:
+        desc = short_description(name, target)
     else:
-        trigger = f" Invoke when the user types /{name} or asks for this workflow."
+        desc = command_description(target)
+        if target != name:
+            desc += f" Alias for /{target}."
+    hidden = "disable-model-invocation: true\n" if library and mode == "hidden" else ""
     app = APP_ROOT.as_posix()
     # One hop. This used to name `commands/<target>.md` and then the skill - two
     # documents describing one capability, which drifted: `commands/plan-loop.md`
@@ -358,7 +404,8 @@ def render_router(name: str, target: str | None = None) -> str:
         # folder carries DIR_PREFIX. Claude Code already addresses these by folder
         # name, so matching is right everywhere and wrong nowhere.
         f"name: {DIR_PREFIX}{name}\n"
-        f'description: "{desc}{trigger}"\n'
+        f'description: "{desc}"\n'
+        f"{hidden}"
         "---\n"
         f"<!-- {MARKER} name={name} -->\n\n"
         f"Loop Engineering OS - execute the `/{target}` command from the installed app.\n\n"
@@ -569,7 +616,7 @@ def _owned_by_loop(skill_dir: Path) -> bool:
         return False
 
 
-def install_dest(dest: Path, names: list[str], *, dry_run: bool) -> tuple[int, int, int]:
+def install_dest(dest: Path, names: list[str], *, dry_run: bool, mode: str = "core") -> tuple[int, int, int]:
     """Write routers into one destination. Returns (written, skipped, pruned)."""
     manifest = read_manifest(dest)
     owned = set(manifest.get("installed", [])) if manifest.get("generator") == GENERATOR else set()
@@ -578,9 +625,12 @@ def install_dest(dest: Path, names: list[str], *, dry_run: bool) -> tuple[int, i
         dest.mkdir(parents=True, exist_ok=True)
 
     # dir name -> (skill name, target command). Aliases point at their target.
-    want: dict[str, tuple[str, str]] = {f"{DIR_PREFIX}{n}": (n, n) for n in names}
+    # `index` hosts get core routers only; the prune below then removes library routers
+    # an earlier install left there.
+    selected = [n for n in names if mode != "index" or is_core(n)]
+    want: dict[str, tuple[str, str]] = {f"{DIR_PREFIX}{n}": (n, n) for n in selected}
     for alias, target in ALIASES.items():
-        if target in names:
+        if target in selected:
             want[f"{DIR_PREFIX}{alias}"] = (alias, target)
     want_dirs = want
     written = 0
@@ -591,7 +641,7 @@ def install_dest(dest: Path, names: list[str], *, dry_run: bool) -> tuple[int, i
             skipped += 1
             continue
         if not dry_run:
-            _write_router(dst, render_router(name, target))
+            _write_router(dst, render_router(name, target, mode))
         written += 1
 
     # Prune routers we own that no longer map to a command (renamed/removed), and
@@ -667,14 +717,18 @@ def cmd_install(
         return 1
     selected = install_hosts(hosts, scope)
     total_w = total_s = total_p = dests = 0
+    groups: dict[Path, list[str]] = {}
+    for host in selected:
+        groups.setdefault(_dest_for(host, scope, project_root), []).append(host)
     for host, dest in iter_destinations(selected, scope, project_root):
-        w, s, p = install_dest(dest, names, dry_run=dry_run)
+        mode = combined_mode(groups.get(dest, [host]))
+        w, s, p = install_dest(dest, names, dry_run=dry_run, mode=mode)
         dests += 1
         total_w += w
         total_s += s
         total_p += p
         flag = " (skipped some pre-existing)" if s else ""
-        print(f"  [{host}] {w} router(s) -> {dest}{flag}")
+        print(f"  [{host}] {w} router(s) -> {dest} (library skills: {mode}){flag}")
 
     # A previous version installed the universal dir at user scope too; sweep it
     # so the tools that read both stop listing every command twice.
@@ -692,7 +746,7 @@ def cmd_install(
         if not cfg:
             continue
         cmd_dest = _resolve(cfg[scope], project_root)
-        w, n = install_commands(cmd_dest, names, dry_run=dry_run)
+        w, n = install_commands(cmd_dest, names, dry_run=dry_run, mode=library_mode(host))
         total_w += w
         total_p += n
         print(f"  [{host}] {w} slash command(s) -> {cmd_dest}")

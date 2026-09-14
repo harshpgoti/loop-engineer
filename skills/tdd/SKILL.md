@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: "Test-first discipline and the bar for a test worth keeping: which seam to test at, and the three anti-patterns that make a green suite prove nothing."
+description: "Test-first discipline and the bar a test must clear: which seam to test at, and the anti-patterns that make a green suite prove nothing."
 ---
 
 # Test-Driven Development

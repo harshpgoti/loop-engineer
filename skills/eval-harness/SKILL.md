@@ -1,6 +1,6 @@
 ---
 name: eval-harness
-description: Formal evaluation framework for agent harness sessions implementing eval-driven development (EDD) principles. Use when a agent harness workflow needs a formal eval before it is trusted or changed.
+description: "Formal eval-driven development for agent harness sessions: define and run evals before a harness workflow is trusted or changed."
 metadata:
   origin: Loop Engineer
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob

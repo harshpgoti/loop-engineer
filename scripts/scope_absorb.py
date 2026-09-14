@@ -33,6 +33,7 @@ import sys
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 import scope_paths as sp
 
@@ -275,7 +276,8 @@ def _map_id_for(main_ws: Path, folder_name: str, slug: str) -> str | None:
         from ultraplan_harness import parse_product_map
 
         rows = parse_product_map(Path(main_ws))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("scope_absorb._map_id_for", _degraded_exc)
         return None
     for row in rows or []:
         for column in ("scope", "workspace"):
@@ -297,7 +299,8 @@ def _row_title(main_ws: Path, map_id: str | None) -> str:
         for row in parse_product_map(Path(main_ws)) or []:
             if str(row.get("id")) == map_id:
                 return str(row.get("title") or "")
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("scope_absorb._row_title", _degraded_exc)
         return ""
     return ""
 
@@ -315,7 +318,8 @@ def _decision_plan(main_ws: Path, child: Path) -> tuple[list[str], int]:
             drift.strip_absorbed(_read(Path(main_ws) / "DECISIONS.md")), skip_sections=("pending",)
         )
         mine = drift.decision_entries(_read(child / "DECISIONS.md"), skip_sections=("pending",))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("scope_absorb._decision_plan", _degraded_exc)
         return [], 0
 
     conflicts: list[str] = []
@@ -526,7 +530,8 @@ def _unlink_child(main_ws: Path, plan: Plan) -> bool:
         from workspace_tree import unlink
 
         return bool(unlink(main_ws, plan.folder.name))
-    except Exception:  # noqa: BLE001 - never fail an absorb over bookkeeping
+    except Exception as _degraded_exc:  # noqa: BLE001 - never fail an absorb over bookkeeping
+        _degraded_note("scope_absorb._unlink_child", _degraded_exc)
         return False
 
 
@@ -542,7 +547,8 @@ def _child_decision_keys(child: Path) -> list[str]:
         import hierarchy_drift as drift
 
         return sorted(drift.decision_entries(_read(child / "DECISIONS.md"), skip_sections=("pending",)))
-    except Exception:  # noqa: BLE001
+    except Exception as _degraded_exc:  # noqa: BLE001
+        _degraded_note("scope_absorb._child_decision_keys", _degraded_exc)
         return []
 
 

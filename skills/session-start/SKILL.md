@@ -1,6 +1,6 @@
 ---
 name: session-start
-description: "Always-on memory bootstrap - run **before** any loop work in any tool. Invoke when the user types /session-start or asks for this workflow."
+description: "Always-on memory bootstrap: run before loop work in any tool to write the session manifest and recall."
 ---
 
 # session-start

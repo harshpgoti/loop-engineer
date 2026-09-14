@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from loop_home import registry_path
 
@@ -79,7 +82,8 @@ def console_utf8() -> None:
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
-        except Exception:
+        except Exception as _degraded_exc:
+            _degraded_note("workspace_utils.console_utf8", _degraded_exc)
             pass
 
 
@@ -112,18 +116,99 @@ def save_config(config: dict) -> None:
     path.write_text(json.dumps(config, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+WORKSPACE_DIRNAME = ".loop-engineer"
+
+
+def _is_initialized_workspace(path: Path) -> bool:
+    return (path / "plan" / "main_plan.md").is_file()
+
+
+def find_workspace(start: Path) -> Path | None:
+    """The nearest initialized workspace at or above `start`, or None.
+
+    A folder is a workspace when it holds `plan/main_plan.md`. A folder whose
+    `.loop-engineer/` child holds one resolves to that child - the layout a product
+    with sibling application repos uses (`Product/.loop-engineer`).
+
+    Resolving to the bare working directory is what seeded a false template plan at
+    a real product's root: the agent ran in `Product/`, the plan lived in
+    `Product/.loop-engineer/`, and session-start initialized a second, empty product
+    beside it. The search stops at the user's home folder and never treats the Loop
+    home (`~/.loop-engineer`, which holds the app, not a product) as a workspace.
+    """
+    try:
+        from loop_home import loop_home
+
+        excluded = {loop_home().resolve()}
+    except Exception:  # noqa: BLE001 - no loop home yet; nothing to exclude
+        excluded = set()
+    home = Path.home().resolve()
+    start = start.resolve()
+    chain = [start, *start.parents]
+    for candidate in chain:
+        for option in (candidate, candidate / WORKSPACE_DIRNAME):
+            if option.resolve() in excluded:
+                continue
+            if _is_initialized_workspace(option):
+                return option.resolve()
+        if candidate == home:
+            break
+    return None
+
+
 def resolve_workspace(workspace: str | None = None) -> Path:
     """Resolve the product workspace.
 
-    One workspace per product: the folder the agent runs in. An explicit
-    `--workspace` path wins; otherwise the current working directory is the
-    workspace. There is no global/local detection and no registry lookup -
-    product state (plan/, memories/, TASKS.yml, ...) lives directly in that
-    folder.
+    Order: an explicit `--workspace` path, then `LOOP_WORKSPACE`, then the nearest
+    initialized workspace at or above the working directory (see `find_workspace`),
+    then the working directory itself - which is where a brand-new product starts.
+    Product state (plan/, memories/, TASKS.yml, ...) lives directly in that folder.
     """
     if workspace:
         return Path(workspace).expanduser().resolve()
-    return Path.cwd().resolve()
+    env = os.environ.get("LOOP_WORKSPACE", "").strip()
+    if env:
+        return Path(env).expanduser().resolve()
+    cwd = Path.cwd().resolve()
+    return find_workspace(cwd) or cwd
+
+
+def has_loop_state(path: Path) -> bool:
+    """Whether a folder already carries any Loop state at all."""
+    return any(
+        (path / marker).exists()
+        for marker in ("plan", "memories", "TASKS.yml", "CONTEXT.md", "HANDOFF.md")
+    )
+
+
+# MSYS (Git Bash on Windows) rewrites any argument that starts with `/` into a Windows
+# path: `--command /develop-product` arrives as `C:/Program Files/Git/develop-product`.
+# Seven of eight sessions on a real workspace were recorded that way, and every branch
+# keyed on the command name - plan bootstrap, feature reconcile, build slicing - missed.
+_DRIVE_PATH = re.compile(r"^[A-Za-z]:/")
+
+
+def normalize_command(value: str | None) -> str | None:
+    """`/name` for a slash command however the shell mangled it.
+
+    Leaves `$skill` (Codex) alone, adds a missing leading slash, and reduces a
+    path-converted command to its last path segment. The converted path itself can
+    contain spaces (`C:/Program Files/Git/...`), so the drive-letter form is reduced
+    before any split on whitespace; trailing text after the command is kept.
+    """
+    if value is None:
+        return None
+    raw = str(value).strip()
+    if not raw or raw.startswith("$"):
+        return raw
+    text = raw.replace("\\", "/")
+    if _DRIVE_PATH.match(text):
+        text = text.rsplit("/", 1)[-1]
+    head, sep, tail = text.partition(" ")
+    if "/" in head.strip("/"):
+        head = head.rstrip("/").rsplit("/", 1)[-1]
+    head = "/" + head.lstrip("/")
+    return head + sep + tail
 
 
 def normalize_path(path_value: str) -> str:

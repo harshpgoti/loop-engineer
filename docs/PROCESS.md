@@ -1,233 +1,105 @@
 # Process Architecture
 
-Loop Engineering OS has three command loops.
+Loop Engineering OS runs three master commands. Each is a thin router: a deterministic
+script computes the phase from workspace state, and the command loads the one file that
+runs it. Skills outside the phase stay unread until a phase, the session manifest, or
+`loop skills find` names them (`manifests/skill_triggers.json`).
 
 ## `/plan-loop`
 
-```text
-detect init
--> ask/infer product + deployment inputs
--> product grill
--> product council
--> evidence log
--> product plan + deployment table in plan/main_plan.md
--> task compiler
--> deployment plan draft
--> output validation
--> memory/handoff
--> compact if needed
-```
-
-Key skills:
-
-- `skills/plan-loop/SKILL.md`
-- `skills/plan-loop/phases/grill.md`
-- `skills/plan-loop/phases/council.md`
-- `skills/plan-loop/phases/task-compiler.md`
-- `skills/deployment-plan/SKILL.md`
-
-## `/revise-plan`
+`scripts/plan_phase.py` writes a `PHASE:` line into `plan/SESSION_MANIFEST.md`.
 
 ```text
-load full plan surface (no progressive disclosure)
--> parse user statement into discrete facts
--> route each fact to its owning file
--> check gate/build lock -> confirm if reopening
--> apply edit(s)
--> log DECISIONS.md revision entry
--> add/update TASKS.yml rework entries if locked area changed
--> resolve DOUBTS.md if applicable
--> memory/handoff
+session-start
+-> grill            plan uninitialized, or a pivot
+-> resolve-doubts   a blocking doubt is answerable now
+-> council          an open decision records two or more options (Options: A | B)
+-> ultraplan        platform scale with an incomplete step
+-> spec-clarify     no feature spec yet, or it has open questions
+-> spec-checklist   before locking feature-plan.md
+-> task-compiler    AC-numbered acceptance, files, max_files / max_loc
+-> session-end      converge, memory review, typed memory rotation
 ```
 
-Use after `/plan-loop` has already produced a plan and the user wants to correct or add a
-detail conversationally, without knowing which file it lives in.
+Terminus: tasks compiled and a go/no-go. Decisions go through `loop record decision`,
+claims through `loop record evidence`, and reversals through `loop plan-reconcile`.
 
-Key skill: `skills/revise-plan/SKILL.md`
-
-## `/ask-loop`
-
-```text
-load full plan + build context (no progressive disclosure)
--> parse question
--> answer from plan/docs
--> escalate to product code if implementation-level and docs are silent
--> route by intent (plain answer / handoff for change request / flag drift)
--> cite every claim
-```
-
-Read-only mirror of `/revise-plan`: answers questions about the existing plan or build
-without changing anything. Reads the product source code when a "how does it work" question
-can't be answered from plan/docs. Hands off to `/revise-plan`, `/sync-loop-state`, or
-`/feature-converge` instead of editing.
-
-Key skill: `skills/ask-loop/SKILL.md`
-
-## `/resolve-doubts`
-
-```text
-gather open items (DOUBTS.md + spec open questions + blocked pre-dev gates + weak evidence)
--> classify blocking vs deferrable
--> walk blocking items with the user, one at a time
--> record resolutions (DOUBTS.md/DECISIONS.md/spec/EVIDENCE) -> re-check gates
--> GO (clear to /develop-product) / NO-GO (blockers remain)
-```
-
-Plan-wide, interactive, write-enabled pre-development readiness sweep. Distinct from
-`/spec-clarify` (one feature spec), `/ask-loop` (read-only), and `/prod-gap` (writes a
-report). Runs standalone or as the terminal phase inside `/plan-loop` (the harness emits
-`PHASE: resolve-doubts` when planning is otherwise complete but `DOUBTS.md` has open items).
-
-Key skill: `skills/plan-loop/phases/resolve-doubts.md`
+Key files: `skills/plan-loop/SKILL.md`, `skills/plan-loop/phases/*.md`.
 
 ## `/develop-product`
 
+`scripts/build_phase.py` writes a `BUILD PHASE:` line, the verification state, and - when
+`worker.command` is configured - the isolated `loop worker enqueue` command for the task.
+
 ```text
-select task
--> implementation plan
--> smallest safe diff
--> tests
--> code review
--> QA validation
--> security/risk check
--> docs
--> prod-gap
--> fix agent-solvable blockers or ask user for human-required blockers
--> memory/handoff
--> compact if needed
+session-start
+-> clarify     a blocking doubt is answerable now
+-> scaffold    no source tree yet
+-> implement   plan the diff, loop plan-check, smallest change, tests at the seam, loop test
+-> test        a QA task, or built but not verified for the current source
+-> converge    feature converge (caps, duplicates, acceptance ids, spec-silent code),
+               independent review (loop review on a second provider when configured),
+               loop verify done
+-> evaluate    eval cases exist and the score is stale or regressed
+-> release     prod-gap, security, deployment plan, CI/CD, release-check
+-> deploy      approval, then every resource recorded as it is created
+-> session-end
 ```
 
-Key skills:
+Terminus: the build slice is complete. A task is done only when `loop verify done`
+accepts it: a green `loop test` run for the current source, or a recorded waiver.
+`/commit` runs `loop check` first.
 
-- `skills/develop-product/SKILL.md`
-- `skills/implementation-planner/SKILL.md`
-- `skills/code-reviewer/SKILL.md`
-- `skills/qa-validation/SKILL.md`
-- `skills/security-compliance/SKILL.md`
+Key files: `skills/develop-product/SKILL.md`, `skills/develop-product/phases/*.md`.
 
 ## `/loop-engine`
 
 ```text
-read memory/doubts/gates
--> choose route
--> plan / compile / develop / QA / release
--> prod-gap
--> route technical blockers or ask human
--> validate
--> update memory
-```
-
-Key skills:
-
-- `skills/loop-engine/SKILL.md`
-- `skills/cicd-release/SKILL.md`
-- `skills/tool-orchestrator/SKILL.md`
-- `plan/SESSION_MANIFEST.md`
-
-## `/prod-gap`
-
-```text
-read product plan/progress/source
--> compare requirements vs current state
--> classify technical and non-technical gaps
--> prioritize P0/P1/P2
--> write plan/PROD-GAP.md
-```
-
-Use when the user asks what is missing, what blocks release, or what gaps remain.
-
-When called from `/develop-product` or `/loop-engine`, P0/P1 technical blockers should be routed back into development when safe. Human-required blockers should be recorded in `DOUBTS.md` and `HANDOFF.md` and asked to the user at loop closeout.
-
-## `/deployment-plan`
-
-```text
-read decisions/doubts/plan-loop
--> reuse known cloud/LLM/deployment answers
--> identify open deployment questions
--> write DEPLOYMENT_PLAN.md
--> ask user only for unresolved items
-```
-
-Run automatically at closeout of `/develop-product` and `/loop-engine`, and after `/release-check` when preparing launch.
-
-## `/session-start`
-
-```text
-read state
--> summarize current product context
--> write plan/SESSION_MANIFEST.md
--> update HANDOFF.md
--> optionally use native tool compaction
-```
-
-Use before tool switches and during long loops.
-
-## `/upgrade-loop-engineer`
-
-```text
 session-start
--> detect separate vs embedded setup
--> protect product-state files
--> dry-run upgrade
--> apply only with approval
--> validate
+-> needs a decision / contracts / blocking doubts first
+-> plan branch while plan gates are blocked
+-> build branch once they pass
+-> session-end
 ```
 
-Use when updating the reusable loop tool while preserving product data.
+Terminus: the build slice, or the planning terminus when build gates stay blocked.
 
-## `/status`
+Key file: `skills/loop-engine/SKILL.md`.
 
-```text
-read memory/gates/tasks/handoff/prod-gap
--> summarize current workspace
--> write STATUS.md
-```
+## `/revise-plan`, `/ask-loop`, `/resolve-doubts`
 
-## `/doctor`
+- `/revise-plan` loads the full plan surface, routes each stated fact to the file that owns
+  it, reopens gates the change invalidates, and records the revision.
+- `/ask-loop` answers from the plan and, when the docs are silent, the code. Read-only.
+- `/resolve-doubts` walks every blocking doubt plan-wide and ends GO or NO-GO.
 
-```text
-check tool files
--> check workspace registration
--> import scripts
--> run validators
--> write DOCTOR.md
-```
+## Read-only reports
 
-## `/sync-loop-state`
+`/prod-gap` writes launch blockers; `/release-check` a readiness verdict; `/status` a
+snapshot; `/doctor` runtime health; `/sync-loop-state` drift between memory, handoff, tasks
+and gates. They report and name the next command; they do not cascade.
 
-```text
-read memory/handoff/tasks/gates/compact/prod-gap
--> detect drift
--> apply safe fixes
--> write SYNC_REPORT.md
-```
+## What keeps the loop honest
 
-## `/release-check`
-
-```text
-read gates/prod-gap/source tree
--> check tests/ci/env/secrets/docs/deploy
--> write RELEASE_CHECK.md
-```
-
-## Workspace Migrations
-
-```text
-detect workspace version
--> apply pending migrations
--> update .loop-workspace-version
-```
-
-The cumulative, idempotent upgrade lives behind `scripts/migrate_workspace.py`.
-
-## Quality Rubrics
-
-- `evals/plan_quality_rubric.md`
-- `evals/development_quality_rubric.md`
+| Mechanism | Where |
+|---|---|
+| Phase routing from state, not model judgement | `scripts/plan_phase.py`, `scripts/build_phase.py` |
+| Verification ledger and the done gate | `scripts/verification.py` (`loop test`, `loop verify done`) |
+| Executable constraints | `scripts/constraints.py` (`loop check`) |
+| Clarification from the plan and the diff | `scripts/plan_check.py` |
+| Hard enforcement where verified | `scripts/install_hooks.py` (Claude Code, Cursor) |
+| Degraded runtime steps surfaced | `scripts/degraded.py` -> `## Degraded` in the manifest |
+| Trace of tools, phases, tokens, duration | `scripts/trace_log.py` (`loop trace`) |
+| Outcome evals of the loop itself | `scripts/chain_eval.py` (`loop chain-eval`) |
 
 ## Validation
 
 ```bash
 python scripts/validate_template.py
-python scripts/validate_outputs.py
+python scripts/skill_audit.py
+python scripts/skill_triggers.py check
+python scripts/chain_eval.py --reference
+python scripts/validate_outputs.py --workspace <product-workspace>
 ```
+
+Rubrics: `evals/plan_quality_rubric.md`, `evals/development_quality_rubric.md`.

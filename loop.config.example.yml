@@ -1,18 +1,10 @@
 # Copy to loop.local.yml and customize locally.
 # Do not commit loop.local.yml.
 #
-# Optional: set LOOP_HOME in the environment to use ~/.loop-engine/registry/workspaces.json
-# instead of tool-local .loop-workspaces.json (global registry under ~/.loop-engineer).
+# Optional: set LOOP_HOME in the environment to relocate ~/.loop-engineer.
 
 loop_engine: .
 product_workspace: ../product
-
-commands:
-  plan: commands/plan-loop.md
-  develop_product: commands/develop-product.md
-  loop_engine: commands/loop-engine.md
-  compact_loop: commands/compact-loop.md
-  upgrade_loop_engineer: commands/upgrade-loop-engineer.md
 
 skills: skills
 templates: templates
@@ -25,3 +17,14 @@ scripts: scripts
 # The runtime reads this from the LOOP_AUTO_UPDATE env var, else
 # ~/.loop-engineer/data/auto_update.txt (one word), else defaults to pull.
 auto_update: pull
+
+# A second provider for independent review and council (scripts/providers.py).
+# A reviewer on the builder's own model favours its own output; mixing models is
+# what improves review and debate. `loop providers --tool <tool>` reports whether the
+# setting is cross-provider, same-provider, or unverified for the current harness.
+# Environment overrides: LOOP_REVIEW_PROVIDER, LOOP_COUNCIL_PROVIDER.
+review:
+  provider: openai
+  command: codex exec --sandbox read-only -
+council:
+  provider: google

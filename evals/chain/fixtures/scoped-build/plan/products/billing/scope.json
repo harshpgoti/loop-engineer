@@ -1,0 +1,8 @@
+{
+  "code_dir": "billing",
+  "code_layout": "own-dir",
+  "name": "Billing",
+  "slug": "billing",
+  "status": "planned",
+  "type": "sub-product"
+}

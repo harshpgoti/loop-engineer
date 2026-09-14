@@ -1,69 +1,61 @@
-# Phase: Product Council
+# Phase: Council
 
-> Loaded by `skills/plan-loop/SKILL.md` when `PHASE: council` - run before PRD/architecture lock, major pivots, and development gates.
+> Loaded by `skills/plan-loop/SKILL.md` when `PHASE: council` - a recorded decision has
+> two or more live options (`- **Options:** A | B` on an open doubt). Also invoked
+> directly with `/council` before a pivot or an irreversible architecture lock.
 
 ## Purpose
 
-Make planning decisions sharper by forcing multiple senior perspectives before the agent commits to a roadmap or architecture.
+Surface the real disagreement on a contested decision before choosing - and only then.
+
+This used to run as an eight-role panel on every plan after grill. The evidence does
+not support that default: role personas in system prompts did not improve accuracy
+(arXiv:2311.10054), same-model multi-agent debate does not reliably beat simpler
+self-consistency (Smit et al., ICML 2024), and a judge favours output from its own
+model (Panickssery et al., NeurIPS 2024). What does help is model heterogeneity
+(arXiv:2502.08788). So council is routed by a contested decision, and uses a second
+provider whenever one is configured.
 
 ## Required Reads
 
-- `plan/main_plan.md`
-- active `plan/step_*.md`
-- `DOUBTS.md`
-- `EVIDENCE_LOG.md`
-- `DECISIONS.md`
-- `GATES.yml`
-
-## Council Roles
-
-| Role | Focus |
-|------|-------|
-| Founder / CEO | Market, urgency, wedge, distribution, kill/keep |
-| Product Manager | ICP, workflow, scope, PRD, acceptance criteria |
-| CTO / Architect | architecture, data model, integrations, scalability, build/buy |
-| Distinguished Engineer | simplicity, failure modes, testability, maintainability |
-| Design Reviewer | user flow, onboarding, friction, trust, empty states |
-| QA Lead | test plan, regressions, golden cases, release confidence |
-| Security / Risk Lead | sensitive data, abuse cases, access control, compliance |
-| Release Manager | CI/CD, deployment, rollback, observability |
+- The contested doubt: `loop doubts list --verbose` (its question, options, default)
+- `plan/main_plan.md`, the active `plan/step_*.md`
+- `EVIDENCE_LOG.md` and `DECISIONS.md` entries the options depend on
+- `skills/council/SKILL.md` - the four-voice procedure
 
 ## Process
 
-1. Read current plan and evidence.
-2. For each role, list:
-   - strongest concern
-   - must-fix before build
-   - nice-to-have later
-3. Produce a unified recommendation:
-   - proceed
-   - proceed with constraints
-   - block and ask user
-   - kill or rethink
-4. Add open questions to `DOUBTS.md`.
-5. Add durable decisions to `DECISIONS.md`.
+1. **State the one decision** and its options exactly as the doubt records them. A
+   vague question gets one clarifying question before anything else.
+2. **Run `skills/council/SKILL.md`**: the host voice first, then Skeptic, Pragmatist
+   and Critic as independent voices that receive only the question and the compact
+   context - never the conversation.
+3. **Use a second provider when configured.** When `loop.config.yml` sets
+   `council.command`, run `loop review --role council --question "<the decision>"`
+   (see `skills/council-multi-model/SKILL.md`) and label the provider relationship honestly.
+   With no second provider, say the council was same-model.
+4. **Pick the stance.** A choice between recorded options gets the adversarial council.
+   A feature design with no options yet gets the constructive mode
+   (`skills/dev-team/SKILL.md`) - same rules, collaborative voices.
+5. **Keep the disagreement visible.** The verdict names the strongest dissent and what
+   would change the recommendation.
+6. **Record the outcome where the chain reads it:**
+   - `loop doubts resolve <id> "<chosen option>" --decision <D-id>` - this is what
+     stops the phase from routing here again
+   - `loop record decision` for the decision and its rationale; an ADR through
+     `skills/architecture-decision-records/SKILL.md` when it is long-lived
+   - new questions the council raised: `loop doubts add`
 
 ## Output (summary only)
 
-- Council verdict (proceed / proceed with constraints / block and ask / kill)
-- Role-by-role concerns
-- Required changes
-- Open questions
-- Gate recommendation (changed only)
+- Verdict: proceed / proceed with constraints / block and ask the user / kill or rethink
+- The chosen option, the strongest dissent, and what would reverse it
+- Provider relationship (cross-provider, same-provider)
+- Doubts resolved and raised; the decision id
 
-Role-by-role detail lives in `DECISIONS.md`, not chat. See
-`docs/shared/concise-output.md`.
+Detail lives in `DECISIONS.md`, not chat (`docs/shared/concise-output.md`).
 
 ## Continue automatically
 
-Execute the branch - do not report it and stop:
-
-- **Platform scale** (`plan/PLAN_SCALE.md` = platform) → load `phases/ultraplan.md`
-  for the active step.
-- **Convenient scale** → create the feature spec (`loop feature new "<title>"`),
-  then load `phases/spec-clarify.md` and continue to the planning terminus
-  (tasks compiled + go/no-go).
-
-Stop early only when the council verdict is **block and ask user** or **kill/rethink**
-- those are genuine user decisions. Report the verdict and what you need. See
-`docs/CONTINUATION.md`.
+Recompute the phase and keep going. Stop only when the verdict is **block and ask the
+user** or **kill or rethink** - those are the user's decisions. See `docs/CONTINUATION.md`.

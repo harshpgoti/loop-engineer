@@ -1,6 +1,6 @@
 ---
 name: research-search
-description: Search arXiv, Research Square, PubMed, and SSRN for published research to ground product, architecture, or agent-design claims in evidence. Use for /research-search, fact-checking during /plan-loop, or literature grounding during agent-builder work.
+description: "Search arXiv, PubMed, SSRN and Research Square to ground product, architecture or agent-design claims in published evidence."
 ---
 
 # Research search skill

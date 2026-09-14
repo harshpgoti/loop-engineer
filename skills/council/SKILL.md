@@ -50,20 +50,6 @@ Examples:
 
 `santa-method`; `architecture-decision-records` - formalize the outcome when the decision becomes long-lived system policy.
 
-### Example
-
-Question:
-
-```text
-Should we ship Loop Engineer 2.0 as alpha now, or hold until the control-plane UI is more complete?
-```
-
-Likely shape: the Architect defends structural integrity, the Skeptic questions whether
-the UI is the gating factor at all, the Pragmatist asks what ships now without harming
-trust, the Critic weighs support burden and rollout confusion.
-
-The value is not unanimity - it is making the disagreement legible before choosing.
-
 ## Required Reads
 
 1. `AGENTS.md`
@@ -93,19 +79,12 @@ EXTRACT the real question -> GATHER compact context -> FORM the Architect positi
 | Pragmatist | shipping speed, user impact, operational reality |
 | Critic | edge cases, downside risk, failure modes |
 
-The three external voices should be launched as fresh subagents with **only the question and relevant context**, not the full ongoing conversation. That is the anti-anchoring mechanism.
+### Constructive mode
 
-### Persistence Rule
-
-Never write ad-hoc notes to shadow paths from this skill. When the council materially
-changes the recommendation, record it where the chain already looks: `DECISIONS.md` via
-`docs/shared/recording.md`, or an ADR through `architecture-decision-records` when the
-decision is long-lived. Persist only what changes something real.
-
-### Multi-Round Follow-up
-
-One round by default. For another: keep the question focused, carry the previous verdict
-only if necessary, and keep the Skeptic clean to preserve anti-anchoring.
+`skills/dev-team/SKILL.md` is this skill's constructive mode: PM, architect, developer and
+QA voices under the same anti-anchoring rule, for a feature design rather than a
+contested choice. Run the adversarial council when a doubt records `Options:`; run the
+constructive mode when there are no options yet, only a design to strengthen.
 
 ### 1. Extract the real question
 
@@ -137,13 +116,8 @@ Do this first so the synthesis does not simply mirror the external voices.
 
 ### 4. Launch three independent voices in parallel
 
-Each subagent gets:
-- the decision question
-- compact context if needed
-- a strict role
-- no unnecessary conversation history
-
-Prompt shape:
+Each subagent gets the decision question, compact context if needed, a strict role, and no
+conversation history. Prompt shape:
 
 ```text
 You are the [ROLE] on a four-voice decision council.
@@ -155,13 +129,16 @@ Context:
 [only the relevant snippets or constraints]
 
 Respond with:
-1. Position — 1-2 sentences
-2. Reasoning — 3 concise bullets
-3. Risk — biggest risk in your recommendation
-4. Surprise — one thing the other voices may miss
+1. Position - 1-2 sentences
+2. Reasoning - 3 concise bullets
+3. Risk - biggest risk in your recommendation
+4. Surprise - one thing the other voices may miss
 
 Be direct. No hedging. Keep it under 300 words.
 ```
+
+When `loop.config.yml` names `council.command`, run one of the voices on that provider
+with `loop review --role council --question "<the decision>"`.
 
 ### 5. Synthesize with bias guardrails
 
@@ -177,6 +154,8 @@ You are both a participant and the synthesizer, so use these rules:
 Emit the shape `## Output` defines, and keep it scannable on a phone screen. The raw
 positions stay visible above the verdict - a synthesis that hides what each voice
 actually said cannot be audited.
+
+Worked example, persistence rule and multi-round follow-up: `skills/council/references/details.md`.
 
 ## Output
 

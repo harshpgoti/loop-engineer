@@ -1,6 +1,6 @@
 ---
 name: chain-meta
-description: Read-only surface for the Loop Engineer chain's own state — roles, skill list, and self-audit. Composes `/roles`, `/skill-list`, and `/self-audit` so meta-inquiries about the chain have one routing layer (`scripts/roles_list.py`, `scripts/skill_list.py`, `scripts/self_audit.py`).
+description: "One read-only routing layer for questions about the chain itself: roles, the skill list, and the self-audit."
 class: read-only
 capability: chain-meta
 activation:

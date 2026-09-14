@@ -46,14 +46,14 @@ class SkillAuditTests(unittest.TestCase):
         for name in sorted(skill_audit.SIZE_GRANDFATHERED):
             self.assertIn(name, audit.skill_text, f"{name} is waived but does not exist")
             self.assertGreater(
-                len(audit.skill_text[name]), skill_audit.SKILL_BYTES_CEILING,
+                len(audit.skill_text[name].split()), skill_audit.SKILL_WORD_CEILING,
                 f"{name} is now under the ceiling - remove it from SIZE_GRANDFATHERED",
             )
 
     def test_oversized_skill_is_reported_but_not_blocking(self) -> None:
         audit = SkillAudit(ROOT, self.policy)
         name = next(n for n in audit.skill_files if n not in skill_audit.SIZE_GRANDFATHERED)
-        audit.skill_text[name] = "x" * (skill_audit.SKILL_BYTES_CEILING + 1)
+        audit.skill_text[name] = "---\nname: x\n---\n" + "word " * (skill_audit.SKILL_WORD_CEILING + 50)
         hits = [item for item in audit.validate() if item["rule_id"] == "SKILL-SIZE-001"]
         self.assertTrue(any(item["skill"] == name for item in hits))
         self.assertTrue(all(item["severity"] == "medium" for item in hits))

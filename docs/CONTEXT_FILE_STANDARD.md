@@ -214,3 +214,8 @@ heading from the replacement table, no re-pasted universal block, and that every
 
 Findings are `medium` - a file over budget is a smell, not a build break. The
 grandfathered list may only shrink.
+
+Two checks are `high`, because they are paid on every session rather than when a skill
+loads: a frontmatter `description` over 25 words (`SKILL-DESC-001`), and a skill with no
+tier in `manifests/skill_triggers.json` (`SKILL-TIER-001`). `scripts/skill_triggers.py
+check` runs both in CI.

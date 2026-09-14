@@ -1,6 +1,6 @@
 ---
 name: agent-eval
-description: "Compare coding agents or configurations head-to-head on a YAML task suite in isolated worktrees, scoring pass-rate, cost, time, and consistency. Use to measure a model or prompt change."
+description: "Compare coding agents or configurations head-to-head on a YAML task suite in isolated worktrees: pass rate, cost, time, consistency."
 ---
 
 # Agent Eval

@@ -1,6 +1,6 @@
 ---
 name: skill-list
-description: "List every chain skill with its class, owning capability, and activation paths. Use for 'what skills are there', or to audit wiring before a change."
+description: "List every chain skill with its class, tier and activation paths, or find the skill for a need with loop skills find."
 ---
 
 # skill-list
@@ -28,7 +28,13 @@ WALK skills/ -> READ manifests -> BUILD owner + activation map -> EMIT table
 python scripts/skill_list.py                # Markdown table
 python scripts/skill_list.py --json        # JSON
 python scripts/skill_list.py --class assurance   # filter
+loop skills find "<need in plain words>"         # rank skills for a need, core and library
+loop skills check                                # every skill has a tier; descriptions fit the cap
 ```
+
+Only core skills are listed in every session. Library skills load when a phase file names
+them, when the session manifest matches their signals, or when `loop skills find` returns
+them (`manifests/skill_triggers.json`).
 
 ## Output
 

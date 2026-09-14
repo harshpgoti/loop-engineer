@@ -121,7 +121,7 @@ class PlanChain(Workspace):
 
     def test_deferred_doubts_do_not_pin_the_plan_phase(self) -> None:
         self.doubts(ANSWERED_AND_DEFERRED)
-        self.assertEqual(self.plan(), "council")
+        self.assertEqual(self.plan(), "spec-clarify")
 
 
 class ScopedChains(Workspace):

@@ -1,6 +1,6 @@
 ---
 name: roles
-description: "List every chain role with its class, model tier, skills, handoff targets, and independence boundaries. Use to discover the responsibility matrix or plan a role change."
+description: "List every chain role with its class, model tier, skills, handoff targets and independence boundaries."
 ---
 
 # roles

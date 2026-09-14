@@ -25,6 +25,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 OPEN = "open"
 RESOLVED = "resolved"
@@ -69,6 +70,7 @@ class Doubt:
     superseded_by: str = ""
     depends_on: list[str] = field(default_factory=list)
     ask: str = ""
+    options: list[str] = field(default_factory=list)
     issues: list[str] = field(default_factory=list)
     scope: str = "platform"
     source: Path | None = None
@@ -157,7 +159,8 @@ def _parent_decisions(workspace: Path) -> Path | None:
         if not parent_folder.is_dir():
             return None
         return data_dir_for(parent_folder) / "DECISIONS.md"
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("doubts._parent_decisions", _degraded_exc)
         return None
 
 
@@ -215,7 +218,8 @@ def _sources(workspace: Path, *, scope: str | None = None, all_scopes: bool = Fa
         from scope_state import doubt_files
 
         return doubt_files(workspace, scope=None if all_scopes else scope)
-    except Exception:  # noqa: BLE001 - plain workspaces keep their old behavior
+    except Exception as _degraded_exc:  # noqa: BLE001 - plain workspaces keep their old behavior
+        _degraded_note("doubts._sources", _degraded_exc)
         return [("platform", doubts_file(workspace))]
 
 
@@ -228,7 +232,8 @@ def selected_scope(workspace: Path) -> str | None:
         if result.scope is None or result.needs_confirm:
             return None
         return result.scope.slug
-    except Exception:  # noqa: BLE001 - single-product workspaces have no scope model
+    except Exception as _degraded_exc:  # noqa: BLE001 - single-product workspaces have no scope model
+        _degraded_note("doubts.selected_scope", _degraded_exc)
         return None
 
 
@@ -311,6 +316,10 @@ def _parse_file(workspace: Path, path: Path, source_scope: str) -> list[Doubt]:
             current.depends_on = [m.upper() for m in ID_IN_TEXT.findall(value.upper())]
         elif key == "ask" or key.startswith("ask "):
             current.ask = value
+        elif key.startswith(("options", "alternatives")):
+            # `- **Options:** Postgres | DynamoDB` - two or more live options make the
+            # decision contested, which is what routes planning to council.
+            current.options = [o.strip() for o in re.split(r"\s*[|;]\s*", value) if o.strip()]
         elif key.startswith(("resolution", "resolved", "answer", "deferral")):
             # `answer` is what `state_archive` leaves behind when it compacts a
             # resolved entry - the rationale moves to plan/archive/, this stays.
@@ -329,7 +338,8 @@ def _parse_file(workspace: Path, path: Path, source_scope: str) -> list[Doubt]:
                     entry.superseded_by = f"{decision} (platform)"
                     entry.status = RESOLVED
                     entry.blocking = False
-        except Exception:
+        except Exception as _degraded_exc:
+            _degraded_note("doubts._parse_file", _degraded_exc)
             pass
     return entries
 
@@ -394,7 +404,8 @@ def _apply_supersessions(workspace: Path, entries: list[Doubt]) -> None:
     """
     try:
         retired = supersessions(workspace)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("doubts._apply_supersessions", _degraded_exc)
         return
     if not retired:
         return
@@ -704,6 +715,7 @@ def add(
     blocking: bool = True,
     depends_on: list[str] | None = None,
     ask: str = "",
+    options: list[str] | None = None,
     doubt_id: str | None = None,
     prefix: str = "DQ",
     scope: str | None = None,
@@ -738,6 +750,8 @@ def add(
         entry.append(f"- **Depends on:** {', '.join(depends_on)}")
     if ask:
         entry.append(f"- **Ask:** {ask}")
+    if options:
+        entry.append("- **Options:** " + " | ".join(options))
 
     path = doubts_file(workspace)
     if scope:
@@ -927,6 +941,7 @@ def main() -> int:
     add_p.add_argument("--depends-on", default="", help="Comma-separated doubt ids that come first.")
     add_p.add_argument("--ask", default="", help="Who holds the answer, when it is not the user.")
     add_p.add_argument("--non-blocking", action="store_true")
+    add_p.add_argument("--options", default="", help="Live options separated by |. Two or more route planning to council.")
 
     args = parser.parse_args()
     workspace = resolve_workspace(args.workspace)
@@ -961,6 +976,7 @@ def main() -> int:
             blocking=not args.non_blocking,
             depends_on=[p.strip().upper() for p in args.depends_on.split(",") if p.strip()],
             ask=args.ask,
+            options=[o.strip() for o in args.options.split("|") if o.strip()],
             scope=effective_scope,
         )
         if new_id is None:

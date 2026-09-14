@@ -1,6 +1,6 @@
 ---
 name: plan-reconcile
-description: "Reconcile a planning reform across every file its context upgrades. Invoke when the user types /plan-reconcile or asks for this workflow."
+description: "Reconcile a planning reform - a reversed, withdrawn or reframed decision - across every file that still tells the old story."
 ---
 
 # plan-reconcile

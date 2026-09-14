@@ -1,6 +1,6 @@
 ---
 name: deployment-plan
-description: Writes or refreshes DEPLOYMENT_PLAN.md at loop closeout, reusing prior cloud, LLM, and deployment decisions from plan/main_plan.md, DECISIONS.md, and DOUBTS.md. Use when /plan-loop, /develop-product, or /loop-engine completes, or when deployment planning is needed.
+description: "Write or refresh DEPLOYMENT_PLAN.md, reusing the cloud, LLM and deployment decisions already recorded in the plan, decisions and doubts."
 ---
 
 # Deployment Plan

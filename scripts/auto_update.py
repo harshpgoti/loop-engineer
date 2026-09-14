@@ -24,6 +24,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 THROTTLE_SECONDS = 3600
 _MODES = ("off", "check", "pull")
@@ -142,7 +143,8 @@ def resolve_app_root() -> Path:
         candidate = app_path()
         if (candidate / ".git").exists():
             return candidate
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("auto_update.resolve_app_root", _degraded_exc)
         pass
     return Path(__file__).resolve().parents[1]
 

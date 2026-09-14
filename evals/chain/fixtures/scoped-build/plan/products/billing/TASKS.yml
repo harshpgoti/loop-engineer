@@ -1,0 +1,10 @@
+tasks:
+  - id: TASK-B01
+    title: Invoice total with tax
+    phase: implement
+    status: in_progress
+    scope: billing
+    files: [billing/src/invoice.py]
+    acceptance:
+      - "AC-1: invoice_total of no lines is 0"
+      - "AC-2: invoice_total applies tax_rate to the sum of line amounts, rounded to whole cents"

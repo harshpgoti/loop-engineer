@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from workspace_utils import (
     append_session_log,
@@ -57,7 +59,8 @@ def find_human_blockers(workspace: Path, prod_gap_text: str) -> list[str]:
             f"`{d.id}` {d.question or d.title}"
             for d in blocking_doubts(workspace, scope=selected_scope(workspace))
         )
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("status.find_human_blockers", _degraded_exc)
         pass
 
     in_section = False
@@ -91,7 +94,8 @@ def _hierarchy(workspace: Path) -> dict:
         from scope_readiness import readiness
 
         return readiness(workspace)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("status._hierarchy", _degraded_exc)
         return {"lines": [], "blockers": []}
 
 
@@ -105,7 +109,6 @@ def summarize(workspace: Path) -> str:
 
     main_plan = read_text(main_plan_file(workspace))
     current_state = read_text(workspace / "CURRENT_STATE.md")
-    doubts = read_text(workspace / "DOUBTS.md")
     tasks = read_text(workspace / "TASKS.yml")
     gates = read_text(workspace / "GATES.yml")
     handoff = read_text(workspace / "HANDOFF.md")

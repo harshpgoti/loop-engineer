@@ -17,7 +17,7 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 # Skills that a user can invoke directly with a /<name> command. The command name may
 # equal the skill name (typical), or be an alias declared in COMMAND_TO_SKILL, or both.
@@ -90,6 +90,12 @@ DIRECT_INVOCATION_SKILLS = {
 # The copy that used to sit here was missing `/all-in-one`, `/startup-build-loop` and
 # `/startup-discovery-loop`, which is what two copies of an alias map always come to.
 from skill_meta import COMMAND_TO_SKILL  # noqa: E402
+
+if TYPE_CHECKING:
+    from capabilities import CapabilityRegistry
+
+if TYPE_CHECKING:
+    from capabilities import CapabilityRegistry
 
 
 def _check_command_skill_consistency(root: Path, actual_skills: set[str], actual_commands: set[str]) -> list[str]:
@@ -215,6 +221,17 @@ def _check_agents(root: Path, agents: dict[str, Any], actual_skills: set[str]) -
     return findings
 
 
+def _library_triggered(root: Path) -> set[str]:
+    """Library skills the trigger index can load - an activation path of their own."""
+    path = root / "manifests" / "skill_triggers.json"
+    if not path.is_file():
+        return set()
+    import json as _json
+
+    data = _json.loads(path.read_text(encoding="utf-8"))
+    return {name for name, entry in data.get("library", {}).items() if entry.get("signals")}
+
+
 def _check_skill_activation_paths(root: Path, actual_skills: set[str], actual_commands: set[str]) -> list[str]:
     """Surface skills and commands that have NO activation path anywhere.
 
@@ -233,6 +250,7 @@ def _check_skill_activation_paths(root: Path, actual_skills: set[str], actual_co
         skl
         for skl in actual_skills - actual_commands
         if not any(f"skills/{skl}/SKILL.md" in src for src in activation_sources)
+        and skl not in _library_triggered(root)
     ]
     findings: list[str] = []
     if unreachable_skills:

@@ -1,6 +1,6 @@
 ---
 name: harness-catalog
-description: "Consolidate the per-agent harness JSON files into one view of trust level, invocation path, and skill paths. Use for 'what harnesses are supported' or when a harness breaks."
+description: "Consolidate the per-agent harness files into one view of trust level, invocation path, skill paths and library mode."
 ---
 
 # Harness Catalog

@@ -1,6 +1,6 @@
 ---
 name: type-design-analyzer
-description: "Score type design on four axes: Encapsulation, Invariant Expression, Usefulness, Enforcement. Read-only. Use in code review, before a public API change, or as a periodic design-quality signal."
+description: "Score type design on encapsulation, invariant expression, usefulness and enforcement, in review or before a public API change. Read-only."
 ---
 
 # Type Design Analyzer

@@ -1,6 +1,6 @@
 ---
 name: diagnose-loop
-description: "Build a feedback loop that goes red on a bug, then hypothesise against it. Use for 'debug this', 'it throws', 'it's flaky', or a performance regression."
+description: "Build a feedback loop that goes red on the bug, then hypothesise against it: debug this, it throws, it is flaky, it got slower."
 ---
 
 # Diagnose Loop

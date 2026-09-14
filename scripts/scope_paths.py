@@ -27,6 +27,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 
 SCOPE_META = "scope.json"
@@ -746,7 +747,8 @@ def _map_dependencies(workspace: Path) -> dict[str, list[str]]:
         from ultraplan_harness import parse_product_map
 
         rows = parse_product_map(Path(workspace))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("scope_paths._map_dependencies", _degraded_exc)
         return {}
     out: dict[str, list[str]] = {}
     for row in rows or []:

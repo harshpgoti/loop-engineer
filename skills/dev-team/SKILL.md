@@ -1,6 +1,6 @@
 ---
 name: dev-team
-description: Run a four-persona parallel review (PM / Architect / Developer / QA) as independent analysis-only voices. Use to pressure-test a feature design or proposal constructively; council is the adversarial counterpart.
+description: "Four independent analysis-only voices - PM, architect, developer, QA - pressure-test a feature design constructively. Council is the adversarial counterpart."
 ---
 
 # Dev Team
@@ -10,6 +10,12 @@ Inherits `docs/SKILL_CONTRACT.md`.
 A preset four-persona review that runs as **analysis-only** parallel subagents. Each
 persona gets only the question and the relevant context - never the conversation
 history. That is the anti-anchoring rule, and `council` uses the same one.
+
+**This is council's constructive mode.** Same mechanism - the anti-anchoring rule, the
+second provider when `loop.config.yml` names one (`loop review --role council`), the
+same record in `DECISIONS.md` - with a different stance. The plan router selects
+council for a decision with recorded options; use this mode when the question is a
+feature design rather than a choice between options.
 
 Where `council` is adversarial (Architect / Skeptic / Pragmatist / Critic push against
 each other), `dev-team` is collaborative: each voice answers on its declared domain and

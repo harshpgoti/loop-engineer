@@ -1,6 +1,6 @@
 ---
 name: harness-optimizer
-description: "Tune a harness against pass@k and pass^k with a snapshot before and after each change. Blocked on security-sensitive diffs. Use when a model or prompt change lands."
+description: "Tune a harness against pass@k and pass^k with a snapshot before and after each change; blocked on security-sensitive diffs."
 ---
 
 # Harness Optimizer

@@ -1,6 +1,6 @@
 ---
 name: skill-scout
-description: "Search the local pack and adjacent ecosystems for a skill that already covers a need, vetting external ones for malicious shell or writes. Use before writing a new skill."
+description: "Search the local pack and adjacent ecosystems for a skill that already covers a need, vetting external ones, before writing a new skill."
 ---
 
 # Skill Scout

@@ -1,6 +1,6 @@
 ---
 name: sync-loop-state
-description: Reconciles MEMORY, HANDOFF, TASKS, GATES, COMPACT, and PROD-GAP drift and writes SYNC_REPORT.md. Use when the user types /sync-loop-state or state files look inconsistent.
+description: "Reconcile drift between memory, handoff, tasks, gates and prod-gap state, and write SYNC_REPORT.md."
 ---
 
 # Sync Loop State

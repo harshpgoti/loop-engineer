@@ -36,6 +36,7 @@ import argparse
 import re
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 TASKS_ARCHIVE = "plan/archive/TASKS_DONE.yml"
 DOUBTS_ARCHIVE = "plan/archive/DOUBTS_RESOLVED.md"
@@ -409,7 +410,8 @@ def live_references(workspace: Path) -> set[str]:
         live = graph_index.live_nodes(graph)
         # Depth 3: task -> doubt -> decision -> evidence is the longest real chain.
         return graph_index.reachable_from(graph, live, depth=3)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("state_archive.live_references", _degraded_exc)
         return _live_references_by_scan(workspace)
 
 
@@ -577,7 +579,6 @@ def _record_recall(workspace: Path, term: str, hits: int) -> None:
     So: measure it. If this stays at zero, the archive is not earning its place.
     """
     import json
-    from datetime import date
 
     path = workspace / RECALL_LOG
     try:

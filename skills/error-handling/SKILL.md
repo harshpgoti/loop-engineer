@@ -1,6 +1,6 @@
 ---
 name: error-handling
-description: Cross-stack conventions for shaping internal exceptions into the API error envelope. Typed ApiError, validation-error mapping, no stack traces to users, observability hooks. Pairs with api-design and security-compliance.
+description: "Cross-stack conventions for turning internal exceptions into the API error envelope: typed errors, validation mapping, no stack traces to users."
 ---
 
 # Error Handling

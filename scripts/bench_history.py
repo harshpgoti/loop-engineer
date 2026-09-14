@@ -97,9 +97,6 @@ def _diff(bench_dir: Path, since_days: int) -> str:
     b_signals = baseline["signals"]
     l_signals = latest["signals"]
     for key in ("skills_total", "commands_total"):
-        b_total = sum(v if isinstance(v, int) else 0 for v in [
-            b_signals.get("skills", {}).get("skills_total", 0),
-        ])
         # skills_total/commands_total are at top-level in baseline
         b_top = b_signals.get("skills", {}).get("skills_total", 0) if "skills" in b_signals else 0
         l_top = l_signals.get("skills", {}).get("skills_total", 0) if "skills" in l_signals else 0

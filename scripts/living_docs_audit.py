@@ -18,6 +18,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 from typing import Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,7 +139,8 @@ def _check_outdated_command(text: str, workspace: Path) -> Iterable[Finding]:
         from install_skills import ALIASES
 
         skill_commands.update(ALIASES)
-    except Exception:  # noqa: BLE001 - the check still works without aliases
+    except Exception as _degraded_exc:  # noqa: BLE001 - the check still works without aliases
+        _degraded_note("living_docs_audit._check_outdated_command", _degraded_exc)
         pass
     # Pattern 1: backtick-quoted /cmd - definitely a command.
     # Pattern 2: /cmd at the start of a token. The character before the

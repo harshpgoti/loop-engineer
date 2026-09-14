@@ -1,6 +1,6 @@
 ---
 name: parallel-execution-optimizer
-description: "Decide whether a multi-step run should go sequential or parallel, and how to parallelise safely. Use when a run has more than two or three independent steps."
+description: "Decide whether a run with several independent steps should go sequential or parallel, and how to parallelise it safely."
 ---
 
 # Parallel Execution Optimizer

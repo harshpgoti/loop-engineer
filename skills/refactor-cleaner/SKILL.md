@@ -1,6 +1,6 @@
 ---
 name: refactor-cleaner
-description: "Hunt dead code with knip / depcheck / ts-prune - unused exports, dependencies, unreachable branches - classified SAFE / CAREFUL / RISKY and removed one batch per commit."
+description: "Hunt dead code - unused exports, dependencies, unreachable branches - classified safe, careful or risky, and removed one batch per commit."
 ---
 
 # Refactor Cleaner

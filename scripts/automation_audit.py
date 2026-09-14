@@ -85,7 +85,7 @@ def _walk_manifests(root: Path) -> list[dict[str, Any]]:
         if not path.exists():
             continue
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            json.loads(path.read_text(encoding="utf-8"))  # the manifest must parse
         except (OSError, json.JSONDecodeError):
             continue
         rows.append({"source": f"manifests/{name}", "type": "manifest", "ok": True})

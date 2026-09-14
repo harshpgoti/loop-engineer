@@ -1,6 +1,6 @@
 ---
 name: hookify-rules
-description: "Distill a repeated agent mistake into a rule file, install it in the harness rules directory, and verify it fires. Use when one rule would prevent a clear recurring failure."
+description: "Turn a repeated agent mistake into a rule or hook, install it in the harness, and verify that it fires."
 ---
 
 # Hookify Rules

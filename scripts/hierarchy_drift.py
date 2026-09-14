@@ -19,6 +19,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from plan_paths import slugify
 
@@ -283,7 +284,8 @@ def scope_owned_keys(workspace: Path) -> set[str]:
         for scope in scope_paths.list_scopes(workspace):
             keys |= {normalize_key(k) for k in scope.decision_keys if k}
         return keys
-    except Exception:  # noqa: BLE001 - a workspace without scopes has none
+    except Exception as _degraded_exc:  # noqa: BLE001 - a workspace without scopes has none
+        _degraded_note("hierarchy_drift.scope_owned_keys", _degraded_exc)
         return set()
 
 
@@ -478,7 +480,8 @@ def _scope_bound_ids(main_ws: Path) -> set[str]:
         import scope_paths
 
         return {s.map_id for s in scope_paths.list_scopes(main_ws) if s.map_id}
-    except Exception:  # noqa: BLE001 - a federated workspace has no scopes and needs none
+    except Exception as _degraded_exc:  # noqa: BLE001 - a federated workspace has no scopes and needs none
+        _degraded_note("hierarchy_drift._scope_bound_ids", _degraded_exc)
         return set()
 
 

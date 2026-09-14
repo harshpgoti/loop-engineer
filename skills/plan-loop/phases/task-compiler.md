@@ -50,6 +50,11 @@ block a final integrate-and-verify task - green is promised there, and only ther
 
 - Every task must map to a user-visible outcome, platform capability, risk reduction, or validation need.
 - Every development task needs acceptance criteria, and each one is independently checkable.
+  Number them `AC-1: ...`, `AC-2: ...`; the test that proves a line names its id, and
+  converge reports any id no test names.
+- Set `files:` to the paths the task should touch, and `max_files` / `max_loc` from the
+  plan's estimate. Converge flags a diff over either cap: an oversized change is the
+  strongest predictor of an agent pull request that is never merged (arXiv:2601.15195).
 - Risky tasks need a gate in `GATES.yml`.
 - **Reconcile before compiling.** Run `loop plan-reconcile check`: superseded or
   retired ids cited as live, scope/root mirror divergence, and map-vs-tracker
@@ -88,8 +93,10 @@ Each task should include:
 - status
 - priority
 - blocked_by
-- acceptance
+- acceptance (`AC-n:` numbered)
+- files, max_files, max_loc
 - the seam its tests observe from
+- verified_by - never written by the compiler; `loop verify done` sets it
 
 ## Output (summary only)
 

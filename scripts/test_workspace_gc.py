@@ -128,7 +128,7 @@ class TotalSizeCeiling(unittest.TestCase):
         self.assertEqual([], gc.prune_backups(self.ws, total_budget=1_000_000)["removed"])
 
     def test_oldest_go_first(self):
-        old = self._oneshot("records-20260801T100323Z", 600_000, age_days=30)
+        self._oneshot("records-20260801T100323Z", 600_000, age_days=30)
         new = self._oneshot("records-20260906T100323Z", 600_000, age_days=1)
         gc.prune_backups(self.ws, total_budget=700_000)
         self.assertTrue(new.exists(), "the newest must outlive the oldest")

@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: "Deploy to the chosen cloud, recording every resource created, what it serves, and how to remove it. Use for 'ship this' or 'what can be torn down'."
+description: "Deploy to the chosen cloud with approval, recording every resource created, what it serves, and how to remove it."
 ---
 
 # Deploy

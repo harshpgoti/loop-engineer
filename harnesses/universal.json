@@ -1,1 +1,1 @@
-{"name":"universal","skill_paths":{"user":"~/.agents/skills","project":".agents/skills"},"invocation":"natural-language","trust":"host-defined","hooks":"none"}
+{"name":"universal","skill_paths":{"user":"~/.agents/skills","project":".agents/skills"},"invocation":"natural-language","trust":"host-defined","hooks":"none","library_mode":"index"}

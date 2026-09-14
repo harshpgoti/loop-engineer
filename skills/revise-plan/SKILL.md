@@ -1,6 +1,6 @@
 ---
 name: revise-plan
-description: "Apply a free-form correction or addition to an existing plan, choosing the files that need to change. Use for 'actually X should be Y', 'add a detail I forgot'."
+description: "Apply a free-form correction or addition to an existing plan, choosing the files that change: actually X should be Y."
 ---
 
 # Revise Plan

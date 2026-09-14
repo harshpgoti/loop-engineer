@@ -1,6 +1,6 @@
 ---
 name: chain-bench
-description: "Benchmark the chain's own state as a Markdown report. Use to track chain health, spot regressions, or feed a release-readiness dashboard; run clean for a stable baseline."
+description: "Report the chain's own inventory - skills, commands, roles, plan files, tests - as Markdown. An inventory, not a quality score."
 ---
 
 # Chain Bench
@@ -9,8 +9,10 @@ Inherits `docs/SKILL_CONTRACT.md`.
 
 A small, deterministic benchmark that reads the chain's own state
 (`manifests/`, `skills/`, `commands/`, `state.db`, `plan/`) and emits
-a Markdown report. The report is the single source of truth for "how
-big is the chain right now?"
+a Markdown report of how big the chain is. It is an inventory, not a quality
+measure: a larger or smaller chain is not a better or worse one. Whether the chain
+produces good work is measured by outcomes on real tasks - `loop chain-eval` - and what
+a session cost by its trace - `loop trace`.
 
 ## When to use
 

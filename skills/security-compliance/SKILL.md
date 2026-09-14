@@ -1,6 +1,6 @@
 ---
 name: security-compliance
-description: Reviews product work for security, privacy, sensitive-data handling, tenant isolation, audit logs, secrets, prompt injection, and human approval boundaries. Use during planning, development, review, and release.
+description: "Review work for security, privacy, sensitive data, tenant isolation, audit logs, secrets, prompt injection and approval boundaries."
 ---
 
 # Security Compliance

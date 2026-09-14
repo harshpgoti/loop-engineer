@@ -1,6 +1,6 @@
 ---
 name: learn-curator
-description: "Promote eligible observations past the v2 gate (3+ sessions, 0.8 confidence) into the decision ledger or a skill proposal. Use for 'curate learnings' at session-end."
+description: "Curate repeated observations into doubts, decisions or CONTEXT.md conventions. A skill proposal also needs human approval and a measured eval uplift."
 ---
 
 # Learn Curator
@@ -96,6 +96,9 @@ A candidate observation is eligible when **all** are true:
 - The pattern + evidence contain no sensitive data (regex pre-check).
 - The pattern is not a per-product fact; the candidate is a general
   pattern, not a per-build configuration.
+- **To become a skill**, it also needs measured eval uplift - a higher score on the
+  product's eval cases with the skill than without. Self-generated skills scored 8-12
+  points below having no skills at all (SkillsBench, arXiv:2602.12670).
 
 A candidate that fails the gate stays in `observations.jsonl` and is
 re-evaluated on the next curator run.
@@ -135,10 +138,11 @@ LEARN_CANDIDATE eligible: <pattern>
 
 What should we do?
 
-1. **Stage a promotion record under .loop/pending/** _(recommended)_
-2. Promote directly to memories/MEMORY.md
-3. Defer for the next 30 days
-4. Reject — observation should stay an observation
+1. **Record it as a decision, a doubt, or a `CONTEXT.md` convention** _(recommended)_
+2. Stage a memory promotion under .loop/pending/
+3. Propose a skill - only with two recorded eval runs showing uplift
+   (`promote(..., target="skill", before_run=..., after_run=...)`)
+4. Defer, or reject - the observation stays an observation
 ```
 
 ### 5. Stage the promotion

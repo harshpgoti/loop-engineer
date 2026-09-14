@@ -7,6 +7,8 @@ import argparse
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
+from degraded import manifest_lines as _degraded_manifest_lines  # noqa: E402
 
 from agent_skill_router import run_router as run_agent_router
 from agent_router import run_router as run_role_router
@@ -18,7 +20,7 @@ from memory_paths import ensure_memory_layout, state_db
 from pending_writes import list_pending
 from session_recall import build_query, extract_keywords
 from session_store import init_db, log_session, recent_sessions, search_sessions
-from workspace_utils import resolve_workspace
+from workspace_utils import has_loop_state, normalize_command, resolve_workspace
 
 
 SESSION_META = ".loop/session.json"
@@ -223,14 +225,16 @@ def _collect_state(workspace: Path) -> dict:
         state["askable"] = [d.id for d in _doubts.frontier(workspace, scope=scope)]
         state["waiting"] = len(_doubts.blocked_behind(workspace, scope=scope))
         state["delegated"] = len(_doubts.delegated_doubts(workspace, scope=scope))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._collect_state", _degraded_exc)
         pass
 
     try:
         from freshness import stale_views
 
         state["stale"] = stale_views(workspace)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._collect_state", _degraded_exc)
         pass
 
     try:
@@ -238,7 +242,8 @@ def _collect_state(workspace: Path) -> dict:
 
         state["due"] = len(review_due(workspace))
         state["loose_over"] = len(undated(workspace)) > 10
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._collect_state", _degraded_exc)
         pass
 
     try:
@@ -253,7 +258,8 @@ def _collect_state(workspace: Path) -> dict:
                 f for f in graph_schema.validate(workspace, graph)
                 if f["level"] == graph_schema.ERROR
             ]
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._collect_state", _degraded_exc)
         pass
 
     try:  # a reform updated some plan files but not the others it touches
@@ -262,7 +268,8 @@ def _collect_state(workspace: Path) -> dict:
         state["reconcile"] = [
             f for f in reconcile_check(workspace) if f.get("level") == "blocker"
         ]
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._collect_state", _degraded_exc)
         pass
 
     try:  # what still stands between this build and a release
@@ -273,7 +280,8 @@ def _collect_state(workspace: Path) -> dict:
         # be un-ready about, and saying so every session is noise.
         if find_source_root(workspace) is not None:
             state["launch"] = assess(workspace)["blockers"]
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._collect_state", _degraded_exc)
         pass
 
     try:
@@ -283,7 +291,8 @@ def _collect_state(workspace: Path) -> dict:
         archived = any((workspace / rel).is_file() for rel in (TASKS_ARCHIVE, EVIDENCE_ARCHIVE, DECISIONS_ARCHIVE))
         if archived and not recall_stats(workspace).get("searches"):
             state["archive_hint"] = True
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._collect_state", _degraded_exc)
         pass
 
     return state
@@ -445,7 +454,8 @@ def _scope_block(workspace: Path, command: str | None) -> list[str]:
             "- A change needed in another sub-product: locate it, **ask the user**, then apply it there."
         )
         return lines
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._scope_block", _degraded_exc)
         return []
 
 
@@ -462,6 +472,7 @@ def render_manifest(
     update_status: dict | None = None,
     state: dict | None = None,
     recall: list[dict] | None = None,
+    library_skills: list | None = None,
 ) -> str:
     auto_agent_skills = auto_agent_skills or []
     auto_domain_skills = auto_domain_skills or []
@@ -531,14 +542,13 @@ def render_manifest(
             lines.append(f"- `{rel}` - {trigger}")
 
     if recall:
-        lines.extend(["", "## Recall (past sessions - do not re-ask settled decisions)", ""])
+        # Pointers, not prose: an excerpt is a lossy summary the next session may treat as
+        # the record. The id fetches the whole entry when a recalled session matters.
+        lines.extend(["", "## Recall (past sessions - fetch one with `loop session --id <n>`; do not re-ask settled decisions)", ""])
         for row in recall[:5]:
-            excerpt = (row.get("body") or "").strip().replace("\n", " ")
-            if len(excerpt) > 160:
-                excerpt = excerpt[:160].rstrip() + "..."
             lines.append(
-                f"- `{row.get('created_at', '?')}` `{row.get('command', '?')}` "
-                f"{row.get('title', 'session')}: {excerpt}"
+                f"- `{str(row.get('created_at', '?'))[:10]}` `{row.get('command', '?')}` "
+                f"{row.get('title', 'session')} - `loop session --id {row.get('id', '?')}`"
             )
 
     # One `## Auto` section, not four, and no pointer to a generated file: the
@@ -557,30 +567,47 @@ def render_manifest(
         for kind, names in selected:
             lines.append(f"- **{kind}:** {', '.join(f'`{n}`' for n in names)}")
 
+    # Library skills sit outside every session's context until something names them.
+    # This is that something for the user's own words and the active task.
+    try:
+        from skill_triggers import manifest_block as library_block
+
+        lines.extend(library_block(library_skills or []))
+        from providers import manifest_lines as provider_lines
+
+        lines.extend(provider_lines(workspace, tool))
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle.render_manifest", _degraded_exc)
+        pass
+
     try:
         from eval_suite import manifest_block as evals_block
 
         lines.extend(evals_block(workspace))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle.render_manifest", _degraded_exc)
         pass
 
     try:
         from fog import manifest_block as fog_block
 
         lines.extend(fog_block(workspace))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle.render_manifest", _degraded_exc)
         pass
 
     try:
         from glossary import manifest_block as language_block
 
         lines.extend(language_block(workspace))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle.render_manifest", _degraded_exc)
         pass
 
     try:
         lines.extend(attention_block(workspace, state))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle.render_manifest", _degraded_exc)
         pass
 
     bootstrap = workspace / "plan" / "PLAN_BOOTSTRAP.md"
@@ -601,7 +628,8 @@ def render_manifest(
             from plan_phase import render_phase_block
 
             lines.extend(["", render_phase_block(workspace, heading="## Plan phase")])
-        except Exception:
+        except Exception as _degraded_exc:
+            _degraded_note("session_lifecycle.render_manifest", _degraded_exc)
             pass
 
     # The development counterpart: one phase file and its skills, instead of the
@@ -613,7 +641,8 @@ def render_manifest(
             from build_phase import render_phase_block as render_build_phase
 
             lines.extend(["", render_build_phase(workspace, heading="## Build phase")])
-        except Exception:
+        except Exception as _degraded_exc:
+            _degraded_note("session_lifecycle.render_manifest", _degraded_exc)
             pass
 
     lines.extend(_scope_block(workspace, command))
@@ -630,6 +659,8 @@ def render_manifest(
                 "- Read `spec.md`, `feature-plan.md`, `tasks.md` in that folder during `/develop-product`.",
             ]
         )
+
+    lines.extend(_degraded_manifest_lines())
 
     lines.extend(
         [
@@ -669,7 +700,8 @@ def _auto_maintenance(workspace: Path, state: dict, *, changed: bool) -> list[st
             if product_map_file(workspace).exists():
                 update_ultraplan_status(workspace)
                 actions.append("ultraplan status refreshed")
-        except Exception:
+        except Exception as _degraded_exc:
+            _degraded_note("session_lifecycle._auto_maintenance", _degraded_exc)
             pass
 
     try:  # the task-scoped slice a build session reads instead of the whole files
@@ -677,7 +709,8 @@ def _auto_maintenance(workspace: Path, state: dict, *, changed: bool) -> list[st
 
         if changed and write_context(workspace) is not None:
             actions.append("build context refreshed for the active task")
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._auto_maintenance", _degraded_exc)
         pass
 
     try:  # was: loop pending dedupe
@@ -686,7 +719,8 @@ def _auto_maintenance(workspace: Path, state: dict, *, changed: bool) -> list[st
         dropped = dedupe_pending(workspace)
         if dropped:
             actions.append(f"dropped {len(dropped)} duplicate pending write(s)")
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle._auto_maintenance", _degraded_exc)
         pass
 
     if state.get("due"):
@@ -713,7 +747,8 @@ def _auto_maintenance(workspace: Path, state: dict, *, changed: bool) -> list[st
                 broken = state.get("dangling", 0)
                 if broken:
                     actions.append(f"{broken} dangling reference(s) - run `loop graph dangling`")
-        except Exception:
+        except Exception as _degraded_exc:
+            _degraded_note("session_lifecycle._auto_maintenance", _degraded_exc)
             pass
     elif state.get("dangling"):
         actions.append(
@@ -732,6 +767,10 @@ def _auto_update() -> dict:
         return maybe_auto_update(resolve_app_root(), global_data_home())
     except Exception as exc:
         return {"skip": f"error: {exc.__class__.__name__}"}
+
+
+# Commands that only make sense against an existing plan.
+BUILD_ONLY_COMMANDS = {"/develop-product", "/startup-build-loop"}
 
 
 PLAN_BOOTSTRAP_COMMANDS = {
@@ -772,6 +811,19 @@ def session_start(
     text: str = "",
     skip_recall: bool = False,
 ) -> dict:
+    command = normalize_command(command)
+    if command in BUILD_ONLY_COMMANDS and not has_loop_state(workspace):
+        # Building needs a plan. Seeding memory files into a folder that has none is
+        # how a second, empty product appeared at a real product's root.
+        return {
+            "refused": (
+                f"{workspace} has no Loop state and {command} cannot start a product. "
+                "Run it inside the product workspace (the folder holding plan/main_plan.md), "
+                "pass --workspace, or start with /plan-loop here."
+            ),
+            "hits": 0, "auto_skills": [], "auto_agent_skills": [], "auto_domain_skills": [],
+            "auto_agents": [], "manifest": "", "maintenance": [], "fingerprint": 0.0, "changed": False,
+        }
     ensure_memory_layout(workspace)
     update_status = _auto_update()
     prev_meta = read_meta(workspace)
@@ -820,6 +872,13 @@ def session_start(
         auto_agent_names = prev_meta.get("auto_agent_skills") or []
         auto_domain_names = prev_meta.get("auto_domain_skills") or []
         auto_agents = prev_meta.get("auto_agents") or []
+
+    try:
+        from skill_triggers import match_workspace as match_library
+
+        library_names = match_library(workspace, extra=text)
+    except Exception:  # noqa: BLE001 - a missing trigger index never blocks a session
+        library_names = []
 
     state = _collect_state(workspace)
     maintenance = _auto_maintenance(workspace, state, changed=changed)
@@ -884,14 +943,13 @@ def session_start(
         )
     )
 
-    plan_bootstrap = None
     if text.strip() and _command_bootstraps_plan(command) and _plan_needs_bootstrap(workspace):
         try:
             from plan_idea import bootstrap_plan
 
-            plan_bootstrap = bootstrap_plan(workspace, text.strip())
-        except Exception as exc:
-            plan_bootstrap = {"error": str(exc)}
+            bootstrap_plan(workspace, text.strip())
+        except Exception as exc:  # noqa: BLE001 - reported, never fatal to the session
+            _degraded_note("session_lifecycle.session_start.bootstrap", exc)
 
     manifest_path = workspace / MANIFEST
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -908,6 +966,7 @@ def session_start(
             update_status=update_status,
             state=state,
             recall=hits,
+            library_skills=library_names,
         ),
         encoding="utf-8",
     )
@@ -926,6 +985,7 @@ def session_start(
             "auto_agent_skills": auto_agent_names,
             "auto_domain_skills": auto_domain_names,
             "auto_agents": auto_agents,
+            "library_skills": [name for name, _ in library_names],
             "manifest": MANIFEST,
             "maintenance": maintenance,
             "fingerprint": fingerprint,
@@ -933,6 +993,22 @@ def session_start(
         }
     )
     write_meta(workspace, meta)
+
+    try:
+        import re as _re
+
+        import trace_log
+
+        manifest_text = manifest_path.read_text(encoding="utf-8")
+        found = dict(_re.findall(r"^(PHASE|BUILD PHASE): (\S+)", manifest_text, _re.M))
+        trace_log.span(workspace, "loop.session.start", {
+            "gen_ai.operation.name": "invoke_agent",
+            "loop.command": command, "loop.tool": tool,
+            "loop.plan_phase": found.get("PHASE"), "loop.build_phase": found.get("BUILD PHASE"),
+            "loop.library_skills": ",".join(name for name, _ in library_names) or None,
+        })
+    except Exception as _degraded_exc:  # noqa: BLE001 - tracing never blocks a session
+        _degraded_note("session_lifecycle.session_start.trace", _degraded_exc)
 
     try:
         from event_store import append as append_event
@@ -995,6 +1071,17 @@ def session_end(
     apply: bool = True,
     stage: bool = False,
 ) -> dict:
+    command = normalize_command(command)
+    try:
+        import trace_log
+
+        started = read_meta(workspace).get("started_at")
+        seconds = None
+        if started:
+            seconds = round((datetime.now(timezone.utc) - datetime.fromisoformat(started)).total_seconds(), 1)
+        trace_log.span(workspace, "loop.session.end", {"loop.command": command, "loop.duration_s": seconds})
+    except Exception as _degraded_exc:  # noqa: BLE001 - tracing never blocks a closeout
+        _degraded_note("session_lifecycle.session_end.trace", _degraded_exc)
     ensure_memory_layout(workspace)
     report = propose_updates(workspace)
     review_line = _review_line(report)
@@ -1100,7 +1187,8 @@ def session_end(
                 withdrawn = sum(1 for e in closed["edges"].values() if e.get("closed_at") == _today())
                 if withdrawn:
                     actions.append(f"graph: {withdrawn} reference(s) withdrawn this session")
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle.session_end", _degraded_exc)
         pass
 
     # Compact finished work at the *end* of a session, never at the start - the
@@ -1116,7 +1204,8 @@ def session_end(
                     f"{item['file']}: compacted {len(item['compacted'])} finished entry(ies), "
                     f"-{saved:,} chars (detail in plan/archive/)"
                 )
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle.session_end", _degraded_exc)
         pass
 
     pending = len(list_pending(workspace))
@@ -1145,7 +1234,8 @@ def session_end(
         pruned = prune_sessions(db)
         if pruned:
             actions.append(f"sessions: pruned {pruned} row(s) past retention")
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("session_lifecycle.session_end", _degraded_exc)
         pass
 
     meta = read_meta(workspace)
@@ -1220,7 +1310,10 @@ def main() -> int:
             text=args.text,
             skip_recall=args.skip_recall,
         )
-        print(f"session-start ok")
+        if result.get("refused"):
+            print(f"session-start refused: {result['refused']}")
+            return 3
+        print("session-start ok")
         print(f"  manifest: {result['manifest']}")
         print(f"  recall hits: {result['hits']}")
         if result["auto_skills"]:

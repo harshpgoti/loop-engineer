@@ -1,6 +1,6 @@
 ---
 name: lint
-description: "Run the project's linter. Stack-agnostic via `<workspace>/.loop/dev_config.json`. Invoke when the user types /lint or asks for this workflow."
+description: "Run the project's linter with the command configured in .loop/dev_config.json."
 ---
 
 # lint

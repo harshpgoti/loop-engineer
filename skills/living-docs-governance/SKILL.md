@@ -22,6 +22,9 @@ drift visible so a human (or a `/docs` pass) can act on it.
 - When a reviewer flags that a doc no longer matches the code.
 - As a scheduled cadence (recommended: end of every release, before the
   release-check passes).
+- To tune `AGENTS.md` or `CONTEXT.md` against what agents actually used: `loop probe`
+  reports instruction lines no traced session touched, and folders agents read file by
+  file with no context line naming them.
 
 ### When not to use
 

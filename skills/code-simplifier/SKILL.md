@@ -1,6 +1,6 @@
 ---
 name: code-simplifier
-description: "Behavior-preserving refactor targeting complexity, dead branches, and unclear names. Use for 'simplify the code', after a feature lands, or when a review flags a complexity smell."
+description: "Behaviour-preserving refactor of complexity, dead branches and unclear names, after a feature lands or when review flags a complexity smell."
 ---
 
 # Code Simplifier

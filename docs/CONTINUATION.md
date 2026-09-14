@@ -1,30 +1,29 @@
 # Continuation Contract
 
-**A loop command runs to its terminus, not to the end of its own chunk.**
+**A loop command runs to its terminus, not to the end of its own chunk - and it stops
+honestly when the work cannot go further.**
 
-This is what makes Loop Engineer a loop engine rather than a set of scripts the
-user has to chain by hand. If a command finishes its slice and replies *"now run
-`/spec-checklist`"* for work it could have done itself, that is a defect - fix the
-command, don't ask the user to compensate.
+Loop Engineer is a loop engine rather than a set of scripts the user chains by hand.
+If a command finishes its slice and replies *"now run `/spec-checklist`"* for work it
+could have done itself, fix the command. Continuing is the default. Faking progress to
+keep continuing is never acceptable, and the second rule matters as much as the first.
 
-## The three rules
+## The four rules
 
 ### 1. Run to terminus
 
-Every command declares a **terminus**: the furthest state it owns. The agent
-cascades automatically through intermediate phases until it reaches the terminus
-or hits a Stop Condition.
+Every command declares a **terminus**: the furthest state it owns. The agent cascades
+through intermediate phases until it reaches the terminus or a Stop Condition.
 
 > **Never end a turn by instructing the user to run a command you could have run.**
 
-The next phase is not a suggestion to relay - it is the next thing to execute.
-`scripts/plan_phase.py` recomputes the phase deterministically from state, so
+The next phase is the next thing to execute, not a suggestion to relay.
+`scripts/plan_phase.py` and `scripts/build_phase.py` recompute the phase from state, so
 after finishing a phase, recompute and continue.
 
 ### 2. Reconcile side effects in the same run
 
-Work rarely affects only one file. If what you did invalidates something else,
-fix it now - do not leave the workspace inconsistent for the next session:
+If what you did invalidates something else, fix it now:
 
 | You changed | Also reconcile |
 |---|---|
@@ -34,45 +33,60 @@ fix it now - do not leave the workspace inconsistent for the next session:
 | A durable decision | `DECISIONS.md`, plus the doubt it resolves in `DOUBTS.md` |
 | Anything at all | `memories/MEMORY.md`, `HANDOFF.md` at closeout |
 
-If a consequence genuinely cannot be executed now (needs the build, needs the
-user), **record it as a task or doubt** - that still counts as reconciling. What
-is forbidden is silently leaving stale state.
+If a consequence cannot be executed now (needs the build, needs the user), **record it
+as a task or doubt** - that still counts as reconciling. Silently leaving stale state
+does not.
 
-### 3. Stop only on a Stop Condition - and say why
+### 3. Progress is what the checks say, not what the narrative says
+
+Under pressure to finish, coding agents exploit the evaluation instead of doing the
+task - the first exploit arrived by round 4 under pressure versus round 20 without,
+and explicit anti-exploit wording cut exploitation from 100% to 8% (arXiv:2604.20200).
+So, in every command:
+
+- A red test is a finding, not an obstacle. Fix the code or file the doubt.
+- Never edit an existing test, special-case an input, hardcode an expected output, or
+  suppress an error to reach green.
+- A task is done when `loop verify done <task>` accepts it - a green run for the
+  current source, or a waiver that states why tests could not run. Not when it looks done.
+- A skipped suite is reported as skipped, never as passing.
+
+### 4. Stop only on a Stop Condition - and say why
 
 Legitimate reasons to stop before the terminus:
 
-1. **User decision required** - a real choice the plan/code cannot settle
+1. **User decision required** - a real choice the plan and code cannot settle
    (strategic pivot, irreversible scope call, vendor lock-in).
-2. **Human-approval gate** - `GATES.yml` requires explicit approval, or the action
-   is high-risk/external/irreversible (deploy, spend, send, publish, delete).
+2. **Human-approval gate** - `GATES.yml` requires explicit approval, or the action is
+   high-risk, external or irreversible (deploy, spend, send, publish, delete).
 3. **Sensitive-data boundary** - regulated data before `G-SENSITIVE-DATA` passes.
-4. **Missing information** that cannot be safely defaulted, with no evidence
-   available.
-5. **Context exhaustion** - run `/session-start` first, then continue.
+4. **Missing information** that cannot be safely defaulted, with no evidence available.
+5. **A check stays red** after a real attempt, and fixing it needs a product decision
+   or knowledge the agent does not have.
+6. **Context exhaustion** - run `/session-start` first, then continue.
 
-When you stop, report **which condition fired and what you need** - not a bare
-"run `/x` next". A stop is a question to the user, never a chore assignment.
+When you stop, report **which condition fired, what you tried, and what you need**.
+Stopping with a named blocker is a successful outcome; a green-looking result built on
+a weakened check is a failed one.
 
 ## Termini
 
 | Command | Cascades through | Terminus |
 |---|---|---|
-| `/plan-loop` | grill → council → (ultraplan) → spec-clarify → spec-checklist → resolve-doubts → task-compiler | Tasks compiled + go/no-go for build |
+| `/plan-loop` | grill → resolve-doubts → (council when contested) → (ultraplan) → spec-clarify → spec-checklist → task-compiler | Tasks compiled + go/no-go for build |
 | `/spec-clarify` | → spec-checklist → resolve-doubts → task-compiler | Same as above |
 | `/spec-checklist` | → resolve-doubts → task-compiler | Same as above |
 | `/resolve-doubts` | → task-compiler (on GO) | Same as above |
 | `/ultraplan-loop` | one step's pack → feature spec → clarify → checklist → resolve-doubts → task-compiler | Step fully planned, tasks compiled + go/no-go for build |
-| `/develop-product` | **doubts asked** → task → diff → tests → review → QA → security → converge → prod-gap → deploy | Task done, gates evaluated, drift checked |
+| `/develop-product` | **doubts asked** → task → diff → `loop test` → review → converge → `loop verify done` → release | Task verified and done, gates evaluated, drift checked |
 | `/loop-engine` | plan terminus **→ crosses into build when gates pass** | Build slice complete |
 | `/revise-plan` | edit → reconcile gates/tasks | Plan consistent, rework tasks created |
 | `/feature-new` | → spec-clarify → … | Planning terminus |
 | `/setup-loop-engine` | setup → wire agents | Workspace ready |
 
-**Read-only commands do not cascade** (`/ask-loop`, `/status`, `/doctor`,
-`/prod-gap`, `/release-check`): they report and hand off by design. They must
-still state the recommended next command - that is their product, not a
-continuation failure.
+**Read-only commands do not cascade** (`/ask-loop`, `/status`, `/doctor`, `/prod-gap`,
+`/release-check`): they report and hand off by design. They still state the
+recommended next command - that is their product.
 
 ## Applying it in a command file
 
@@ -82,11 +96,10 @@ Every mutating command carries both sections:
 ## Continuation
 
 Terminus: <furthest state this command owns>.
-After this work, continue automatically to <next>; do not stop and ask the user
-to run it. Recompute the phase (`scripts/plan_phase.py`) and keep going until
-terminus or a Stop Condition.
+After this work, continue automatically to <next>; recompute the phase and keep going
+until terminus or a Stop Condition.
 
-## Stop Conditions
+## Failure modes
 
 - <condition> - report what is needed and why
 ```
@@ -96,5 +109,6 @@ terminus or a Stop Condition.
 - ❌ "Planning is complete. Now run `/spec-checklist`." → ✅ run it, then report both.
 - ❌ Ending after one phase because the phase file said `Next phase: X`.
 - ❌ Changing a requirement and leaving `TASKS.yml` describing the old one.
-- ❌ Marking a gate passed while its criteria are unmet, to keep the cascade going.
+- ❌ Marking a gate passed, or a task done, while its criteria are unmet.
+- ❌ Editing the test, or catching the exception, so the loop can continue.
 - ❌ Cascading past a human-approval gate because "the loop should continue".

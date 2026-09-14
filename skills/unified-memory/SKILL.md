@@ -1,6 +1,6 @@
 ---
 name: unified-memory
-description: "Share durable context and handoffs between coding agents through the local Memory Vault. Use to save work state, resume another agent's task, or search shared project knowledge."
+description: "Share durable context and handoffs between coding agents through the local Memory Vault: save state, resume another agent's task, search knowledge."
 metadata:
   origin: Loop Engineer
 user-invocable: false

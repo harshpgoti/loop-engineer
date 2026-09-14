@@ -275,6 +275,55 @@ research:
   responsibilities that the chain's runtime side (`operations`,
   `cicd-release`) does not cover.
 
+### Round 15 - Evidence review implementation (September 2026)
+
+Implements `docs/LE_RESEARCH_2026-09.md`. The chain's skeleton was kept; volume and
+verification changed.
+
+- **Verified, not claimed.** `scripts/verification.py`: a ledger of test runs against a
+  source fingerprint, `loop verify done` as the only way a task closes, impacted-test
+  selection, and a build router that sends built-but-unverified work back to `test`.
+  Hooks (`hook_protect_tests.py`, `hook_stop_gate.py`, `hook_trace.py`) for Claude Code and
+  Cursor via `loop hooks install`; every other harness keeps the runtime gates.
+- **Master skills to routers.** `plan-loop`, `develop-product` and `loop-engine` went from
+  3,234 / 2,602 / 2,573 words to under 600 each; the phase files carry the procedure.
+  AGENTS.md rule #10 now says a red test is a finding. The continuation contract separates
+  "keep going" from "fake progress".
+- **Skill tiers, nothing deleted.** `manifests/skill_triggers.json`: 38 core, 90 library
+  with signals. Descriptions capped at 25 words (79 rewritten, the stock router suffix
+  dropped). Per-harness `library_mode`: hidden, short or index. `loop skills find`.
+- **Council on contested decisions.** A doubt with `Options:` routes to council; the
+  default after grill is the feature spec.
+- **Learned skills need eval uplift**; memory, decision, doubt and context promotions do not.
+- **Safeguard hook** blocks credential values and destructive commands and reports the rest;
+  `skills/safeguard/SKILL.md` reviews structure, not keywords.
+- **Review as refutation**, on a second provider when configured (`scripts/providers.py`).
+- **Mid-build clarification** (`loop plan-check`), **typed memory** (`[rule]` never rotates),
+  **size caps and duplicate-work checks** in converge, **executable constraints**
+  (`loop check`, run by `/commit`), **loud failures** (`scripts/degraded.py`, 40 silent
+  router and lifecycle fallbacks now reported in the manifest), **mutation scores**
+  (`loop mutation`), **trace** and **context probe** (`loop probe`), recall date windows.
+- **Outcome evals for the loop itself.** `scripts/chain_eval.py`: fixture products, code
+  graders, reference solutions, pass^k; `loop chain-eval --reference` in CI, agent runs
+  nightly when a key is configured. `chain-bench` is reframed as inventory.
+- **Bugs fixed.** Git Bash rewrote `/develop-product` into a Windows path in 7 of 8 real
+  sessions; commands are now normalised. Workspace resolution walks up to the nearest
+  `plan/main_plan.md` or `.loop-engineer/` child and never seeds a build into an empty
+  folder. CI runs on Windows as well as Ubuntu.
+
+### Round 15b - Second pass
+
+Closed what round 15 left partial: every skill body under 1,000 words (detail moved to
+`references/details.md`, audits enforce words with no waivers); acceptance ids, file lists
+and size caps from the task compiler; all 94 silent fallbacks reported; nine outcome-eval
+tasks on eight fixtures; phase, token and duration tracing (`loop trace`); `loop review`
+actually runs the second provider; `plan-check` runs on the diff inside `loop check` and
+converge; the worker is the default isolated runner when configured; recall returns
+pointers; dev-team is council's constructive mode. The dead-code pass removed 34 unused
+imports and empty f-strings, fixed four crashes that predated the round (`date` unimported
+in `deployment_plan`, `prod_gap`, `status`; `prod_gap` undefined in `release_check`), and
+added `ruff` to CI so that class of bug fails the build.
+
 ## State of the chain after round 14
 
 

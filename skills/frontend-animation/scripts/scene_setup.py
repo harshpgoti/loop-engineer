@@ -32,7 +32,7 @@ Features:
 
 import argparse
 import sys
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 
 class R3FSceneSetup:

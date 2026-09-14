@@ -16,6 +16,7 @@ Writes nothing.
 from __future__ import annotations
 
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 
 EMPTY: dict = {"role": None, "children": 0, "parent": None, "lines": [], "blockers": []}
@@ -31,12 +32,14 @@ def readiness(workspace: Path) -> dict:
         import scope_paths as sp
         import scope_state
         import contracts as ct
-    except Exception:  # noqa: BLE001 - readiness must never break a status call
+    except Exception as _degraded_exc:  # noqa: BLE001 - readiness must never break a status call
+        _degraded_note("scope_readiness.readiness", _degraded_exc)
         return dict(EMPTY)
 
     try:
         scopes = sp.list_scopes(workspace)
-    except Exception:  # noqa: BLE001
+    except Exception as _degraded_exc:  # noqa: BLE001
+        _degraded_note("scope_readiness.readiness", _degraded_exc)
         return dict(EMPTY)
     if not scopes:
         return dict(EMPTY)
@@ -85,5 +88,6 @@ def readiness(workspace: Path) -> dict:
 def _summaries(workspace: Path, scope_state) -> list[str]:
     try:
         return [row.line() for row in scope_state.summarize(workspace)]
-    except Exception:  # noqa: BLE001
+    except Exception as _degraded_exc:  # noqa: BLE001
+        _degraded_note("scope_readiness._summaries", _degraded_exc)
         return []

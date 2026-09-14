@@ -1,6 +1,6 @@
 ---
 name: spec-clarify
-description: "Structured clarification for the active feature spec. Invoke when the user types /spec-clarify or asks for this workflow."
+description: "Turn the active feature spec's open questions into answered clarifications, asking only what blocks."
 ---
 
 # spec-clarify

@@ -1,6 +1,6 @@
 ---
 name: ultraplan-loop
-description: "Deep per-step planning for **platform-scale** products (multiple sub-products / AI agents). Invoke when the user types /ultraplan-loop or asks for this workflow."
+description: "Deep per-step planning for platform-scale products with several sub-products or agents, one step per session."
 ---
 
 # ultraplan-loop

@@ -1,6 +1,6 @@
 ---
 name: config-gc
-description: "Find configuration nothing references any more - env vars, feature flags, build settings, dependency entries - and emit a deletion report. Use when config has grown unboundedly."
+description: "Find configuration nothing references any more - env vars, feature flags, build settings, dependency entries - and report what can be deleted."
 ---
 
 # Config GC

@@ -26,6 +26,7 @@ import argparse
 import re
 from datetime import date
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 BUILD_CONTEXT_FILE = "plan/BUILD_CONTEXT.md"
 
@@ -256,7 +257,8 @@ def _blocking_doubts(workspace: Path) -> list:
         from doubts import blocking_doubts, selected_scope
 
         return blocking_doubts(workspace, scope=selected_scope(workspace))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("task_context._blocking_doubts", _degraded_exc)
         return []
 
 
@@ -414,7 +416,8 @@ def write_context(workspace: Path) -> Path | None:
             workspace=workspace,
             command="loop session-start",
         )
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("task_context.write_context", _degraded_exc)
         pass  # an unstamped view reads as stale, which is the safe direction
     return path
 

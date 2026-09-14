@@ -1,6 +1,6 @@
 ---
 name: feature-new
-description: "Create a numbered feature spec folder and set it as the active feature. Invoke when the user types /feature-new or asks for this workflow."
+description: "Create a numbered feature spec folder and make it the active feature."
 ---
 
 # feature-new

@@ -24,7 +24,7 @@ from setup_options import (
     print_memory_mode_menu,
     resolve_workspace_path,
 )
-from workspace_utils import ROOT, load_config, normalize_path, save_config
+from workspace_utils import ROOT, load_config, save_config
 
 
 STARTER_FILES = [

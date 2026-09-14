@@ -1,6 +1,6 @@
 ---
 name: cicd-release
-description: "Builds and validates CI/CD and release readiness: GitHub Actions, Docker, migrations, staging deploys, smoke tests, rollback, monitoring, and release gates. Use for deployment and release work."
+description: "Build and validate CI/CD and release readiness: pipelines, containers, migrations, staging deploys, smoke tests, rollback, monitoring, release gates."
 user-invocable: false
 ---
 

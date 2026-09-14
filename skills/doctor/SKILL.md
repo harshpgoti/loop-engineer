@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: Health-checks the Loop Engineering OS runtime and active product workspace, writing DOCTOR.md with errors and warnings. Use when the user types /doctor or asks if setup is healthy.
+description: "Health-check the Loop runtime and the active workspace and write DOCTOR.md with errors and warnings. Use when setup looks broken."
 ---
 
 # Doctor

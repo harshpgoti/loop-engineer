@@ -1,6 +1,6 @@
 ---
 name: network-troubleshooter
-description: Read-only OSI-layer diagnosis. L1/L2/L3/L4/L7, then DNS, then policy. Evidence-based root cause. Recommends narrow allow rules instead of disabling ACLs. Use when a service is unreachable, slow, or behaving differently from the topology.
+description: "Read-only OSI-layer diagnosis of an unreachable or slow service, ending in an evidence-based root cause and narrow allow rules."
 ---
 
 # Network Troubleshooter

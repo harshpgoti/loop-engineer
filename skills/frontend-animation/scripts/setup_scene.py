@@ -6,7 +6,6 @@ Generates boilerplate Three.js scene code with customizable options.
 """
 
 import argparse
-import os
 from pathlib import Path
 
 

@@ -1,6 +1,6 @@
 ---
 name: eval-loop
-description: "Score the golden cases, record the run, and let the failure pattern pick what to build next. Use for 'did that make it worse' or a blocked eval gate."
+description: "Score the golden cases, record the run, compare it with the last one, and let the failure pattern pick what to build next."
 ---
 
 # Eval Loop

@@ -160,6 +160,11 @@ def candidates(root: Path) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # The report prints the sequences it repairs (`→`, `§`); on a Windows console or a
+    # redirected stream Python encodes stdout as cp1252 and the report itself crashed.
+    from workspace_utils import console_utf8
+
+    console_utf8()
     parser = argparse.ArgumentParser(description="Repair double-encoded text in place.")
     parser.add_argument("--root", default=str(ROOT))
     parser.add_argument("--apply", action="store_true")

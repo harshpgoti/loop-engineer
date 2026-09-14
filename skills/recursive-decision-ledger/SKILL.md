@@ -1,6 +1,6 @@
 ---
 name: recursive-decision-ledger
-description: "Append to the ledger for a decision that recurs across sessions: prior winners, fresh evidence, search space, promotion gates. Use when the same choice is revisited."
+description: "Keep a ledger for a decision revisited across sessions: prior winners, fresh evidence, search space, promotion gates."
 ---
 
 # Recursive Decision Ledger

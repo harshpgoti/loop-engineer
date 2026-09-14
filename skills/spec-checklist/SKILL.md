@@ -1,6 +1,6 @@
 ---
 name: spec-checklist
-description: "Validate active feature spec quality before feature-plan and tasks. Invoke when the user types /spec-checklist or asks for this workflow."
+description: "Validate the active feature spec's completeness and testability before the feature plan and tasks are compiled."
 ---
 
 # spec-checklist

@@ -1,6 +1,6 @@
 ---
 name: chain-catalog
-description: "Render the whole chain surface - skills, commands, roles, capabilities, profiles, harnesses - as one Markdown catalog. Use to onboard a maintainer or discover what exists."
+description: "Render the whole chain surface - skills, commands, roles, capabilities, profiles, harnesses - as one Markdown catalog for maintainers."
 ---
 
 # Chain Catalog

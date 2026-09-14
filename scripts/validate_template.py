@@ -620,10 +620,14 @@ def check_main_loop_coverage(errors: list[str]) -> None:
             errors.append(
                 f"main loop gap: none of {MAIN_LOOP_COMMANDS} mention {feature!r}"
             )
+    # Each master command used to carry a "Cycle checklist" table restating every step,
+    # beside two more copies of the same procedure - 2,500-3,200 words loaded every run.
+    # The routers now carry one table mapping computed phase (or state) to the one file
+    # that runs it; that table is what keeps every step reachable, so it is what is checked.
     for rel in MAIN_LOOP_COMMANDS:
         text = (ROOT / rel).read_text(encoding="utf-8", errors="ignore")
-        if "Cycle checklist" not in text:
-            errors.append(f"main loop command missing cycle checklist: {rel}")
+        if "Cycle checklist" not in text and not re.search(r"^\|\s*(Phase|State)\s*\|", text, re.M):
+            errors.append(f"main loop command has neither a cycle checklist nor a phase router table: {rel}")
 
 
 def check_capability_registry(errors: list[str]) -> None:

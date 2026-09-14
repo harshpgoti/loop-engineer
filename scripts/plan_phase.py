@@ -14,6 +14,7 @@ Phases, in loop order:
 from __future__ import annotations
 
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 # Phase name -> phase file, relative to the app's skills dir.
 PHASE_FILES = {
@@ -74,7 +75,8 @@ def _is_platform(workspace: Path) -> bool:
         if not path.exists():
             return False
         return SCALE_PLATFORM in path.read_text(encoding="utf-8", errors="ignore").lower()
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("plan_phase._is_platform", _degraded_exc)
         return False
 
 
@@ -83,7 +85,8 @@ def _ultraplan_incomplete(workspace: Path) -> bool:
         from ultraplan_harness import find_next_incomplete
 
         return find_next_incomplete(workspace) is not None
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("plan_phase._ultraplan_incomplete", _degraded_exc)
         return False
 
 
@@ -92,7 +95,8 @@ def _active_feature(workspace: Path) -> dict | None:
         from feature_paths import read_active_feature
 
         return read_active_feature(workspace)
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("plan_phase._active_feature", _degraded_exc)
         return None
 
 
@@ -113,7 +117,25 @@ def _has_open_doubts(workspace: Path) -> bool:
         from doubts import frontier, selected_scope
 
         return bool(frontier(workspace, scope=selected_scope(workspace)))
-    except Exception:
+    except Exception as _degraded_exc:
+        _degraded_note("plan_phase._has_open_doubts", _degraded_exc)
+        return False
+
+
+def _contested(workspace: Path) -> bool:
+    """True when an open decision records two or more live options.
+
+    Council used to follow grill on every plan. Role personas did not improve accuracy
+    (arXiv:2311.10054) and same-model debate does not reliably beat self-consistency
+    (Smit et al., ICML 2024). Structured disagreement earns its cost on a contested
+    decision, so that is what selects it - declared on the doubt, not judged.
+    """
+    try:
+        from doubts import parse, selected_scope
+
+        return any(d.is_open and len(d.options) >= 2 for d in parse(workspace, scope=selected_scope(workspace)))
+    except Exception as _degraded_exc:
+        _degraded_note("plan_phase._contested", _degraded_exc)
         return False
 
 
@@ -140,6 +162,8 @@ def compute_plan_phase(workspace: Path) -> dict:
 
     if not initialized:
         phase, reason = "grill", "product plan is UNINITIALIZED - grill product inputs first"
+    elif _contested(workspace):
+        phase, reason = "council", "an open decision records two or more live options - pressure-test it before choosing"
     elif _has_open_doubts(workspace):
         # Ahead of the feature spec and of packing the next row. A blocking doubt is a
         # question the plan already knows it cannot answer for itself, and each carries
@@ -166,7 +190,7 @@ def compute_plan_phase(workspace: Path) -> dict:
     elif feature:
         phase, reason = "task-compiler", "active feature spec checklist is Ready - compile tasks"
     else:
-        phase, reason = "council", "plan initialized, no active feature - council-review before the feature spec"
+        phase, reason = "spec-clarify", "plan initialized, no active feature - create the feature spec (`loop feature new`)"
 
     pipeline = ["grill"]
     pipeline.append("council")

@@ -8,7 +8,16 @@ on:
 
 jobs:
   chain:
-    runs-on: ubuntu-latest
+    # Windows runs under Git Bash: that is where `/develop-product` was being rewritten
+    # into `C:/Program Files/Git/develop-product`, and Ubuntu alone could never catch it.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python
@@ -16,28 +25,34 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install pyyaml jsonschema
+        run: pip install pyyaml jsonschema ruff
+      - name: Undefined names, unused imports and variables
+        run: ruff check scripts skills tools --select F401,F541,F811,F821,F841 --no-cache
       - name: Skill audit
         run: python scripts/skill_audit.py
+      - name: Skill tiers
+        run: python scripts/skill_triggers.py check
       - name: Agent registry
         run: python scripts/agent_registry.py
       - name: Self-audit
         run: python scripts/self_audit.py
       - name: Command-template audit
         run: python scripts/command_audit.py --check
-      - name: E7 hook smoke
+      - name: Safeguard hook smoke
         run: |
           echo '{"tool_name":"Bash","tool_input":{"command":"git status"}}' | python scripts/safeguard_hook.py
-          echo "expected exit 0"
+      - name: Command normalization smoke (MSYS path conversion)
+        run: |
+          python -c "import sys; sys.path.insert(0, 'scripts'); from workspace_utils import normalize_command as n; assert n('C:/Program Files/Git/develop-product') == '/develop-product'; print('ok')"
       - name: Unit tests
         run: python -m unittest discover -s scripts -p "test_*.py"
       - name: Chain bench
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: matrix.os == 'ubuntu-latest' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           python scripts/bench_history.py --workspace . --append --kind release
           python scripts/bench_history.py --workspace . --diff
       - name: Upload bench
-        if: always()
+        if: always() && matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
         with:
           name: chain-bench

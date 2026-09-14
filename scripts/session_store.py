@@ -6,6 +6,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 
 SCHEMA = """
@@ -101,40 +102,51 @@ def log_session(
         conn.close()
 
 
-def search_sessions(db_path: Path, query: str, limit: int = 20) -> list[dict]:
+def search_sessions(db_path: Path, query: str, limit: int = 20, since: str | None = None) -> list[dict]:
+    """FTS search, optionally bounded to sessions on or after `since` (ISO date).
+
+    Temporal questions are where agent memory is weakest - temporal accuracy lags humans
+    by 50 points on the long-term memory benchmarks (LongMemEval) - so recall can be
+    scoped to a window instead of ranking August beside yesterday.
+    """
     if not db_path.exists():
         return []
     conn = connect(db_path)
     try:
+        window = " AND s.created_at >= ?" if since else ""
+        params = (query, since, limit) if since else (query, limit)
         rows = conn.execute(
-            """
+            f"""
             SELECT s.id, s.created_at, s.workspace, s.command, s.title, s.body, s.tags
             FROM sessions_fts f
             JOIN sessions s ON s.id = f.rowid
-            WHERE sessions_fts MATCH ?
+            WHERE sessions_fts MATCH ?{window}
             ORDER BY rank
             LIMIT ?
             """,
-            (query, limit),
+            params,
         ).fetchall()
         return [dict(row) for row in rows]
     finally:
         conn.close()
 
 
-def recent_sessions(db_path: Path, limit: int = 10) -> list[dict]:
+def recent_sessions(db_path: Path, limit: int = 10, since: str | None = None) -> list[dict]:
     if not db_path.exists():
         return []
     conn = connect(db_path)
     try:
+        window = "WHERE created_at >= ?" if since else ""
+        params = (since, limit) if since else (limit,)
         rows = conn.execute(
-            """
+            f"""
             SELECT id, created_at, workspace, command, title, body, tags
             FROM sessions
+            {window}
             ORDER BY id DESC
             LIMIT ?
             """,
-            (limit,),
+            params,
         ).fetchall()
         return [dict(row) for row in rows]
     finally:
@@ -179,7 +191,8 @@ def recent_sessions_chunk(workspace: Path, limit: int = 4000, *, sessions: int =
             return ""
         init_db(db)
         rows = recent_sessions(db, limit=sessions)
-    except Exception:  # noqa: BLE001 - a router must not fail on an unreadable db
+    except Exception as _degraded_exc:  # noqa: BLE001 - a router must not fail on an unreadable db
+        _degraded_note("session_store.recent_sessions_chunk", _degraded_exc)
         return ""
     parts = []
     for row in rows:
