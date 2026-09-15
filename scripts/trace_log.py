@@ -35,8 +35,11 @@ def redact(text: str, limit: int = 160) -> str:
 
 
 def session_id(workspace: Path) -> str:
+    path = workspace / ".loop" / "session.json"
+    if not path.is_file():
+        return ""
     try:
-        meta = json.loads((workspace / ".loop" / "session.json").read_text(encoding="utf-8"))
+        meta = json.loads(path.read_text(encoding="utf-8"))
         return str(meta.get("started_at") or "")
     except Exception as _degraded_exc:  # noqa: BLE001
         _degraded_note("trace_log.session_id", _degraded_exc)

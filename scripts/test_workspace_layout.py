@@ -20,7 +20,7 @@ import workspace_utils as wu
 
 class LoopHomeSandbox(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp(prefix="loop-layout-test-"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="loop-layout-test-")).resolve()
         self._prev = os.environ.get("LOOP_ENGINEER_HOME")
         os.environ["LOOP_ENGINEER_HOME"] = str(self.tmp)
 

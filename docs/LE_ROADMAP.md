@@ -303,9 +303,8 @@ verification changed.
   (`loop check`, run by `/commit`), **loud failures** (`scripts/degraded.py`, 40 silent
   router and lifecycle fallbacks now reported in the manifest), **mutation scores**
   (`loop mutation`), **trace** and **context probe** (`loop probe`), recall date windows.
-- **Outcome evals for the loop itself.** `scripts/chain_eval.py`: fixture products, code
-  graders, reference solutions, pass^k; `loop chain-eval --reference` in CI, agent runs
-  nightly when a key is configured. `chain-bench` is reframed as inventory.
+- `chain-bench` is reframed as inventory. (An outcome-eval harness for the loop itself,
+  `chain_eval.py`, was added in this round and removed afterwards as unneeded.)
 - **Bugs fixed.** Git Bash rewrote `/develop-product` into a Windows path in 7 of 8 real
   sessions; commands are now normalised. Workspace resolution walks up to the nearest
   `plan/main_plan.md` or `.loop-engineer/` child and never seeds a build into an empty

@@ -392,21 +392,6 @@ def cmd_providers(args: argparse.Namespace) -> int:
     return run_script("providers.py", tail)
 
 
-def cmd_chain_eval(args: argparse.Namespace) -> int:
-    tail: list[str] = []
-    if args.agent_cmd:
-        tail += ["--agent-cmd", args.agent_cmd]
-    for flag in ("reference", "keep", "validate", "json"):
-        if getattr(args, flag):
-            tail.append(f"--{flag}")
-    if args.k:
-        tail += ["--k", str(args.k)]
-    for task in args.tasks or []:
-        tail += ["--task", task]
-    tail += ["--timeout", str(args.timeout)]
-    return run_script("chain_eval.py", tail)
-
-
 def cmd_plan_check(args: argparse.Namespace) -> int:
     tail = [*(["--plan", args.plan] if args.plan else []), *(["--text", args.text] if args.text else [])]
     if args.json:
@@ -1210,16 +1195,6 @@ def build_parser() -> argparse.ArgumentParser:
     providers_p.add_argument("--workspace", default=argparse.SUPPRESS)
     providers_p.set_defaults(func=cmd_providers)
 
-    chain_eval_p = sub.add_parser("chain-eval", help="Outcome evals for the loop itself: fixture tasks, code graders, pass^k.")
-    chain_eval_p.add_argument("--agent-cmd", default="")
-    chain_eval_p.add_argument("--reference", action="store_true")
-    chain_eval_p.add_argument("--k", type=int, default=None)
-    chain_eval_p.add_argument("--task", action="append", dest="tasks")
-    chain_eval_p.add_argument("--timeout", type=int, default=1800)
-    chain_eval_p.add_argument("--keep", action="store_true")
-    chain_eval_p.add_argument("--validate", action="store_true")
-    chain_eval_p.add_argument("--json", action="store_true")
-    chain_eval_p.set_defaults(func=cmd_chain_eval)
 
     plan_check_p = sub.add_parser("plan-check", help="What an implementation plan names that the spec and task never do.")
     plan_check_p.add_argument("--plan", default="", help="File holding the implementation plan.")

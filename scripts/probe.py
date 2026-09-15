@@ -7,8 +7,7 @@ SWE-bench Verified from 25.5% to 33.0%, entirely through coverage - agents found
 right files (arXiv:2606.20512). The one context-file effect the ETH study measured was
 naming a non-obvious tool (arXiv:2602.11988).
 
-This reads `.loop/trace.jsonl` (written by the post-tool hook and by `loop chain-eval`
-runs) and the workspace's context files, then reports:
+This reads `.loop/trace.jsonl` (written by the post-tool hook) and the workspace's context files, then reports:
 
 - **unused lines** - instructions whose commands, paths or identifiers no traced tool
   call ever touched: candidates to delete, or to reword so they are found;
@@ -109,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, indent=2))
         return 0
     if not result["enough_trace"]:
-        print(f"probe: only {result['spans']} traced tool call(s); need {MIN_SPANS}. Install hooks (`loop hooks install`) or run `loop chain-eval`, then probe again.")
+        print(f"probe: only {result['spans']} traced tool call(s); need {MIN_SPANS}. Install hooks (`loop hooks install`), work a few sessions, then probe again.")
         return 0
     print(f"probe: {result['spans']} traced calls; {result['instructions_used']} instruction line(s) used.")
     for row in result["unused"][:15]:

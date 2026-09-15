@@ -146,13 +146,14 @@ def drift(workspace: Path, *, limit: int = 5) -> list[Drift]:
         return []
 
     results = {word: Drift(word=word, canonical=canonical) for _, word, canonical in watch}
+    root = workspace.resolve()
     for path in surface_files(workspace):
         try:
             lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
         except OSError:
             continue
         try:
-            display = path.relative_to(workspace).as_posix()
+            display = path.relative_to(root).as_posix()
         except ValueError:
             display = path.name
         for number, line in enumerate(lines, start=1):

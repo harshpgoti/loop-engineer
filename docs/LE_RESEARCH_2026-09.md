@@ -32,7 +32,7 @@ same context saving without deleting anything.
 | U8 constraints | `scripts/constraints.py`, `/commit` runs it |
 | U9 loud failures | `scripts/degraded.py`, 40 handlers in the routers and lifecycle |
 | U10 bugs | `workspace_utils.normalize_command`, `find_workspace`, refusal to seed an empty folder |
-| A1/A4 evals | `scripts/chain_eval.py`, `evals/chain/`, `.github/workflows/chain-eval.yml` |
+| A1/A4 evals | Built, then removed at the owner's request - not needed for this repo |
 | A2 trace | `scripts/trace_log.py`, `hook_trace.py` |
 | A3 duplicates | `feature_converge._duplicates` |
 | A5 mutation | `scripts/mutation.py` |

@@ -10,9 +10,8 @@ Inherits `docs/SKILL_CONTRACT.md`.
 A small, deterministic benchmark that reads the chain's own state
 (`manifests/`, `skills/`, `commands/`, `state.db`, `plan/`) and emits
 a Markdown report of how big the chain is. It is an inventory, not a quality
-measure: a larger or smaller chain is not a better or worse one. Whether the chain
-produces good work is measured by outcomes on real tasks - `loop chain-eval` - and what
-a session cost by its trace - `loop trace`.
+measure: a larger or smaller chain is not a better or worse one. What a session cost
+is in its trace - `loop trace`.
 
 ## When to use
 

@@ -90,7 +90,6 @@ and gates. They report and name the next command; they do not cascade.
 | Hard enforcement where verified | `scripts/install_hooks.py` (Claude Code, Cursor) |
 | Degraded runtime steps surfaced | `scripts/degraded.py` -> `## Degraded` in the manifest |
 | Trace of tools, phases, tokens, duration | `scripts/trace_log.py` (`loop trace`) |
-| Outcome evals of the loop itself | `scripts/chain_eval.py` (`loop chain-eval`) |
 
 ## Validation
 
@@ -98,7 +97,6 @@ and gates. They report and name the next command; they do not cascade.
 python scripts/validate_template.py
 python scripts/skill_audit.py
 python scripts/skill_triggers.py check
-python scripts/chain_eval.py --reference
 python scripts/validate_outputs.py --workspace <product-workspace>
 ```
 

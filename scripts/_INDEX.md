@@ -1,6 +1,6 @@
 # scripts/
 
-131 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
+130 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
 
 | Script | Purpose |
 |---|---|
@@ -16,7 +16,6 @@
 | `capabilities.py` | Inspect and validate Loop's capability registry and install profiles |
 | `chain_bench.py` | Chain benchmark: measure the chain's own behaviour over time |
 | `chain_catalog.py` | Chain catalog: a single command that emits the full chain surface as one |
-| `chain_eval.py` | Outcome evals for the loop itself: real tasks, code-based graders, pass^k |
 | `cloud_inventory.py` | What this product has actually created in a cloud account, and why |
 | `codehealth.py` | Code-health snapshot for the active workspace |
 | `command_audit.py` | Audit the chain's commands against `docs/CONTEXT_FILE_STANDARD.md` |

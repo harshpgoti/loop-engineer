@@ -530,7 +530,7 @@ def _replace_with_retry(src: Path, dst: Path, attempts: int = 5) -> bool:
             # A read-only destination denies the swap permanently, not transiently.
             try:
                 if dst.exists():
-                    os.chmod(dst, stat.S_IWRITE)
+                    os.chmod(dst, dst.stat().st_mode | stat.S_IWRITE | stat.S_IREAD)
             except OSError:
                 pass
             time.sleep(0.05 * (attempt + 1))
@@ -574,7 +574,7 @@ def _write_router(dst: Path, body: str) -> None:
     tmp.write_text(body, encoding="utf-8")
     if not _replace_with_retry(tmp, target):
         try:
-            os.chmod(target, stat.S_IWRITE)
+            os.chmod(target, target.stat().st_mode | stat.S_IWRITE | stat.S_IREAD)
         except OSError:
             pass
         try:

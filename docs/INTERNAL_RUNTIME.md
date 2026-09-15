@@ -30,7 +30,7 @@ free-form model edits:
 - the verification ledger (`loop test`, `loop verify`), impacted tests, and mutation scores
 - executable constraints (`loop check`) and plan checks against the spec (`loop plan-check`)
 - skill tiers and search (`loop skills find`), hook wiring (`loop hooks`), provider config
-- the trace, the context probe, and the loop's own outcome evals (`loop chain-eval`)
+- the trace and the context probe (`loop trace`, `loop probe`)
 
 The shell bridge is an implementation detail. Command and skill files may invoke it; normal
 user documentation must not require users to chain runtime commands.

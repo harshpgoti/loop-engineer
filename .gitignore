@@ -36,8 +36,3 @@ __pycache__/
 # Generated skills distribution target (source of truth is skills/)
 /.agents/
 
-# Chain-eval fixtures are tiny product workspaces and must ship their .loop/ and memories/
-!/evals/chain/fixtures/*/.loop/
-!/evals/chain/fixtures/*/memories/
-# Chain-eval reports are local results, not source
-/evals/chain/runs/

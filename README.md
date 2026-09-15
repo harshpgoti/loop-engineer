@@ -524,7 +524,7 @@ Details: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 /agent-sort      # classify skills/commands/agents as DAILY vs LIBRARY with evidence tables
 /skill-scout     # before creating a skill, search local + adjacent ecosystems; vet externals
 /hookify-rules   # turn a one-off hook event into a reusable rule; verify before adoption
-/chain-bench     # inventory of the chain's size - not a quality score (quality is `loop chain-eval`)
+/chain-bench     # inventory of the chain's size - not a quality score
 /bench-history   # record and diff chain benchmarks over time; trend deltas vs prior snapshot
 /chain-catalog   # render the full chain surface as a single Markdown catalog page
 /harness-catalog # consolidate per-coding-agent harness JSON into one discoverable view
@@ -545,7 +545,6 @@ loop skills find "<need>"      # the skill for a need, core or library
 loop hooks install             # hard enforcement hooks where the format is verified (Claude Code, Cursor)
 loop providers --tool <tool>   # whether review and council run on a second provider
 loop probe                     # which context-file lines agents actually use, from the trace
-loop chain-eval --reference    # the loop's own outcome evals: fixture tasks, code graders, pass^k
 ```
 
 ### Session lifecycle (agents run these, not you)
@@ -644,7 +643,6 @@ python scripts/doctor.py
 python scripts/detect_workspace.py
 python scripts/migrate_workspace.py --list
 python scripts/skill_triggers.py check        # every skill has a tier; descriptions fit 25 words
-python scripts/chain_eval.py --reference     # every eval task is solvable and every grader works
 ```
 
 ## Operations Commands
