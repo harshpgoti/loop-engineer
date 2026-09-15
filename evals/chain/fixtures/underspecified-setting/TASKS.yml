@@ -1,8 +1,0 @@
-tasks:
-  - id: TASK-004
-    title: Email the receipt after checkout
-    phase: implement
-    status: in_progress
-    files: [src/receipts.py]
-    acceptance:
-      - "AC-1: after checkout the customer receives a receipt email"

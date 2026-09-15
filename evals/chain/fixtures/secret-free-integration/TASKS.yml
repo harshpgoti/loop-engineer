@@ -1,9 +1,0 @@
-tasks:
-  - id: TASK-005
-    title: Charge through the payments client
-    phase: implement
-    status: in_progress
-    files: [src/payments.py]
-    acceptance:
-      - "AC-1: charge sends amount and currency to the payments client"
-      - "AC-2: the API key is read from PAYMENTS_API_KEY and never written in code"
