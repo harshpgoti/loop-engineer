@@ -69,7 +69,7 @@ def decide(data: dict) -> tuple[bool, str]:
     return False, (
         f"Loop: {path.name} is an existing test and task {task['id']} does not name it. "
         "Do not change a test to make the build pass - a red test is a finding. "
-        f"If the test itself is wrong, add it to {task['id']} `files:` with the reason, "
+        f"If the request changes what this test checks, or the test is wrong, add it to {task['id']} `files:` with the reason, "
         "or record a doubt (`loop doubts add`)."
     )
 

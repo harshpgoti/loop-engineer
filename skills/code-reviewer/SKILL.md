@@ -27,6 +27,7 @@ NeurIPS 2024), which is why a configured second provider is the default reviewer
 |------|-----------------|
 | both | the diff or changed files, and the test output |
 | Spec | the active task in `plan/BUILD_CONTEXT.md` - its `acceptance` list **is** the spec |
+| Spec | no task: `plan/CHAIN_SPEC.md` - its acceptance list (plan-free chain) |
 | Spec | the active feature's `spec.md`, when one exists; `GATES.yml` for the gate behind it |
 | Standards | `CONTEXT.md` - the repo's vocabulary and conventions (`loop glossary`) |
 | Standards | `DECISIONS.md` - decisions in the area being changed |
@@ -89,10 +90,18 @@ Close with one line per axis: how many findings, and the worst. **Never pick a s
 winner across the axes.** No findings on an axis? Say so, and name the residual risk or
 test gap that remains anyway.
 
+After those lines, the file's last line is the single verdict - Approve, Warning or
+Block, per `docs/shared/approval-criteria.md` - the word alone (`Verdict: Approve` is
+fine), outside the code fence; `Approve with comments` is no verdict and closes nothing.
+The worse axis decides it: a gate the chain acts on, not a merge or re-ranking of the
+axes above it.
+
 ## Failure modes
 
-Read-only; rollback N/A. A failing review is a Stop Condition - the chain halts until
-the user resolves. A passing review is one axis with no findings, and a clean run is a
+Read-only; rollback N/A. Outside a work chain, a failing review is a Stop Condition:
+halt until the user resolves it. Inside one, Block halts the stage: the builder fixes
+the finding and a fresh review re-runs; a stage that fails on more than 2 sources is
+Stop Condition 5 (`skills/loop-engine/chain.md`). A passing review is one axis with no findings, and a clean run is a
 valid result: do not manufacture findings to look thorough.
 
 ## Related Skills

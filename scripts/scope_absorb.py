@@ -28,7 +28,6 @@ import argparse
 import json
 import re
 import shutil
-import sqlite3
 import sys
 from dataclasses import dataclass, field
 from datetime import date
@@ -262,7 +261,7 @@ def plan_absorb(
     plan.contracts = _integration_ids(child)
 
     # sessions --------------------------------------------------------------
-    plan.sessions = _session_count(child / "state.db")
+    plan.sessions = _session_count(child)
 
     # generated files -------------------------------------------------------
     plan.dropped = [rel for rel in GENERATED if (child / rel).exists()]
@@ -351,17 +350,11 @@ def _integration_ids(child: Path) -> list[str]:
     return out
 
 
-def _session_count(db: Path) -> int:
-    if not db.exists():
-        return 0
-    try:
-        conn = sqlite3.connect(db)
-        try:
-            return int(conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0])
-        finally:
-            conn.close()
-    except sqlite3.Error:
-        return 0
+def _session_count(child: Path) -> int:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from state_db_export import scope_count
+
+    return scope_count(child)
 
 
 # ---------------------------------------------------------------------------
@@ -596,60 +589,24 @@ def _merge_evidence(main_ws: Path, child: Path, plan: Plan) -> int:
 
 
 def _merge_sessions(main_ws: Path, child: Path, slug: str) -> int:
-    """Copy the child's sessions into the shared index, tagged with the scope.
+    """Fold the child's sessions into the shared history, tagged with the scope.
 
-    Ids are not preserved - they are reassigned by the shared table's autoincrement,
-    and the FTS index is rebuilt from the insert trigger. Nothing references a session
-    id across files, so remapping them costs nothing and avoids a collision.
+    The child's closeout events, its exported rows and any `state.db` it still holds
+    are appended to `.loop/sessions-legacy.jsonl` (`state_db_export.fold_scope`). The
+    child is read, never changed: it is archived as the backup of what was absorbed.
     """
-    src_db = child / "state.db"
-    if not src_db.exists():
-        return 0
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import session_store
+    from state_db_export import fold_scope
 
-    dst_db = Path(main_ws) / "state.db"
     try:
-        src = sqlite3.connect(src_db)
-        src.row_factory = sqlite3.Row
-        rows = src.execute(
-            "SELECT created_at, workspace, command, title, body, tags FROM sessions ORDER BY id"
-        ).fetchall()
-        src.close()
-    except sqlite3.Error:
-        return 0
+        return fold_scope(main_ws, child, slug)
+    except OSError as exc:
+        # The archived child still holds every session; a failed fold must not leave
+        # the rest of the absorb half-applied.
+        from degraded import note
 
-    if not rows:
+        note("scope_absorb._merge_sessions", exc)
         return 0
-
-    conn = session_store.connect(dst_db)
-    try:
-        existing = {
-            (r["created_at"], r["title"])
-            for r in conn.execute("SELECT created_at, title FROM sessions")
-        }
-        added = 0
-        for row in rows:
-            if (row["created_at"], row["title"]) in existing:
-                continue
-            conn.execute(
-                "INSERT INTO sessions (created_at, workspace, command, title, body, tags, scope)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (
-                    row["created_at"],
-                    row["workspace"],
-                    row["command"],
-                    row["title"],
-                    row["body"],
-                    row["tags"],
-                    slug,
-                ),
-            )
-            added += 1
-        conn.commit()
-        return added
-    finally:
-        conn.close()
 
 
 def _seed_contracts(main_ws: Path, plan: Plan) -> list[str]:
@@ -836,7 +793,7 @@ def _describe(plan: Plan) -> str:
             f"- Gates renamed: {len(plan.gate_ids)}",
             f"- Doubts renamed: {len(plan.doubt_ids)}",
             f"- Decisions merged into the shared file: {plan.decisions_merged}",
-            f"- Sessions folded into state.db: {plan.sessions}",
+            f"- Sessions folded into the session history: {plan.sessions}",
         ]
     )
     if plan.contracts:

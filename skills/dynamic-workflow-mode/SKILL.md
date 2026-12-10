@@ -65,7 +65,7 @@ the work recurs a third time.
 ### 1. Identify the recurring task
 
 The candidate tasks for a dynamic workflow have three properties:
-- they recur (at least twice in `state.db` or in session notes);
+- they recur (at least twice in the session history - `loop session -q` - or in session notes);
 - they have a measurable output (file, decision, scored run);
 - they have a clear handoff to a downstream consumer.
 

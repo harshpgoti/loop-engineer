@@ -27,9 +27,20 @@ collision-safety; `name:` stays clean so `/plan-loop` still resolves.
 
 **Installed into every agent at once — not just the one you picked.** Switching
 agents mid-task must need no setup, so `loop skills install` writes routers to
-the universal `.agents/skills` **and** each agent's own global skills dir. Adding
-a new agent is one declarative file in `harnesses/`; the installer derives its
-destinations from that registry instead of maintaining parallel host tables.
+the universal `.agents/skills` **and** each agent's own global skills dir, so that
+each agent sees every command exactly once.
+- **Codex** moved its user skills to `~/.agents/skills`. It still reads the
+  deprecated `~/.codex/skills`, and both copies of a same-named skill appear in
+  its picker. The install therefore writes Codex's routers to `~/.agents/skills`
+  and prunes Loop's routers (only those) from `~/.codex/skills`.
+- **Agents that also scan `~/.agents/skills`** share that one copy at user scope,
+  and Loop's routers are swept out of their own dirs. These are the registry rows
+  whose project path is `.agents/skills`: Gemini, Kimi, Pi, Factory, Kiro, Slate
+  and Hermes. The shared copy uses the library mode every one of them can read.
+- **Uninstall** keeps the shared dir if a `--host` subset would strand the others.
+
+Adding a new agent is one declarative file in `harnesses/`; the installer derives
+its destinations from that registry instead of maintaining parallel host tables.
 
 The canonical commands and skills remain only in the globally installed app at
 `~/.loop-engineer/app/`. Harness adapters contain discovery paths, invocation
@@ -41,10 +52,10 @@ trusted project-local integration.
 |---|---|---|
 | universal | `~/.agents/skills` | `.agents/skills` |
 | Claude Code | `~/.claude/skills` | `.claude/skills` |
-| Codex | `~/.codex/skills` | `.agents/skills` |
+| Codex | `~/.agents/skills` (the deprecated `~/.codex/skills` is pruned) | `.agents/skills` |
 | Cursor | `~/.cursor/skills` | `.cursor/skills` |
 | ZCode | `~/.zcode/skills` | `.zcode/skills` |
-| (this repo does not name or recommend external agents) | `~/.<adapter>/skills` | `.agents/skills` |
+| (this repo does not name or recommend external agents) | `~/.<adapter>/skills`, or the shared `~/.agents/skills` | `.agents/skills` |
 
 **A second namespace for slash commands may exist on some adapters**, so the install
 step writes the command file as well:

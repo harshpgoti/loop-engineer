@@ -21,7 +21,7 @@ SKILLS = (
     "agent-architecture-audit", "agent-eval", "agent-harness-construction",
     "agentic-engineering", "agentic-os", "agent-introspection-debugging",
     "agent-payment-x402", "agent-self-evaluation", "agent-sort",
-    "autonomous-agent-harness", "autonomous-loops", "context-budget",
+    "autonomous-agent-harness", "context-budget",
     "continuous-agent-loop", "continuous-learning", "continuous-learning-v2",
     "council", "council-multi-model", "dev-team", "dynamic-workflow-mode",
     "enterprise-agent-ops", "eval-harness", "gan-style-harness",

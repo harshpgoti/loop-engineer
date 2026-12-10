@@ -71,6 +71,7 @@ def command_names(root: Path) -> list[str]:
 # `install_skills` writes a router per alias so skills-only tools resolve it too, and
 # `self_audit` had grown its own partial copy of the same table. Two copies of the map
 # that decides what `/adr` means is how one of them comes to be missing `/all-in-one`.
+# This is the only copy: `install_skills.ALIASES` and `self_audit` import it.
 COMMAND_TO_SKILL: dict[str, str] = {
     "startup-discovery-loop": "plan-loop",
     "startup-build-loop": "develop-product",

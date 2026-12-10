@@ -79,7 +79,7 @@ internal review.
 1. `AGENTS.md`
 2. `skills/continuous-learning-v2/SKILL.md`
 3. `.loop/learning/observations.jsonl` (the active workspace)
-4. `memories/MEMORY.md`, `state.db`
+4. `memories/MEMORY.md`, the session history (`loop session`)
 
 ## Loop
 

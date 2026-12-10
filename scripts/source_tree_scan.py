@@ -131,6 +131,9 @@ def _search_roots(workspace: Path) -> list[Path]:
     return roots
 
 
+CODE_DIR_NAMES = ("src", "app", "apps")  # source roots that are a code folder inside a project, not the project
+
+
 def find_source_root(workspace: Path) -> Path | None:
     candidates: list[Path] = []
 
@@ -239,7 +242,8 @@ def scan_source_tree(workspace: Path) -> SourceTreeFindings:
         findings.p1.append(f"Missing `README.md` in source root `{rel_display}`.")
         findings.technical.append("Add a README with setup, run, test, and deploy instructions.")
 
-    if not has_test_folder(root):
+    if not has_test_folder(root) and not (root.name in CODE_DIR_NAMES and has_test_folder(root.parent)):
+        # A `src/` layout keeps its tests beside it (`tests/` at the project root).
         findings.p0.append(f"No test folder found under `{rel_display}`.")
         findings.technical.append("Add tests under `tests/`, `test/`, or `__tests__/`.")
 

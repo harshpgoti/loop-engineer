@@ -8,8 +8,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-from memory_paths import ensure_memory_layout, state_db, user_skills_dir
-from session_store import init_db, log_session
+from memory_paths import ensure_memory_layout, user_skills_dir
 from workspace_utils import resolve_workspace
 
 
@@ -103,7 +102,6 @@ def run_import(
     dry_run: bool = False,
     overwrite: bool = False,
     preset: str = "full",
-    log_command: str = "/migrate-import",
     memory_actions: dict[str, str] | None = None,
 ) -> list[str]:
     """Import memory/skills from `source` into `workspace`. Returns a summary line list.
@@ -125,8 +123,7 @@ def run_import(
     if memory_actions is None:
         memory_actions = ensure_memory_layout(workspace)
     else:
-        ensure_memory_layout(workspace)  # idempotent: ensures dirs/state.db exist
-    init_db(state_db(workspace))
+        ensure_memory_layout(workspace)  # idempotent: ensures the memory dirs exist
 
     # Files ensure_memory_layout() just seeded with Loop Engineer's own placeholder
     # content (not real prior data) - safe for an import to supersede even without
@@ -158,14 +155,6 @@ def run_import(
 
     if not dry_run:
         append_handoff(workspace, summary)
-        log_session(
-            state_db(workspace),
-            workspace=str(workspace),
-            command=log_command,
-            title="External workspace import",
-            body="\n".join(summary),
-            tags="migration import",
-        )
     return summary
 
 

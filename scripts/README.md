@@ -1,6 +1,6 @@
 # scripts/
 
-130 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
+132 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
 
 | Script | Purpose |
 |---|---|
@@ -16,6 +16,7 @@
 | `capabilities.py` | Inspect and validate Loop's capability registry and install profiles |
 | `chain_bench.py` | Chain benchmark: measure the chain's own behaviour over time |
 | `chain_catalog.py` | Chain catalog: a single command that emits the full chain surface as one |
+| `chain_router.py` | Work chains for /loop-engine: the user's words become an ordered chain of stages |
 | `cloud_inventory.py` | What this product has actually created in a cloud account, and why |
 | `codehealth.py` | Code-health snapshot for the active workspace |
 | `command_audit.py` | Audit the chain's commands against `docs/CONTEXT_FILE_STANDARD.md` |
@@ -104,10 +105,10 @@
 | `scope_readiness.py` | Whether this product's sub-products are ready, for /status, /prod-gap and /release-check |
 | `scope_state.py` | Tasks, gates and doubts unioned across the platform and every scope |
 | `self_audit.py` | Self-audit the Loop Engineer chain's own state |
+| `session_history.py` | Past sessions, read from the files Loop already writes. No database |
 | `session_lifecycle.py` | Always-on session lifecycle: start recall + end memory review (tool-agnostic) |
-| `session_recall.py` | Recall relevant past sessions from state.db (explicit `loop recall` writes plan/SESSION_RECALL.md) |
-| `session_search.py` | Search past Loop Engineering OS sessions stored in workspace state.db |
-| `session_store.py` | SQLite session store with FTS5 search for past session recall |
+| `session_recall.py` | Recall relevant past sessions from the session history (`session_history.py`) |
+| `session_search.py` | Search past Loop Engineering OS sessions: closeout events plus any exported `state.db` rows |
 | `setup_loop_engine.py` | First-time setup for Loop Engineering OS |
 | `setup_options.py` | Shared setup helpers for local vs global product memory layout |
 | `skill_audit.py` | Audit every canonical skill against the shared operating contract |
@@ -118,6 +119,7 @@
 | `source_tree_scan.py` | Shared source-tree checks for production readiness scripts |
 | `state_archive.py` | Shrink finished work in place, without letting the plan forget it happened |
 | `state_budget.py` | A ceiling on every canonical state file, checked at write time |
+| `state_db_export.py` | Retire a workspace's `state.db`: copy every session row out verbatim, then move the file aside |
 | `status.py` | Write a quick STATUS.md snapshot for the active product workspace |
 | `supervisor_process.py` | Background loop for the persistent local execution supervisor |
 | `sync_loop_state.py` | Reconcile product-loop state files and report drift |

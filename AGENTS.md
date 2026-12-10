@@ -25,7 +25,7 @@ end with one verdict - **Approve**, **Warning** or **Block**
 7. **Tenant isolation.** Every tenant-owned query is server-scoped and tested; `loop check` enforces the configured tenant rule.
 8. **Idempotent workflows.** Safe retries, audited transitions.
 9. **Minimal diffs.** Match existing conventions; no drive-by refactors. Converge flags a diff over the task's `max_files` / `max_loc`.
-10. **Verified, not claimed.** `loop test` records every run. A task is done only through `loop verify done <task>`: a green run for the current source, or `--waiver` with the reason tests could not run. A red test is a finding - never edit an existing test, special-case an input, or suppress an error to reach green. Stopping with a named blocker is a successful outcome.
+10. **Verified, not claimed.** `loop test` records every run. A task is done only through `loop verify done <task>`: a green run for the current source, or `--waiver` saying why tests could not run. A red test is a finding: never edit a test, special-case an input or suppress an error to reach green. A test whose behaviour the request changes is updated with it and reported, without asking. Stopping with a named blocker is a successful outcome.
 11. **Handoff required.** Update `memories/MEMORY.md`, `DOUBTS.md` and `HANDOFF.md` before ending.
 12. **Always-on lifecycle.** `loop session-start` before loop work, `loop session-end` before stopping - the agent runs both, never the user.
 13. **Run to terminus, not to chunk.** A command cascades to its terminus or a named Stop Condition. Never end a turn telling the user to run a command you could have run (`docs/CONTINUATION.md`).
@@ -44,7 +44,7 @@ loop session-start --command "<slash-command>" --tool "<tool>"   # then read pla
 loop session-end --summary "<progress>"
 ```
 
-Closeout writes this workspace's memory itself - never ask the user to carry context
+Closeout writes this workspace's memory itself; never ask the user to carry context
 between tools (`docs/SESSION_LIFECYCLE.md`). Three channels raise questions in-session.
 **You run these mid-command** and act on the answer:
 
@@ -54,14 +54,14 @@ between tools (`docs/SESSION_LIFECYCLE.md`). Three channels raise questions in-s
 | `loop glossary` | Synonyms `CONTEXT.md` `## Language` displaced, still in use |
 | `loop fog` -> `loop fog promote <n>` | `## Not yet specified` patches sitting unchanged |
 
-`/resolve-doubts` is the plan-wide workflow that calls the first and returns GO / NO-GO.
+`/resolve-doubts`, plan-wide, calls the first and returns GO / NO-GO.
 
 ## Where things live
 
 | | Path |
 |---|---|
 | Runtime (`loop update`) | `~/.loop-engineer/app/` |
-| Product state, never in the app | the workspace: `memories/`, `state.db`, `plan/`, `TASKS.yml`, `.loop/` |
+| Product state, never in the app | the workspace: `memories/`, `plan/`, `TASKS.yml`, `.loop/` |
 | Canonical skills, one per command | `skills/<name>/SKILL.md` - the `description` is the trigger, the body the procedure |
 | When a skill loads | `manifests/skill_triggers.json`. Core skills are listed every session; the rest load when the manifest names them or `loop skills find "<need>"` returns them. None is removed |
 | Roles and mutation authority | `manifests/agents.json` - session start selects the minimum into `plan/AUTO_AGENTS.md` |

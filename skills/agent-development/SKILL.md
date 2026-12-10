@@ -47,7 +47,6 @@ and stop conditions in code or configuration; prompt prose is not enforcement.
 
 ## Compatibility
 
-- `autonomous-loops` is an alias for `continuous-agent-loop`.
 - `continuous-learning` is an alias for `continuous-learning-v2`.
 - `autonomous-agent-harness` remains available for scheduled/computer-use/task-queue products,
   but it composes `agentic-os`, `continuous-agent-loop`, `unified-memory`, and `enterprise-agent-ops`.
@@ -78,10 +77,8 @@ The router selects from these canonical skills. Read only those named in
 - `skills/agent-self-evaluation/SKILL.md`
 - `skills/agent-sort/SKILL.md`
 - `skills/autonomous-agent-harness/SKILL.md`
-- `skills/autonomous-loops/SKILL.md`
 - `skills/context-budget/SKILL.md`
 - `skills/continuous-agent-loop/SKILL.md`
-- `skills/continuous-learning-v2/SKILL.md`
 - `skills/continuous-learning-v2/SKILL.md`
 - `skills/council/SKILL.md`
 - `skills/council-multi-model/SKILL.md`

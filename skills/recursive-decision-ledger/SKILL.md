@@ -43,7 +43,7 @@ either refines the prior winner or replaces it through a promotion gate.
   not happen.
 ## Related Skills
 
-`architecture-decision-records` - the canonical artifact for the decision body; `session-recall` - surfaces prior decisions from `state.db`; `continuous-learning-v2` - records agent-level observations about decisions, not the decisions themselves.
+`architecture-decision-records` - the canonical artifact for the decision body; `session-recall` - surfaces prior decisions; `continuous-learning-v2` - records agent-level observations about decisions, not the decisions themselves.
 
 ## Required Reads
 

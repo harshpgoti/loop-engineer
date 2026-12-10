@@ -42,6 +42,8 @@ STATE_DIRS = {".loop", ".loop-engineer", "plan", "memories", ".ai", "benchmarks"
 STATE_FILES = {
     "TASKS.yml", "GATES.yml", "DOUBTS.md", "HANDOFF.md", "DECISIONS.md", "EVIDENCE_LOG.md",
     "CURRENT_STATE.md", "CONTEXT.md", "DEPLOYMENT_PLAN.md", "STATUS.md", "state.db",
+    # Root reports of release-check, doctor and sync: running a check must not invalidate the green run.
+    "RELEASE_CHECK.md", "DOCTOR.md", "SYNC_REPORT.md",
 }
 SKIP_DIRS = {"node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".next", ".pytest_cache", "target"}
 
@@ -399,21 +401,51 @@ def set_task_fields(path: Path, task_id: str, fields: dict[str, str]) -> bool:
     return True
 
 
-def mark_done(workspace: Path, task_id: str, *, waiver: str = "") -> dict:
-    """Set a task done, citing the green run - or a written reason no run was possible."""
+def red_run(workspace: Path, fingerprint: str | None = None) -> dict | None:
+    """The newest test run for this source, when it failed; None when it passed or none ran.
+
+    A waiver says why tests could not run. Tests that ran and failed are not that, so a
+    waiver over this run needs an explicit override in the user's words.
+    """
+    current = fingerprint or source_fingerprint(workspace)
+    for row in reversed(records(workspace)):
+        if row.get("kind") == "test" and row.get("fingerprint") == current:
+            return None if row.get("passed") else row
+    return None
+
+
+def mark_done(workspace: Path, task_id: str, *, waiver: str = "", override_red: str = "") -> dict:
+    """Set a task done, citing the green run - or a written reason no run was possible.
+
+    A waiver is refused while the newest run for this source failed, unless
+    override_red gives the user's reason to accept the red run; the ledger keeps both.
+    """
     state = status(workspace, task=task_id)
     if not state["verified"] and not waiver.strip():
         raise VerificationError(
             f"{task_id} cannot be marked done: {state['reason']}. "
             "Fix and re-run, or pass --waiver \"<why the tests could not run>\"."
         )
+    if override_red.strip() and (state["verified"] or not waiver.strip()):
+        raise VerificationError("--override-red goes with --waiver, over a failed run for this source")
+    red = None if state["verified"] else red_run(workspace, state["fingerprint"])
+    if red is not None and not override_red.strip():
+        raise VerificationError(
+            f"{task_id} cannot be waived: the newest run for this source ({red['id']}) failed. Fix it and re-run, "
+            "or, if the user accepts the red run, add --override-red \"<their reason>\"."
+        )
     if state["verified"]:
         evidence = state["record"]["id"]
     else:
         reason = waiver.strip().replace('"', "'")
         evidence = f'"waived - {reason}"'
+        extra = None
+        if red is not None:
+            override = override_red.strip().replace('"', "'")
+            evidence = f'"waived over red run {red["id"]} - {reason}; override: {override}"'
+            extra = {"override_red": override, "red_run": red["id"]}
         record(workspace, kind="waiver", command="loop verify done --waiver", exit_code=0,
-               task=task_id, output_tail=reason, fingerprint=state["fingerprint"])
+               task=task_id, output_tail=reason, fingerprint=state["fingerprint"], extra=extra)
     for path in _task_files(workspace):
         if set_task_fields(path, task_id, {"status": "done", "verified_by": evidence}):
             return {"task": task_id, "file": str(path), "verified_by": evidence, "verified": state["verified"]}
@@ -502,6 +534,7 @@ def main(argv: list[str] | None = None) -> int:
     done = sub.add_parser("done", help="Mark a task done, citing the green run.")
     done.add_argument("task")
     done.add_argument("--waiver", default="", help="Why tests could not run (recorded verbatim).")
+    done.add_argument("--override-red", default="", help="With --waiver over a failed run: the user's reason to accept it.")
     sub.add_parser("changed", help="Changed source files.")
     imp = sub.add_parser("impacted", help="Tests impacted by changed (or given) files.")
     imp.add_argument("files", nargs="*")
@@ -522,7 +555,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{'VERIFIED' if state['verified'] else 'NOT VERIFIED'}: {state['reason']}")
             return 0 if state["verified"] else 1
         if args.cmd == "done":
-            result = mark_done(workspace, args.task, waiver=args.waiver)
+            result = mark_done(workspace, args.task, waiver=args.waiver, override_red=args.override_red)
             print(f"{result['task']} -> done (verified_by: {result['verified_by']}) in {result['file']}")
             return 0
         if args.cmd == "changed":

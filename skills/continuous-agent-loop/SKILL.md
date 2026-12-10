@@ -8,7 +8,7 @@ user-invocable: false
 
 # Continuous Agent Loop
 
-This is the v1.8+ canonical loop skill name. It supersedes `autonomous-loops` while keeping compatibility for one release.
+This is the canonical skill for bounded autonomous agent loops.
 
 ## Loop Engineer integration
 

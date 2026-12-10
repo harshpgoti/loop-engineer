@@ -62,7 +62,7 @@ vendor the reference implementation or require its shell scripts.
 | `plan/products/<slug>/` scopes and contracts | Product decomposition and ownership |
 | `TASKS.yml` and task compiler | Work definition and dependency graph |
 | `GATES.yml`, doubts, evidence, compliance | Readiness and human approval |
-| `state.db`, session lifecycle, handoff, memory | Cross-session durability |
+| session history, session lifecycle, handoff, memory | Cross-session durability |
 | `/develop-product` continuation contract | End-to-end task convergence |
 | separate code-reviewer role | Builder cannot approve its own work |
 | centralized skills and harness adapters | Portable public interface |
@@ -104,7 +104,6 @@ database. Worker records must reference the existing scope and task IDs.
   plan/
   TASKS.yml
   GATES.yml
-  state.db
 ```
 
 `meta.json` should include schema version, worker ID, task ID, scope, kind,
@@ -334,7 +333,7 @@ have a dated executable verification or be marked unsupported.
   unchanged until Phase 1 is explicitly enabled.
 - The worker system is opt-in behind a workspace setting during Phases 1–4.
 - Existing `TASKS.yml` IDs become worker task references; no task migration.
-- Existing `state.db` receives summaries/indexes, while raw worker events stay in
+- The session history (`.loop/events.jsonl`) receives summaries, while raw worker events stay in
   bounded per-worker files initially.
 - Central skill distribution and harness adapter cleanup proceed independently;
   the supervisor consumes the same adapter registry when ready.

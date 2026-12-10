@@ -173,6 +173,16 @@ def check(root: Path = ROOT) -> list[str]:
         for n in sorted(library & names)
         if not data["library"][n].get("signals")
     ]
+    # The work-chain recipes name skills as well. A stage listing a skill that is gone
+    # is the same failure as an untiered one - routed to, and nothing loads - so the
+    # chains.json coverage rule runs in the same gate. Roots without the file skip it.
+    if (root / "manifests" / "chains.json").is_file():
+        try:
+            from chain_router import check as check_chains
+
+            problems += check_chains(root)
+        except Exception as exc:  # noqa: BLE001 - a check that cannot run is a failed check
+            problems.append(f"manifests/chains.json: coverage check did not run ({type(exc).__name__}: {exc})")
     return problems
 
 

@@ -71,7 +71,6 @@ CAPABILITY_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 COMPATIBILITY_ALIASES = {
-    "autonomous-loops": "continuous-agent-loop",
     "continuous-learning": "continuous-learning-v2",
 }
 
@@ -93,9 +92,6 @@ def _read(path: Path, limit: int = 12000) -> str:
     return path.read_text(encoding="utf-8", errors="ignore")[:limit]
 
 
-from session_store import recent_sessions_chunk as _recent_sessions_chunk  # noqa: E402
-
-
 def gather_context(workspace: Path, extra: str = "") -> str:
     chunks: list[str] = []
     from memory_paths import main_plan_file
@@ -107,7 +103,8 @@ def gather_context(workspace: Path, extra: str = "") -> str:
     if plan_dir.is_dir():
         for step in sorted(plan_dir.glob("step_*.md")):
             chunks.append(_read(step))
-        chunks.append(_recent_sessions_chunk(workspace))
+        # No session-history chunk: the closeout rows it read listed the routers' own
+        # earlier picks, so every pick re-selected itself in the next session.
     try:
         from feature_paths import read_active_feature
 
@@ -189,8 +186,7 @@ def format_auto_agent_skills_md(
     else:
         lines.append("- `agentic-engineering`")
     lines.append("")
-    lines.append("Compatibility aliases: `autonomous-loops` routes to `continuous-agent-loop`; ")
-    lines.append("`continuous-learning` routes to `continuous-learning-v2`.")
+    lines.append("Compatibility alias: `continuous-learning` routes to `continuous-learning-v2`.")
     lines.append("")
     lines.append("## Scaffold")
     lines.append("")

@@ -13,7 +13,7 @@ from workspace_utils import ROOT, resolve_workspace
 
 
 VERSION_FILE = ".loop-workspace-version"
-CURRENT_WORKSPACE_VERSION = 8
+CURRENT_WORKSPACE_VERSION = 9
 SeedFile = Callable[[Path, str, str], str | None]
 Migration = Callable[[Path, SeedFile], list[str]]
 
@@ -48,14 +48,9 @@ def apply_workspace_v8(
         if created:
             results.append(created)
 
-    from memory_paths import ensure_memory_layout, state_db
-    from session_store import init_db
+    from memory_paths import ensure_memory_layout
 
     results.extend(f"{key}: {value}" for key, value in ensure_memory_layout(workspace).items())
-    database = state_db(workspace)
-    if not database.exists():
-        init_db(database)
-        results.append("initialized state.db")
 
     pending = workspace / ".loop" / "pending"
     (pending / "memory").mkdir(parents=True, exist_ok=True)
@@ -103,8 +98,25 @@ def apply_workspace_v8(
     return results
 
 
+def apply_workspace_v9(workspace: Path, seed: SeedFile) -> list[str]:
+    """Retire `state.db`: copy its session rows to `.loop/sessions-legacy.jsonl`, move it aside.
+
+    A database that cannot be read stays where it is and `loop doctor` warns; the
+    migration still completes, because a later session start retries the export.
+    """
+    from state_db_export import export
+
+    result = export(workspace)
+    if result["status"] == "none":
+        return ["state.db: none to export"]
+    return [result["message"]]
+
+
 def migrations() -> list[tuple[int, str, Migration]]:
-    return [(CURRENT_WORKSPACE_VERSION, "organize_memory_layout", apply_workspace_v8)]
+    return [
+        (8, "organize_memory_layout", apply_workspace_v8),
+        (9, "retire_state_db", apply_workspace_v9),
+    ]
 
 
 def seed_file_if_missing(workspace: Path, relative_path: str, source_relative: str) -> str | None:

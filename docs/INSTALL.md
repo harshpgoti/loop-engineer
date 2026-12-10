@@ -26,13 +26,13 @@ curl -fsSL https://raw.githubusercontent.com/harshpgoti/loop-engineer/main/insta
 ├── bin/loop       # internal bridge used by coding-agent skills
 └── data/          # ALL global memory/data
     ├── memories/  # global memory (default)
-    ├── state.db
+    ├── .loop/     # session history (closeout events)
     ├── skills/
     ├── plan/main_plan.md
     └── ...
 ```
 
-Local product folders get the same split, nested one level deeper: `<product-folder>/.loop-engineer/{memories,state.db,skills,plan/main_plan.md,...}` - a single hidden folder, kept out of your product code. See [`docs/DATA_LAYOUT.md`](docs/DATA_LAYOUT.md).
+Local product folders get the same split, nested one level deeper: `<product-folder>/.loop-engineer/{memories,skills,plan/main_plan.md,.loop,...}` - a single hidden folder, kept out of your product code. See [`docs/DATA_LAYOUT.md`](docs/DATA_LAYOUT.md).
 
 ### Memory: global vs local
 

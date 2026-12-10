@@ -74,7 +74,7 @@ secrets are never copied)..
 - Dry-run first unless the user explicitly approves apply.
 - Do not copy secrets/API keys automatically.
 - Never overwrite existing product plan files (`plan/main_plan.md`, `plan/`, `TASKS.yml`, ...).
-- Initialize memory layout (`memories/`, `state.db`, `skills/`) before import.
+- Initialize memory layout (`memories/`, `skills/`) before import.
 
 ### Scan mode (`--scan`) - different tool, different file structure
 

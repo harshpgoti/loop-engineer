@@ -52,7 +52,7 @@ Run these only when their trigger fires. Never as unconditional closeout.
 | `plan/PROD-GAP.md` (`prod-gap`) | build slice landed, or release phase reached |
 | `loop release-check` | manifest reports launch blockers |
 | `plan/SESSION_MANIFEST.md` (`session-start`) | long session, many files changed, or tool switch |
-| `plan/MEMORY_REVIEW.md` | explicit `loop memory review` only - session-end records the review line in `state.db` + metadata |
+| `plan/MEMORY_REVIEW.md` | explicit `loop memory review` only - session-end records the review line in its `session.ended` event + metadata |
 | `docs/ACCEPTANCE_CRITERIA.md`, `docs/TEST_PLAN.md` | task-compiler changed acceptance/tests |
 | Full ultraplan pack (8 files) | platform scale AND this step is the active one; otherwise core 3 only (see `phases/ultraplan.md`) |
 | Council (8 roles) | strategy/architecture lock or pivot; skip for detail corrections (`/revise-plan`) |

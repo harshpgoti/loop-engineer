@@ -15,3 +15,7 @@ loop session-end --tool codex
   execute that file directly.
 - Treat a typed `/command` as plain text naming the skill - never ask the user to paste
   a boot prompt.
+- Codex finds skills in `~/.agents/skills` and in `.agents/skills` from the cwd up to
+  the repo root, and that is where `loop skills install` writes the routers. Codex
+  still reads the deprecated `~/.codex/skills` and lists a skill found in both twice,
+  so install removes Loop's old routers from there. Your own skills there stay.

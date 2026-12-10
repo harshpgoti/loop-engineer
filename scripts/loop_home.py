@@ -7,7 +7,7 @@ Layout (all platforms: ~/.loop-engineer):
   data/                ALL global memory/data - nothing else lives loose at the top level
     registry/          workspace registry for local products
     memories/          global product memory (when not using a local folder)
-    state.db           global session store
+    .loop/             global session history (closeout events)
     skills/            global user skills
     secrets.env        user secrets, if any (never commit)
     plan/main_plan.md, ...    global product state files
@@ -64,7 +64,7 @@ def describe_layout() -> str:
         f"  data/                    # ALL global memory/data (nothing else lives loose here)\n"
         f"    registry/              #   registered local product folders\n"
         f"    memories/              #   global MEMORY.md, USER.md, SOUL.md\n"
-        f"    state.db               #   global session search\n"
+        f"    .loop/                 #   session history: closeout events, `loop session -q`\n"
         f"    skills/                #   global procedural skills\n"
         f"    secrets.env            #   user secrets, if any (chmod 600)\n"
         f"    plan/                  #   product plan: main_plan.md + step plans\n"

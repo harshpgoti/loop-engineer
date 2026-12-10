@@ -14,16 +14,15 @@ Inherits `docs/SKILL_CONTRACT.md`.
 - Required fixes
 - Counsel-needed items
 - Gate status for `G-SECURITY-01`, `G-COMPLIANCE-01`, and sensitive-data gates
-
-- Findings ordered by severity
-- Baseline delta, policy outcome, scanner/rule provenance
-- Required fixes
-- Counsel-needed items
-- Gate status for `G-SECURITY-01`, `G-COMPLIANCE-01`, sensitive-data gates
+- The report written to `plan/SECURITY_REVIEW.md`, its last line the verdict alone:
+  Approve, Warning or Block (pass -> Approve, warn -> Warning, fail or error -> Block);
+  scanner findings, when any, to `plan/SECURITY_FINDINGS.json` in the
+  `scripts/assurance_findings.py` format
 
 A `fail` outcome is a launch blocker; a `warn` is recorded but does
 not block; an `error` outcome (the scan could not establish a
 trustworthy result) never becomes a pass.
+
 ## Failure modes
 
 ### Common false positives
@@ -65,6 +64,7 @@ LLM reviewer will reach for; in this product, it is almost always wrong.
 - "Prompt injection possible" on a value that is rendered into a system prompt only after
   escaping, sanitisation, or stripping of control characters. Cite the actual escape
   function before flagging.
+
 ## Approval Criteria (E5)
 
 See `docs/shared/approval-criteria.md` (single copy - do not paste here).
@@ -125,6 +125,10 @@ READ GATES.yml + DOUBTS.md -> ESTABLISH scope and policy threshold -> RUN determ
 
 ## Continuation
 
-A failing gate is a Stop Condition; the chain halts; the user resolves
-the underlying issue; the chain re-runs. Counsel-needed items are
+Outside a work chain, a failing gate is a Stop Condition: halt; the user
+resolves the underlying issue; then re-run. Inside one, Block halts the
+stage: the builder fixes the finding and a fresh review re-runs; a stage
+that fails on more than 2 sources is Stop Condition 5
+(`skills/loop-engine/chain.md`), and the chain report lists every Block
+finding and its fix. Counsel-needed items are
 recorded in `DOUBTS.md` with the user as the named approver.

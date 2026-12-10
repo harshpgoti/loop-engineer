@@ -14,8 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from memory_paths import ensure_memory_layout, memory_file, state_db
-from session_store import init_db
+from memory_paths import ensure_memory_layout, memory_file
 from setup_options import (
     MEMORY_MODES,
     describe_memory_mode,
@@ -195,7 +194,6 @@ def main() -> int:
     register_workspace(args.name, workspace, memory_mode)
 
     memory_actions = ensure_memory_layout(workspace)
-    init_db(state_db(workspace))
 
     created: list[str] = []
     skipped: list[str] = []
@@ -237,7 +235,6 @@ def main() -> int:
             args.source,
             dry_run=args.dry_run,
             overwrite=args.overwrite,
-            log_command="/setup-loop-engine",
             memory_actions=memory_actions,
         )
         for line in import_summary:

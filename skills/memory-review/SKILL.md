@@ -123,7 +123,7 @@ loop memory review
 2. User preferences belong in `memories/USER.md`.
 3. Session progress diary belongs in `memories/MEMORY.md`.
 4. Default is direct apply for this workspace's own memory; use `--stage` only when the user explicitly asks for approval-gated writes. Staged `replace` payloads go stale fast - approving one after the file moved on re-applies an old snapshot.
-5. Log the review in `state.db` via the script.
+5. The script records the review as a `memory.reviewed` event in `.loop/events.jsonl`.
 
 ## When to use
 

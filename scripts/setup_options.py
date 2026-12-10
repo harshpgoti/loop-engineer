@@ -57,7 +57,7 @@ def describe_memory_mode(memory_mode: str, workspace: Path) -> str:
     if memory_mode == "global":
         return (
             f"Global memory: product state lives in `{workspace}` "
-            f"(memories/, state.db, plan/main_plan.md, ...). Default when no local folder is detected."
+            f"(memories/, plan/main_plan.md, .loop/, ...). Default when no local folder is detected."
         )
     return (
         f"Local memory: product state lives in `{workspace}` - a hidden "
@@ -67,7 +67,7 @@ def describe_memory_mode(memory_mode: str, workspace: Path) -> str:
 
 
 def print_memory_mode_menu() -> None:
-    print("Choose where to store product memory (plan, MEMORY.md, state.db, ...):")
+    print("Choose where to store product memory (plan, MEMORY.md, session history, ...):")
     print("  1) local  - in your product development folder (recommended for multiple products)")
     print("  2) global - in ~/.loop-engineer/ (default; used when no local data is present)")
     print("")

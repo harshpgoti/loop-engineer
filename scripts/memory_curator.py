@@ -17,9 +17,7 @@ from memory_paths import (
     soul_file,
     user_file,
 )
-from memory_paths import state_db
 from pending_writes import list_pending, stage_memory_write
-from session_store import init_db, log_session
 from workspace_utils import resolve_workspace
 
 
@@ -619,16 +617,20 @@ def main() -> int:
     elif report.get("closeout_proposals"):
         print(f"{len(report['closeout_proposals'])} closeout proposal(s) recorded; run with --stage to queue approval.")
 
-    db = state_db(workspace)
-    init_db(db)
-    log_session(
-        db,
-        workspace=str(workspace),
-        command="/memory-review",
-        title="Memory review",
-        body=output.read_text(encoding="utf-8")[:2000],
-        tags="memory review curator",
-    )
+    try:
+        import hashlib
+
+        from event_store import append as append_event
+
+        text = output.read_text(encoding="utf-8")
+        append_event(
+            workspace, "memory.reviewed",
+            {"report": "plan/MEMORY_REVIEW.md", "over_limit": bool(report["memory_usage"]["over"]),
+             "drift": len(report["drift"]), "proposals": len(report.get("closeout_proposals") or [])},
+            idempotency_key=f"{date.today().isoformat()}:memory-review:{hashlib.sha256(text.encode('utf-8')).hexdigest()[:12]}",
+        )
+    except Exception as _degraded_exc:  # noqa: BLE001 - the review file is written; the record is a pointer
+        _degraded_note("memory_curator.main", _degraded_exc)
 
     print(f"Wrote {output}")
     if report["memory_usage"]["over"]:

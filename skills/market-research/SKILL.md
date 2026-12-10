@@ -45,14 +45,6 @@ discarded.
 - Findings (with the Pre-Report Gate applied)
 - Open questions for the next round of research
 
-- TAM / SAM / SOM with citations
-- Competitor analysis (direct, indirect, substitute)
-- Customer interview synthesis with verbatim quotes
-- Positioning statement
-- Kill criterion
-- Findings (with the Pre-Report Gate applied)
-- Open questions for the next round of research
-
 ### Validation
 
 - **Source citation** for every market number. A claim without a

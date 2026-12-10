@@ -15,12 +15,6 @@ Inherits `docs/SKILL_CONTRACT.md`.
 - Gate status for `G-QA-01`
 - Structured findings, baseline delta, residual gaps, and exact artifact tested
 
-- Tests run
-- Failures fixed
-- Remaining failures
-- Gate status for `G-QA-01`
-- Structured findings with baseline delta
-
 A clean run is a valid result. A finding must clear the Pre-Report Gate
 before it ships.
 ### Pre-Report Gate

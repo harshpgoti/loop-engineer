@@ -207,9 +207,6 @@ def _read(path: Path, limit: int = 12000) -> str:
     return path.read_text(encoding="utf-8", errors="ignore")[:limit]
 
 
-from session_store import recent_sessions_chunk as _recent_sessions_chunk  # noqa: E402
-
-
 def gather_context(workspace: Path, extra: str = "") -> str:
     chunks: list[str] = []
     from memory_paths import main_plan_file
@@ -221,7 +218,8 @@ def gather_context(workspace: Path, extra: str = "") -> str:
     if plan_dir.is_dir():
         for step in sorted(plan_dir.glob("step_*.md")):
             chunks.append(_read(step))
-        chunks.append(_recent_sessions_chunk(workspace))
+        # No session-history chunk: the closeout rows it read listed the routers' own
+        # earlier picks, so every pick re-selected itself in the next session.
     # In a unified workspace the selected scope is the task's plan context. Keep the
     # platform context above (it carries shared gates), then add the scope's own state
     # and step/feature documents so unrelated scopes do not steer frontend selection.

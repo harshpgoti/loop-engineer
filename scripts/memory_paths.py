@@ -64,6 +64,7 @@ def context_file(workspace: Path) -> Path:
 
 
 def state_db(workspace: Path) -> Path:
+    """A retired session database. Nothing creates one; `state_db_export.py` moves one aside."""
     return workspace / "state.db"
 
 
@@ -115,11 +116,8 @@ def ensure_memory_layout(workspace: Path) -> dict[str, str]:
     else:
         actions["CONTEXT.md"] = "exists"
 
-    db_path = state_db(workspace)
-    if not db_path.exists():
-        actions["state.db"] = "pending-init"
-    else:
-        actions["state.db"] = "exists"
+    if state_db(workspace).exists():
+        actions["state.db"] = "retired - exported and moved aside at the next session start"
 
     skills = user_skills_dir(workspace)
     readme = skills / "README.md"

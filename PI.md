@@ -17,18 +17,20 @@ Pi reserves `/skill:` for skills and leaves plain `/` to prompt templates, so
 
 | | Path | Reached by |
 |---|------|-----------|
-| Skills | `~/.pi/agent/skills/loop-<name>/SKILL.md` | The model from the description, or `/skill:loop-<name>` |
+| Skills | `~/.agents/skills/loop-<name>/SKILL.md` (shared), else `~/.pi/agent/skills/` | The model from the description, or `/skill:loop-<name>` |
 | Prompt templates | `~/.pi/agent/prompts/<name>.md` | The user typing `/<name>` |
 
 Installing only skills leaves `/plan-loop` matching nothing. Verify with `/help` in Pi, or:
 
 ```bash
-ls ~/.pi/agent/skills ~/.pi/agent/prompts
+ls ~/.agents/skills ~/.pi/agent/skills ~/.pi/agent/prompts
 ```
 
 Pi also scans `~/.agents/skills` globally and `.agents/skills` in the cwd and its
-ancestors, so `loop skills install --project` reaches Pi through the universal directory -
-no `.pi/skills` copy, which Pi would list twice.
+ancestors, and lists a skill found in two of them twice. So `loop skills install
+--project` reaches Pi through the universal directory, with no `.pi/skills` copy. A
+global install that includes Codex does the same in `~/.agents/skills` and removes the
+`~/.pi/agent/skills` copy.
 
 **Project scope needs trust.** Pi reads `.agents/skills`, `.pi/skills`, and `.pi/prompts`
 only after the project is trusted (`~/.pi/agent/trust.json`). Trust the folder once; a

@@ -14,7 +14,7 @@ do not operate the product through a terminal CLI. See
 |------|-----------------|--------|
 | **Step 1 - Planning** | `/plan-loop` or skill `skills/plan-loop` | Initialize product → brainstorm → fact-check → PRD → architecture → task breakdown |
 | **Step 2 - Build** | `/develop-product` or skill `skills/develop-product` | Implement → review → QA → security/compliance → CI/CD → deploy |
-| **All-in-one** | `/loop-engine` or skill `skills/loop-engine` | Route between planning, task compilation, development, QA, and release gates |
+| **All-in-one** | `/loop-engine` or skill `skills/loop-engine` | Route between planning, task compilation, development, QA, and release gates, or run a work chain from your words |
 
 Everything else in this repo (AI-agent-development scaffolding, research search, feature specs, frontend animation, deployment, release checks, ...) is auto-detected and wired into these three - see [`docs/PROCESS.md`](docs/PROCESS.md) and the full command table in [`AGENTS.md`](AGENTS.md).
 
@@ -59,6 +59,11 @@ Terminus: the build slice is complete, verified, reviewed and converged.
 Routes to the planning branch while plan gates are blocked, and carries straight on into
 the build branch when they pass. Needs-a-decision blocks, unsatisfied contracts between
 sub-products and blocking doubts are worked first.
+
+Words that describe the work route to a **work chain** instead: its stages run in order,
+each closed by recorded evidence, until the last offered stage is done or a Stop
+Condition fires. A deploy stage always stops once for your approval, and goes to prod
+only when you name it (`skills/loop-engine/chain.md`).
 
 ### 4. `/revise-plan` - correct an existing plan
 
@@ -282,9 +287,27 @@ either while failing the other. A red test whose cause is not obvious routes to
 ```text
 /loop-engine
 /loop-engine a marketplace for local tutors with escrow payments
+/loop-engine build the login feature and ship it   # implement -> test -> review -> security -> deploy-prep -> deploy
+/loop-engine fix: checkout returns 500             # diagnose -> test -> review -> security
+/loop-engine security review before launch         # security -> deploy-prep
+/loop-engine develop -> QE -> security -> deploy preparation -> if env available then ask for deployment as well
 ```
 
 The primary entry point: routes between planning and development based on gates - give it an idea and keep re-running it.
+
+Describe the work and it routes your words to a **work chain**: ordered stages, each loading
+at most three skills and closed only by recorded evidence - a green `loop test`, a review
+verdict, a clean `loop release-check` - never by the agent saying so. Arrows with two or
+more stages, or "then" with three or more, run the stages as typed; otherwise your words
+pick a recipe. Test and review always follow a code stage, ahead of any deploy typed after
+it, and deploy-prep always comes before deploy. Deploy is offered when
+`DEPLOYMENT_PLAN.md` names a provider and an environment, or when you say ship it ("don't
+deploy" skips it); either way it stops once for your approval, and prod only when you name
+it. "continue" resumes the chain in a later session but never counts as that approval.
+Words that match nothing get a menu: answer with a recipe name. The stage comments above
+assume a folder with code; in an empty folder a chain that builds gets a plan stage
+first. Ask to see the route first and the agent shows it with
+`loop skills chain --text "<your words>"`, a dry run.
 
 ### Ask, revise, unblock
 

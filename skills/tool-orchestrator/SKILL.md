@@ -14,7 +14,7 @@ Select supporting capabilities for the current loop phase without hard-coding on
 
 | Capability | Use In Loop |
 |------------|-------------|
-| Cross-session memory synthesis | Retrieval, synthesis, gap analysis, citation memory across many sessions - beyond `memories/MEMORY.md`/`state.db` |
+| Cross-session memory synthesis | Retrieval, synthesis, gap analysis, citation memory across many sessions - beyond `memories/MEMORY.md` and the session history |
 | Reusable agent skills | Shared skill patterns, review closeout, handoff - see `skills/agent-builder/SKILL.md` for the product's own skills |
 | Spec-driven task discipline | Phased development from idea to build tasks - see `plan/features/`, `skills/plan-loop/phases/task-compiler.md` |
 | Skill packaging conventions | Progressive disclosure, portable instructions - the `SKILL.md` frontmatter format Loop Engineer already uses |

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,43 @@ ROOT = Path(__file__).resolve().parents[1]
 # window re-appends on retry instead of deduplicating - acceptable for a
 # diagnostic log, and the window (~1000 sessions) makes it rare.
 MAX_EVENTS = 2000
+
+
+def _lines(path: Path, where: str) -> list[dict[str, Any]]:
+    """Every event that parses. A torn or corrupt line is skipped with a degraded note:
+    the log is the session record now, and one bad line must not hide the rest."""
+    events: list[dict[str, Any]] = []
+    torn = 0
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+        except ValueError:
+            torn += 1
+            continue
+        if isinstance(item, dict):
+            events.append(item)
+        else:
+            torn += 1
+    if torn:
+        try:
+            from degraded import note
+
+            note(where, ValueError(f"{torn} unreadable line(s) skipped in {path.name}"))
+        except Exception:  # noqa: BLE001 - reporting a torn line must never fail the read
+            pass
+    return events
+
+
+def _trim(destination: Path) -> None:
+    """Keep the newest MAX_EVENTS lines, through a temp file so a crash never leaves half a log."""
+    lines = destination.read_text(encoding="utf-8").splitlines()
+    if len(lines) <= MAX_EVENTS:
+        return
+    temp = destination.with_name(destination.name + ".tmp")
+    temp.write_text("\n".join(lines[-MAX_EVENTS:]) + "\n", encoding="utf-8", newline="\n")
+    os.replace(temp, destination)
 
 
 def _policy(root: Path = ROOT) -> dict[str, Any]:
@@ -43,13 +81,12 @@ def append(workspace: Path, event_type: str, payload: dict[str, Any] | None = No
     destination.parent.mkdir(parents=True, exist_ok=True)
     existing: dict[str, Any] | None = None
     if destination.exists():
-        for line in destination.read_text(encoding="utf-8").splitlines():
-            item = json.loads(line)
+        for item in _lines(destination, "event_store.append"):
             if item.get("idempotency_key") == idempotency_key:
                 existing = item
                 break
     if existing:
-        if existing["type"] != event_type:
+        if existing.get("type") != event_type:
             raise ValueError("idempotency key already belongs to another event type")
         return existing
     clean = _redact(payload or {}, set(policy["sensitive_keys"]))
@@ -60,9 +97,7 @@ def append(workspace: Path, event_type: str, payload: dict[str, Any] | None = No
     with destination.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(event, sort_keys=True) + "\n")
     try:
-        lines = destination.read_text(encoding="utf-8").splitlines()
-        if len(lines) > MAX_EVENTS:
-            destination.write_text("\n".join(lines[-MAX_EVENTS:]) + "\n", encoding="utf-8")
+        _trim(destination)
     except OSError:
         pass
     return event
@@ -72,5 +107,4 @@ def read(workspace: Path, event_type: str | None = None) -> list[dict[str, Any]]
     path = workspace / ".loop" / "events.jsonl"
     if not path.exists():
         return []
-    events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    return [item for item in events if event_type is None or item["type"] == event_type]
+    return [item for item in _lines(path, "event_store.read") if event_type is None or item.get("type") == event_type]

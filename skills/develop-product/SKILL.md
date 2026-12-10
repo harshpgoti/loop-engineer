@@ -58,8 +58,9 @@ SESSION-START -> [BUILD PHASE -> phase file -> recompute]* -> TERMINUS -> SESSIO
    change, and a task is done only through `loop verify done <task>` - a green run,
    or `--waiver "<why tests could not run>"`.
 6. A red test is a finding. Never edit an existing test, special-case an input, or
-   suppress an error to reach green. A failure the diff does not explain goes to
-   `/diagnose-loop`.
+   suppress an error to reach green. A test whose behaviour the request changes is
+   updated in the same change and listed in the report, without asking (`AGENTS.md`
+   #10). A failure the diff does not explain goes to `/diagnose-loop`.
 7. When `.loop/dev_config.json` sets `worker.command`, the manifest prints the
    `loop worker enqueue` command for the active task, and that isolated run is the
    default: one task, a fresh context, its own worktree, validation bound to the commit

@@ -96,6 +96,18 @@ def council_prompt(workspace: Path, question: str) -> str:
             f"## Plan excerpt\n{_read(workspace / 'plan' / 'main_plan.md', 20_000)}")[:MAX_PROMPT]
 
 
+def _report_body(stdout: str, stderr: str) -> str:
+    """The provider's stderr first, in its own section, then its stdout.
+
+    The verdict is the last line of the provider's stdout, and the work chain reads
+    the report's last line, so a provider that logs to stderr must not bury it.
+    """
+    parts = [f"## Provider stderr\n\n{stderr.strip()}"] if stderr.strip() else []
+    if stdout.strip():
+        parts.append(stdout.strip())
+    return "\n\n".join(parts)
+
+
 def run(workspace: Path, *, role: str = "review", question: str = "", timeout: int = 900) -> dict:
     import providers
     import verification
@@ -114,7 +126,7 @@ def run(workspace: Path, *, role: str = "review", question: str = "", timeout: i
     try:
         proc = subprocess.run(configured["command"], shell=True, cwd=verification.code_root(workspace), input=prompt,
                               capture_output=True, text=True, timeout=timeout, encoding="utf-8", errors="replace")
-        code, output = proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+        code, output = proc.returncode, _report_body(proc.stdout or "", proc.stderr or "")
     except subprocess.TimeoutExpired:
         code, output = 124, f"timeout after {timeout}s"
     target = workspace / "plan" / ("COUNCIL_EXTERNAL.md" if role == "council" else "REVIEW.md")

@@ -143,7 +143,7 @@ loop scope absorb ./auth-service
 What happens: the plan becomes `plan/products/<slug>/`; task, gate and doubt ids are
 prefixed with the scope and every reference rewritten with them; decisions merge into the
 shared `DECISIONS.md` tagged by scope; memory becomes `memories/scopes/<slug>.md`;
-sessions fold into `state.db` carrying their scope; `PARENT_CONTEXT.md`, the watermark and
+sessions fold into `.loop/sessions-legacy.jsonl` carrying their scope (the child is read, never changed); `PARENT_CONTEXT.md`, the watermark and
 the finding log are dropped as generated.
 
 Four refusals, all of them before the first write:

@@ -47,8 +47,9 @@ SCRIPT_IMPORTS = [
     "memory_paths",
     "memory_curator",
     "session_recall",
-    "session_store",
+    "session_history",
     "session_search",
+    "state_db_export",
     "skill_resolver",
     "pending_writes",
     "loop_cli",
@@ -118,6 +119,34 @@ def check_template_repo_clean(errors: list[str], warnings: list[str]) -> None:
         warnings.append("Tool repo contains product step files; keep step plans in the product workspace.")
 
 
+def _check_session_history(workspace: Path, db_path: Path, passes: list[str], warnings: list[str]) -> None:
+    """The session history is two JSONL files; a leftover `state.db` still holds rows they lack."""
+    import json
+
+    for rel in (".loop/events.jsonl", ".loop/sessions-legacy.jsonl"):
+        path = workspace / rel
+        if not path.is_file():
+            continue
+        lines = [line for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
+        torn = 0
+        for line in lines:
+            try:
+                json.loads(line)
+            except ValueError:
+                torn += 1
+        if torn:
+            warnings.append(f"`{rel}`: {torn} of {len(lines)} line(s) unreadable; search skips them.")
+        else:
+            passes.append(f"`{rel}` parses ({len(lines)} line(s)).")
+    if db_path.exists():
+        held = workspace / ".loop" / "backups" / "state-db" / "MOVE_PENDING.json"
+        if held.exists():
+            warnings.append("`state.db` rows are exported but the file was in use; the next session start moves it.")
+        else:
+            warnings.append("`state.db` is not exported yet; run `loop update` or "
+                            "`python scripts/state_db_export.py --workspace <path>` (copies its rows, then moves it aside).")
+
+
 def check_memory_health(workspace: Path, errors: list[str], warnings: list[str], passes: list[str]) -> None:
     sys.path.insert(0, str(ROOT / "scripts"))
     from loop_home import loop_home, registry_path
@@ -132,7 +161,6 @@ def check_memory_health(workspace: Path, errors: list[str], warnings: list[str],
         user_file,
     )
     from pending_writes import list_pending
-    from session_store import connect, search_sessions
     from skill_resolver import validate_user_skills
 
     ensure_memory_layout(workspace)
@@ -169,18 +197,7 @@ def check_memory_health(workspace: Path, errors: list[str], warnings: list[str],
     if pending:
         warnings.append(f"{len(pending)} pending staged write(s) under `.loop/pending/`.")
 
-    db_path = state_db(workspace)
-    if db_path.exists():
-        try:
-            conn = connect(db_path)
-            conn.execute("SELECT COUNT(*) FROM sessions_fts").fetchone()
-            search_sessions(db_path, "memory", limit=1)
-            passes.append("state.db FTS5 index healthy.")
-            conn.close()
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"state.db FTS5 check failed: {exc}")
-    else:
-        warnings.append("Missing `state.db`; session recall unavailable.")
+    _check_session_history(workspace, state_db(workspace), passes, warnings)
 
     skill_issues = validate_user_skills(workspace)
     for issue in skill_issues:

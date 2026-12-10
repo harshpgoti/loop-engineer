@@ -51,7 +51,6 @@ REQUIRED_PATHS = [
     "skills/eval-loop/SKILL.md",
     "skills/ultraplan-loop/SKILL.md",
     "skills/upgrade-loop-engineer/SKILL.md",
-    "skills/session-lifecycle/SKILL.md",
     "skills/feature-workflow/SKILL.md",
     "skills/plan-loop/phases/spec-clarify.md",
     "skills/plan-loop/phases/spec-checklist.md",
@@ -151,7 +150,8 @@ REQUIRED_PATHS = [
     "scripts/migrate_workspace.py",
     "scripts/loop_home.py",
     "scripts/memory_paths.py",
-    "scripts/session_store.py",
+    "scripts/session_history.py",
+    "scripts/state_db_export.py",
     "scripts/session_search.py",
     "scripts/migrate_import.py",
     "scripts/import_scanner.py",
@@ -229,6 +229,14 @@ REQUIRED_PATHS = [
     "templates/starter/EVIDENCE_LOG.md",
     "templates/starter/.ai/SESSION_LOG.md",
     "templates/MEMORY.template.md",
+    # /loop-engine work chains: the recipes, their router, the agent-facing procedure and
+    # the tests that keep the three from drifting apart.
+    "manifests/chains.json",
+    "scripts/chain_router.py",
+    "scripts/test_chain_router.py",
+    "scripts/test_deploy_target.py",
+    "scripts/test_chain_session.py",
+    "skills/loop-engine/chain.md",
 ]
 
 # Product-specific terms should not appear in the open-source template.
@@ -292,6 +300,7 @@ MAIN_LOOP_FEATURES = [
     "feature converge",
     "prod-gap",
     "memory review",
+    "loop skills chain",
 ]
 TEXT_SUFFIXES = {
     ".md",

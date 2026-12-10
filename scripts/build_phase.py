@@ -214,6 +214,40 @@ def _evals_needed(workspace: Path) -> str:
 
 
 
+# A provider cell holding one of these is still a question. `loop deployment-plan` writes
+# TBD; people write the rest. Compared after dropping backticks, emphasis and spaces.
+_UNDECIDED_PROVIDER = frozenset({"", "TBD", "N/A", "NA", "-", "NONE", "UNRESOLVED", "UNKNOWN", "?"})
+# The value cell exactly as `_deploy_requested` has always read it, then the rest of the row:
+# the Source cell in the generated three-column table, every later cell in a wider one.
+_PROVIDER_ROW = re.compile(r"^\|\s*Cloud provider\s*\|\s*([^|]+)\|([^\n]*)", re.M)
+
+
+def _decided_provider(plan_text: str) -> str:
+    """The deployment plan's cloud provider, or "" while nobody has decided one.
+
+    Deploying spends money in a real account, so only a recorded choice counts:
+
+    - a placeholder value (TBD, N/A, `?` and the like, or a template never rendered)
+      names nothing;
+    - a row whose Source says Unresolved is what `loop deployment-plan` writes when it
+      found no answer;
+    - a row whose Source cites DOUBTS.md is an open question. Once the generator has
+      appended its own questions there, a re-run "reuses" the question text ("Which
+      cloud provider will we use (AWS, GCP, ...)?") as if it were the answer.
+    """
+    match = _PROVIDER_ROW.search(plan_text)
+    if not match:
+        return ""
+    provider = match.group(1).strip().strip("`*_ ")
+    bare = re.sub(r"[`*_\s]", "", provider).upper()
+    if bare in _UNDECIDED_PROVIDER or not re.search(r"\w", bare) or "{{" in provider:
+        return ""
+    source = match.group(2)
+    if re.search(r"(?<![a-z])unresolved(?![a-z])", source, re.I) or "doubts.md" in source.lower():
+        return ""
+    return provider
+
+
 def _deploy_requested(workspace: Path) -> str:
     """Why this build should be deploying rather than closing out, or "" when it should not.
 
@@ -233,9 +267,8 @@ def _deploy_requested(workspace: Path) -> str:
     except OSError:
         return ""
 
-    match = re.search(r"^\|\s*Cloud provider\s*\|\s*([^|]+)\|", text, re.M)
-    provider = (match.group(1).strip() if match else "").strip("`*_ ")
-    if not provider or provider.upper() in {"TBD", "N/A", "-", "NONE"}:
+    provider = _decided_provider(text)
+    if not provider:
         return ""
 
     try:
@@ -254,15 +287,146 @@ def _deploy_requested(workspace: Path) -> str:
     )
 
 
-def cloud_inventory_environments(plan_text: str) -> set[str]:
-    """Environments the deployment plan names. Defaults to dev - the safe one to start in."""
+def cloud_inventory_environments(plan_text: str, default: frozenset[str] = frozenset({"dev"})) -> set[str]:
+    """Environments the deployment plan names anywhere in its text, else `default`.
+
+    The build router keeps the dev default - the safe one to start in - because it only
+    asks whether anything is left to deploy. `deploy_target` passes an empty default: an
+    environment the plan never named must not be offered as a deploy target.
+    """
     found = {
         env
         for env in ("dev", "staging", "prod", "production")
         if re.search(rf"(?<![a-z]){env}(?![a-z])", plan_text, re.I)
     }
     found = {"prod" if e == "production" else e for e in found}
-    return found or {"dev"}
+    return found or set(default)
+
+
+# Promotion order. A proposal walks it from the front and never reaches prod by itself.
+ENV_ORDER = ("dev", "staging", "prod")
+_ENV_ALIASES = {
+    "dev": "dev",
+    "development": "dev",
+    "staging": "staging",
+    "stage": "staging",
+    "prod": "prod",
+    "production": "prod",
+}
+_ENV_WORD = re.compile(r"(?<![a-z])(development|dev|staging|stage|production|prod)(?![a-z])", re.I)
+
+
+def _normalize_env(name: str) -> str:
+    """dev, staging or prod for any of their spellings; any other name lower-cased as is."""
+    key = str(name or "").strip().strip("`*_ ").lower()
+    return _ENV_ALIASES.get(key, key)
+
+
+def _is_prod(env: str) -> bool:
+    """Prod by name, hand-written variants such as `prod-eu` included."""
+    return bool(re.search(r"(?<![a-z])prod(?:uction)?(?![a-z])", env, re.I))
+
+
+def _environments_section(plan_text: str) -> str | None:
+    """Body of the plan's `## Environments` section (nested headings kept), or None."""
+    lines = plan_text.splitlines()
+    for index, line in enumerate(lines):
+        heading = re.match(r"^(#{1,6})\s+Environments\b", line, re.I)
+        if not heading:
+            continue
+        body: list[str] = []
+        for following in lines[index + 1:]:
+            nested = re.match(r"^(#{1,6})\s", following)
+            if nested and len(nested.group(1)) <= len(heading.group(1)):
+                break
+            body.append(following)
+        return "\n".join(body)
+    return None
+
+
+def _named_environments(plan_text: str) -> list[str]:
+    """The environments the deployment plan names, in promotion order.
+
+    Entries of `## Environments` are read by their label - the bullet or sub-heading text
+    before a colon or a dash - so "Staging: required before production" names staging,
+    not prod. A section without labelled entries (a table, a sentence) is scanned as a
+    whole. Only a plan with no such section is scanned end to end: the generated plan's
+    CI/CD and checklist boilerplate mention staging and production in every plan, so an
+    end-to-end scan cannot tell a plan that names them from one that does not.
+    """
+    section = _environments_section(plan_text)
+    found: set[str] = set()
+    for line in (section or "").splitlines():
+        entry = re.match(r"^\s*(?:[-*+]|\d+[.)]|#{1,6})\s+(.*)", line)
+        if entry:
+            label = re.split(r":|\s[-\u2013\u2014]\s", entry.group(1), maxsplit=1)[0]
+            found.update(_ENV_ALIASES[word.lower()] for word in _ENV_WORD.findall(label))
+    if not found:
+        found = cloud_inventory_environments(plan_text if section is None else section, default=frozenset())
+    return [env for env in ENV_ORDER if env in found]
+
+
+def _live_environments(workspace: Path) -> list[str]:
+    """Environments with live resources in `plan/CLOUD_INVENTORY.md`, spellings folded."""
+    try:
+        import cloud_inventory
+
+        resources = cloud_inventory.parse(workspace)
+    except Exception as _degraded_exc:  # noqa: BLE001 - parse already tolerates a missing or malformed table
+        _degraded_note("build_phase._live_environments", _degraded_exc)
+        return []
+    return sorted({_normalize_env(r.env) for r in resources if r.live and r.env})
+
+
+def _proposed_environment(new: list[str], existing: list[str], env_hint: str) -> str | None:
+    """The user's environment; else the first new one short of prod; else a live non-prod one."""
+    hint = _normalize_env(env_hint)
+    if hint:
+        return hint
+    live = [env for env in ENV_ORDER if env in existing] + [env for env in existing if env not in ENV_ORDER]
+    for env in [*new, *live]:
+        if not _is_prod(env):
+            return env
+    return None
+
+
+def deploy_target(workspace: Path, *, env_hint: str = "") -> dict | None:
+    """Where a deploy could go, or None while `DEPLOYMENT_PLAN.md` has no decided provider.
+
+    The "is an environment available" question, as opposed to `_deploy_requested`'s "is
+    a deploy due". Returns {provider, named, existing, new, proposed}:
+
+    - named: the environments the plan lists, in promotion order;
+    - existing: environments with live resources recorded in `plan/CLOUD_INVENTORY.md`;
+    - new: named and not live yet, in promotion order;
+    - proposed: `env_hint` (development, stage and production folded to dev, staging and
+      prod); else the first new environment short of prod; else the first live non-prod
+      one, which makes the deploy an update; else None.
+
+    Prod is proposed only when the hint names it. It is where a wrong guess costs most, so
+    it is never reached by elimination - and every deploy still stops for approval.
+    """
+    plan = workspace / "DEPLOYMENT_PLAN.md"
+    if not plan.is_file():
+        return None
+    try:
+        text = plan.read_text(encoding="utf-8", errors="ignore")
+    except OSError as _degraded_exc:
+        _degraded_note("build_phase.deploy_target", _degraded_exc)
+        return None
+    provider = _decided_provider(text)
+    if not provider:
+        return None
+    named = _named_environments(text)
+    existing = _live_environments(workspace)
+    new = [env for env in named if env not in existing]
+    return {
+        "provider": provider,
+        "named": named,
+        "existing": existing,
+        "new": new,
+        "proposed": _proposed_environment(new, existing, env_hint),
+    }
 
 
 

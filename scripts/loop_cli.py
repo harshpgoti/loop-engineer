@@ -122,10 +122,13 @@ def cmd_home(args: argparse.Namespace) -> int:
 
 def cmd_session(args: argparse.Namespace) -> int:
     extra: list[str] = _workspace_args(args)
-    if args.query:
-        extra.extend(["--query", args.query])
+    query = getattr(args, "query_option", None) or args.query
+    if query:
+        extra.extend(["--query", query])
     if args.recent:
         extra.extend(["--recent", str(args.recent)])
+    if getattr(args, "since", None):
+        extra.extend(["--since", args.since])
     if getattr(args, "id", None) is not None:
         extra.extend(["--id", str(args.id)])
     return run_script("session_search.py", extra)
@@ -248,6 +251,22 @@ def cmd_skills(args: argparse.Namespace) -> int:
             tail += ["--text", args.text]
         return run_script("skill_triggers.py", [*_workspace_args(args), *tail])
 
+    if args.skills_cmd == "chain":
+        # Free text travels as --opt=value: a request or reason that starts with "-"
+        # would otherwise be read by the router's parser as a flag of its own.
+        tail = ["show"]
+        if args.text is not None:
+            tail.append(f"--text={args.text}")
+        if args.skip:
+            tail.append(f"--skip={args.skip}")
+        if args.reason:
+            tail.append(f"--reason={args.reason}")
+        if args.clear:
+            tail.append("--clear")
+        if args.json:
+            tail.append("--json")
+        return run_script("chain_router.py", [*_workspace_args(args), *tail])
+
     workspace = resolve_workspace(getattr(args, "workspace", None))
     if args.skills_cmd == "list":
         for item in list_skills(workspace):
@@ -332,10 +351,20 @@ def cmd_session_lifecycle(args: argparse.Namespace) -> int:
 def cmd_verify(args: argparse.Namespace) -> int:
     extra = _workspace_args(args)
     sub = args.verify_cmd
+    if sub == "stage":
+        # A chain stage's exit lives in the chain router, not the task ledger: it knows
+        # which evidence closes each stage. Exit 0 ok, 1 not yet, 2 blocked or refused.
+        tail = ["verify", args.stage]
+        tail += [f"--env={args.env}"] if args.env else []
+        tail += [f"--evidence={args.evidence}"] if args.evidence else []
+        tail += [f"--waiver={args.waiver}"] if args.waiver else []
+        tail += [f"--override-red={args.override_red}"] if args.override_red else []
+        return run_script("chain_router.py", [*extra, *tail])
     if sub == "status":
         tail = ["status", *(["--task", args.task] if args.task else []), *(["--json"] if args.json else [])]
     elif sub == "done":
-        tail = ["done", args.task, *(["--waiver", args.waiver] if args.waiver else [])]
+        tail = ["done", args.task, *(["--waiver", args.waiver] if args.waiver else []),
+                *([f"--override-red={args.override_red}"] if args.override_red else [])]
     else:
         tail = [sub]
     return run_script("verification.py", [*extra, *tail])
@@ -880,19 +909,22 @@ def build_parser() -> argparse.ArgumentParser:
     team.set_defaults(func=cmd_team_init)
 
     release = sub.add_parser("release-check", help="Pre-production release readiness check.")
+    release.add_argument("--workspace", default=argparse.SUPPRESS)
     release.set_defaults(func=cmd_release_check)
 
     deploy = sub.add_parser("deployment-plan", help="Write or refresh DEPLOYMENT_PLAN.md.")
     deploy.add_argument("--source", default=None, choices=["plan", "develop", "auto"])
     deploy.set_defaults(func=cmd_deployment_plan)
 
-    session = sub.add_parser("session", help="Search past sessions in state.db.")
-    session.add_argument("query", nargs="?", default=None, help="FTS5 query.")
+    session = sub.add_parser("session", help="Search past sessions (closeout events and exported state.db rows).")
+    session.add_argument("query", nargs="?", default=None, help="Words to search for.")
+    session.add_argument("--query", "-q", dest="query_option", default=None, help="Words to search for (same as the positional query).")
     session.add_argument("--recent", type=int, default=10)
-    session.add_argument("--id", type=int, default=None, help="Print one session in full.")
+    session.add_argument("--since", default=None, help="Only sessions on or after this date (YYYY-MM-DD).")
+    session.add_argument("--id", default=None, help="Print one session in full: its id, start time, or old state.db row number.")
     session.set_defaults(func=cmd_session)
 
-    recall = sub.add_parser("recall", help="Recall past sessions into plan/SESSION_RECALL.md.")
+    recall = sub.add_parser("recall", help="Print the past sessions relevant to this workspace.")
     recall.add_argument("--query", default=None)
     recall.add_argument("--limit", type=int, default=5)
     recall.add_argument("--since", default=None, help="Only sessions on or after this date (YYYY-MM-DD).")
@@ -909,7 +941,7 @@ def build_parser() -> argparse.ArgumentParser:
         if phase == "session-end":
             p.add_argument("--apply", action="store_true", help="Apply memory directly (default).")
             p.add_argument("--stage", action="store_true", help="Stage this workspace's memory writes for approval instead of applying.")
-            p.add_argument("--summary", default="", help="Closeout summary for state.db")
+            p.add_argument("--summary", default="", help="Closeout summary, kept in the session history")
         p.set_defaults(func=cmd_session_lifecycle, phase="start" if phase == "session-start" else "end")
 
     memory = sub.add_parser("memory", help="Memory curation commands.")
@@ -959,6 +991,14 @@ def build_parser() -> argparse.ArgumentParser:
     match_p.add_argument("--text", default="")
     match_p.set_defaults(func=cmd_skills)
     skills_sub.add_parser("check", help="Every skill has a tier; descriptions fit the cap.").set_defaults(func=cmd_skills)
+    chain_p = skills_sub.add_parser("chain", help="The /loop-engine work chain: derived stage states, or a dry run of --text.")
+    chain_p.add_argument("--text", default=None, help="Route these words and show the chain; nothing is written.")
+    chain_p.add_argument("--skip", default=None, metavar="STAGE", help="Skip a stage of the active chain (needs --reason).")
+    chain_p.add_argument("--reason", default="")
+    chain_p.add_argument("--clear", action="store_true", help="Abandon the active chain (kept as previous_chain).")
+    chain_p.add_argument("--json", action="store_true")
+    chain_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    chain_p.set_defaults(func=cmd_skills)
     resolve = skills_sub.add_parser("resolve", help="Resolve one skill path.")
     resolve.add_argument("name")
     resolve.set_defaults(func=cmd_skills)
@@ -1153,11 +1193,20 @@ def build_parser() -> argparse.ArgumentParser:
     v_done = verify_sub.add_parser("done", help="Mark a task done, citing the green run (or --waiver).")
     v_done.add_argument("task")
     v_done.add_argument("--waiver", default="")
+    v_done.add_argument("--override-red", default="", help="With --waiver over a failed run: the user's reason to accept it.")
     v_done.add_argument("--workspace", default=argparse.SUPPRESS)
     v_done.set_defaults(func=cmd_verify)
     v_changed = verify_sub.add_parser("changed", help="Source files changed against HEAD.")
     v_changed.add_argument("--workspace", default=argparse.SUPPRESS)
     v_changed.set_defaults(func=cmd_verify)
+    v_stage = verify_sub.add_parser("stage", help="Check one work-chain stage's exit and record it (0 ok, 1 not yet, 2 blocked).")
+    v_stage.add_argument("stage")
+    v_stage.add_argument("--env", default="", help="deploy: the environment that was deployed.")
+    v_stage.add_argument("--evidence", default="", help="A file that proves the stage, newer than the chain start.")
+    v_stage.add_argument("--waiver", default="", help="test only: why the tests could not run.")
+    v_stage.add_argument("--override-red", default="", help="With --waiver over a failed run: the user's reason to accept it.")
+    v_stage.add_argument("--workspace", default=argparse.SUPPRESS)
+    v_stage.set_defaults(func=cmd_verify)
 
     hooks_p = sub.add_parser("hooks", help="Wire Loop hooks into agents with a verified hook format (claude, cursor).")
     hooks_p.add_argument("hooks_cmd", choices=("install", "uninstall", "status"))
@@ -1487,9 +1536,9 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     return int(args.func(args))
 
 

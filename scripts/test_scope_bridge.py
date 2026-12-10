@@ -9,6 +9,7 @@ get right.
 from __future__ import annotations
 
 import shutil
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -19,8 +20,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hierarchy_drift as drift  # noqa: E402
 import scope_absorb as ab  # noqa: E402
 import scope_paths as sp  # noqa: E402
-import session_store  # noqa: E402
 from workspace_tree import describe_tree, read_meta, resolve_children  # noqa: E402
+
+
+def seed_legacy_db(db: Path, title: str, body: str) -> None:
+    """A sessions table the way a retired Loop wrote it; nothing in Loop creates one now."""
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, workspace TEXT NOT NULL,"
+                 " command TEXT, title TEXT NOT NULL, body TEXT NOT NULL, tags TEXT, scope TEXT)")
+    conn.execute("INSERT INTO sessions (created_at, workspace, command, title, body, tags) VALUES ('2026-09-01T00:00:00', 'w', NULL, ?, ?, '')",
+                 (title, body))
+    conn.commit()
+    conn.close()
 
 
 MAP = """# Product Map
@@ -69,7 +80,7 @@ class Platform(unittest.TestCase):
         (self.child / "TASKS.yml").write_text("tasks:\n  - id: TASK-001\n    title: x\n    status: todo\n", encoding="utf-8")
         (self.child / "DECISIONS.md").write_text(CHILD_DECISIONS, encoding="utf-8")
         (self.child / "EVIDENCE_LOG.md").write_text("# Evidence\n\n- claim (source)\n", encoding="utf-8")
-        session_store.log_session(self.child / "state.db", workspace=str(self.child), title="auth work", body="did")
+        seed_legacy_db(self.child / "state.db", "auth work", "did")
 
     def absorb(self):
         plan = ab.plan_absorb(self.main, self.child_folder)

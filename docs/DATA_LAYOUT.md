@@ -13,8 +13,7 @@ my-product/                   # <-- run the agent here; this folder IS the works
 ├── plan/                     # main_plan.md + step plans
 ├── memories/                 # MEMORY.md, USER.md, SOUL.md
 ├── skills/                   # product-specific procedural skills
-├── state.db                  # session search (SQLite FTS5)
-├── .loop/                    # session.json, pending/, active-feature.json
+├── .loop/                    # session.json, events.jsonl (session history), pending/, active-feature.json
 ├── .ai/                      # SESSION_LOG.md
 ├── DOUBTS.md, TASKS.yml, GATES.yml, DECISIONS.md, EVIDENCE_LOG.md, HANDOFF.md
 └── ...

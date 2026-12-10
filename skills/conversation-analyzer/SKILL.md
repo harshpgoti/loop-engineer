@@ -107,7 +107,7 @@ The skill is read-only; rollback is N/A. The chain halts when:
 ## Required Reads
 
 1. `AGENTS.md`
-2. the session transcript (in `state.db` or the session log)
+2. the session transcript (the session log, or the closeouts in `loop session`)
 3. the active workspace's learning rules
 
 ## Loop
@@ -129,7 +129,7 @@ turns the report's corrections into instincts; the `continuous-
 learning-v2` skill turns them into rules.
 
 1. **Read the session transcript** in full. The transcript is
-   append-only; the chain reads from `state.db` or the session log.
+   append-only; the chain reads the session log or `loop session`.
 2. **Identify corrections.** A correction is a user message that
    contains a directive ("do X instead of Y", "that's wrong", "no").
 3. **Identify repeated mistakes.** The same failure (the same

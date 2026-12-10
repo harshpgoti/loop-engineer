@@ -14,11 +14,6 @@ Inherits `docs/SKILL_CONTRACT.md`.
 - Next documentation action
 - Validation evidence, generated-file freshness, and residual documentation risk
 
-- Docs updated
-- Gaps remaining
-- Next documentation action
-- Validation evidence, generated-file freshness, residual documentation risk
-
 A documentation update is tested against the implemented interface:
 commands, paths, examples, schemas, links, and generated tables must
 resolve. Generated docs name their source and regeneration command;

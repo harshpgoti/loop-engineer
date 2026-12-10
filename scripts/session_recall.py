@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Recall relevant past sessions from state.db (explicit `loop recall` writes plan/SESSION_RECALL.md)."""
+"""Recall relevant past sessions from the session history (`session_history.py`).
+
+`loop recall` prints; it writes no file. `plan/SESSION_RECALL.md` is retired - session
+start deletes it - and a recall that logged its own query used to become the top hit of
+every later recall, so nothing here is recorded either.
+"""
 
 from __future__ import annotations
 
 import argparse
 import re
-from datetime import date
 from pathlib import Path
 
-from memory_paths import state_db
-from session_store import init_db, log_session, recent_sessions, search_sessions
 from workspace_utils import resolve_workspace
 
 
@@ -35,93 +37,43 @@ def extract_keywords(workspace: Path) -> list[str]:
 
 
 def build_query(keywords: list[str]) -> str:
-    if not keywords:
-        return "plan OR develop OR deployment OR gate"
-    safe: list[str] = []
-    for kw in keywords:
-        token = re.sub(r'[^a-zA-Z0-9_-]', '', kw)
-        if len(token) >= 3:
-            safe.append(f'"{token}"')
-    if not safe:
-        return "plan OR develop OR deployment OR gate"
-    return " OR ".join(safe)
+    """Plain words for a BM25 search; no query syntax, so nothing a plan says can break it."""
+    safe = [token for token in (re.sub(r"[^a-zA-Z0-9_-]", "", kw) for kw in keywords) if len(token) >= 3]
+    return " ".join(safe) if safe else "plan develop deployment gate"
 
 
-def render_recall(workspace: Path, hits: list[dict]) -> str:
-    lines = [
-        "# Session Recall",
-        "",
-        f"**Updated:** {date.today().isoformat()}",
-        "",
-        "Auto-generated from `state.db` at loop start. Reuse prior decisions; do not re-ask unless the user wants to change them.",
-        "",
-    ]
+def render_recall(hits: list[dict]) -> str:
+    lines = ["Past sessions (reuse their decisions; do not re-ask unless the user wants to change them):", ""]
     if not hits:
-        lines.append("_No relevant past sessions found yet._")
+        lines.append("No relevant past sessions found yet.")
         return "\n".join(lines) + "\n"
-
     for row in hits:
-        lines.append(f"## {row.get('created_at', 'unknown')} - {row.get('title', 'session')}")
-        lines.append("")
-        if row.get("command"):
-            lines.append(f"- **Command:** `{row['command']}`")
+        lines.append(f"[{str(row.get('created_at', '?'))[:19]}] {row.get('command') or 'session'} - "
+                     f"{row.get('title', 'session')} - `loop session --id {row.get('id', '?')}`")
         excerpt = (row.get("body") or "").strip().replace("\n", " ")
         if len(excerpt) > 400:
             excerpt = excerpt[:400].rstrip() + "..."
-        lines.append(f"- **Excerpt:** {excerpt}")
-        lines.append("")
+        if excerpt:
+            lines.append(f"  {excerpt}")
     return "\n".join(lines) + "\n"
 
 
-def append_handoff_pointer(workspace: Path) -> None:
-    handoff = workspace / "HANDOFF.md"
-    if not handoff.exists():
-        handoff.write_text("# Handoff\n\n", encoding="utf-8")
-    note = (
-        f"\n## {date.today().isoformat()} - Session recall refreshed\n\n"
-        "- Read `plan/SESSION_RECALL.md` for relevant past loop decisions.\n"
-    )
-    if "SESSION_RECALL.md" in handoff.read_text(encoding="utf-8", errors="ignore"):
-        return
-    with handoff.open("a", encoding="utf-8") as handle:
-        handle.write(note)
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Recall relevant past sessions into plan/SESSION_RECALL.md.")
+    from session_history import recent, search
+
+    parser = argparse.ArgumentParser(description="Print the past sessions relevant to this workspace.")
     parser.add_argument("--workspace", default=None)
-    parser.add_argument("--query", default=None, help="Override FTS query.")
+    parser.add_argument("--query", default=None, help="Words to search for (default: the plan's name, active feature and phase).")
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument("--since", default=None, help="Only sessions on or after this date (YYYY-MM-DD).")
     args = parser.parse_args()
 
     workspace = resolve_workspace(args.workspace)
-    db = state_db(workspace)
-    init_db(db)
-
-    keywords = extract_keywords(workspace)
-    query = args.query or build_query(keywords)
-    hits = search_sessions(db, query, limit=args.limit, since=args.since)
+    query = args.query or build_query(extract_keywords(workspace))
+    hits = search(workspace, query, limit=args.limit, since=args.since)
     if not hits:
-        hits = recent_sessions(db, limit=args.limit, since=args.since)
-
-    output = workspace / "plan" / "SESSION_RECALL.md"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(render_recall(workspace, hits), encoding="utf-8")
-    append_handoff_pointer(workspace)
-
-    db = state_db(workspace)
-    init_db(db)
-    log_session(
-        db,
-        workspace=str(workspace),
-        command="/session-recall",
-        title="Session recall refreshed",
-        body=f"query={query!r}; hits={len(hits)}",
-        tags="recall session",
-    )
-
-    print(f"Wrote {output} ({len(hits)} hit(s), query={query!r})")
+        hits = recent(workspace, limit=args.limit, since=args.since)
+    print(render_recall(hits), end="")
     return 0
 
 

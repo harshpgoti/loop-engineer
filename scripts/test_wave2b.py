@@ -18,21 +18,24 @@ class RecallWindow(unittest.TestCase):
     def test_since_bounds_search_and_recent(self) -> None:
         import sqlite3
 
-        import session_store
+        import session_history
+        import state_db_export
 
         folder = Path(tempfile.mkdtemp(prefix="loop-recall-"))
         self.addCleanup(shutil.rmtree, folder, True)
         db = folder / "state.db"
-        session_store.init_db(db)
         conn = sqlite3.connect(db)
+        conn.execute("CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, workspace TEXT NOT NULL,"
+                     " command TEXT, title TEXT NOT NULL, body TEXT NOT NULL, tags TEXT)")
         for created, title in (("2026-08-01T00:00:00", "billing decision old"), ("2026-09-10T00:00:00", "billing decision new")):
             conn.execute("INSERT INTO sessions (created_at, workspace, command, title, body, tags) VALUES (?, 'w', '/plan-loop', ?, 'billing', '')",
                          (created, title))
         conn.commit()
         conn.close()
-        self.assertEqual(2, len(session_store.search_sessions(db, "billing")))
-        self.assertEqual(["billing decision new"], [r["title"] for r in session_store.search_sessions(db, "billing", since="2026-09-01")])
-        self.assertEqual(["billing decision new"], [r["title"] for r in session_store.recent_sessions(db, since="2026-09-01")])
+        self.assertEqual("exported", state_db_export.export(folder)["status"])
+        self.assertEqual(2, len(session_history.search(folder, "billing")))
+        self.assertEqual(["billing decision new"], [r["title"] for r in session_history.search(folder, "billing", since="2026-09-01")])
+        self.assertEqual(["billing decision new"], [r["title"] for r in session_history.recent(folder, since="2026-09-01")])
 
 
 class ManifestProvider(unittest.TestCase):

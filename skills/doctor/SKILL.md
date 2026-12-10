@@ -74,7 +74,7 @@ Return:
 - `loop capabilities doctor` reports complete ownership, valid dependency closure, supported harnesses, profiles within budget, and all canonical skills conforming to `docs/SKILL_CONTRACT.md`
 - product output validation passes when possible
 - memory size vs limits and drift
-- FTS5 health on `state.db`
+- session history files parse; a `state.db` not yet exported
 - pending staged writes
 - user skill frontmatter
 
@@ -87,7 +87,7 @@ Return:
 - Product output validation passes when possible
 - Memory size vs limits
 - `memories/MEMORY.md` drift vs root `MEMORY.md`
-- `state.db` FTS5 health
+- `.loop/events.jsonl` and `.loop/sessions-legacy.jsonl` parse; any unexported `state.db`
 - Missing `memories/USER.md` / `memories/SOUL.md`
 - Pending staged writes under `.loop/pending/`
 - Plan-surface drift (`loop plan-reconcile check`: dead planning cited as live)

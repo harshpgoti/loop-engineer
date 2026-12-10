@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """Chain benchmark: measure the chain's own behaviour over time.
 
-Reads the chain's own state (`state.db`, `plan/`, scripts counts) and emits
-a small benchmark report. Useful for tracking chain health across sessions.
+Reads the chain's own state (`plan/`, scripts counts) and emits a small
+benchmark report. Useful for tracking chain health across sessions.
 
 Tracks:
 - Total canonical skills, commands, roles, capabilities, profiles
 - Skills per class (read-only / stateful / mutating / assurance)
-- Test count from the last test run (or reads `state.db` if present)
+- Test file count
 - Plan files: count, size, freshness
 - Documentation: docs/ size, ADRs, runbooks
-- Recent changes (last 5 sessions from state.db if present)
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sqlite3
 import time
 from pathlib import Path
 from typing import Any
@@ -115,39 +113,6 @@ def _collect_plan_metrics(workspace: Path) -> dict[str, Any]:
     return metrics
 
 
-def _collect_state_db_metrics(workspace: Path) -> dict[str, Any]:
-    """Read recent sessions from .loop/state.db if present."""
-    metrics: dict[str, Any] = {
-        "state_db_exists": False,
-        "total_sessions": 0,
-        "recent_sessions": [],
-    }
-    db_path = workspace / ".loop" / "state.db"
-    if not db_path.exists():
-        return metrics
-    metrics["state_db_exists"] = True
-    try:
-        conn = sqlite3.connect(str(db_path))
-        try:
-            cur = conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
-            tables = {row[0] for row in cur.fetchall()}
-            if "sessions" in tables:
-                cur = conn.execute("SELECT COUNT(*) FROM sessions")
-                metrics["total_sessions"] = cur.fetchone()[0]
-                cur = conn.execute(
-                    "SELECT id, started_at, command FROM sessions ORDER BY started_at DESC LIMIT 5"
-                )
-                for row in cur.fetchall():
-                    metrics["recent_sessions"].append(
-                        {"id": row[0], "started_at": row[1], "command": row[2]}
-                    )
-        finally:
-            conn.close()
-    except sqlite3.Error:
-        pass
-    return metrics
-
-
 def _collect_test_metrics(workspace: Path) -> dict[str, Any]:
     """Count test files; reading pass/fail is best-effort."""
     metrics = {"test_files": 0}
@@ -167,7 +132,6 @@ def benchmark(workspace: Path) -> dict[str, Any]:
         "commands": _collect_command_metrics(workspace),
         "roles": _collect_role_metrics(workspace),
         "plan": _collect_plan_metrics(workspace),
-        "state_db": _collect_state_db_metrics(workspace),
         "tests": _collect_test_metrics(workspace),
     }
 
@@ -204,15 +168,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "## Tests",
         f"- Test files: **{report['tests']['test_files']}**",
-        "",
-        "## State",
-        f"- `state.db` exists: **{report['state_db']['state_db_exists']}**",
-        f"- Total sessions: **{report['state_db']['total_sessions']}**",
     ]
-    if report['state_db']['recent_sessions']:
-        lines.append("- Recent sessions:")
-        for s in report['state_db']['recent_sessions']:
-            lines.append(f"  - `{s.get('id', '?')}` {s.get('started_at', '?')} {s.get('command', '?')}")
     return "\n".join(lines)
 
 

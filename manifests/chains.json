@@ -1,0 +1,917 @@
+{
+  "version": 1,
+  "_doc": "Work chains for /loop-engine: the request routes to one recipe, a recipe is an ordered list of stages, and each stage loads at most max_stage_skills skills and closes only on evidence. Data only; see scripts/chain_router.py.",
+  "schema_notes": {
+    "stages": "The stage library. exit is the evidence kind that closes the stage; approval is false, true (always asks) or 'consent' (asks only when a consent skill is picked). when gates the whole stage; absent means always. primary loads first, then forced named skills, then specialists in listed order whose predicate holds, capped at max_stage_skills; default (meta, admin) loads only when no specialist matches.",
+    "specialists": "{skill, when}. when is a predicate expression: an OR ('|') of AND-terms ('+'), each atom optionally negated with '!'. when 'words' matches the entry's own words list against the request; 'signal' matches the skill's library signals in manifests/skill_triggers.json.",
+    "plan_file": "Plan mode delegates the stage to this develop-product phase file; plan_file_no_source replaces it when there is no source tree (scaffold).",
+    "recipes": "Tie-break order. A recipe stage may override when, primary and approval, set tail (take its when from tail_rules) or add specialists. Effective specialists: the library stage's 'always' entries, then add, then the rest of the library list; a skill listed twice keeps its first position.",
+    "triggers": "Scored on the masked request with the skill_triggers boundary match: a trigger with a space scores 2, any other 1. except phrases are masked for that recipe only. sets lists modifiers the recipe turns on. decision_only trims plan-product to its plan stage when only these triggers matched.",
+    "reply": "One sentence naming what the end-of-chain report must contain.",
+    "direct": "Phrase targets that bypass scoring; when gates them (revise needs an initialized plan). patterns are regular expressions.",
+    "anchors": "A named skill that picks its recipe outright (routing rule 7). Any other named skill is forced into the stage that lists it.",
+    "modifiers": "Vocabulary only; scripts/chain_router.py compiles it. Matching is case-insensitive with the (?<![\\w-])phrase(?![\\w-]) boundary. A ship verb right after a noun_guard word or right before a noun_follow word, optionally after one noun_follow_aux word, is a noun ('after the last deploy', 'deploy logs', 'deploy is failing'), not a request. A ship verb within two words after a negated_by word skips deploy; one whose clause holds a deferred_by word ('deploy to prod later') asks for nothing now. patterns are extra ship phrasings, with an optional named group 'to' for the environment. A question aux word starts a question only when the text ends with '?' or the next word is in aux_next ('do we', 'when will'): 'do the migration' and 'when ready, ship it' are requests.",
+    "named_chain": "The chain built from named skills when no recipe matches: one stage loading at most max_stage_skills of them, then test and review when code changed.",
+    "pipeline": "An explicit pipeline: arrows with at least min_segments_arrows stage segments, or 'then' with at least min_segments_then.",
+    "work_verbs": "Verbs that ask for new work. A run-tests phrase (yields_to_work) after one is a stage of that work, not the whole chain; a stage recipe (stage_recipes) whose trigger follows a work verb in an earlier clause ('implement X and get a security review') gives way to the best recipe whose first stage is in work_stages.",
+    "idea_stoplist": "An empty folder plans a product only when the request keeps idea_min_words words after these greeting, thanks and filler words are dropped; 'hi' or 'thanks!' gets the menu.",
+    "resume_max_days": "The same words resume the active chain only while it is incomplete and at most this many days old; otherwise a new chain starts and names the old one.",
+    "ship_led": "A request that starts with a ship verb (after any lead_in words) and either starts with redeploy or names an environment for a definite object ('deploy the api to staging') routes to the deploy recipe, unless it asks for new work (work_verbs, new_work_words)."
+  },
+  "orchestrator": "loop-engine",
+  "reachability_exempt": {
+    "loop-engine": "the orchestrator that runs every chain",
+    "develop-product": "owns the phase files the plan-mode stages delegate to"
+  },
+  "max_stage_skills": 3,
+  "max_rounds": 2,
+  "resume_max_days": 7,
+  "idea_min_words": 2,
+  "idea_stoplist": ["hi", "hello", "hey", "hiya", "yo", "sup", "howdy", "greetings", "good", "morning", "afternoon", "evening", "night", "there", "thanks", "thank", "thx", "ty", "cheers", "please", "pls", "ok", "okay", "yes", "no", "sure", "cool", "nice", "great", "a", "an", "the", "to", "for", "of", "and", "or", "with", "my", "our", "me", "i", "you", "we", "it", "is", "this", "that", "so", "just", "what's", "whats", "up", "how", "are", "doing", "all", "everyone"],
+  "required_after_change": ["test", "review"],
+  "never_skip": ["implement", "test", "review"],
+  "code_stages": ["implement", "diagnose", "simplify", "cover"],
+  "work_verbs": [
+    "build", "implement", "develop", "add", "create", "make", "integrate", "refactor", "clean up", "simplify",
+    "restructure", "fix", "write"
+  ],
+  "stage_recipes": ["add-tests", "code-review", "security-review"],
+  "work_stages": ["implement", "diagnose", "simplify", "cover", "measure", "docs-write", "ops", "plan"],
+  "ship_led": {
+    "lead_in": [
+      "please", "now", "ok", "okay", "yes", "so", "and", "just", "then", "can you", "could you", "go ahead and",
+      "let's", "lets"
+    ],
+    "definite": ["the", "our", "this", "that", "my", "these", "those"],
+    "new_work_words": ["new", "fix", "fixes", "bug", "feature", "features"]
+  },
+  "tail_rules": {
+    "deploy-prep": "ship-requested|prelaunch|!small-diff+!no-tail",
+    "deploy": "ship-requested|deploy-target+!small-diff+!no-tail"
+  },
+  "stages": {
+    "plan": {
+      "exit": "build-ready",
+      "approval": "consent",
+      "primary": ["plan-loop"],
+      "specialists": [
+        {"skill": "resolve-doubts", "when": "blocking-doubts"},
+        {"skill": "grill", "when": "signal"},
+        {
+          "skill": "council",
+          "when": "words",
+          "words": ["council", "tradeoff", "trade-off", "go/no-go", "contested"]
+        },
+        {"skill": "council-multi-model", "when": "signal"},
+        {
+          "skill": "ultraplan-loop",
+          "when": "words",
+          "words": ["ultraplan", "platform-scale", "platform scale", "several products"]
+        },
+        {"skill": "plan-orchestrate", "when": "signal"},
+        {"skill": "product-tree", "when": "signal"},
+        {"skill": "scope", "when": "words", "words": ["sub-product", "switch scope", "which product"]},
+        {
+          "skill": "research-search",
+          "when": "words",
+          "words": ["arxiv", "pubmed", "papers", "published evidence", "literature"]
+        },
+        {"skill": "market-research", "when": "signal"},
+        {"skill": "competitive-platform-analysis", "when": "signal"},
+        {
+          "skill": "architecture-decision-records",
+          "when": "words",
+          "words": ["adr", "decision record", "architecture decision"]
+        },
+        {"skill": "recursive-decision-ledger", "when": "signal"},
+        {"skill": "plan-reconcile", "when": "signal"},
+        {"skill": "feature-new", "when": "words", "words": ["new feature spec", "feature spec for"]},
+        {"skill": "spec-clarify", "when": "words", "words": ["clarify the spec", "open questions"]},
+        {"skill": "spec-checklist", "when": "words", "words": ["spec checklist", "testable spec"]},
+        {"skill": "feature-workflow", "when": "signal"},
+        {"skill": "dev-team", "when": "signal"},
+        {"skill": "agent-builder", "when": "agent-product"},
+        {"skill": "frontend-animation", "when": "frontend-signals"},
+        {"skill": "tool-orchestrator", "when": "signal"}
+      ]
+    },
+    "revise": {
+      "exit": "reconciled",
+      "approval": false,
+      "primary": ["revise-plan"],
+      "specialists": [
+        {"skill": "plan-reconcile", "when": "always"},
+        {
+          "skill": "architecture-decision-records",
+          "when": "words",
+          "words": ["adr", "decision record", "architecture decision"]
+        },
+        {"skill": "recursive-decision-ledger", "when": "signal"}
+      ]
+    },
+    "diagnose": {
+      "exit": "red-then-changed",
+      "approval": false,
+      "primary": ["diagnose-loop"],
+      "specialists": [
+        {"skill": "tdd", "when": "always"},
+        {"skill": "error-handling", "when": "signal"},
+        {"skill": "agent-introspection-debugging", "when": "signal"},
+        {"skill": "agent-architecture-audit", "when": "signal"},
+        {"skill": "network-troubleshooter", "when": "signal"},
+        {"skill": "latency-critical-systems", "when": "signal"}
+      ]
+    },
+    "simplify": {
+      "exit": "source-changed",
+      "approval": false,
+      "primary": ["code-simplifier"],
+      "specialists": [
+        {"skill": "refactor-cleaner", "when": "signal"},
+        {"skill": "codebase-design", "when": "signal"},
+        {"skill": "type-design-analyzer", "when": "signal"},
+        {"skill": "inherit-legacy-style", "when": "signal"},
+        {"skill": "codehealth-mcp", "when": "signal"},
+        {"skill": "config-gc", "when": "signal"},
+        {
+          "skill": "architecture-decision-records",
+          "when": "words",
+          "words": ["adr", "decision record", "architecture decision"]
+        }
+      ]
+    },
+    "cover": {
+      "exit": "tests-changed",
+      "approval": false,
+      "primary": ["qa-validation", "tdd"],
+      "specialists": [
+        {"skill": "pr-test-analyzer", "when": "signal"},
+        {"skill": "dev-tooling", "when": "no-test-command"},
+        {"skill": "eval-harness", "when": "signal"}
+      ]
+    },
+    "measure": {
+      "exit": "evidence",
+      "approval": false,
+      "primary": ["performance-optimizer"],
+      "specialists": [
+        {"skill": "latency-critical-systems", "when": "signal"},
+        {"skill": "data-engineering", "when": "signal"},
+        {"skill": "dashboard-builder", "when": "signal"}
+      ]
+    },
+    "implement": {
+      "exit": "source-changed",
+      "approval": false,
+      "primary": ["implementation-planner"],
+      "specialists": [
+        {"skill": "tdd", "when": "always"},
+        {"skill": "feature-new", "when": "plan-mode-uncovered"},
+        {"skill": "feature-workflow", "when": "plan-mode"},
+        {"skill": "tool-orchestrator", "when": "no-source-tree"},
+        {"skill": "codebase-design", "when": "signal"},
+        {"skill": "api-design", "when": "signal"},
+        {"skill": "contract-first", "when": "signal"},
+        {"skill": "error-handling", "when": "signal"},
+        {"skill": "parallel-execution-optimizer", "when": "signal"}
+      ],
+      "plan_file": "skills/develop-product/phases/implement.md",
+      "plan_file_no_source": "skills/develop-product/phases/scaffold.md"
+    },
+    "evaluate": {
+      "exit": "evals-current",
+      "approval": false,
+      "primary": ["eval-loop"],
+      "specialists": [
+        {"skill": "agent-eval", "when": "signal"},
+        {"skill": "eval-harness", "when": "signal"},
+        {"skill": "agent-self-evaluation", "when": "signal"},
+        {"skill": "gan-style-harness", "when": "signal"},
+        {"skill": "harness-optimizer", "when": "signal"}
+      ]
+    },
+    "test": {
+      "exit": "verified",
+      "approval": false,
+      "primary": ["qa-validation"],
+      "specialists": [
+        {"skill": "test", "when": "always"},
+        {"skill": "dev-tooling", "when": "no-test-command"},
+        {"skill": "eval-loop", "when": "eval-cases"},
+        {"skill": "lint", "when": "lint-configured"},
+        {"skill": "format", "when": "format-configured"},
+        {"skill": "pr-test-analyzer", "when": "signal"},
+        {"skill": "latency-critical-systems", "when": "signal"}
+      ],
+      "plan_file": "skills/develop-product/phases/test.md"
+    },
+    "review": {
+      "exit": "review-verdict",
+      "approval": "consent",
+      "primary": ["code-reviewer"],
+      "specialists": [
+        {"skill": "feature-converge", "when": "plan-mode"},
+        {"skill": "santa-method", "when": "signal"},
+        {"skill": "council-multi-model", "when": "signal"},
+        {"skill": "dev-team", "when": "signal"},
+        {"skill": "comment-analyzer", "when": "signal"},
+        {"skill": "type-design-analyzer", "when": "signal"},
+        {"skill": "pr-test-analyzer", "when": "signal"},
+        {"skill": "code-simplifier", "when": "signal"},
+        {"skill": "refactor-cleaner", "when": "signal"},
+        {"skill": "performance-optimizer", "when": "signal"},
+        {"skill": "living-docs-governance", "when": "docs-changed"},
+        {"skill": "docs", "when": "docs-changed"}
+      ],
+      "plan_file": "skills/develop-product/phases/converge.md"
+    },
+    "security": {
+      "exit": "security-verdict",
+      "approval": "consent",
+      "when": "!small-diff",
+      "primary": ["security-compliance"],
+      "specialists": [
+        {"skill": "safeguard", "when": "signal"},
+        {"skill": "network-config-reviewer", "when": "signal"},
+        {"skill": "agent-payment-x402", "when": "signal"}
+      ]
+    },
+    "deploy-prep": {
+      "exit": "release-ready",
+      "approval": false,
+      "primary": ["release-check"],
+      "specialists": [
+        {"skill": "deployment-plan", "when": "provider-undecided+ship-requested"},
+        {"skill": "prod-gap", "when": "plan-mode"},
+        {"skill": "security-compliance", "when": "no-security-verdict"},
+        {"skill": "commit", "when": "commit-requested"},
+        {"skill": "cicd-release", "when": "signal"},
+        {"skill": "config-gc", "when": "signal"},
+        {"skill": "gateguard", "when": "signal"},
+        {"skill": "codehealth-mcp", "when": "signal"},
+        {"skill": "dashboard-builder", "when": "signal"}
+      ],
+      "plan_file": "skills/develop-product/phases/release.md"
+    },
+    "deploy": {
+      "exit": "deployed",
+      "approval": true,
+      "when": "deploy-target|ship-requested",
+      "primary": ["deploy"],
+      "specialists": [
+        {"skill": "deployment-plan", "when": "provider-undecided"},
+        {"skill": "cicd-release", "when": "always"},
+        {"skill": "security-compliance", "when": "no-security-verdict"},
+        {"skill": "enterprise-agent-ops", "when": "signal"},
+        {"skill": "network-architect", "when": "signal"},
+        {"skill": "operations", "when": "signal"}
+      ],
+      "plan_file": "skills/develop-product/phases/deploy.md"
+    },
+    "ops": {
+      "exit": "evidence-or-change",
+      "approval": false,
+      "primary": ["operations"],
+      "specialists": [
+        {"skill": "network-architect", "when": "signal"},
+        {"skill": "network-troubleshooter", "when": "signal"},
+        {"skill": "automation-audit-ops", "when": "signal"},
+        {"skill": "enterprise-agent-ops", "when": "signal"},
+        {"skill": "dashboard-builder", "when": "signal"},
+        {"skill": "cicd-release", "when": "signal"}
+      ]
+    },
+    "docs-write": {
+      "exit": "evidence-or-change",
+      "approval": false,
+      "primary": ["docs"],
+      "specialists": [
+        {"skill": "living-docs-governance", "when": "signal"},
+        {
+          "skill": "architecture-decision-records",
+          "when": "words",
+          "words": ["adr", "decision record", "architecture decision"]
+        },
+        {"skill": "comment-analyzer", "when": "signal"},
+        {"skill": "codebase-onboarding", "when": "signal"},
+        {"skill": "handoff", "when": "words", "words": ["handoff", "hand off", "handover"]}
+      ]
+    },
+    "answer": {
+      "exit": "noted",
+      "approval": false,
+      "primary": ["ask-loop"],
+      "specialists": [
+        {"skill": "session-recall", "when": "signal"},
+        {"skill": "iterative-retrieval", "when": "signal"},
+        {"skill": "product-tree", "when": "signal"},
+        {"skill": "chain-meta", "when": "signal"}
+      ]
+    },
+    "research": {
+      "exit": "noted",
+      "approval": false,
+      "primary": ["research-search"],
+      "specialists": [
+        {"skill": "market-research", "when": "signal"},
+        {"skill": "competitive-platform-analysis", "when": "signal"},
+        {"skill": "iterative-retrieval", "when": "signal"}
+      ]
+    },
+    "onboard": {
+      "exit": "noted",
+      "approval": false,
+      "primary": ["codebase-onboarding"],
+      "specialists": [
+        {"skill": "onboard", "when": "signal"},
+        {"skill": "ask-loop", "when": "workspace-question"},
+        {"skill": "inherit-legacy-style", "when": "signal"},
+        {"skill": "roles", "when": "signal"}
+      ]
+    },
+    "meta": {
+      "exit": "noted",
+      "approval": false,
+      "default": "skill-list",
+      "primary": [],
+      "specialists": [
+        {"skill": "skill-scout", "when": "signal"},
+        {"skill": "revise-skill", "when": "signal"},
+        {"skill": "self-audit", "when": "signal"},
+        {"skill": "chain-meta", "when": "signal"},
+        {"skill": "chain-catalog", "when": "signal"},
+        {"skill": "chain-bench", "when": "signal"},
+        {"skill": "bench-history", "when": "signal"},
+        {"skill": "harness-catalog", "when": "signal"},
+        {"skill": "harness-optimizer", "when": "signal"},
+        {"skill": "agent-sort", "when": "signal"},
+        {"skill": "context-budget", "when": "signal"},
+        {"skill": "token-budget-advisor", "when": "signal"},
+        {"skill": "hookify-rules", "when": "signal"},
+        {"skill": "learn-curator", "when": "signal"},
+        {"skill": "continuous-learning-v2", "when": "signal"},
+        {"skill": "conversation-analyzer", "when": "signal"},
+        {"skill": "roles", "when": "signal"},
+        {"skill": "loop-design-check", "when": "signal"},
+        {"skill": "dynamic-workflow-mode", "when": "signal"},
+        {"skill": "automation-audit-ops", "when": "signal"},
+        {
+          "skill": "upgrade-loop-engineer",
+          "when": "words",
+          "words": ["upgrade loop", "update the tool", "upgrade the tool"]
+        },
+        {"skill": "skill-list", "when": "words", "words": ["list the skills", "which skill", "what skills"]}
+      ]
+    },
+    "admin": {
+      "exit": "noted",
+      "approval": false,
+      "default": "status",
+      "primary": [],
+      "specialists": [
+        {
+          "skill": "doctor",
+          "when": "words",
+          "words": ["doctor", "health check", "setup looks broken", "broken setup"]
+        },
+        {"skill": "sync-loop-state", "when": "words", "words": ["sync", "out of sync", "state drift", "disagree"]},
+        {"skill": "handoff", "when": "words", "words": ["handoff", "hand off", "what's next", "whats next"]},
+        {
+          "skill": "setup-loop-engine",
+          "when": "words",
+          "words": ["set up", "setup", "register the workspace", "first-time setup"]
+        },
+        {
+          "skill": "session-start",
+          "when": "words",
+          "words": ["start a session", "refresh the manifest", "session start"]
+        },
+        {
+          "skill": "session-end",
+          "when": "words",
+          "words": ["end the session", "close the session", "wrap up", "session end"]
+        },
+        {"skill": "session-recall", "when": "signal"},
+        {"skill": "memory-review", "when": "signal"},
+        {"skill": "strategic-compact", "when": "signal"},
+        {"skill": "unified-memory", "when": "signal"},
+        {"skill": "migrate-import", "when": "signal"},
+        {"skill": "upgrade-loop-engineer", "when": "words", "words": ["upgrade", "update loop", "update the tool"]},
+        {"skill": "scope", "when": "words", "words": ["switch scope", "sub-product", "which product"]},
+        {"skill": "product-tree", "when": "signal"},
+        {"skill": "status", "when": "words", "words": ["status", "where are we", "progress report"]}
+      ]
+    }
+  },
+  "recipes": [
+    {
+      "intent": "security-review",
+      "example": "security review before launch",
+      "reply": "Each finding with severity and file, the verdict from plan/SECURITY_REVIEW.md, what was fixed or accepted, and the release-check result when it ran.",
+      "triggers": [
+        "security review", "security audit", "security check", "audit security", "pentest", "vulnerability",
+        "vulnerabilities", "owasp", "secrets scan", "compliance review", "privacy review", "gdpr", "hipaa", "soc2",
+        "security"
+      ],
+      "stages": [
+        {"stage": "security", "when": "always"},
+        {"stage": "deploy-prep", "when": "prelaunch|ship-requested"},
+        {"stage": "deploy", "when": "ship-requested"}
+      ]
+    },
+    {
+      "intent": "performance",
+      "example": "the dashboard is slow, speed it up",
+      "reply": "The baseline and after measurements taken the same way, what changed and why, the test run ids, and the review verdict.",
+      "triggers": [
+        "slow", "slower", "speed up", "faster", "latency", "p99", "p95", "performance", "bundle size",
+        "memory leak", "web vitals", "n+1"
+      ],
+      "stages": [
+        {"stage": "measure"},
+        {
+          "stage": "implement",
+          "primary": ["performance-optimizer"],
+          "add": [{"skill": "latency-critical-systems", "when": "signal"}]
+        },
+        {"stage": "test"},
+        {"stage": "review"},
+        {"stage": "deploy-prep", "when": "ship-requested"},
+        {"stage": "deploy", "when": "ship-requested"}
+      ]
+    },
+    {
+      "intent": "fix-bug",
+      "example": "fix: checkout returns 500",
+      "reply": "What was broken, the root cause, the fix, and the failing-then-passing test run ids.",
+      "triggers": [
+        "bug", "broken", "crash", "crashes", "throws", "exception", "failing", "fails", "regression", "500", "5xx",
+        "500 error", "http 500", "not working", "doesn't work", "flaky", "stack trace", "fix", "error", "errors",
+        "debug", "can't", "cannot", "unable to", "stopped working", "no longer", "failed", "failure"
+      ],
+      "except": ["error handling", "fix the plan", "fix a typo", "fix the typo"],
+      "stages": [
+        {"stage": "diagnose"},
+        {"stage": "test"},
+        {"stage": "review"},
+        {"stage": "security", "when": "security-relevant"},
+        {"stage": "deploy-prep", "when": "ship-requested"},
+        {"stage": "deploy", "when": "ship-requested"}
+      ]
+    },
+    {
+      "intent": "refactor",
+      "example": "refactor the billing module and remove dead code",
+      "reply": "What was simplified or removed, why behaviour is unchanged, the green test run id, and the review verdict.",
+      "triggers": ["refactor", "clean up", "cleanup", "simplify", "dead code", "restructure", "tech debt", "rename"],
+      "stages": [
+        {"stage": "simplify"},
+        {"stage": "test"},
+        {"stage": "review"},
+        {"stage": "security", "when": "security-relevant"},
+        {"stage": "deploy-prep", "when": "ship-requested"},
+        {"stage": "deploy", "when": "ship-requested"}
+      ]
+    },
+    {
+      "intent": "add-tests",
+      "example": "add tests for the payments service",
+      "reply": "Which behaviours gained tests and at which seam, the green run id, and the gaps still uncovered.",
+      "triggers": [
+        "add tests", "write tests", "more tests", "test coverage", "coverage", "unit tests", "integration tests",
+        "e2e", "end-to-end", "tests"
+      ],
+      "stages": [{"stage": "cover"}, {"stage": "test"}, {"stage": "review"}]
+    },
+    {
+      "intent": "code-review",
+      "example": "review my changes",
+      "reply": "The verdict (Approve, Warning or Block), each finding by axis with file and line, and what must change before merge.",
+      "triggers": [
+        "code review", "review the code", "review my changes", "review the diff", "review this pr", "review the pr",
+        "review my pr", "pr review", "review"
+      ],
+      "stages": [{"stage": "review"}, {"stage": "test", "when": "code-changed"}]
+    },
+    {
+      "intent": "docs",
+      "example": "update the README for the new API",
+      "reply": "Which documents changed and why, what they now say that they did not before, and anything still stale.",
+      "triggers": ["docs", "documentation", "readme", "runbook", "adr", "changelog", "release notes", "document", "typo"],
+      "except": ["deployment plan"],
+      "stages": [
+        {"stage": "docs-write"},
+        {"stage": "test", "when": "code-changed"},
+        {"stage": "review", "when": "code-changed"}
+      ]
+    },
+    {
+      "intent": "frontend",
+      "example": "build an animated landing page hero",
+      "reply": "What was built and how it looks and behaves, the decisions made and why, each stage's evidence id, and what remains open.",
+      "triggers": [
+        "ui", "frontend", "front-end", "landing page", "component", "css", "animation", "responsive", "page layout",
+        "button", "form", "dark mode", "toggle", "modal", "screen", "page"
+      ],
+      "stages": [
+        {
+          "stage": "implement",
+          "add": [
+            {"skill": "frontend-animation", "when": "frontend-signals"},
+            {"skill": "dashboard-builder", "when": "signal"},
+            {"skill": "performance-optimizer", "when": "signal"}
+          ]
+        },
+        {"stage": "test"},
+        {"stage": "review"},
+        {"stage": "security", "when": "security-relevant"},
+        {"stage": "deploy-prep", "tail": true},
+        {"stage": "deploy", "tail": true}
+      ]
+    },
+    {
+      "intent": "data-ml",
+      "example": "add a migration for the orders table",
+      "reply": "The schema, pipeline or model changes, how data migrates or rolls back, each stage's evidence id, and what remains open.",
+      "triggers": [
+        "migration", "schema", "database", "etl", "pipeline", "warehouse", "model training", "machine learning",
+        "dataset", "embedding", "classifier", "fine-tune", "inference", "column", "columns"
+      ],
+      "stages": [
+        {
+          "stage": "implement",
+          "primary": ["data-engineering"],
+          "add": [{"skill": "ml-engineering", "when": "signal"}, {"skill": "contract-first", "when": "signal"}]
+        },
+        {"stage": "test"},
+        {"stage": "review"},
+        {"stage": "security"},
+        {"stage": "deploy-prep", "tail": true},
+        {"stage": "deploy", "tail": true}
+      ]
+    },
+    {
+      "intent": "agent-product",
+      "example": "build a support agent with tool calling",
+      "reply": "What the agent can do, its tools and guardrails, eval results against the last run, each stage's evidence id, and what remains open.",
+      "triggers": [
+        "ai agent", "llm agent", "agent", "agents", "agentic", "multi-agent", "tool calling", "autonomous", "rag",
+        "agent harness"
+      ],
+      "stages": [
+        {
+          "stage": "implement",
+          "approval": "consent",
+          "primary": ["agent-development"],
+          "add": [
+            {"skill": "agent-builder", "when": "signal"},
+            {"skill": "agent-harness-construction", "when": "signal"},
+            {"skill": "agentic-engineering", "when": "signal"},
+            {"skill": "agentic-os", "when": "signal"},
+            {"skill": "autonomous-agent-harness", "when": "signal"},
+            {"skill": "continuous-agent-loop", "when": "signal"},
+            {"skill": "dynamic-workflow-mode", "when": "signal"},
+            {"skill": "team-agent-orchestration", "when": "signal"},
+            {"skill": "team-builder", "when": "signal"},
+            {"skill": "ralphinho-rfc-pipeline", "when": "signal"},
+            {"skill": "parallel-execution-optimizer", "when": "signal"},
+            {"skill": "agent-payment-x402", "when": "signal"},
+            {"skill": "tool-orchestrator", "when": "signal"},
+            {"skill": "iterative-retrieval", "when": "signal"}
+          ]
+        },
+        {"stage": "evaluate"},
+        {"stage": "test"},
+        {
+          "stage": "review",
+          "add": [
+            {"skill": "agent-architecture-audit", "when": "always"},
+            {"skill": "loop-design-check", "when": "signal"}
+          ]
+        },
+        {"stage": "security", "add": [{"skill": "safeguard", "when": "always"}]},
+        {"stage": "deploy-prep", "tail": true},
+        {"stage": "deploy", "tail": true}
+      ]
+    },
+    {
+      "intent": "ops-reliability",
+      "example": "add monitoring and an on-call runbook",
+      "reply": "What changed in operations, how it was verified, where the runbooks and alerts live, and what remains open.",
+      "triggers": [
+        "monitoring", "observability", "alerting", "alerts", "incident", "on-call", "backup", "restore", "capacity",
+        "uptime", "slo", "dns", "load balancer", "firewall", "cron", "ci", "ci/cd", "github actions", "ci pipeline",
+        "docker", "dockerfile", "container", "deployment status", "roll back", "backups", "error rate"
+      ],
+      "stages": [
+        {"stage": "ops"},
+        {"stage": "test", "when": "code-changed"},
+        {"stage": "review", "when": "source-changed"},
+        {"stage": "deploy-prep", "when": "ship-requested"},
+        {"stage": "deploy", "when": "ship-requested"}
+      ]
+    },
+    {
+      "intent": "deploy",
+      "example": "deploy to staging",
+      "reply": "Environment, provider, resources created (from plan/CLOUD_INVENTORY.md), the approval given, and how to roll back.",
+      "triggers": ["deployment"],
+      "sets": ["ship-requested"],
+      "stages": [
+        {"stage": "test", "when": "not-verified"},
+        {"stage": "security", "when": "no-security-verdict"},
+        {"stage": "deploy-prep"},
+        {"stage": "deploy"}
+      ]
+    },
+    {
+      "intent": "release-prep",
+      "example": "get it production ready",
+      "reply": "Ready or not, each blocker with its owner, the test, review and security evidence ids, and what deploy still needs.",
+      "triggers": [
+        "release prep", "release readiness", "launch readiness", "production ready", "production-ready",
+        "ready for production", "prod ready", "ready to ship", "pre-launch", "deploy prep", "deploy preparation",
+        "prepare the release", "prepare the launch", "release", "launch", "deployment preparation",
+        "deployment prep", "ready to deploy"
+      ],
+      "stages": [
+        {"stage": "test", "when": "not-verified"},
+        {"stage": "security", "when": "no-security-verdict"},
+        {"stage": "deploy-prep"},
+        {"stage": "deploy", "when": "ship-requested"}
+      ]
+    },
+    {
+      "intent": "build-feature",
+      "example": "build the login feature and ship it",
+      "reply": "What was built, the decisions made and why, each stage's evidence id, and what remains open.",
+      "triggers": [
+        "build", "implement", "develop", "development", "new feature", "feature", "integrate", "support for", "add",
+        "create", "make", "endpoint", "api"
+      ],
+      "except": ["make sure"],
+      "stages": [
+        {"stage": "implement"},
+        {"stage": "test"},
+        {"stage": "review"},
+        {"stage": "security"},
+        {"stage": "deploy-prep", "tail": true},
+        {"stage": "deploy", "tail": true}
+      ]
+    },
+    {
+      "intent": "plan-product",
+      "example": "a marketplace for local tutors with escrow payments",
+      "reply": "The decisions recorded and why, the doubts still open, the tasks compiled, and each later stage's evidence id.",
+      "triggers": [
+        "product idea", "new product", "startup", "mvp", "plan the product", "an app for", "an app that",
+        "a platform for", "a marketplace", "a saas", "pivot", "roadmap", "product plan", "plan a product",
+        "council", "tradeoff", "go/no-go", "decide between", "trade-off"
+      ],
+      "decision_only": ["council", "tradeoff", "trade-off", "go/no-go", "decide between"],
+      "stages": [
+        {"stage": "plan"},
+        {"stage": "implement"},
+        {"stage": "test"},
+        {"stage": "review"},
+        {"stage": "security"},
+        {"stage": "deploy-prep", "tail": true},
+        {"stage": "deploy", "tail": true}
+      ]
+    },
+    {
+      "intent": "research",
+      "example": "what does the literature say about retrieval for legal search?",
+      "reply": "The answer with its sources cited, how confident it is, and what remains unknown.",
+      "triggers": ["research", "arxiv", "pubmed", "papers", "literature", "market size", "competitors", "competitor", "tam"],
+      "stages": [{"stage": "answer", "when": "workspace-question"}, {"stage": "research", "when": "!workspace-question"}]
+    },
+    {
+      "intent": "onboarding",
+      "example": "help me understand this codebase",
+      "reply": "How the codebase is laid out, how to run and test it, the conventions to follow, and where to start.",
+      "triggers": [
+        "onboard", "onboarding", "understand the codebase", "walk me through", "new to this repo",
+        "explain the architecture", "architecture map", "how do i contribute", "codebase",
+        "understand this codebase"
+      ],
+      "stages": [{"stage": "onboard"}]
+    },
+    {
+      "intent": "loop-meta",
+      "example": "which skill handles flaky hooks?",
+      "reply": "The answer with the files that back it, and any change made with its verification.",
+      "triggers": [
+        "skill", "skills", "chain bench", "harness", "benchmark", "hooks", "context window", "token budget",
+        "self-audit", "lessons learned", "roles", "catalog"
+      ],
+      "stages": [
+        {"stage": "meta"},
+        {"stage": "test", "when": "source-changed"},
+        {"stage": "review", "when": "source-changed"}
+      ]
+    },
+    {
+      "intent": "workspace-admin",
+      "example": "where are we? run a health check",
+      "reply": "The workspace state, the checks run and their results, and the next recommended request.",
+      "triggers": [
+        "status", "where are we", "doctor", "health check", "sync", "out of sync", "handoff",
+        "set up the workspace", "set up loop", "setup loop", "register the workspace", "upgrade loop",
+        "memory review", "compact", "what's next", "session"
+      ],
+      "stages": [{"stage": "admin"}]
+    }
+  ],
+  "direct": [
+    {
+      "name": "revise",
+      "intent": "plan-product",
+      "when": "plan-initialized",
+      "stages": ["revise"],
+      "phrases": [
+        "revise the plan", "change the plan", "update the plan", "correct the plan", "fix the plan",
+        "the plan is wrong", "plan is wrong"
+      ],
+      "patterns": ["\\bactually\\b[^.?!]*\\bshould\\b"],
+      "reply": "What changed in the plan and why, which files were updated, and the decisions or doubts that changed with it."
+    },
+    {
+      "name": "run-tests",
+      "intent": "add-tests",
+      "when": "always",
+      "stages": ["test"],
+      "phrases": [
+        "run the tests", "run tests", "run the test suite", "rerun the tests", "make sure tests pass",
+        "make sure the tests pass", "check the tests"
+      ],
+      "yields_to_work": true,
+      "reply": "The test command, the run id, pass and fail counts, and each failure with its likely cause."
+    }
+  ],
+  "named_chain": {
+    "stage": "named",
+    "exit": "evidence-or-change",
+    "then": [{"stage": "test", "when": "code-changed"}, {"stage": "review", "when": "code-changed"}],
+    "reply": "What each named skill produced, the files it changed, and any test or review evidence ids."
+  },
+  "pipeline": {
+    "min_segments_arrows": 2,
+    "min_segments_then": 3,
+    "code_label": "build-feature",
+    "other_label": "custom",
+    "reply": "Each stage's outcome and evidence id in the order typed, anything skipped and why, and what remains open."
+  },
+  "anchors": {
+    "diagnose-loop": "fix-bug",
+    "security-compliance": "security-review",
+    "release-check": "release-prep",
+    "deploy": "deploy",
+    "code-reviewer": "code-review",
+    "plan-loop": "plan-product",
+    "docs": "docs",
+    "performance-optimizer": "performance",
+    "codebase-onboarding": "onboarding",
+    "code-simplifier": "refactor",
+    "operations": "ops-reliability",
+    "research-search": "research",
+    "skill-list": "loop-meta",
+    "status": "workspace-admin",
+    "agent-development": "agent-product",
+    "frontend-animation": "frontend",
+    "data-engineering": "data-ml",
+    "implementation-planner": "build-feature",
+    "develop-product": "build-feature",
+    "qa-validation": "add-tests"
+  },
+  "stage_aliases": {
+    "implement": ["implement", "develop", "development", "dev", "build", "code", "coding"],
+    "test": ["test", "tests", "testing", "qe", "qa"],
+    "review": ["review", "code review"],
+    "security": ["security", "security review", "security check", "security pass", "sec", "sec review"],
+    "deploy-prep": [
+      "deploy preparation", "deployment preparation", "deploy prep", "deployment prep", "release check", "readiness",
+      "release prep"
+    ],
+    "deploy": ["deploy", "deployment", "ship", "ask for deployment"]
+  },
+  "continuation": [
+    "continue", "go on", "keep going", "next", "resume", "carry on", "proceed", "go ahead", "yes", "ok", "okay",
+    "do it"
+  ],
+  "continuation_fillers": [
+    "please", "and", "then", "now", "it", "to", "with", "the", "so", "let's", "lets", "sure", "right", "away",
+    "just", "also", "as", "well", "all", "good", "fine", "great", "thanks", "thank", "you", "sounds", "looks",
+    "cool", "alright", "yep", "yeah", "yup", "again", "same", "chain"
+  ],
+  "menu": {
+    "options": ["build-feature", "fix-bug", "code-review"],
+    "recommended": {"plan": "build-feature", "plan-free": "workspace-admin"}
+  },
+  "modifiers": {
+    "negation": {
+      "words": ["don't", "dont", "do not", "no need to", "without", "skip", "skipping", "no"],
+      "max_gap_words": 2,
+      "targets": {
+        "deploy": "deploy",
+        "deploying": "deploy",
+        "deployment": "deploy",
+        "ship": "deploy",
+        "shipping": "deploy",
+        "security": "security",
+        "security review": "security",
+        "security check": "security",
+        "release check": "deploy-prep",
+        "release prep": "deploy-prep",
+        "deploy prep": "deploy-prep",
+        "deploy preparation": "deploy-prep",
+        "deployment preparation": "deploy-prep",
+        "test": "test",
+        "tests": "test",
+        "testing": "test",
+        "qa": "test",
+        "review": "review",
+        "reviewing": "review",
+        "code review": "review",
+        "implement": "implement",
+        "implementing": "implement",
+        "commit": "commit",
+        "committing": "commit"
+      },
+      "veto_only": ["commit"]
+    },
+    "ship": {
+      "verbs": [
+        "ship", "deploy", "redeploy", "push to prod", "push to production", "go live", "release it", "roll out",
+        "roll it out"
+      ],
+      "objects": ["it"],
+      "noun_guards": [
+        "the", "a", "an", "last", "after", "since", "previous", "our", "this", "that", "my", "your", "latest",
+        "recent", "prior", "failed", "broken", "every", "each", "nightly", "staging", "prod", "production", "dev"
+      ],
+      "noun_follow": [
+        "date", "dates", "day", "time", "window", "freeze", "log", "logs", "script", "scripts", "config", "key",
+        "keys", "button", "status", "target", "targets", "job", "jobs", "history", "pipeline", "workflow", "step",
+        "steps", "plan", "notes", "failed", "failing", "fails", "failure", "error", "errors", "broke", "broken",
+        "checklist", "hangs", "hung", "stuck"
+      ],
+      "noun_follow_aux": ["is", "was", "are", "were", "keeps", "kept", "has been", "is still", "still", "just"],
+      "patterns": ["push(?:\\s+[\\w'-]+){1,4}?\\s+to\\s+(?P<to>prod|production)(?![\\w-])"],
+      "negated_adjacent": ["mat", "nahi", "nahin", "na"],
+      "negated_by": [
+        "don't", "dont", "do not", "does not", "not", "never", "no", "without", "won't", "wont", "will not",
+        "hold off", "hold off on"
+      ],
+      "deferred_by": ["later", "not now", "not yet", "next week", "next sprint", "next month", "eventually", "someday"]
+    },
+    "deploy_prep": [
+      "deploy preparation", "deployment preparation", "deploy prep", "deployment prep", "release check",
+      "release prep", "release readiness", "deploy readiness", "ready to ship", "ready to deploy"
+    ],
+    "prelaunch": [
+      "before launch", "before the launch", "before launching", "before we launch", "before release",
+      "before the release", "before going live", "before go-live", "pre-launch", "prelaunch"
+    ],
+    "no_tail": ["just", "only"],
+    "light": ["quick fix", "small change", "tiny", "minor", "trivial", "one-line", "one line"],
+    "planless": [
+      "no plan", "without a plan", "without planning", "no planning", "skip planning", "skip the planning",
+      "plan-free"
+    ],
+    "commit": {"words": ["commit", "commit it"], "implied_by_ship": true},
+    "env": {
+      "words": {
+        "dev": "dev",
+        "development": "dev",
+        "staging": "staging",
+        "stage": "staging",
+        "prod": "prod",
+        "production": "prod"
+      },
+      "prepositions": ["to", "on", "in", "into"]
+    },
+    "conditional_deploy": {
+      "words": ["if", "when", "once"],
+      "within": 40,
+      "targets": ["env", "environment", "environments", "target", "staging", "available"],
+      "deploy_words": ["deploy", "deployment", "deploying", "redeploy", "ship", "shipping", "release"]
+    },
+    "security_relevant": {
+      "prefixes": [
+        "auth", "login", "log in", "logout", "log out", "signin", "sign in", "signup", "sign up", "session",
+        "token", "password", "secret", "permission", "role", "acl", "tenant", "payment", "checkout", "billing",
+        "webhook", "upload", "query"
+      ],
+      "anywhere": ["crypt", "sql"]
+    },
+    "question": {
+      "words": ["why", "how", "what", "where", "which", "who", "can you explain", "could you explain", "explain", "tell me"],
+      "aux": ["when", "is", "are", "does", "do", "did", "should"],
+      "aux_next": [
+        "i", "we", "you", "they", "it", "he", "she", "this", "that", "there", "these", "those", "will", "would",
+        "can", "could", "should", "is", "are", "was", "were", "do", "does", "did", "has", "have"
+      ]
+    }
+  }
+}

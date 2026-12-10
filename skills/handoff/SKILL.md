@@ -74,25 +74,25 @@ never rotated, so durable guidance goes there and is kept current in place.
   hand-off is a run that the next session cannot continue. The
   chain is broken in that case; `/session-end` is the only safe
   recovery.
-- **A HANDOFF.md that contradicts state.db.** The hand-off is the
-  present; `state.db` is the past. A contradiction means a session
+- **A HANDOFF.md that contradicts the session history.** The hand-off is the
+  present; the history is the past. A contradiction means a session
   ended without writing the hand-off. The next session must
   reconcile, not pick a winner.
 ## Related Skills
 
-`session-lifecycle` - the always-on session management; this skill is the HANDOFF.md discipline; `plan-loop` - the planning chain; writes a hand-off at the end of planning; `develop-product` - the build chain; writes a hand-off at the end of each task and at the end of the run; `feature-converge` - the post-build drift check; writes a hand-off if drift is found; `release-check` - the pre-launch gate; writes a hand-off if blockers are open; `prod-gap` - the production-readiness report; writes a hand-off when blockers are escalated.
+`session-start` / `session-end` - the always-on session management; this skill is the HANDOFF.md discipline; `plan-loop` - the planning chain; writes a hand-off at the end of planning; `develop-product` - the build chain; writes a hand-off at the end of each task and at the end of the run; `feature-converge` - the post-build drift check; writes a hand-off if drift is found; `release-check` - the pre-launch gate; writes a hand-off if blockers are open; `prod-gap` - the production-readiness report; writes a hand-off when blockers are escalated.
 
 ## Required Reads
 
 1. `AGENTS.md`
 2. `HANDOFF.md` (the active workspace)
-3. `state.db`, `.loop/active-feature.json`
+3. `loop session`, `.loop/active-feature.json`
 4. the in-flight `TASKS.yml` task
 
 ## Loop
 
 ```text
-READ the current state (active feature, task, doubts) -> WRITE HANDOFF.md with the 7 fields -> UPDATE state.db
+READ the current state (active feature, task, doubts) -> WRITE HANDOFF.md with the 7 fields -> RUN `loop session-end`
 ```
 
 ### The 7-Field Format
@@ -108,7 +108,7 @@ fields are recorded as "—"; the absence of a field is the bug.
 **Active feature:** <feature id, or "—">
 **Active task:** <task id, or "—">
 **Sub-product / scope:** <slug, or "—">
-**Session id:** <the state.db row id>
+**Session id:** <`started_at` from `.loop/session.json`>
 
 ## State
 <one paragraph: what changed in this run; what is true now>
@@ -132,14 +132,14 @@ work, before the chain halts or the next skill starts. The hand-off
 is **not** a "nice to have"; it is the durability contract.
 
 The hand-off is the **only** place the next session reads the prior
-state from. `state.db` is searchable but lossy; `HANDOFF.md` is the
+state from. The session history is searchable but lossy; `HANDOFF.md` is the
 single source of truth for the immediate next action.
 
 ### 2. The reading rule
 
 A skill that resumes a chain reads the hand-off first, before any
 other state. The hand-off is authoritative for the next action;
-state.db is authoritative for history.
+`loop session` is authoritative for history.
 
 ### 3. The handoff between roles
 

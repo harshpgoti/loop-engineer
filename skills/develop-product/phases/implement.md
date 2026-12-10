@@ -28,7 +28,8 @@ in the `release` phase.
    `plan/BUILD_CONTEXT.md`; each comes with a recommended answer.
 2. **Set the task `in_progress`** in `TASKS.yml`. While it is, existing tests are
    protected: where hooks are installed (`loop hooks install`), an edit to a tracked
-   test the task does not name is denied.
+   test the task does not name is denied. A test whose behaviour the task changes goes
+   in its `files:`.
 3. **Plan the diff** with `skills/implementation-planner/SKILL.md`: files, the seam
    the tests observe from, risks, rollback. Then run `loop plan-check --plan <file>`
    on that plan. Anything it reports - a file, contract or behaviour the spec and task
@@ -41,7 +42,8 @@ in the `release` phase.
 6. **Write the tests with the code**, at the seam the plan named, one per acceptance
    line. `loop tests impacted` lists existing tests that cover the files you changed.
 7. **Run `loop test`.** It records the result against the current source. A red run
-   is information: fix the code, never the existing test (`AGENTS.md` #10).
+   is information: fix the code, never the existing test - unless the request changes
+   what that test checks; then update it and list it in the report (`AGENTS.md` #10).
 8. **Set the task `review`** when the code is complete. Do not set `done` by hand -
    `loop verify done <task>` does that in `converge`, citing the green run.
 

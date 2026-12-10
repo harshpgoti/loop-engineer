@@ -38,6 +38,14 @@ jobs:
         run: python scripts/self_audit.py
       - name: Command-template audit
         run: python scripts/command_audit.py --check
+      - name: Template completeness
+        run: python scripts/validate_template.py
+      - name: Living docs audit
+        run: python scripts/living_docs_audit.py --workspace .
+      - name: Scripts index is current
+        run: python scripts/_index.py --check
+      - name: Work-chain manifest coverage
+        run: python scripts/chain_router.py check
       - name: Safeguard hook smoke
         run: |
           echo '{"tool_name":"Bash","tool_input":{"command":"git status"}}' | python scripts/safeguard_hook.py

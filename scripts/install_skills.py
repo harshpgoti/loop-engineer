@@ -13,8 +13,10 @@ user's project or a tool's config dir would break those references and create
 drift. So this installer never copies content — it generates one ~15-line router
 `SKILL.md` per command. Each router carries the skill's own `description` as its
 trigger and a pointer back to the app, so agents load the real skill from the
-single installed runtime. Editing a canonical skill needs no reinstall; only
-adding/renaming one does (setup/update regenerate).
+single installed runtime. Editing a canonical skill's body needs no reinstall.
+Its `description` is copied into the router, so a description edit needs
+`loop update` (or setup) to reach the tool, as adding or renaming a skill does;
+auto-update in pull mode refreshes the routers after a fast-forward.
 
 A command *is* a skill. There was a `commands/<name>.md` beside every
 `skills/<name>/SKILL.md`, and the router named both — two documents describing one
@@ -34,12 +36,18 @@ router in `~/.claude/skills/` is directly invokable as `/plan-loop`. See
 `docs/DISTRIBUTION.md`.
 
 Exactly one router per command must be visible to each agent, or every command
-shows up twice in its menu. Two sources of doubles are handled at install time:
-`~/.agents/skills` is skipped at user scope, since the agents that read it
-(codex, gemini, ...) also have their own global dir; and the flat command
-wrappers written by Loop <= v2 are pruned unless `--keep-legacy-commands` is
-passed. That prune is the migration path off the old generator (removed in v3)
-and must outlive it - installs from before the switch still have those files.
+shows up twice in its menu. Three sources of doubles are handled at install time:
+- The universal `~/.agents/skills` beside an agent's own global dir, for the
+  agents that read both. Codex deprecated `~/.codex/skills` for it, so at user
+  scope it is live: every agent that also reads it shares that one copy, and
+  Loop's routers are swept out of the agent's own dir (`destinations`). With no
+  agent living there it is skipped, as before.
+- A deprecated dir the agent still reads, such as Codex's `~/.codex/skills`:
+  Loop's routers there are pruned on every install (`legacy_skill_paths`).
+- The flat command wrappers written by Loop <= v2, pruned unless
+  `--keep-legacy-commands` is passed. That prune is the migration path off the
+  old generator (removed in v3) and must outlive it - installs from before the
+  switch still have those files.
 
 Standard library only, so it runs in fresh clones and direct-agent environments.
 """
@@ -56,7 +64,7 @@ import time
 from pathlib import Path
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
-from harness_adapters import library_mode, path_table
+from harness_adapters import ADAPTERS, library_mode, path_table
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_DIR = ROOT / "skills"
@@ -94,32 +102,32 @@ def combined_mode(hosts: list[str]) -> str:
 # Loaded from one declarative file per supported agent. `user` is the global
 # skills dir; `project` is the optional per-repo skills dir.
 # Several agents read the universal `.agents/skills` at project scope, so those
-# project paths intentionally collapse and are de-duplicated at install time.
+# project paths intentionally collapse and are de-duplicated at install time. At
+# user scope they share `~/.agents/skills` once it is live - see `destinations`.
 HOSTS: dict[str, dict[str, str]] = path_table("skill_paths")
+UNIVERSAL = "universal"
+
+# A skills dir an agent deprecated but still reads. Codex scans `$CODEX_HOME/skills`
+# (kept for backward compatibility) as well as `~/.agents/skills`, and does not
+# merge two skills with one name - both appear in its picker. So the routers an
+# older Loop wrote there are pruned on every install and uninstall, including the
+# bare-name v1/v2 wrappers, which carry the same marker.
+LEGACY_SKILL_DIRS: dict[str, dict[str, str]] = path_table("legacy_skill_paths")
 
 # Loop <= v2 also generated flat command wrappers via a per-tool generator that
 # v3 removed. Claude Code unifies slash commands and skills in
 # one namespace, so a leftover `~/.claude/commands/plan-loop.md` next to the
 # `loop-plan-loop` router lists `/plan-loop` twice; for the others the wrappers
 # are dead weight pointing at the same app. Install prunes any file carrying our
-# marker, and never touches hand-written commands. Codex's legacy wrappers went
-# to `~/.codex/skills/<name>/SKILL.md` (bare, unprefixed) and are already caught
-# by the stale-router prune in `install_dest`.
+# marker, and never touches hand-written commands. Codex's went to
+# `~/.codex/skills/<name>/SKILL.md` (bare, unprefixed); `LEGACY_SKILL_DIRS` covers them.
 LEGACY_COMMAND_DIRS: dict[str, dict[str, str]] = path_table("legacy_command_paths")
 
 
 # Documented aliases from AGENTS.md. Each gets its own router so
 # skills-only tools resolve the alias too, not just the canonical command.
-ALIASES: dict[str, str] = {
-    "startup-discovery-loop": "plan-loop",
-    "startup-build-loop": "develop-product",
-    "all-in-one": "loop-engine",
-    # Same capability under two names with identical descriptions - the pair the
-    # routing paper calls a confusion gap. One skill, and the old name still routes.
-    "decision-ledger": "recursive-decision-ledger",
-    "adr": "architecture-decision-records",
-    "dynamic-workflow": "dynamic-workflow-mode",
-}
+# The table lives once, in `skill_meta.COMMAND_TO_SKILL`; this is a name for it, not a copy.
+from skill_meta import COMMAND_TO_SKILL as ALIASES  # noqa: E402
 
 
 # Some agents unify slash commands and skills in one namespace; opencode does not.
@@ -436,12 +444,11 @@ def host_selection(hosts: list[str] | None, detected_only: bool, project_root: P
     names = [h for h in names if h in HOSTS]
     if not detected_only:
         return names
-    picked = ["universal"]
+    picked = [UNIVERSAL]
     for h in names:
-        if h == "universal":
+        if h == UNIVERSAL:
             continue
-        parent = _dest_for(h, "user" if user_scope else "project", project_root).parent
-        if parent.exists():
+        if _detect_dir(h, "user" if user_scope else "project", project_root).exists():
             picked.append(h)
     # dedupe, keep order
     seen: set[str] = set()
@@ -458,19 +465,82 @@ def _dest_for(host: str, scope: str, project_root: Path) -> Path:
     return _resolve(HOSTS[host][scope], project_root)
 
 
-def install_hosts(hosts: list[str], scope: str) -> list[str]:
-    """Drop the redundant `universal` destination at user scope.
+def _detect_dir(host: str, scope: str, project_root: Path) -> Path:
+    """The dir whose presence says the agent is installed.
 
-    Every host in HOSTS has its own global skills dir, and the universal-dir
-    readers (codex, gemini, factory, kiro, slate, hermes - the rows whose
-    project path is `.agents/skills`) read `~/.agents/skills` *as well as*
-    their own. Writing both lists every command twice in those tools. At project
-    scope the paths already collapse in `iter_destinations`, so nothing changes
-    there; `--host universal` still installs it when asked for explicitly.
+    Usually the parent of its skills dir. Codex keeps its config in `~/.codex` but
+    its skills in the shared `~/.agents/skills`, whose parent says nothing about
+    Codex, so its registry row names a `config_dir`.
     """
-    if scope != "user" or "universal" not in hosts or hosts == ["universal"]:
+    config = ADAPTERS.get(host, {}).get("config_dir")
+    if scope == "user" and isinstance(config, str) and config:
+        return _resolve(config, project_root)
+    return _dest_for(host, scope, project_root).parent
+
+
+def install_hosts(hosts: list[str], scope: str) -> list[str]:
+    """Drop the `universal` row itself at user scope.
+
+    It is no agent: `~/.agents/skills` is written when an agent lives there (Codex)
+    and is then shared by every agent that also reads it (`destinations`). Writing
+    it otherwise lists every command twice in the agents that read both it and a
+    global dir of their own. At project scope the paths already collapse in
+    `iter_destinations`, so nothing changes there; `--host universal` still
+    installs it when asked for explicitly.
+    """
+    if scope != "user" or UNIVERSAL not in hosts or hosts == [UNIVERSAL]:
         return hosts
-    return [h for h in hosts if h != "universal"]
+    return [h for h in hosts if h != UNIVERSAL]
+
+
+def _reads_universal(host: str) -> bool:
+    """True for an agent that scans the universal skills dirs beside any of its own.
+
+    The registry marks those agents with the universal project path: Codex, Gemini,
+    Kimi, Pi, Factory, Kiro, Slate and Hermes read `.agents/skills` in the repo and
+    `~/.agents/skills` at home.
+    """
+    if host == UNIVERSAL or UNIVERSAL not in HOSTS or host not in HOSTS:
+        return False
+    return HOSTS[host]["project"] == HOSTS[UNIVERSAL]["project"]
+
+
+def universal_readers() -> list[str]:
+    return [h for h in HOSTS if _reads_universal(h)]
+
+
+def destinations(hosts: list[str], scope: str, project_root: Path) -> dict[str, Path]:
+    """Map each host to the dir its routers are written to.
+
+    That is the host's own registry dir, except at user scope once the universal
+    dir is live: a selected agent keeps its routers there (Codex, whose own
+    `~/.codex/skills` is deprecated), or an earlier install left Loop's manifest
+    there. Every agent that also reads it then shares that one copy instead of
+    getting a second in its own dir - Pi, for one, lists a skill found in both twice.
+    """
+    dests = {h: _dest_for(h, scope, project_root) for h in hosts}
+    if scope != "user" or UNIVERSAL not in HOSTS:
+        return dests
+    shared = _dest_for(UNIVERSAL, scope, project_root)
+    live = any(dest == shared for host, dest in dests.items() if host != UNIVERSAL)
+    if not live and read_manifest(shared).get("generator") != GENERATOR:
+        return dests
+    for host in dests:
+        if _reads_universal(host):
+            dests[host] = shared
+    return dests
+
+
+def _mode_for(dest: Path, members: list[str], scope: str, project_root: Path) -> str:
+    """The library mode for one destination.
+
+    The shared user dir serves every reader whether or not this run selected it, so
+    its mode covers them all: a `--host gemini` reinstall must not prune the library
+    routers a Codex user types as `$name`.
+    """
+    if scope == "user" and UNIVERSAL in HOSTS and dest == _dest_for(UNIVERSAL, scope, project_root):
+        return combined_mode(list(dict.fromkeys([*universal_readers(), *members])))
+    return combined_mode(members)
 
 
 def iter_destinations(hosts: list[str], scope: str, project_root: Path):
@@ -684,6 +754,21 @@ def prune_legacy_commands(host: str, scope: str, project_root: Path, *, dry_run:
     return dest, removed
 
 
+def prune_legacy_skills(host: str, scope: str, project_root: Path, *, dry_run: bool) -> tuple[Path | None, int]:
+    """Remove Loop's routers from a skills dir this host deprecated but still reads.
+
+    Only dirs Loop created go: the manifest's list and marker-carrying SKILL.md
+    files. Anything else there - Codex's own `.system` skills, hand-made ones - stays.
+    """
+    cfg = LEGACY_SKILL_DIRS.get(host)
+    if cfg is None:
+        return None, 0
+    dest = _resolve(cfg[scope], project_root)
+    if not dest.is_dir() or dest == _dest_for(host, scope, project_root):
+        return None, 0
+    return dest, uninstall_dest(dest, dry_run=dry_run)
+
+
 def uninstall_dest(dest: Path, *, dry_run: bool) -> int:
     manifest = read_manifest(dest)
     owned = set(manifest.get("installed", [])) if manifest.get("generator") == GENERATOR else set()
@@ -717,29 +802,38 @@ def cmd_install(
         return 1
     selected = install_hosts(hosts, scope)
     total_w = total_s = total_p = dests = 0
+    dest_of = destinations(selected, scope, project_root)
     groups: dict[Path, list[str]] = {}
     for host in selected:
-        groups.setdefault(_dest_for(host, scope, project_root), []).append(host)
-    for host, dest in iter_destinations(selected, scope, project_root):
-        mode = combined_mode(groups.get(dest, [host]))
+        groups.setdefault(dest_of[host], []).append(host)
+    for dest, members in groups.items():
+        mode = _mode_for(dest, members, scope, project_root)
         w, s, p = install_dest(dest, names, dry_run=dry_run, mode=mode)
         dests += 1
         total_w += w
         total_s += s
         total_p += p
         flag = " (skipped some pre-existing)" if s else ""
-        print(f"  [{host}] {w} router(s) -> {dest} (library skills: {mode}){flag}")
+        print(f"  [{', '.join(members)}] {w} router(s) -> {dest} (library skills: {mode}){flag}")
 
-    # A previous version installed the universal dir at user scope too; sweep it
-    # so the tools that read both stop listing every command twice.
+    # Any other skills dir of a selected agent would hold a second copy: the
+    # universal dir at user scope while no agent lives there, or an agent's own dir
+    # once it shares the universal one. Sweep Loop's routers out; hand-made skills stay.
     for host in hosts:
-        if host in selected:
+        own = _dest_for(host, scope, project_root)
+        if own in groups:
             continue
-        dest = _dest_for(host, scope, project_root)
-        n = uninstall_dest(dest, dry_run=dry_run)
+        n = uninstall_dest(own, dry_run=dry_run)
         total_p += n
         if n:
-            print(f"  [{host}] removed {n} duplicate router(s) -> {dest}  (covered by each agent's own dir)")
+            why = f"served from {dest_of[host]}" if host in dest_of else "covered by each agent's own dir"
+            print(f"  [{host}] removed {n} duplicate router(s) -> {own}  ({why})")
+
+    for host in hosts:
+        legacy_dest, n = prune_legacy_skills(host, scope, project_root, dry_run=dry_run)
+        total_p += n
+        if n:
+            print(f"  [{host}] removed {n} router(s) from the deprecated {legacy_dest}  (it would list each command twice)")
 
     for host in selected:
         cfg = SLASH_COMMAND_HOSTS.get(host)
@@ -771,7 +865,8 @@ def cmd_install(
 
     verb = "Would install" if dry_run else "Installed"
     print(f"{verb} routers to {dests} location(s); {total_w} written, {total_p} pruned, {total_s} skipped.")
-    print(f"Routers point at {APP_ROOT}; canonical command/skill edits need no reinstall.")
+    print(f"Routers point at {APP_ROOT}; skill body edits need no reinstall, "
+          "description edits need `loop update` (or setup).")
     if dry_run:
         print("Dry run only - re-run without --dry-run to apply.")
     return 0
@@ -779,7 +874,20 @@ def cmd_install(
 
 def cmd_uninstall(hosts: list[str], scope: str, project_root: Path, *, dry_run: bool) -> int:
     total = dests = 0
-    for host, dest in iter_destinations(hosts, scope, project_root):
+    shared = _dest_for(UNIVERSAL, scope, project_root) if scope == "user" and UNIVERSAL in HOSTS else None
+    targets = list(iter_destinations(hosts, scope, project_root))
+    readers = [h for h in hosts if _reads_universal(h)]
+    if shared is not None and readers and all(dest != shared for _, dest in targets):
+        targets.append((readers[0], shared))
+    for host, dest in targets:
+        still = [h for h in universal_readers() if h not in hosts] if dest == shared else []
+        if still:
+            # One copy serves every reader: removing it for one agent would leave
+            # the others with no routers at all.
+            if read_manifest(dest).get("generator") == GENERATOR:
+                print(f"  [{host}] kept {dest}: it also serves {', '.join(still)}. "
+                      "Run `loop skills uninstall` without --host to remove it for every agent.")
+            continue
         n = uninstall_dest(dest, dry_run=dry_run)
         if n:
             dests += 1
@@ -801,6 +909,12 @@ def cmd_uninstall(hosts: list[str], scope: str, project_root: Path, *, dry_run: 
             dests += 1
             total += n
             print(f"  [{host}] removed {n} legacy command wrapper(s) -> {legacy_dest}")
+    for host in hosts:
+        legacy_dest, n = prune_legacy_skills(host, scope, project_root, dry_run=dry_run)
+        if n:
+            dests += 1
+            total += n
+            print(f"  [{host}] removed {n} router(s) from the deprecated {legacy_dest}")
     verb = "Would remove" if dry_run else "Removed"
     print(f"{verb} {total} router(s) from {dests} location(s).")
     return 0
@@ -808,13 +922,26 @@ def cmd_uninstall(hosts: list[str], scope: str, project_root: Path, *, dry_run: 
 
 def cmd_list(hosts: list[str], scope: str, project_root: Path) -> int:
     found = False
-    for host, dest in iter_destinations(hosts, scope, project_root):
+    groups: dict[Path, list[str]] = {}
+    for host, dest in destinations(hosts, scope, project_root).items():
+        groups.setdefault(dest, []).append(host)
+    # Copies outside the live destinations are the doubles `install` removes: an
+    # agent's own dir once it shares the universal one, or a deprecated dir.
+    stale: dict[Path, list[str]] = {}
+    for host in hosts:
+        own = _dest_for(host, scope, project_root)
+        legacy = LEGACY_SKILL_DIRS.get(host)
+        for path in (own, _resolve(legacy[scope], project_root) if legacy else None):
+            if path is not None and path not in groups:
+                stale.setdefault(path, []).append(host)
+    for dest, members in [*groups.items(), *stale.items()]:
         manifest = read_manifest(dest)
         if manifest.get("generator") != GENERATOR:
             continue
         found = True
         installed = manifest.get("installed", [])
-        print(f"[{host}] {dest}  ({len(installed)} routers, app: {manifest.get('app_root', '?')})")
+        note = "  - stale: `loop skills install` removes it" if dest in stale else ""
+        print(f"[{', '.join(members)}] {dest}  ({len(installed)} routers, app: {manifest.get('app_root', '?')}){note}")
     if not found:
         print("No Loop-installed routers found for the selected hosts/scope.")
     return 0

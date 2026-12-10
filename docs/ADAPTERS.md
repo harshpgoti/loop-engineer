@@ -41,8 +41,10 @@ the single installed app** — no copies, one runtime to update. Loop distribute
 **1. Router skills in every agent's skills dir** (the chain writes a ~15-line
 router SKILL.md per command into whatever skills directory the agent reads).
 The router points the agent at the installed app. Installed to **all** agents
-at once so switching mid-task needs no setup. Canonical command/skill edits
-need no reinstall. `loop setup` / `loop update` run this automatically.
+at once so switching mid-task needs no setup. Edits to a skill's body need no
+reinstall; its `description` is copied into the router, so a description edit, like
+adding or renaming a skill, needs `loop update`. `loop setup` / `loop update` run this
+automatically.
 
 ```bash
 loop skills install            # global: every agent (default)

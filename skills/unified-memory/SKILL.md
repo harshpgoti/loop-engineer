@@ -26,7 +26,7 @@ command -v loop-engineer-memory-mcp
 ```
 
 A repository checkout may instead run the CLI as
-`node scripts/loop_cli.py memory ...`, but MCP configurations that name
+`python scripts/loop_cli.py memory ...`, but MCP configurations that name
 `loop-engineer-memory-mcp` still require that binary on `PATH`.
 
 ### When To Use

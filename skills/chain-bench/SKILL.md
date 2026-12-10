@@ -8,7 +8,7 @@ description: "Report the chain's own inventory - skills, commands, roles, plan f
 Inherits `docs/SKILL_CONTRACT.md`.
 
 A small, deterministic benchmark that reads the chain's own state
-(`manifests/`, `skills/`, `commands/`, `state.db`, `plan/`) and emits
+(`manifests/`, `skills/`, `commands/`, `plan/`) and emits
 a Markdown report of how big the chain is. It is an inventory, not a quality
 measure: a larger or smaller chain is not a better or worse one. What a session cost
 is in its trace - `loop trace`.
@@ -41,12 +41,10 @@ A Markdown report with the following sections:
 - **Plan** — main plan existence + size, step files, feature specs,
   open doubts.
 - **Tests** — test file count.
-- **State** — `state.db` existence, total sessions, recent 5.
 
 A Markdown report with sections: Skills (total, by class), Commands (total,
 by capability), Roles (total, by class), Plan (main plan, step files,
-feature specs, open doubts), Tests (test file count), State (`state.db`
-existence, total sessions, recent 5).
+feature specs, open doubts), Tests (test file count).
 ## Failure modes
 
 ### Anti-patterns
@@ -55,7 +53,7 @@ existence, total sessions, recent 5).
   signal, not a goal. The goal is a coherent chain; the benchmark
   tells you when the chain has stopped being coherent.
 - **A benchmark that runs on a polluted state.** A workspace with
-  a half-written `state.db` produces a half-true report. The
+  a half-written plan produces a half-true report. The
   benchmark assumes the state is consistent.
 - **A benchmark that includes subjective scores.** The benchmark
   measures counts and sizes; it does not score "quality" because
@@ -75,7 +73,7 @@ existence, total sessions, recent 5).
 ## Loop
 
 ```text
-READ manifests + skills + commands + plan + state.db + tests -> EMIT Markdown (and JSON with --json)
+READ manifests + skills + commands + plan + tests -> EMIT Markdown (and JSON with --json)
 ```
 
 ### 1. Run the benchmark
@@ -92,7 +90,6 @@ The script reads:
 - `skills/` — on-disk skill inventory.
 - `commands/` — on-disk command inventory.
 - `plan/` — main plan, step files, feature specs, open doubts.
-- `state.db` — recent session history (if present).
 - `scripts/test_*.py` — test file count.
 
 ### 2. Interpret the report

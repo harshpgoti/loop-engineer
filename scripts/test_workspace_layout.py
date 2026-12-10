@@ -335,7 +335,6 @@ class TestWorkspaceMigration(unittest.TestCase):
             },
             {rel for rel, _source in requested},
         )
-        self.assertTrue((self.tmp / "state.db").exists())
         self.assertTrue((self.tmp / ".loop" / "pending" / "memory").is_dir())
         self.assertTrue((self.tmp / ".loop" / "pending" / "skills").is_dir())
 
@@ -449,19 +448,6 @@ class TestWorkspaceHygiene(unittest.TestCase):
             stale.write_text("stale", encoding="utf-8")
             session_start(ws, command="/plan-loop", tool="test", text="")
             self.assertFalse(stale.exists())
-
-    def test_session_rows_are_bounded(self) -> None:
-        from memory_paths import state_db
-        from session_store import init_db, log_session, prune_sessions, recent_sessions
-
-        with tempfile.TemporaryDirectory() as tmp:
-            ws = Path(tmp)
-            db = state_db(ws)
-            init_db(db)
-            for i in range(10):
-                log_session(db, workspace=str(ws), title=f"s{i}", body="b")
-            self.assertEqual(6, prune_sessions(db, keep=4))
-            self.assertEqual(4, len(recent_sessions(db, limit=100)))
 
     def test_session_log_keeps_a_bounded_tail(self) -> None:
         import workspace_utils as wu

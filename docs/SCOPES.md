@@ -32,7 +32,7 @@ main-product/
 │   │       └── portal/
 │   ├── TASKS.yml GATES.yml DOUBTS.md DECISIONS.md    # platform level
 │   ├── memories/  (+ memories/scopes/<slug>.md)
-│   └── state.db   (sessions carry a `scope` column)
+│   └── .loop/     (absorbed sessions carry a `scope` field)
 ├── services/auth/     └── .loop-scope      # optional pointer, so `cd` also works
 └── apps/portal/       └── .loop-scope
 ```
@@ -106,7 +106,7 @@ Shared means anything two sub-products must not disagree about.
 | `DEPLOYMENT_PLAN.md` | root | same reason |
 | `contracts/` | root | one provider, many consumers |
 | `EVIDENCE_LOG.md` | root | evidence is about the world, not one sub-product |
-| `memories/`, `state.db` | root, per-scope file / `scope` column | one index, filtered on read |
+| `memories/`, session history | root, per-scope file / `scope` field | one history, filtered on read |
 | `CONTEXT.md` glossary | root | one product, one vocabulary |
 | PRD, architecture, steps, features | scope | authored and genuinely local |
 | `TASKS.yml`, `GATES.yml`, `DOUBTS.md` | scope **and** root | unioned by the loader |
@@ -224,7 +224,7 @@ loop scope absorb --all                    # stops at the first refusal
 | `DECISIONS.md` | merged into root, tagged `scope:` |
 | `EVIDENCE_LOG.md` | appended to root, tagged |
 | `memories/MEMORY.md` | `memories/scopes/<slug>.md` |
-| `state.db` sessions | root `state.db`, `scope` column set |
+| sessions (events, exported rows, any `state.db`) | root `.loop/sessions-legacy.jsonl`, `scope` field set |
 | `INTEGRATIONS.yml` | draft contracts in `plan/contracts/` |
 | `PARENT_CONTEXT.md`, `SUBPRODUCTS.md`, `.loop/parent-sync.json`, `.loop/finding-log.json` | dropped - generated or boundary-only |
 

@@ -1,62 +1,55 @@
 #!/usr/bin/env python3
-"""Search past Loop Engineering OS sessions stored in workspace state.db."""
+"""Search past Loop Engineering OS sessions: closeout events plus any exported `state.db` rows."""
 
 from __future__ import annotations
 
 import argparse
 
-from memory_paths import state_db
-from session_store import recent_sessions, search_sessions
 from workspace_utils import resolve_workspace
 
 
+def _line(row: dict) -> str:
+    return f"[{str(row.get('created_at', '?'))[:19]}] {row.get('command') or 'session'} - {row.get('title', 'session')} (id {row.get('id', '?')})"
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Search past sessions (SQLite FTS5).")
+    from session_history import get, recent, search
+
+    parser = argparse.ArgumentParser(description="Search past sessions (closeout events and exported state.db rows).")
     parser.add_argument("--workspace", default=None, help="Product workspace path.")
-    parser.add_argument("--query", "-q", default=None, help="FTS5 search query.")
-    parser.add_argument("--recent", type=int, default=10, help="Show recent sessions when no query.")
-    parser.add_argument("--id", type=int, default=None, help="Print one session in full.")
+    parser.add_argument("--query", "-q", default=None, help="Words to search for; query syntax is ignored.")
+    parser.add_argument("--recent", type=int, default=10, help="How many sessions to list.")
+    parser.add_argument("--since", default=None, help="Only sessions on or after this date (YYYY-MM-DD).")
+    parser.add_argument("--id", default=None, help="Print one session in full: its id, start time, or old state.db row number.")
     args = parser.parse_args()
 
     workspace = resolve_workspace(args.workspace)
-    db_path = state_db(workspace)
 
     if args.id is not None:
-        from session_store import connect
-
-        if not db_path.exists():
-            print(f"No sessions in {db_path}")
-            return 1
-        conn = connect(db_path)
-        try:
-            row = conn.execute(
-                "SELECT id, created_at, command, title, body, tags FROM sessions WHERE id = ?", (args.id,)
-            ).fetchone()
-        finally:
-            conn.close()
+        row = get(workspace, args.id)
         if row is None:
-            print(f"No session #{args.id}")
+            print(f"No session {args.id}")
             return 1
-        print(f"#{row['id']} [{row['created_at']}] {row['command'] or 'session'} - {row['title']}\n\n{row['body']}")
+        print(f"{_line(row)}\n\n{row.get('body', '')}")
         return 0
 
     if args.query:
-        results = search_sessions(db_path, args.query, limit=args.recent)
+        results = search(workspace, args.query, limit=args.recent, since=args.since)
         if not results:
-            print(f"No matches in {db_path}")
+            print(f"No sessions match {args.query!r}")
             return 0
         for row in results:
-            print(f"[{row['created_at']}] {row['command'] or 'session'} - {row['title']}")
-            excerpt = row["body"][:240].replace("\n", " ")
+            print(_line(row))
+            excerpt = str(row.get("body") or "")[:240].replace("\n", " ")
             print(f"  {excerpt}")
         return 0
 
-    results = recent_sessions(db_path, limit=args.recent)
+    results = recent(workspace, limit=args.recent, since=args.since)
     if not results:
-        print(f"No sessions in {db_path}")
+        print("No sessions recorded yet.")
         return 0
     for row in results:
-        print(f"[{row['created_at']}] {row['command'] or 'session'} - {row['title']}")
+        print(_line(row))
     return 0
 
 

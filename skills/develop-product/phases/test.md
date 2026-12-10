@@ -40,8 +40,10 @@ leave a recorded result.
    goes red before forming a theory. Red that needs a product decision:
    `loop doubts add`, marked blocking, naming what it holds up.
 
-Never edit an existing test to turn it green. When a test is genuinely wrong, say why,
-add it to the task's `files:`, and change it as its own reviewed step.
+Never edit an existing test to turn it green. When the request changes the behaviour a
+test checks, or the test is genuinely wrong, add it to the task's `files:`, update it in
+the same change, and list it in the report with why (`AGENTS.md` #10) - no separate
+approval.
 
 ## Continue automatically
 

@@ -47,6 +47,9 @@ So, in every command:
 - A red test is a finding, not an obstacle. Fix the code or file the doubt.
 - Never edit an existing test, special-case an input, hardcode an expected output, or
   suppress an error to reach green.
+- When the request itself changes the behaviour a test checks, update that test in the
+  same change and list it in the report (test, old and new assertion, why). That needs
+  no separate approval (`AGENTS.md` #10).
 - A task is done when `loop verify done <task>` accepts it - a green run for the
   current source, or a waiver that states why tests could not run. Not when it looks done.
 - A skipped suite is reported as skipped, never as passing.
@@ -79,7 +82,7 @@ a weakened check is a failed one.
 | `/resolve-doubts` | → task-compiler (on GO) | Same as above |
 | `/ultraplan-loop` | one step's pack → feature spec → clarify → checklist → resolve-doubts → task-compiler | Step fully planned, tasks compiled + go/no-go for build |
 | `/develop-product` | **doubts asked** → task → diff → `loop test` → review → converge → `loop verify done` → release | Task verified and done, gates evaluated, drift checked |
-| `/loop-engine` | plan terminus **→ crosses into build when gates pass** | Build slice complete |
+| `/loop-engine` | plan terminus **→ crosses into build when gates pass**. With a `## Chain` block: the chain's stages in order, each closed by its evidence (`loop skills chain`) | Build slice complete. With a chain: its last offered stage done, or a named Stop Condition - deploy always stops once, at Stop Condition 2 |
 | `/revise-plan` | edit → reconcile gates/tasks | Plan consistent, rework tasks created |
 | `/feature-new` | → spec-clarify → … | Planning terminus |
 | `/setup-loop-engine` | setup → wire agents | Workspace ready |

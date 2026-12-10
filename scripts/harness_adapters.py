@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTERS_DIR = ROOT / "harnesses"
-PATH_FIELDS = ("skill_paths", "command_paths", "permission_paths", "legacy_command_paths")
+PATH_FIELDS = ("skill_paths", "command_paths", "permission_paths", "legacy_command_paths", "legacy_skill_paths")
 REQUIRED_FIELDS = ("name", "skill_paths", "invocation", "trust", "hooks")
 
 

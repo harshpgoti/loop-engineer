@@ -57,14 +57,18 @@ Key files: `skills/develop-product/SKILL.md`, `skills/develop-product/phases/*.m
 ```text
 session-start
 -> needs a decision / contracts / blocking doubts first
+-> a work chain, when the user's words route to one: its stages in order, each closed
+   by recorded evidence (`loop skills chain`)
 -> plan branch while plan gates are blocked
 -> build branch once they pass
 -> session-end
 ```
 
-Terminus: the build slice, or the planning terminus when build gates stay blocked.
+Terminus: the build slice, or the planning terminus when build gates stay blocked. With a
+chain: its last offered stage done, or a named Stop Condition; deploy always stops once
+for approval.
 
-Key file: `skills/loop-engine/SKILL.md`.
+Key files: `skills/loop-engine/SKILL.md`, `skills/loop-engine/chain.md`.
 
 ## `/revise-plan`, `/ask-loop`, `/resolve-doubts`
 

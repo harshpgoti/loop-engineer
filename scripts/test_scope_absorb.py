@@ -16,7 +16,17 @@ import contracts as ct  # noqa: E402
 import scope_absorb as ab  # noqa: E402
 import scope_paths as sp  # noqa: E402
 import scope_state as st  # noqa: E402
-import session_store  # noqa: E402
+
+
+def seed_legacy_db(db: Path, title: str, body: str) -> None:
+    """A sessions table the way a retired Loop wrote it; nothing in Loop creates one now."""
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, workspace TEXT NOT NULL,"
+                 " command TEXT, title TEXT NOT NULL, body TEXT NOT NULL, tags TEXT, scope TEXT)")
+    conn.execute("INSERT INTO sessions (created_at, workspace, command, title, body, tags) VALUES ('2026-09-01T00:00:00', 'w', NULL, ?, ?, '')",
+                 (title, body))
+    conn.commit()
+    conn.close()
 
 
 MAP = """# Product Map
@@ -110,9 +120,7 @@ class Sandbox(unittest.TestCase):
             json.dumps({"role": "sub", "parent": "..", "map_id": "01"}), encoding="utf-8"
         )
         (self.child / ".loop" / "parent-sync.json").write_text("{}", encoding="utf-8")
-        session_store.log_session(
-            self.child / "state.db", workspace=str(self.child), title="auth session", body="did work"
-        )
+        seed_legacy_db(self.child / "state.db", "auth session", "did work")
 
     def absorb(self, **kwargs):
         plan = ab.plan_absorb(self.main, self.child_folder, **kwargs)
@@ -265,9 +273,8 @@ class Absorbing(Sandbox):
     def test_sessions_fold_in_carrying_their_scope(self) -> None:
         plan, report = self.absorb()
         self.assertEqual(report["sessions"], 1)
-        conn = sqlite3.connect(self.main / "state.db")
-        rows = conn.execute("SELECT title, scope FROM sessions").fetchall()
-        conn.close()
+        lines = (self.main / ".loop" / "sessions-legacy.jsonl").read_text(encoding="utf-8").splitlines()
+        rows = [(row["title"], row["scope"]) for row in map(json.loads, lines)]
         self.assertEqual(rows, [("auth session", "auth-service")])
 
     def test_the_map_row_points_at_the_scope(self) -> None:

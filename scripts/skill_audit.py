@@ -39,7 +39,6 @@ WORKSPACE_PATHS = {
     "plan/PROD-GAP",  # prod-gap
     "plan/LEARN_DIGEST",  # learn
     "plan/SESSION_MANIFEST",  # session manifest
-    "plan/SESSION_RECALL",  # session recall
     "plan/MAIN_PLAN",  # main plan
     "plan/CONFIG_GC",  # config-gc
     "plan/GRILL_ANSWERS",  # grill

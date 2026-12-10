@@ -10,8 +10,10 @@ of its output.
 - **Approve** — the work passes the skill's checks. No blocking findings.
 - **Warning** — the work passes with non-blocking risk. Findings are recorded but
   do not gate the chain.
-- **Block** — the work does not pass. The chain halts; the maintainer resolves
-  before continuing.
+- **Block** — the work does not pass. Outside a work chain, work halts; the
+  maintainer resolves before continuing. Inside one, the stage halts: the finding
+  is fixed and the stage re-runs, and a stage that fails on more than 2 sources is
+  Stop Condition 5 (`skills/loop-engine/chain.md`).
 
 The verdict is the last line of the skill's output. Findings are listed above it.
 The verdict is a contract: the chain can block on Block, warn on Warning, and

@@ -89,13 +89,12 @@ class TestCapabilitySelection(unittest.TestCase):
         self.assertNotIn("continuous-agent-loop", selected)
 
     def test_legacy_names_have_canonical_targets(self) -> None:
-        self.assertEqual(router.COMPATIBILITY_ALIASES["autonomous-loops"], "continuous-agent-loop")
         self.assertEqual(router.COMPATIBILITY_ALIASES["continuous-learning"], "continuous-learning-v2")
 
     def test_catalog_exposes_all_requested_capability_names(self) -> None:
         names = {name for name, _signals in router.CAPABILITY_RULES}
         names.update(router.COMPATIBILITY_ALIASES)
-        self.assertEqual(30, len(names))
+        self.assertEqual(29, len(names))
 
     def test_every_capability_has_a_complete_skill_entrypoint(self) -> None:
         """Resolved capability names, not alias keys.

@@ -60,8 +60,8 @@ loop cloud orphans                    # live resources with no purpose recorded
 
 `/develop-product` reaches this phase itself once the release gate passes and the plan
 names a real provider with an unrecorded environment; "lets deploy this" and `/deploy`
-route to the same place. So never treat a deploy request as a fresh start - read the
-inventory first, or create a second copy of what is already there.
+route to the same place. So read the inventory first, or a deploy request creates a
+second copy of what exists.
 
 ### Never deploy from memory
 
@@ -83,7 +83,8 @@ invented flag creates a real resource, or a real outage.
 
 1. **Target** from `DEPLOYMENT_PLAN.md`. `TBD` provider or region means that plan is
    unfinished - run it first rather than choosing for the user.
-2. **Environment** stated explicitly - `dev`, `staging`, `prod`. Never inferred.
+2. **Environment** stated explicitly - `dev`, `staging`, `prod`. Never inferred; a
+   chain's proposal is asked; the user names it.
 3. **Existing resources** from `loop cloud list --env <env>`, so a re-run updates.
 4. **Plan every resource** with purpose and rough cost, then ask once, in one message.
 5. **Create and record one at a time**, immediately - never batched at the end. A

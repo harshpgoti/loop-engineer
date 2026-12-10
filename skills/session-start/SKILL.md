@@ -6,15 +6,18 @@ description: "Always-on memory bootstrap: run before loop work in any tool to wr
 # session-start
 
 Inherits `docs/SKILL_CONTRACT.md`.
-Always-on memory bootstrap - run **before** any loop work in any tool.
+Always-on memory bootstrap - run **before** any loop work in any tool. Persistent memory
+that works in **Cursor, Claude Code, Codex, OpenCode, Grok, or any LLM with filesystem
+access** - not tied to one IDE. `skills/session-end/SKILL.md` is the closing bookend.
+
+Lifecycle transitions are also appended idempotently to `.loop/events.jsonl` through
+`scripts/event_store.py`; payload keys associated with credentials are redacted before write.
 
 ## Required Reads
 
 1. `AGENTS.md`
-
-2. `skills/session-lifecycle/SKILL.md`
-3. `plan/SESSION_MANIFEST.md` (after the script runs)
-4. the previous `state.db` rows and `HANDOFF.md` from the last session
+2. `plan/SESSION_MANIFEST.md` (after the script runs)
+3. the manifest's `## Recall` and `## Last session`, and `HANDOFF.md` from the last session
 
 ### Wired into
 
@@ -28,7 +31,7 @@ carry it to its terminus. See `docs/CONTINUATION.md`.
 
 ## Loop
 
-1. LOAD `state.db` and the most recent `HANDOFF.md`
+1. LOAD the recalled sessions and the most recent `HANDOFF.md`
 2. RECALL any open doubts (`loop doubts ask`)
 3. RECONCILE the in-flight task with `TASKS.yml`
 4. RESUME the next concrete action from `HANDOFF.md`
@@ -45,12 +48,53 @@ trigger. In a scoped workspace, the `## Scope` block names which sub-product
 this session is about; it is read during the active command, not a manual
 follow-up.
 
+### Agent rules (all tools)
+
+1. **First action** when the user runs `/plan-loop`, `/develop-product`, `/loop-engine`, or any product work: `loop session-start` (workspace = the folder you run in)
+2. **Read** `plan/SESSION_MANIFEST.md` - core reads first, on-demand reads only on their trigger
+3. **Last action** before ending the turn/session: `skills/session-end/SKILL.md`
+4. Do not skip because the tool changed - memory lives in the workspace folder, not the chat
+
 ### Tool names
 
 Use `--tool` hint when known: `cursor`, `claude`, `codex`, `opencode`, `grok`, `api`, `other`.
+
+### What session-start does
+
+1. Ensures memory layout (`memories/`, `.loop/`, etc.) in the folder you run in - that folder is the workspace, no detection; a leftover `state.db` is exported to `.loop/sessions-legacy.jsonl` and moved to `.loop/backups/state-db/` once
+2. Recalls past sessions from the session history -> inline `## Recall` in the manifest (top 5, one line each); the recall itself records nothing
+3. Auto-selects skills only when product signals match, rendered inline in the manifest's `## Auto-selected` block; reuses previous picks when nothing changed and there is no new user text
+4. Runs each workspace scan once (doubts, freshness, evidence, graph, reconcile, release) and shares the result between maintenance and the manifest
+5. Retires folded generated files (`SESSION_RECALL.md`, `SESSION_CLOSEOUT.md`, `MEMORY_REVIEW.md`, `AUTO_*.md`) left by older versions, and prunes retired metadata keys
+6. Writes **`plan/SESSION_MANIFEST.md`** - core reads first (7 files), everything else on demand with its trigger
+7. Records nothing in the session history: only closeouts do
+
+Skips rescans and rebuilds when product state is unchanged since the last start (fingerprint-gated) - a repeat start costs a recall query plus a manifest render.
+
+**Idempotent:** safe to run multiple times per day; each run refreshes recall and manifest.
+
+### Parent-context assimilation
+
+Sub-products are scopes in this workspace (`plan/products/<slug>/`), not
+separate workspaces - there is nothing to sync across. A scope's plan, spec,
+and tasks live here; cross-scope contracts are checked deterministically
+(`loop scope check`), and that check remains an explicit diagnostic command
+for a requested mid-session recheck only.
 
 ## Output
 
 1. `plan/SESSION_MANIFEST.md` populated
 2. The next action printed to the user
 3. The active feature pointer verified
+
+## See also
+
+- `docs/SESSION_LIFECYCLE.md`
+- `skills/session-end/SKILL.md`
+- `skills/session-recall/SKILL.md`
+
+## Failure modes
+
+### Stop conditions and rollback
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).

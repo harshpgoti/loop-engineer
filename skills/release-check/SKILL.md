@@ -91,16 +91,6 @@ Return:
 - deploy artifacts
 - rollback path
 - monitoring/ops gaps when visible
-- P0 blockers from prod gap analysis
-
-- tests
-- CI
-- env examples
-- secrets-like patterns
-- docs
-- deploy artifacts
-- rollback readiness
-- monitoring/ops gaps when visible
 - P0 blockers from `plan/PROD-GAP.md`
 - unresolved deployment questions in `DEPLOYMENT_PLAN.md`
 

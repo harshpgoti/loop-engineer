@@ -21,7 +21,6 @@ default execution order, not permission to perform external or destructive actio
 | `team-agent-orchestration` | orchestrate | an agent squad executes work | work items, ownership, Kanban state, control-pane handoffs |
 | `ralphinho-rfc-pipeline` | orchestrate | an RFC decomposes into dependent work | DAG, unit specs, isolated branches, ordered merge queue |
 | `continuous-agent-loop` | orchestrate | work repeats until a measurable condition | bounded loop, eval gate, recovery path, completion predicate |
-| `autonomous-loops` | compatibility | old plans use the former name | route to `continuous-agent-loop` without loading duplicate guidance |
 | `gan-style-harness` | evaluate | generator/evaluator iteration is justified | independent rubric, threshold, maximum iterations, escalation |
 | `eval-harness` | evaluate | any behavior-changing agent work | predeclared capability/regression cases and deterministic graders first |
 | `agent-eval` | evaluate | comparing agent configurations or harnesses | isolated tasks; pass rate, consistency, time, and cost |

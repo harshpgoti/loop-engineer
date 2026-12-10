@@ -22,7 +22,9 @@ class RealIndex(unittest.TestCase):
 
     def test_core_is_a_minority_and_nothing_was_removed(self) -> None:
         names = st.skill_names()
-        self.assertGreaterEqual(len(names), 128)
+        # Floor guards against tiering losing a skill by accident. Lowered from 128 when
+        # `autonomous-loops` and `session-lifecycle` were deliberately removed as duplicates.
+        self.assertGreaterEqual(len(names), 126)
         self.assertLess(len(st.core_names()), len(names) / 2)
 
     def test_master_commands_are_core(self) -> None:

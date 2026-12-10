@@ -42,14 +42,14 @@ working set.
   Compact at a natural break, not at 80%.
 - **Assuming `CLAUDE.md` is enough context.** `CLAUDE.md` is the
   instruction set, not the working memory. The working memory is
-  `state.db` + `memories/MEMORY.md` + the active feature pointer.
+  the session history + `memories/MEMORY.md` + the active feature pointer.
 - **Compacting instead of writing to memory.** If the agent is about to
   drop an important finding, it should write to `memories/MEMORY.md`
   *first*, then compact. The compact drops the finding; the memory
   preserves it.
 ## Related Skills
 
-`session-lifecycle`; `memory-review` - the place findings land before a compact.
+`session-start` and `session-end`; `memory-review` - the place findings land before a compact.
 
 ## Required Reads
 
@@ -101,7 +101,7 @@ threshold with `--threshold <n>`.
 |---|---|
 | `CLAUDE.md` instructions | Intermediate reasoning and analysis |
 | Files on disk | File contents previously read (read again on demand) |
-| Memory files (`~/.loop-engineer/data/memories/`, `state.db`) | Multi-step conversation context |
+| Memory files (`~/.loop-engineer/data/memories/`, `.loop/` session history) | Multi-step conversation context |
 | Git state (commits, branches) | Tool call history and counts |
 | The task list (only if the agent has a todo tool) | Nuanced user preferences stated verbally |
 | The active feature pointer | `HANDOFF.md` content (re-read on demand) |

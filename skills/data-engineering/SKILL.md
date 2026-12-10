@@ -13,8 +13,7 @@ Return changes, validation evidence, lineage and retention impact, findings, rol
 recovery path, and remaining approval requirements.
 
 - Schema/migration changes
-- Validation evidence (forward/recovery, idempotency, replay, compatibility)
-- Data-quality thresholds with explicit failure routing
+- Validation evidence (forward/recovery, idempotency, replay, compatibility, data-quality thresholds)
 - Access-control, retention, deletion, tenant-isolation tests
 - Lineage and retention impact
 - Findings (with the Pre-Report Gate applied)

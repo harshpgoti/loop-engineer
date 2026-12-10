@@ -1,6 +1,6 @@
 ---
 name: loop-engine
-description: "All-in-one product loop: route to planning or building from gates and state, and carry planning into development when the gates pass."
+description: "All-in-one loop: turns described work into a skill chain (plan, build, test, review, security, release), runs each stage to its exit, asks before deploying."
 ---
 
 # Loop Engine
@@ -9,12 +9,14 @@ Inherits `docs/SKILL_CONTRACT.md` and `docs/shared/concise-output.md`.
 
 Picks the entry branch from state and keeps going across the plan/build boundary.
 Both branches are routers of their own: this file decides which one runs, not how.
+When the user describes the work, session start routes their words to a work chain
+instead: ordered stages, each closed by recorded evidence, never by saying so.
 
 ## Required Reads
 
 1. `AGENTS.md`
-2. `plan/SESSION_MANIFEST.md` - `PHASE:` or `BUILD PHASE:`, verification state,
-   `## Auto-selected`
+2. `plan/SESSION_MANIFEST.md` - `PHASE:` or `BUILD PHASE:`, or `CHAIN:` and `STAGE:`
+   with the `## Chain` block; verification state, `## Auto-selected`
 3. `memories/MEMORY.md`, `plan/main_plan.md`, `HANDOFF.md`
 4. The branch router the table below selects: `skills/plan-loop/SKILL.md` or
    `skills/develop-product/SKILL.md`
@@ -23,11 +25,14 @@ Both branches are routers of their own: this file decides which one runs, not ho
 
 ```text
 SESSION-START -> ROUTE -> [plan branch -> terminus] -> [build branch -> terminus] -> SESSION-END
+SESSION-START -> ROUTE -> [chain stage -> exit evidence -> loop skills chain]* -> SESSION-END
 ```
 
-1. Run `loop session-start --command /loop-engine --tool <tool>`, adding
-   `--text "<idea>"` only for an uninitialized plan. With `plan/products/`, run
-   `loop scope resolve --text "<what the user typed>"`; exit `2` means ask.
+1. Run `loop session-start --command /loop-engine --tool <tool> --text "<the user's words>"`
+   every time, with whatever they typed after the command. The router decides whether
+   the words start a chain and whether an empty plan is bootstrapped from them. With
+   `plan/products/`, run `loop scope resolve --text "<what the user typed>"`; exit `2`
+   means ask.
 2. Route on the first row that matches, then keep executing:
 
 | State | Go to |
@@ -35,6 +40,7 @@ SESSION-START -> ROUTE -> [plan branch -> terminus] -> [build branch -> terminus
 | `## Needs a decision` in the manifest | `docs/shared/needs-a-decision.md`, then re-route |
 | A scope consumes a contract nobody provides | `loop scope check`; settle `plan/contracts/<id>.yml` |
 | A blocking doubt is answerable now | `skills/plan-loop/phases/resolve-doubts.md` |
+| `## Chain` in the manifest | `skills/loop-engine/chain.md` - run the current stage to its exit, then the next |
 | Plan uninitialized (session start writes `plan/PLAN_BOOTSTRAP.md`), or init, evidence or architecture gates blocked | `skills/plan-loop/SKILL.md` |
 | No feature spec, spec not checklist-ready, or no tasks | `skills/plan-loop/SKILL.md` |
 | `loop plan-reconcile check` reports blockers | reconcile first, then continue |
@@ -52,14 +58,23 @@ SESSION-START -> ROUTE -> [plan branch -> terminus] -> [build branch -> terminus
 Terminus: **build slice complete**. When build gates are still blocked, the terminus
 is the planning one instead: tasks compiled and a go/no-go given.
 
+With a `## Chain` block, the terminus is the chain's **last offered stage done**, or a
+named Stop Condition. Deploy always stops once for approval (Stop Condition 2): "ship
+it" asks for the stage and never answers the approval. A stage the chain did not offer
+is reported as an offer, not run.
+
 ## Failure modes
 
 Stop when a question changes product direction and only the user can settle it, an
 action needs approval or a blocker is human-owned, a failing eval case needs a product
-decision rather than a fix, or context runs out. Name the condition and what you
-need. Rollback and recovery: `docs/shared/stop-rollback.md`.
+decision rather than a fix, a chain stage fails (a Block or a red run) on more than 2
+sources, or context runs out. Name the condition and what you need. Rollback and
+recovery: `docs/shared/stop-rollback.md`.
 
 ## Output
 
 Which branch ran and why, files changed (paths), gates and doubts changed, the
 verification record of any task finished, human blockers, and the next action.
+With a chain: the chain id and each stage's state and evidence id, read from
+`loop skills chain`, never recalled. `loop verify stage <stage>` checks a stage's exit
+and records its evidence id.

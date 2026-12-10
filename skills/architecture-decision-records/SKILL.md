@@ -172,7 +172,7 @@ This is the mechanism that prevents the chain from rediscovering a decision.
 - Updated `docs/adr/README.md`
 - Existing ADR's `Status` updated to `superseded` (if applicable)
 - One-line citation in `plan/main_plan.md` `## Tech Stack` (if the decision is at stack level)
-- One-line entry in `state.db` via the chain's session-closeout log
+- One-line mention in the session closeout summary (`loop session-end --summary`)
 
 ### Recording a decision or a finding
 

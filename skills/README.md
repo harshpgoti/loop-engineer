@@ -18,10 +18,10 @@ Adapters for Cursor, Claude Code, Codex, OpenCode, Grok Build, and every other c
 | `sync-loop-state` | Reconcile drift across memory, handoff, tasks, gates, and compact state |
 | `release-check` | Pre-production release readiness check into `RELEASE_CHECK.md` |
 | `deployment-plan` | Cloud/LLM/deployment plan into `DEPLOYMENT_PLAN.md` |
-| `session-lifecycle` | Always-on session-start / session-end (any tool) |
+| `session-end` | Always-on closeout: memory, handoff and state budget (any tool) |
 | `session-recall` | Past session search (included in session-start) |
 | `memory-review` | Memory curation (included in session-end) |
-| `session-start` | Compact long-running context into `plan/SESSION_MANIFEST.md` |
+| `session-start` | Always-on bootstrap: recall and `plan/SESSION_MANIFEST.md` (any tool) |
 | `frontend-animation` | Core frontend design/motion/3D skill with auto-routed Motion, GSAP, and Three.js/R3F references. The router detects the project DESIGN.md (a project-local visual language file) when one is present. |
 | `feature-workflow` | Feature spec folders under `plan/features/` |
 | `spec-clarify` | Structured clarification on active feature |
@@ -40,7 +40,7 @@ large prompt. The generated `plan/AUTO_AGENT_SKILLS.md` names the exact entrypoi
 
 - Architecture and harness: `agent-architecture-audit`, `agent-harness-construction`,
   `agentic-engineering`, `agentic-os`, `dynamic-workflow-mode`, `agent-payment-x402`
-- Orchestration: `autonomous-agent-harness`, `autonomous-loops`, `continuous-agent-loop`,
+- Orchestration: `autonomous-agent-harness`, `continuous-agent-loop`,
   `dev-team`, `ralphinho-rfc-pipeline`, `team-agent-orchestration`, `team-builder`
 - Evaluation and recovery: `agent-eval`, `agent-introspection-debugging`,
   `agent-self-evaluation`, `eval-harness`, `gan-style-harness`, `santa-method`
