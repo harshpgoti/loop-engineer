@@ -74,7 +74,7 @@ COMPATIBILITY_ALIASES = {
     "continuous-learning": "continuous-learning-v2",
 }
 
-CONSENT_REQUIRED = {"agent-payment-x402", "council-multi-model"}
+CONSENT_REQUIRED = {"agent-payment-x402", "arena", "council-multi-model"}
 
 
 def select_capabilities(text: str) -> list[str]:

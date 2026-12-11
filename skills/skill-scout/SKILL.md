@@ -1,6 +1,8 @@
 ---
 name: skill-scout
 description: "Search the local pack and adjacent ecosystems for a skill that already covers a need, vetting external ones, before writing a new skill."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain skill-creator and skillify (MIT, Garry Tan) and pstack authoring-a-skill (MIT, Lauren Tan)"
 ---
 
 # Skill Scout
@@ -72,9 +74,6 @@ STATE THE NEED -> SEARCH LOCAL PACK -> SEARCH GITHUB ECOSYSTEMS -> WEB SEARCH (l
 | 3. **Maintained GitHub skill pack** (e.g. an LE sister project) | medium | the need is covered upstream; install with a known origin |
 | 4. **Web-only result** (forum post, blog, gist) | low | the need is novel or a recent invention; cite and vet |
 
-Lower-priority sources are reached only when higher-priority ones return
-no match.
-
 ### Veto Triggers
 
 A candidate is rejected outright if:
@@ -86,9 +85,6 @@ A candidate is rejected outright if:
   repository history;
 - the skill's installation hook modifies a file outside its scope;
 - the skill's behaviour cannot be explained from its source.
-
-A vetoed candidate is still listed (with `VETO` marked) so the user
-sees the full scout report.
 
 ### 1. State the need
 
@@ -126,6 +122,8 @@ level.
 
 Emit the report in the shape `## Output` defines. Ranking is by trust first, then
 coverage: a local skill with partial coverage outranks a web result with full coverage.
+A **Write** recommendation must first pass `skills/skill-scout/build-gate.md`: needed
+twice, more than 20 lines of logic, a real trigger; otherwise it is a rule or a doc.
 
 ## Output
 

@@ -188,7 +188,8 @@ def cmd_migrate(args: argparse.Namespace) -> int:
 
 def cmd_pending(args: argparse.Namespace) -> int:
     sys.path.insert(0, str(SCRIPTS))
-    from pending_writes import approve_pending, dedupe_pending, list_pending, reject_pending
+    from pending_writes import PendingError, approve_pending, dedupe_pending, list_pending, reject_pending
+    from unattended import refusal
     from workspace_utils import resolve_workspace
 
     workspace = resolve_workspace(args.workspace)
@@ -198,6 +199,15 @@ def cmd_pending(args: argparse.Namespace) -> int:
             print("No pending writes.")
             return 0
         for item in items:
+            if item["kind"] == "action":
+                print(f"action {item['id']} {item.get('action')} {item.get('subject')} [{item['status']}, expires {item.get('expires_at')}]")
+                print(f"  command: {item.get('command', '')}")
+                print(f"  reason: {item.get('reason', '')}")
+                if item.get("run_id"):
+                    print(f"  parked by run: {item['run_id']}")
+                if item["status"] == "proposed":
+                    print(f"  approve: loop pending approve {item['id']}")
+                continue
             print(f"{item['kind']} {item['id']} -> {item.get('target') or item.get('relative_path')}")
             print(f"  reason: {item.get('reason', '')}")
         return 0
@@ -208,16 +218,61 @@ def cmd_pending(args: argparse.Namespace) -> int:
         print(f"{len(results)} duplicate(s); {len(list_pending(workspace))} write(s) remain.")
         return 0
     if args.pending_cmd == "approve":
-        results = approve_pending(workspace, write_id=args.id, approve_all=args.all, kind=args.kind)
+        refused = refusal(workspace, "loop pending approve")
+        if refused:
+            print(refused, file=sys.stderr)
+            return 2
+        try:
+            results = approve_pending(workspace, write_id=args.id, approve_all=args.all, kind=args.kind)
+        except PendingError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
         for line in results:
             print(line)
         return 0 if results else 1
+    if args.pending_cmd == "park":
+        return _pending_park(workspace, args)
     if args.pending_cmd == "reject":
-        results = reject_pending(workspace, write_id=args.id, reject_all=args.all, kind=args.kind)
+        refused = refusal(workspace, "loop pending reject")
+        if refused:
+            print(refused, file=sys.stderr)
+            return 2
+        try:
+            results = reject_pending(workspace, write_id=args.id, reject_all=args.all, kind=args.kind)
+        except PendingError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
         for line in results:
             print(line)
         return 0 if results else 1
     return 2
+
+
+PARK_ACTIONS = ("comment", "pr-ready", "ticket-create", "ticket-close", "push", "other")
+
+
+def _pending_park(workspace: Path, args: argparse.Namespace) -> int:
+    """Hand one step to a person: allowed unattended, and it never runs the step. Inside a scheduled run the
+    record lands in the main workspace, where the person approves it with a plain `loop pending approve`."""
+    from pending_writes import PendingError, action_binding, stage_action
+    from scheduled_run import home_workspace
+    from unattended import is_unattended, run_id
+
+    if not args.command.strip() or not args.reason.strip():
+        print("error: --command (the exact command a person runs) and --reason must not be empty", file=sys.stderr)
+        return 1
+    try:
+        record = stage_action(workspace, action=args.action, subject=args.subject,
+                              binding=action_binding(args.action, args.subject, args.command), command=args.command,
+                              reason=args.reason, evidence=args.evidence, run_id=run_id(workspace))
+    except PendingError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    stayed = is_unattended(workspace) and home_workspace(workspace) == workspace.resolve()
+    prefix = f'loop --workspace "{workspace}"' if stayed else "loop"
+    print(f"parked {record['id']} ({record['action']} {record['subject']}); nothing ran")
+    print(f"  approve: {prefix} pending approve {record['id']}")
+    return 0
 
 
 def cmd_skills(args: argparse.Namespace) -> int:
@@ -724,6 +779,41 @@ def cmd_worker(args: argparse.Namespace) -> int:
     return run_script("execution_cli.py", extra)
 
 
+def cmd_run(args: argparse.Namespace) -> int:
+    sys.path.insert(0, str(SCRIPTS))
+    import scheduled_run
+
+    tail = [*_workspace_args(args), args.job, *(["--dry-run"] if args.dry_run else []),
+            *(["--once"] if args.once else []), *(["--host", args.host] if args.host else [])]
+    return scheduled_run.main_run(tail)
+
+
+def cmd_run_stop(args: argparse.Namespace) -> int:
+    sys.path.insert(0, str(SCRIPTS))
+    import scheduled_run
+
+    return scheduled_run.main_stop([*_workspace_args(args), "--reason", args.reason, "--note", args.note])
+
+
+def cmd_runs(args: argparse.Namespace) -> int:
+    sys.path.insert(0, str(SCRIPTS))
+    import scheduled_run
+
+    tail = [*_workspace_args(args), *(["--since", args.since] if args.since else []), *(["--json"] if args.json else [])]
+    return scheduled_run.main_runs(tail)
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    sys.path.insert(0, str(SCRIPTS))
+    import schedules
+
+    tail = [*_workspace_args(args), args.schedule_cmd]
+    tail += ["--json"] if getattr(args, "json", False) else []
+    tail += ["--host", args.host] if getattr(args, "host", None) else []
+    tail += [args.job] if getattr(args, "job", None) else []
+    return schedules.main(tail)
+
+
 def cmd_plan(args: argparse.Namespace) -> int:
     extra = _workspace_args(args)
     tokens: list[str] = getattr(args, "tokens", None) or []
@@ -932,7 +1022,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     for phase in ("session-start", "session-end"):
         p = sub.add_parser(phase, help=f"Always-on memory lifecycle ({phase.split('-')[1]}).")
-        p.add_argument("--workspace", default=None, help="Product workspace path.")
+        p.add_argument("--workspace", default=argparse.SUPPRESS, help="Product workspace path.")
         p.add_argument("--command", default=None, help="Active loop command e.g. /develop-product")
         p.add_argument("--tool", default=None, help="Tool hint: cursor, claude, codex, opencode, grok, pi, cline, api")
         p.add_argument("--text", default="", help="Extra context (user message).")
@@ -960,21 +1050,31 @@ def build_parser() -> argparse.ArgumentParser:
     migrate.add_argument("--scan", action="store_true", help="With import: classify arbitrary files by content and route them.")
     migrate.set_defaults(func=cmd_migrate)
 
-    pending = sub.add_parser("pending", help="Manage staged memory/skill writes.")
+    pending = sub.add_parser("pending", help="Manage staged writes and parked actions.")
     pending_sub = pending.add_subparsers(dest="pending_cmd", required=True)
-    pending_list = pending_sub.add_parser("list", help="List pending writes.")
+    pending_list = pending_sub.add_parser("list", help="List pending writes and parked actions.")
     pending_list.add_argument("--workspace", default=argparse.SUPPRESS)
     pending_list.set_defaults(func=cmd_pending)
-    approve = pending_sub.add_parser("approve", help="Approve a pending write.")
+    approve = pending_sub.add_parser("approve", help="Approve a pending write, or one parked action by its act- id.")
     approve.add_argument("id", nargs="?", default=None)
-    approve.add_argument("--all", action="store_true")
-    approve.add_argument("--kind", choices=("memory", "file", "skill"), default=None, help="Limit to one class, e.g. --kind memory.")
+    approve.add_argument("--all", action="store_true", help="Approve every write; parked actions are skipped (one id at a time).")
+    approve.add_argument("--kind", choices=("memory", "file", "skill", "action"), default=None, help="Limit to one class, e.g. --kind memory.")
+    approve.add_argument("--workspace", default=argparse.SUPPRESS)
     approve.set_defaults(func=cmd_pending)
-    reject = pending_sub.add_parser("reject", help="Reject a pending write.")
+    reject = pending_sub.add_parser("reject", help="Reject a pending write or a parked action.")
     reject.add_argument("id", nargs="?", default=None)
     reject.add_argument("--all", action="store_true")
-    reject.add_argument("--kind", choices=("memory", "file", "skill"), default=None, help="Limit to one class.")
+    reject.add_argument("--kind", choices=("memory", "file", "skill", "action"), default=None, help="Limit to one class.")
+    reject.add_argument("--workspace", default=argparse.SUPPRESS)
     reject.set_defaults(func=cmd_pending)
+    park = pending_sub.add_parser("park", help="Park a step for a person to approve; allowed unattended, never runs it.")
+    park.add_argument("--action", required=True, choices=PARK_ACTIONS)
+    park.add_argument("--subject", required=True, help="What it acts on: a PR number, an issue, a branch.")
+    park.add_argument("--command", required=True, help="The exact command a person runs once they approve it.")
+    park.add_argument("--reason", required=True, help="Why the step is needed.")
+    park.add_argument("--evidence", nargs="+", action="extend", default=[], help="Ids that back it: verify rows, run ids.")
+    park.add_argument("--workspace", default=argparse.SUPPRESS)
+    park.set_defaults(func=cmd_pending)
     dedupe = pending_sub.add_parser("dedupe", help="Drop queued writes proposing identical content.")
     dedupe.add_argument("--dry-run", action="store_true", help="Show what would be dropped.")
     dedupe.set_defaults(func=cmd_pending)
@@ -1525,13 +1625,41 @@ def build_parser() -> argparse.ArgumentParser:
     research_reconcile = worker_sub.add_parser("research-reconcile"); research_reconcile.add_argument("run_id"); research_reconcile.add_argument("--evidence-log", required=True); research_reconcile.add_argument("--workspace", default=argparse.SUPPRESS); research_reconcile.set_defaults(func=cmd_worker)
     github_evidence = worker_sub.add_parser("github-evidence"); github_evidence.add_argument("run_id"); github_evidence.add_argument("--pr", required=True); github_evidence.add_argument("--workspace", default=argparse.SUPPRESS); github_evidence.set_defaults(func=cmd_worker)
     merge_ready = worker_sub.add_parser("merge-ready"); merge_ready.add_argument("run_id"); merge_ready.add_argument("--workspace", default=argparse.SUPPRESS); merge_ready.set_defaults(func=cmd_worker)
-    merge_local = worker_sub.add_parser("merge-local"); merge_local.add_argument("run_id"); merge_local.add_argument("--target", required=True); merge_local.add_argument("--approval", required=True); merge_local.add_argument("--workspace", default=argparse.SUPPRESS); merge_local.set_defaults(func=cmd_worker)
-    merge_github = worker_sub.add_parser("merge-github"); merge_github.add_argument("run_id"); merge_github.add_argument("--pr", required=True); merge_github.add_argument("--approval", required=True); merge_github.add_argument("--workspace", default=argparse.SUPPRESS); merge_github.set_defaults(func=cmd_worker)
+    approval_help = "Optional: the act- id of the approved parked merge (the first run parks one; loop pending approve <id>)."
+    merge_local = worker_sub.add_parser("merge-local"); merge_local.add_argument("run_id"); merge_local.add_argument("--target", required=True); merge_local.add_argument("--approval", default="", help=approval_help); merge_local.add_argument("--workspace", default=argparse.SUPPRESS); merge_local.set_defaults(func=cmd_worker)
+    merge_github = worker_sub.add_parser("merge-github"); merge_github.add_argument("run_id"); merge_github.add_argument("--pr", required=True); merge_github.add_argument("--approval", default="", help=approval_help); merge_github.add_argument("--workspace", default=argparse.SUPPRESS); merge_github.set_defaults(func=cmd_worker)
     reconcile_product = worker_sub.add_parser("reconcile-product"); reconcile_product.add_argument("run_id"); reconcile_product.add_argument("--tasks", required=True); reconcile_product.add_argument("--gates", required=True); reconcile_product.add_argument("--workspace", default=argparse.SUPPRESS); reconcile_product.set_defaults(func=cmd_worker)
     compatibility = worker_sub.add_parser("compatibility"); compatibility.add_argument("--output", required=True); compatibility.add_argument("--workspace", default=argparse.SUPPRESS); compatibility.set_defaults(func=cmd_worker)
     enqueue = worker_sub.add_parser("enqueue", help="Queue a compiled task for quota-aware dispatch."); enqueue.add_argument("task_id"); enqueue.add_argument("--repository", required=True); enqueue.add_argument("--command-json", required=True); enqueue.add_argument("--kind", choices=("delivery", "research"), default="delivery"); enqueue.add_argument("--title", default=""); enqueue.add_argument("--acceptance-json", default="[]"); enqueue.add_argument("--scope", default=""); enqueue.add_argument("--delivery-mode", default="local-only"); enqueue.add_argument("--executor", default="unassigned"); enqueue.add_argument("--priority", type=int, default=100); enqueue.add_argument("--depends-on-json", default="[]"); enqueue.add_argument("--workspace", default=argparse.SUPPRESS); enqueue.set_defaults(func=cmd_worker)
     for name, helptext in (("queue", "Show durable queued dispatch requests."), ("dispatch", "Run one reconcile and dispatch tick."), ("supervisor-start", "Start the persistent local supervisor."), ("supervisor-status", "Show persistent supervisor state."), ("supervisor-stop", "Stop the persistent local supervisor."), ("supervisor-tick", "Run one supervisor tick without a daemon.")):
         obj = worker_sub.add_parser(name, help=helptext); obj.add_argument("--workspace", default=argparse.SUPPRESS); obj.set_defaults(func=cmd_worker)
+
+    run_p = sub.add_parser("run", help="Start one scheduled job unattended (exit 0 done, 1 not yet, 2 parked or blocked, 3 refused).")
+    run_p.add_argument("job")
+    run_p.add_argument("--dry-run", action="store_true", help="Check everything and write the report; start nothing.")
+    run_p.add_argument("--once", action="store_true", help="Run a job that is still off, with someone watching (the supervised first run).")
+    run_p.add_argument("--host", default=None, help="What fired the run (github-actions, cron, ...); recorded only.")
+    run_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    run_p.set_defaults(func=cmd_run)
+    run_stop = sub.add_parser("run-stop", help="Inside an unattended run: record why the agent stopped.")
+    run_stop.add_argument("--reason", required=True, help="terminus, or the Stop Condition: SC1 ... SC6.")
+    run_stop.add_argument("--note", default="", help="One line.")
+    run_stop.add_argument("--workspace", default=argparse.SUPPRESS)
+    run_stop.set_defaults(func=cmd_run_stop)
+    runs_p = sub.add_parser("runs", help="Scheduled runs: ended, running, and lost (started, never reported).")
+    runs_p.add_argument("--since", default=None, help="YYYY-MM-DD")
+    runs_p.add_argument("--json", action="store_true")
+    runs_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    runs_p.set_defaults(func=cmd_runs)
+    schedule = sub.add_parser("schedule", help="plan/SCHEDULES.json: check, list, init, render a host's setup, off|on [job], reset <job>.")
+    schedule_sub = schedule.add_subparsers(dest="schedule_cmd", required=True)
+    for name, helptext in (("check", "Validate plan/SCHEDULES.json (exit 2 on problems)."), ("list", "Jobs, next fire and breaker state.")):
+        obj = schedule_sub.add_parser(name, help=helptext); obj.add_argument("--json", action="store_true"); obj.add_argument("--workspace", default=argparse.SUPPRESS); obj.set_defaults(func=cmd_schedule)
+    obj = schedule_sub.add_parser("init", help="Write plan/SCHEDULES.json from the template, every job off."); obj.add_argument("--workspace", default=argparse.SUPPRESS); obj.set_defaults(func=cmd_schedule)
+    obj = schedule_sub.add_parser("render", help="Print a host's setup for one job; installs nothing."); obj.add_argument("--host", default=None); obj.add_argument("job"); obj.add_argument("--workspace", default=argparse.SUPPRESS); obj.set_defaults(func=cmd_schedule)
+    for name, helptext in (("off", "No job: the kill switch. A job: turn it off."), ("on", "No job: clear the kill switch. A job: turn it on after a dry run.")):
+        obj = schedule_sub.add_parser(name, help=helptext); obj.add_argument("job", nargs="?"); obj.add_argument("--workspace", default=argparse.SUPPRESS); obj.set_defaults(func=cmd_schedule)
+    obj = schedule_sub.add_parser("reset", help="Zero a job's breaker."); obj.add_argument("job"); obj.add_argument("--workspace", default=argparse.SUPPRESS); obj.set_defaults(func=cmd_schedule)
 
     return parser
 

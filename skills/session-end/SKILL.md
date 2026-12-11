@@ -1,6 +1,8 @@
 ---
 name: session-end
 description: "Always-on memory closeout: run before stopping in any tool to update memory, handoff and closeout records."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain eiirp and brain-link-discipline (MIT, Garry Tan) and pstack pause-safely (MIT, Lauren Tan)"
 ---
 
 # session-end
@@ -35,6 +37,10 @@ and `memories/MEMORY.md`:
 ```bash
 loop session-end --command "<active-command>" --summary "<one-line progress>"
 ```
+
+In an unattended run (started by `loop run`) the agent never pushes. Before it stops it
+records why with `loop run-stop --reason <terminus|SC1..SC6> --note "<one line>"`; any
+delivery is the runner's.
 
 ### Default behavior
 
@@ -77,6 +83,11 @@ written for someone with no memory of this session and no way to ask you a quest
 task's acceptance criteria, a commit, a diff - gets named by its path, not copied. A copy goes
 stale the moment the original moves, and a handoff full of stale copies is worse than a short
 one. Say what changed and where it lives.
+
+**Link what informed a decision.** A finding that shaped a decision is recorded with
+`loop record evidence` and cited by its id in the hand-off or the decision, never left only in
+the chat. Paths are repo-relative and resolve (`git ls-files --full-name <file>` derives one;
+never guess a path). A commit or branch that was not pushed is marked "local, not pushed".
 
 Four things, in this order:
 

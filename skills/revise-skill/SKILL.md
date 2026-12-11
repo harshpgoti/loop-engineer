@@ -1,6 +1,8 @@
 ---
 name: revise-skill
 description: "Edit an existing SKILL.md and re-run the audit that enforces docs/SKILL_CONTRACT.md and the policy class rules. Use to refine a skill that already exists."
+metadata:
+  origin: "Loop Engineer; adapted from pstack authoring-a-skill and no-prose (MIT, Lauren Tan) and gbrain skillify, skill-optimizer and frontmatter-guard (MIT, Garry Tan)"
 ---
 
 # revise-skill
@@ -35,6 +37,8 @@ Before editing, confirm:
   `mutating` / `assurance`).
 - The change does not violate the SKILL_CONTRACT.
 - The change is a minimal diff, not a drive-by refactor.
+- The change meets `skills/revise-skill/skill-quality.md`: only prose that changes a
+  decision, encode-then-delete, security rules kept, the draft rule, the eval contract.
 - The change is recorded in the skill's `### Change log` block at the
   bottom of the file (date, change, reason).
 
@@ -42,11 +46,11 @@ If any of these is unclear, ask the user before editing.
 
 ### Edit
 
-Open the skill's `SKILL.md` in the editor of choice. Use the existing
-section structure: `# Purpose`, `# Read First`, `# Workflow`, `# Output`,
-`# Anti-Patterns`, `# Related Skills`. Add the new section in the
-right place; do not reorder existing sections unless the change requires
-it.
+Follow the skill file shape in `docs/CONTEXT_FILE_STANDARD.md`: one H1; the required
+`## Required Reads`, `## Loop` and `## Output`; the optional sections it lists; at most
+8 H2s and no H4. Never add a banned heading (Purpose, When to Activate, Summary,
+Invocation, How To Interpret): each restates the description. Add the new section in
+the right place; do not reorder existing sections unless the change requires it.
 
 If the change is non-trivial (new class, new activation path, new command),
 update the manifests **in the same commit**:

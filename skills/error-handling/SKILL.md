@@ -1,6 +1,8 @@
 ---
 name: error-handling
 description: "Cross-stack conventions for turning internal exceptions into the API error envelope: typed errors, validation mapping, no stack traces to users."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain mcp-access and webhook-transforms (MIT, Garry Tan)"
 ---
 
 # Error Handling
@@ -37,6 +39,14 @@ details are stack-specific (recorded in `codebase-design`).
   are intentionally collapsed.
 - **Stack traces in production.** The stack trace is the developer's debug tool; it
   is the attacker's roadmap. Stack traces live in the logs.
+- **Retrying a mutation blind.** A timeout or dropped connection after a write was sent
+  means the outcome is unknown, not failed. Read the resource, or look up the idempotency
+  key, before retrying; an idempotency key or a version check (`If-Match`) keeps a retry
+  from applying twice.
+- **Treating a failed list as an empty list.** A list call that errored is an error, not
+  `[]`. A caller that collapses the two reports "nothing to do", re-creates what exists, or
+  deletes what it could not see.
+
 ## Related Skills
 
 `api-design` - the response envelope this skill shapes; `security-compliance` - what must not be in the error body; `data-engineering` - the storage layer's error types and their typed mapping; `qa-validation` - golden cases for each error class; `codebase-design` - the seam where internal exceptions cross the boundary.

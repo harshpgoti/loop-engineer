@@ -1,14 +1,14 @@
 ---
 name: autonomous-agent-harness
-description: "Turn a harness into an autonomous system with persistent memory, scheduled operations, computer use and task queuing on native crons and MCP."
+description: "Turn a harness into an autonomous system: persistent memory, task queues, computer use, and scheduled runs through loop schedule."
 metadata:
-  origin: Loop Engineer
+  origin: "Loop Engineer; adapted from gbrain minion-orchestrator (MIT, Garry Tan) and pstack benny setup-benny, triage-issue-reports and reproduce-and-fix-issues (MIT, Lauren Tan)"
 user-invocable: false
 ---
 
 # Autonomous Agent Harness
 
-Turn agent harness into a persistent, self-directing agent system using only native features and MCP servers.
+Turn agent harness into a persistent, self-directing agent system using native features, MCP servers, and Loop's runner for anything scheduled.
 
 ## Loop Engineer integration
 
@@ -21,6 +21,8 @@ Inherits `docs/SKILL_CONTRACT.md`.
 Autonomous operation must be explicitly requested and scoped by the user. Do not create schedules, dispatch remote agents, write persistent memory, use computer control, post externally, modify third-party resources, or act on private communications unless the user has approved that capability and the target workspace for the current setup.
 
 Prefer dry-run plans and local queue files before enabling recurring or event-driven actions. Keep credentials, private workspace exports, personal datasets, and account-specific automations out of reusable Loop Engineer artifacts.
+
+For work longer than 2 minutes, and for every write outside the repository, follow `skills/autonomous-agent-harness/durable-execution.md` (deadman, locks, the external-write checklist).
 
 ## When to use
 
@@ -40,9 +42,9 @@ Detail: `skills/autonomous-agent-harness/references/details.md` - section "Archi
 
 Detail: `skills/autonomous-agent-harness/references/details.md` - section "1. Persistent Memory".
 
-### 2. Scheduled Operations (Crons)
+### 2. Scheduled Operations
 
-Detail: `skills/autonomous-agent-harness/references/details.md` - section "2. Scheduled Operations (Crons)".
+Scheduling has one owner: `skills/continuous-agent-loop/SKILL.md`. `loop schedule` and `loop run` own every scheduled job (the spec, the check, a dry run, a supervised run, the host setup), each under a budget, a breaker and the kill switch `loop schedule off`. Never create a cron or a scheduled-task MCP job from this skill. A host scheduler, a scheduled-tasks MCP server included, is only an opt-in trigger the user picks: it runs `loop run <job>` and nothing else (`skills/continuous-agent-loop/references/hosts.md`).
 
 ### 3. Dispatch / Remote Agents
 
@@ -96,7 +98,7 @@ description: Persistent task queue for autonomous operation
 ---
 
 ## Active Tasks
-- [ ] PR #123: Review and approve if CI green
+- [ ] PR #123: Review and draft comments if CI green
 - [ ] Monitor deploy: check /health every 30 min for 2 hours
 - [ ] Research: Find 5 leads in AI tooling space
 
@@ -121,10 +123,6 @@ Ensure these are in `<agent-config-root>.json`:
       "command": "npx",
       "args": ["-y", "<vendor>/memory-mcp-server"]
     },
-    "scheduled-tasks": {
-      "command": "npx",
-      "args": ["-y", "<vendor>/scheduled-tasks-mcp-server"]
-    },
     "computer-use": {
       "command": "npx",
       "args": ["-y", "<vendor>/computer-use-mcp-server"]
@@ -133,15 +131,9 @@ Ensure these are in `<agent-config-root>.json`:
 }
 ```
 
-### Step 2: Create Base Crons
+### Step 2: Schedules
 
-```bash
-# Daily morning briefing
-<agent> -p "Create a scheduled task: every weekday at 9am, review my GitHub notifications, open PRs, and calendar. Write a morning briefing to memory."
-
-# Continuous learning
-<agent> -p "Create a scheduled task: every Sunday at 8pm, extract patterns from this week's sessions and update the learned skills."
-```
+Set them up through `skills/continuous-agent-loop/SKILL.md`, only when the user asks for one. The morning brief is the `morning-brief` job in `plan/SCHEDULES.json`.
 
 ### Step 3: Initialize Memory Graph
 
@@ -156,21 +148,24 @@ Grant computer-use MCP the necessary permissions for browser and desktop control
 
 ## Example Workflows
 
-### Autonomous PR Reviewer
+### Autonomous PR Reviewer (opt-in)
+
+Only when the user asks for it. Review comments are drafts: posting one needs the user's approval, and an unattended run never posts (it parks a `comment` action).
+
 ```
-Cron: every 30 min during work hours
+Schedule: every 30 min during work hours (a job in plan/SCHEDULES.json)
 1. Check for new PRs on watched repos
 2. For each new PR:
    - Pull branch locally
    - Run tests
    - Review changes with code-reviewer agent
-   - Post review comments via GitHub MCP
-1. Update memory with review status
+   - Draft review comments for the user to approve
+3. Update memory with review status
 ```
 
 ### Personal Research Agent
 ```
-Cron: daily at 6 AM
+Schedule: daily at 6 AM (a job in plan/SCHEDULES.json; paid search needs consent)
 1. Check saved search queries in memory
 2. Run Exa searches for each query
 3. Summarize new findings
@@ -191,11 +186,11 @@ Trigger: 30 min before each calendar event
 
 ### Constraints
 
-- Cron tasks run in isolated sessions — they don't share context with interactive sessions unless through memory.
+- Scheduled runs work in their own worktree and session; they share context with interactive sessions only through memory and the run report.
 - Computer use requires explicit permission grants. Don't assume access.
-- Remote dispatch may have rate limits. Design crons with appropriate intervals.
+- Remote dispatch may have rate limits. Space scheduled jobs to match; `loop schedule check` allows one per 5-minute slot.
 - Memory files should be kept concise. Archive old data rather than letting files grow unbounded.
-- Always verify that scheduled tasks completed successfully. Add error handling to cron prompts.
+- Always verify that scheduled runs reported: `loop runs` lists a run that never did as lost.
 
 ## Failure modes
 

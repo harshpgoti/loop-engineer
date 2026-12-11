@@ -1,6 +1,8 @@
 ---
 name: release-check
 description: "Run a focused pre-production readiness check and write RELEASE_CHECK.md: is the product ready to launch?"
+metadata:
+  origin: "Loop Engineer; adapted from the pstack poteto-mode shipping playbook (MIT, Lauren Tan)"
 ---
 
 # Release Check
@@ -44,6 +46,16 @@ In central-tool setup, read command/skill files from `loop-engineer/`, but read 
 READ PLAN/GATES/PROD-GAP -> SCAN SOURCE TREE -> CHECK TESTS/CI/ENV/SECRETS/DOCS/DEPLOY -> WRITE RELEASE_CHECK.md -> UPDATE DEPLOYMENT_PLAN.md
 ```
 
+### Verdict per change
+
+Each change that would ship needs its own verdict - `PASS`, `PASS+NOTES` or `FAIL` - from a
+verifier that did not write it and ran it as a user would. Green CI and an approving bot
+review are not verdicts. A verdict covers a patch, not a SHA: after a rebase, compare
+`git diff <base>...<tip> | git patch-id --stable` at the verdict tip and the current tip.
+The same patch-id keeps the verdict; a changed patch needs a fresh one. Record each verdict,
+its verifier and its patch-id in `RELEASE_CHECK.md`. Merging stays a step the user approves
+(`AGENTS.md` #5): this check reports and never merges.
+
 ### Optional script
 
 Use `scripts/release_check.py` for a structured draft, then refine with product-specific release requirements. Run `scripts/deployment_plan.py` to refresh deployment targets and ask only unresolved cloud/LLM questions.
@@ -85,6 +97,7 @@ Return:
 
 - tests
 - CI
+- a verifier verdict per change whose patch-id still matches
 - env examples
 - secrets-like patterns
 - docs

@@ -1,6 +1,8 @@
 ---
 name: develop-product
 description: "Build from the approved plan one task at a time: implement, verify, review, converge, release. Use for /develop-product or 'start development'."
+metadata:
+  origin: "Loop Engineer; adapted from pstack autopilot-stack (MIT, Lauren Tan)"
 ---
 
 # Develop Product
@@ -73,6 +75,9 @@ SESSION-START -> [BUILD PHASE -> phase file -> recompute]* -> TERMINUS -> SESSIO
 Terminus: **build slice complete** - implemented, verified, reviewed, converged, and
 taken through release when nothing remains. Tasks left and no Stop Condition: take
 the next one.
+In an unattended run (started by `loop run`; see `skills/loop-engine/unattended.md`) each
+task is built in the run's worktree, one commit per task, and the terminus is converge, never release or
+deploy: no stage after the job's `stop_at` closes, and ship words leave deploy to a person.
 
 ## Failure modes
 

@@ -116,78 +116,9 @@ Detail: `skills/agentic-os/references/details.md` - section "Auto-Reflection Pat
 
 ## Scheduled Automation
 
-Agentic OS tasks run on a schedule using external cron, not agent harness's built-in cron (which dies when the session ends).
-
-### macOS: LaunchAgent
-
-```xml
-<!-- ~/Library/LaunchAgents/com.agentic.daily-sync.plist -->
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" ...>
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.agentic.daily-sync</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/claude</string>
-        <string>--cwd</string>
-        <string>/path/to/project</string>
-        <string>--command</string>
-        <string>/daily-sync</string>
-    </array>
-    <key>StartCalendarInterval</key>
-    <dict>
-        <key>Hour</key>
-        <integer>8</integer>
-        <key>Minute</key>
-        <integer>0</integer>
-    </dict>
-    <key>StandardOutPath</key>
-    <string>/tmp/agentic-daily-sync.log</string>
-</dict>
-</plist>
-```
-
-### Linux: systemd Timer
-
-```ini
-# ~/.config/systemd/user/agentic-daily-sync.service
-[Unit]
-Description=Agentic OS Daily Sync
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/claude --cwd /path/to/project --command /daily-sync
-```
-
-```ini
-# ~/.config/systemd/user/agentic-daily-sync.timer
-[Unit]
-Description=Run daily sync every morning
-
-[Timer]
-OnCalendar=*-*-* 8:00:00
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-### Cross-Platform: pm2
-
-```bash
-# ecosystem.config.js
-module.exports = {
-  apps: [{
-    name: 'agentic-daily-sync',
-    script: 'claude',
-    args: '--cwd /path/to/project --command /daily-sync',
-    cron_restart: '0 8 * * *',
-    autorestart: false
-  }]
-};
-```
+Scheduled runs are owned by `skills/continuous-agent-loop/SKILL.md`: `loop schedule` and `loop run`, each job under a budget, a breaker and the kill switch `loop schedule off`.
+Host setups (cron, systemd, launchd, Windows, GitHub Actions) are printed by `loop schedule render`; see `skills/continuous-agent-loop/references/hosts.md`.
+A scheduled-tasks MCP server or a cloud task is only an opt-in trigger for `loop run <job>`; never a hand-made cron or pm2 daemon.
 
 ## Data Layer
 

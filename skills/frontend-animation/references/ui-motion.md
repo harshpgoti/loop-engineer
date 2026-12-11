@@ -40,6 +40,7 @@ Define implementation approach:
 - Timing specifications (duration, delay, stagger intervals)
 - Physics parameters (stiffness: 300-400, damping: 20, mass: 1)
 - Accessibility fallbacks (prefers-reduced-motion alternatives)
+- **Unclear choice**: build 2-3 labelled variants behind one switch (a button or keypress), watch each one run, keep the winner and delete the rest.
 
 ### Step 3: Implement in Phases
 Build animations incrementally:
@@ -238,3 +239,5 @@ For structured output validation, see:
 **Frameworks**: React 19+, Next.js 15+, Svelte 5+, Astro 4+, Vue 3+
 **Research**: arXiv 2402.07927v1, 2211.01910, 2310.14735v5, PubMed 40334089
 **License**: Same as the parent Loop Engineer license.
+
+Adapted from pstack/skills/poteto-mode/playbooks/prototype.md and pstack/skills/principle-exhaust-the-design-space/SKILL.md (pstack, MIT); see THIRD_PARTY_NOTICES.md.

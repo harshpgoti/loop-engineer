@@ -70,20 +70,61 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
                           encoding="utf-8", errors="replace")
 
 
-def _dev_config(workspace: Path) -> dict:
-    path = workspace / ".loop" / "dev_config.json"
+DEV_CONFIG = ".loop/dev_config.json"
+
+
+def config_home(workspace: Path) -> Path:
+    """The workspace whose .loop/dev_config.json applies to `workspace`.
+
+    Inside an unattended run's worktree it is the main workspace the runner named in LOOP_RUN_HOME: the
+    commands a run tests, lints and formats with are the project's, and a copy in the worktree (the agent's
+    to edit) changes nothing. In a worktree a run left behind, with no config of its own, it is the main
+    workspace too, so a person carrying the run on by hand can still `loop test`. Anywhere else, itself.
+    """
+    here = Path(workspace)
     try:
-        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        import scheduled_run
+
+        home = scheduled_run.home_workspace(here)
+        if home != here.resolve() or (here / DEV_CONFIG).is_file():
+            return home
+        kept = scheduled_run.run_home(here)
+        return kept if kept is not None and (kept / DEV_CONFIG).is_file() else here
+    except Exception as _degraded_exc:  # noqa: BLE001 - the workspace's own config, as before runs existed
+        _degraded_note("verification.config_home", _degraded_exc)
+        return here
+
+
+def _dev_config(workspace: Path, home: Path | None = None) -> dict:
+    """The dev config that applies to `workspace`: config_home's, or `home`'s when given."""
+    path = (config_home(workspace) if home is None else Path(home)) / DEV_CONFIG
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     except (OSError, json.JSONDecodeError):
         return {}
+    return data if isinstance(data, dict) else {}
 
 
-def code_root(workspace: Path) -> Path:
-    """Where the product's code lives: `test.cwd`, else the active scope's code dir, else the workspace."""
-    configured = (_dev_config(workspace).get("test") or {}).get("cwd")
+def _cwd(configured: str, workspace: Path, home: Path) -> Path:
+    """`test.cwd` from `home`'s config, placed in `workspace`: relative to it, or, for an absolute path inside
+    the main workspace, the same folder inside the worktree."""
+    path = Path(configured)
+    if path.is_absolute() and home.resolve() != workspace.resolve():
+        try:
+            path = workspace / path.resolve().relative_to(home.resolve())
+        except ValueError:
+            pass
+    return (path if path.is_absolute() else (workspace / path)).resolve()
+
+
+def code_root(workspace: Path, home: Path | None = None) -> Path:
+    """Where the product's code lives: `test.cwd`, else the active scope's code dir, else the workspace.
+
+    `home` is the workspace whose dev config applies (config_home when not given)."""
+    home = config_home(workspace) if home is None else Path(home)
+    configured = (_dev_config(workspace, home).get("test") or {}).get("cwd")
     if configured:
-        path = Path(configured)
-        return (path if path.is_absolute() else (workspace / path)).resolve()
+        return _cwd(str(configured), workspace, home)
     try:
         import scope_paths as sp
 
@@ -157,9 +198,9 @@ def _scoped(rel: str, top: Path, root: Path) -> bool:
         return False
 
 
-def changed_files(workspace: Path) -> list[str]:
+def changed_files(workspace: Path, home: Path | None = None) -> list[str]:
     """Source files changed against HEAD (tracked or untracked), state files excluded."""
-    root = code_root(workspace)
+    root = code_root(workspace, home)
     top = _git_top(root)
     if top is None:
         return []
@@ -167,14 +208,14 @@ def changed_files(workspace: Path) -> list[str]:
     return sorted(p for p in changed | deleted if not is_state_path(p) and _scoped(p, top, root))
 
 
-def source_fingerprint(workspace: Path) -> str:
+def source_fingerprint(workspace: Path, home: Path | None = None) -> str:
     """Hash of the source tree's content, stable across commits of the same content.
 
     Git repos: HEAD's blob ids overlaid with `git hash-object` of changed files, so a
     commit of exactly the tested content keeps the fingerprint. Elsewhere: path, size
-    and mtime of every non-state file.
+    and mtime of every non-state file. `home` as for code_root.
     """
-    root = code_root(workspace)
+    root = code_root(workspace, home)
     top = _git_top(root)
     digest = hashlib.sha256()
     if top is not None:
@@ -237,6 +278,17 @@ def records(workspace: Path) -> list[dict]:
     return rows
 
 
+def _run_tag(workspace: Path) -> dict:
+    """{"run_id": ...} for a row written while nobody is watching, so a run's evidence can be told apart.
+
+    Set last, after any caller's extra: the run context is the runner's, never the writer's.
+    Attended rows carry nothing new.
+    """
+    import unattended
+
+    return {"run_id": unattended.run_id(workspace)} if unattended.is_unattended(workspace) else {}
+
+
 def record(
     workspace: Path,
     *,
@@ -265,6 +317,7 @@ def record(
     }
     if extra:
         entry.update(extra)
+    entry.update(_run_tag(workspace))
     path = _ledger(workspace)
     path.parent.mkdir(parents=True, exist_ok=True)
     rows.append(entry)
@@ -310,7 +363,8 @@ def status(workspace: Path, *, task: str | None = None) -> dict:
 
 def run_tests(workspace: Path, *, task: str | None = None, coverage: bool = False,
               files: list[str] | None = None, timeout: int = 1800, echo: bool = True) -> dict:
-    """Run the configured test command in the code root and record the result."""
+    """Run the configured test command in the code root and record the result. The command comes from
+    config_home's dev config: inside a run's worktree, the main workspace's."""
     config = _dev_config(workspace).get("test") or {}
     if files and config.get("impacted_command"):
         command = config["impacted_command"].replace("{files}", " ".join(f'"{f}"' for f in files))

@@ -1,6 +1,8 @@
 ---
 name: deploy
 description: "Deploy to the chosen cloud with approval, recording every resource created, what it serves, and how to remove it."
+metadata:
+  origin: "Loop Engineer; approval bound to one plan, an optional USD cap and connection URLs by variable name adapted from gbrain maintain and postgres-adopt (MIT, Garry Tan)"
 ---
 
 # Deploy
@@ -11,8 +13,8 @@ Two jobs, the second making the first safe to repeat: **deploy** to the cloud
 `DEPLOYMENT_PLAN.md` chose, and **record** every resource with what it serves, so a
 temporary environment can be found and removed later.
 
-The expensive failure here is not a failed deploy. It is a `dev` environment created to
-try something months ago, where nobody can now tell which resources were the experiment.
+The expensive failure is not a failed deploy. It is a `dev` environment created months
+ago, where nobody can tell which resources were the experiment.
 
 ## Failure modes
 
@@ -94,7 +96,7 @@ invented flag creates a real resource, or a real outage.
 
 ### Recording
 
-`loop cloud add` is in `### Script`. Every field is required:
+Every `loop cloud add` field is required:
 
 | Field | Why |
 |---|---|
@@ -103,22 +105,22 @@ invented flag creates a real resource, or a real outage.
 | `--env` | Decides whether it is temporary - `dev` is, `prod` and `staging` are not |
 | `--teardown` | The command that removes it, captured while you still know it |
 
-Recording is idempotent on `(env, provider, resource)`, so a retry updates the row rather
-than adding a second. **Never record a secret** - a parameter's name is fine, its value is
+Recording is idempotent on `(env, provider, resource)`, so a retry updates the row.
+**Never record a secret** - a parameter's name is fine, its value is
 not (`AGENTS.md` #6).
 
 ### Approval is not optional
 
-External, costly, not fully reversible - a Stop Condition every time (`AGENTS.md` #5).
-Prepare the list and ask once:
+External, costly, not fully reversible: a Stop Condition every time (`AGENTS.md` #5).
+Ask once:
 
-> Deploying `denial` to **AWS dev** (ca-central-1). This creates:
-> - ECS Fargate `denial-api-dev` - the API, ~$15/mo
-> - RDS Postgres `denial-db-dev` (db.t4g.micro) - the database, ~$13/mo
->
-> Both are dev and will be listed for teardown. Proceed?
+> Deploying `denial` to **AWS dev**: ECS `denial-api-dev` (API, ~$15/mo) and RDS
+> `denial-db-dev` (database, ~$13/mo), both listed for teardown. Proceed?
 
-Never create first and report after; never ask per resource.
+Never create first; never ask per resource. Record the yes: `loop pending approve <id>`,
+the id `loop verify stage deploy --env <env>` printed, for this source only.
+Unattended runs never deploy. What voids an approval, a USD cap, and URLs by variable
+name: `approval-and-secrets.md`.
 
 ### Answering "what can I delete?"
 
@@ -126,7 +128,7 @@ Never create first and report after; never ask per resource.
 
 - Only `dev` is ever suggested; `prod` and `staging` are excluded by construction,
   because guessing about production is unacceptable when the action is deletion.
-- Staleness is judged on **age**, a fact, not on whether work "seems" done.
+- Staleness is judged on **age**, not on whether work "seems" done.
 - Deleting is its own Stop Condition: list what would go, with each purpose, and ask.
 - After a confirmed deletion, `loop cloud mark <id> deleted` - the row stays, because
   that a resource existed and was removed is history.

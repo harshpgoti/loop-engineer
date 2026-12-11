@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "events": ["session.started", "session.ended", "task.started", "task.completed", "validation.completed", "finding.recorded", "deployment.requested", "deployment.completed", "memory.reviewed", "learning.observed", "learning.promoted", "verification.recorded", "degraded.recorded"],
+  "events": ["session.started", "session.ended", "task.started", "task.completed", "validation.completed", "finding.recorded", "deployment.requested", "deployment.completed", "memory.reviewed", "learning.observed", "learning.promoted", "verification.recorded", "degraded.recorded", "run.started", "run.ended", "run.parked", "run.refused"],
   "sensitive_keys": ["secret", "password", "token", "credential", "api_key", "authorization"]
 }

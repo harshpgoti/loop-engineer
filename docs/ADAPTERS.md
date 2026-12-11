@@ -25,7 +25,7 @@ This repo is designed to work across any coding agent that can read Markdown fil
 | Any other agent | `AGENTS.md` | Portable interpretation of commands |
 ## Use
 
-In any agent, type any command from **`loop skill-list`** - not
+In any agent, type any command from **`loop skills list`** - not
 duplicated here, since a second copy
 drifts stale every time a command is added.
 

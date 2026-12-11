@@ -1,6 +1,8 @@
 ---
 name: session-start
 description: "Always-on memory bootstrap: run before loop work in any tool to write the session manifest and recall."
+metadata:
+  origin: "Loop Engineer; adapted from pstack session-pickup (MIT, Lauren Tan) and gbrain brain-link-discipline (MIT, Garry Tan)"
 ---
 
 # session-start
@@ -35,6 +37,17 @@ carry it to its terminus. See `docs/CONTINUATION.md`.
 2. RECALL any open doubts (`loop doubts ask`)
 3. RECONCILE the in-flight task with `TASKS.yml`
 4. RESUME the next concrete action from `HANDOFF.md`
+
+### Picking up
+
+The trail is authoritative: `HANDOFF.md`, and in a run worktree `.loop/RESUME.md` and
+`.loop/decisions.tsv`. Do not redo finished work; resume at the first unfinished step.
+Verify each inherited claim with git (`git log`, `git status`) and `loop verify status`
+before building on it: a prior report is not proof. A path in the trail that no longer
+resolves is reported, never guessed. Never read other workspaces or their transcripts.
+
+When the manifest carries the line `Mode: unattended run <id> (job <job>)`, read
+`skills/loop-engine/unattended.md` and never ask: record a doubt and park the item instead.
 
 ### Agent (mandatory)
 

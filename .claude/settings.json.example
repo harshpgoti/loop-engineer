@@ -1,24 +1,58 @@
 {
-  "_comment": "Sample Claude Code hooks for a Loop product workspace. `loop hooks install` writes the three Loop hooks into .claude/settings.json (and .cursor/hooks.json) idempotently; this file shows the result. safeguard_hook.py blocks credential values and destructive commands and only reports other signals - structure, not keywords, is the prompt-injection defence (skills/safeguard/SKILL.md). Every harness also gets the runtime gates without hooks: `loop test`, `loop verify done`, and the build router.",
+  "_comment": "Sample Claude Code hooks for a Loop product workspace. `loop hooks install` writes these groups into .claude/settings.json (and the Cursor equivalents into .cursor/hooks.json) idempotently, with the runtime's absolute interpreter and script paths where this sample shows python and ${CLAUDE_PROJECT_DIR}/scripts, always run as `python -I -S` so no .pth file, user site folder or current folder reaches the hooks. Five scripts: hook_protect_tests.py keeps edits off frozen tests; safeguard_hook.py blocks credential values and known destructive commands and only reports other signals - structure, not keywords, is the prompt-injection defence (skills/safeguard/SKILL.md); hook_unattended_guard.py refuses force-pushes, remote branch deletes and history rewrites always, and in an unattended run also pushes, merges, publishes, deploys, data deletes, leash edits, nested coding agents, pip installs outside a venv in the worktree, git config writes, and writes outside the run's worktree (redirects, tee, edits, and the files cp, mv, ln, rm, touch, mkdir, sed -i, dd, curl -o, wget, tar, unzip, PowerShell item cmdlets and git worktree/clone/init write; a link may not point out of the worktree) - what it cannot see is a program the agent writes and then runs, so the runner also strips push credentials from the agent's environment; hook_stop_gate.py and hook_trace.py run at Stop, and hook_trace.py after each tool. The shell matcher names PowerShell as well as Bash. A scheduled claude run gets the same PreToolUse groups from its own settings file (claude --settings), whatever this file says. Every harness also gets the runtime gates without hooks: `loop test`, `loop verify done`, and the build router.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "*",
+        "matcher": "Bash|PowerShell",
         "hooks": [
-          {"type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/scripts/safeguard_hook.py\""}
+          {
+            "type": "command",
+            "command": "python -I -S \"${CLAUDE_PROJECT_DIR}/scripts/safeguard_hook.py\""
+          },
+          {
+            "type": "command",
+            "command": "python -I -S \"${CLAUDE_PROJECT_DIR}/scripts/hook_unattended_guard.py\""
+          }
         ]
       },
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
-          {"type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/scripts/hook_protect_tests.py\""}
+          {
+            "type": "command",
+            "command": "python -I -S \"${CLAUDE_PROJECT_DIR}/scripts/hook_protect_tests.py\""
+          },
+          {
+            "type": "command",
+            "command": "python -I -S \"${CLAUDE_PROJECT_DIR}/scripts/safeguard_hook.py\""
+          },
+          {
+            "type": "command",
+            "command": "python -I -S \"${CLAUDE_PROJECT_DIR}/scripts/hook_unattended_guard.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I -S \"${CLAUDE_PROJECT_DIR}/scripts/hook_unattended_guard.py\""
+          }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          {"type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/scripts/hook_stop_gate.py\""}
+          {
+            "type": "command",
+            "command": "python -I -S \"${CLAUDE_PROJECT_DIR}/scripts/hook_stop_gate.py\""
+          },
+          {
+            "type": "command",
+            "command": "python -I -S \"${CLAUDE_PROJECT_DIR}/scripts/hook_trace.py\""
+          }
         ]
       }
     ],
@@ -26,7 +60,10 @@
       {
         "matcher": "*",
         "hooks": [
-          {"type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/scripts/hook_trace.py\""}
+          {
+            "type": "command",
+            "command": "python -I -S \"${CLAUDE_PROJECT_DIR}/scripts/hook_trace.py\""
+          }
         ]
       }
     ]

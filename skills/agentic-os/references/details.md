@@ -12,7 +12,7 @@ Read the section a pointer names when the work reaches it.
 | Kernel (`AGENTS.md`) | Identity, routing, model policies, agent registry | Git-tracked |
 | Agents (`agents/`) | Specialist identities with scoped tools and memory | Git-tracked |
 | Commands (`.agents/commands/`) | User-facing slash commands (`/daily-sync`, `/outreach`) | Git-tracked |
-| Scripts (`scripts/`) | Python/JS daemons triggered by cron or webhooks | Git-tracked |
+| Scripts (`scripts/`) | Python/JS daemons triggered by webhooks, or by a scheduled `loop run` job | Git-tracked |
 | State (`data/`) | Append-only logs, project state, decision records | Git-ignored or tracked |
 <!-- layer-responsibilities -->
 
@@ -167,7 +167,7 @@ Keep routing declarative in `AGENTS.md` markdown tables. It is inspectable, edit
 - [ ] Logs are append-only; never edit past daily logs
 - [ ] Every agent has a `Memory Scope` section defining what files it reads
 - [ ] Reflections are written at the end of every session
-- [ ] Scheduled tasks use external cron (LaunchAgent, systemd, pm2), not agent harness's session cron
+- [ ] Scheduled tasks are jobs in `plan/SCHEDULES.json`, fired by `loop run <job>` from a host entry `loop schedule render` printed (cron, systemd, launchd, Windows, GitHub Actions); no hand-made cron or pm2 entry, and no session-only loop for overnight work
 - [ ] Cost tracking: log API spend per session in `data/logs/<date>-costs.json`
 - [ ] One project = one Agentic OS. Do not share a single `AGENTS.md` across unrelated projects.
 <!-- over-engineered-routing -->

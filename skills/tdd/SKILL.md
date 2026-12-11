@@ -1,6 +1,8 @@
 ---
 name: tdd
 description: "Test-first discipline and the bar a test must clear: which seam to test at, and the anti-patterns that make a green suite prove nothing."
+metadata:
+  origin: "Loop Engineer; adapted from pstack principle-test-behavior-not-implementation, tdd and create-formal-verification-skill (MIT, Lauren Tan)"
 ---
 
 # Test-Driven Development
@@ -57,6 +59,24 @@ checks the tests that were agreed rather than the tests that happened.
 Prefer an existing seam to a new one, and the highest one that reaches the behaviour. The
 fewer seams a codebase has, the better.
 
+### The two-edit test
+
+Judge every test, new or existing, by two imagined edits. **Break the behaviour** (a wrong
+value, a skipped or doubled effect): the test must fail. **Change only the internals**,
+every observable result kept: the test must pass. A test that survives the first proves
+nothing; one that fails the second is pinned to the implementation.
+
+Four common ways a test fails one edit or the other:
+
+1. It asserts on data the test built itself.
+2. It asserts that an internal helper was called. What an external service receives is
+   behaviour; a call to your own helper is not.
+3. It claims "this never happens" with no paired case where it does happen.
+4. It asserts the error message instead of the error type callers branch on.
+
+An existing test that fails either edit is a finding for review, never edited to reach
+green (`AGENTS.md` #10).
+
 ### Three anti-patterns
 
 **Implementation-coupled** - mocks internal collaborators, tests private methods, asserts call
@@ -91,6 +111,15 @@ Make boundaries mockable by injecting them, and by giving each external operatio
 function rather than one generic fetcher with conditional logic inside it. One shape per mock,
 no branching in test setup.
 
+### When an example test is the wrong tool
+
+- **A failing test is impractical** (production-only state, a heavy harness for a small
+  fix): use the closest executable regression check - a script, a CLI run on a fixture, a
+  browser check - and say why. No new test beats a bad one.
+- **An invariant** (never negative, round-trips, idempotent) gets a property-based test:
+  generated inputs on the real code, not a hand model of it. State its bounds, show it
+  failing on a broken variant, and never weaken the property until it passes.
+
 ### Rules of the loop
 
 1. Red before green. The failing test first, then the minimum code that passes it.
@@ -111,10 +140,7 @@ regression test written after a green fix, never seen failing, is evidence of no
 - Refactor notes
 - Test commit (RED) and fix commit (GREEN) and refactor commit (REFACTOR) identifiers
 - Coverage delta
-
-A test that does not clear the tdd bar (interface-level, behaviour-level,
-not implementation-coupled) is a finding — not the test, the test's
-contract.
+- Findings: existing tests that fail the two-edit test, left unchanged
 
 ## Continuation
 

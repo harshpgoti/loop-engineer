@@ -6,11 +6,13 @@
     "specialists": "{skill, when}. when is a predicate expression: an OR ('|') of AND-terms ('+'), each atom optionally negated with '!'. when 'words' matches the entry's own words list against the request; 'signal' matches the skill's library signals in manifests/skill_triggers.json.",
     "plan_file": "Plan mode delegates the stage to this develop-product phase file; plan_file_no_source replaces it when there is no source tree (scaffold).",
     "recipes": "Tie-break order. A recipe stage may override when, primary and approval, set tail (take its when from tail_rules) or add specialists. Effective specialists: the library stage's 'always' entries, then add, then the rest of the library list; a skill listed twice keeps its first position.",
-    "triggers": "Scored on the masked request with the skill_triggers boundary match: a trigger with a space scores 2, any other 1. except phrases are masked for that recipe only. sets lists modifiers the recipe turns on. decision_only trims plan-product to its plan stage when only these triggers matched.",
+    "triggers": "Scored on the masked request with the skill_triggers boundary match: a trigger with a space scores 2, any other 1. except phrases are masked for that recipe only. A held group's triggers count only with one of its needs words outside the trigger itself (when it has any; with needs_after_work, only when a work verb comes before the trigger), none of its unless words, and, with questions false, not in a question; with else set, a held trigger that is not held by its needs and meets no unless word, with nothing else scored, routes to that recipe when the rest of the request still asks for something (idea_min_words): 'send a digest email to users every week' is build-feature, a bare 'every night' gets the menu. A recurrence group's phrases never make a schedule of a named skill: 'every morning /blast-radius the main branch' runs the named chain and shows the recipe as also matched. recurrence_wins: while one of the recipe's recurrence groups holds, the recipe wins over a single work recipe that scores higher ('every night review the code' sets up a job), unless a negator comes within negation.max_gap_words before one of its unless_negated words (\"don't schedule it, just review the code every night\" reviews now). ships false: the recipe never deploys, and ship words in the request are recorded in modifiers.ignored; the manifest says so once, on its Request line. sets lists modifiers the recipe turns on. decision_only trims plan-product to its plan stage when only these triggers matched.",
     "reply": "One sentence naming what the end-of-chain report must contain.",
-    "direct": "Phrase targets that bypass scoring; when gates them (revise needs an initialized plan). patterns are regular expressions.",
+    "direct": "Phrase targets that bypass scoring; when gates them (revise needs an initialized plan). patterns are regular expressions. A request that also holds an unless word goes on to scoring ('triage these reports and fix the ones that reproduce'); an unless_before word counts only before the first match ('the triage screen crashes when nurses triage new reports'). skip_questions passes a question on, unless the match opens the request or one of its sentences ('is this a duplicate issue?'). needs, like a held group's, passes the request on unless it names one of them outside the match ('overnight, run the evals' sets up a job; 'overnight, refactor the parser' refactors now). name is unique (recipe_hash finds the target by it); label, when set, is the name the route shows. An unattended run skips the automation targets.",
+    "subject_words": "Words a route phrase carries that are not router words: nouns that still name what a request is about ('triage new issues', 'every morning', 'meeting notes', 'a pipeline that runs the tests') and words that route only inside their own phrase ('what else breaks if we change', 'compare variants'). _vocabulary leaves them out, so plan mode matches tasks on them as it did before the phrase existed: 'build the compare page' keeps 'compare' as its subject. A new route phrase lists here every word it would otherwise add to the vocabulary.",
+    "loop_objects": "What a Loop run works on (runs, tests, evals, triage, jobs, checks, ci, pull requests; patterns for 'review the code' and for the plan's next tasks: 'the next three tasks', 'the plan's next tasks'). A held group or direct target whose needs is 'loop_objects' counts only with one of them outside its own words: 'every monday review the open prs' and 'overnight, build the next three tasks' set up a job, 'the app should work while i sleep' does not.",
     "anchors": "A named skill that picks its recipe outright (routing rule 7). Any other named skill is forced into the stage that lists it.",
-    "modifiers": "Vocabulary only; scripts/chain_router.py compiles it. Matching is case-insensitive with the (?<![\\w-])phrase(?![\\w-]) boundary. A ship verb right after a noun_guard word or right before a noun_follow word, optionally after one noun_follow_aux word, is a noun ('after the last deploy', 'deploy logs', 'deploy is failing'), not a request. A ship verb within two words after a negated_by word skips deploy; one whose clause holds a deferred_by word ('deploy to prod later') asks for nothing now. patterns are extra ship phrasings, with an optional named group 'to' for the environment. A question aux word starts a question only when the text ends with '?' or the next word is in aux_next ('do we', 'when will'): 'do the migration' and 'when ready, ship it' are requests.",
+    "modifiers": "Vocabulary only; scripts/chain_router.py compiles it. Matching is case-insensitive with the (?<![\\w-])phrase(?![\\w-]) boundary. A ship verb right after a noun_guard word or right before a noun_follow word, optionally after one noun_follow_aux word, is a noun ('after the last deploy', 'deploy logs', 'deploy is failing'), not a request. until.patterns record the done predicate a request names ('until it passes', 'until p95 < 200ms') for the `## Done when` section of plan/CHAIN_SPEC.md, with any until.joined clause right after it ('and no errors'); the span is blanked, so it scores nothing. A request that names nothing but a predicate ('don't stop until the tests pass') routes to until.else.recipe, unless the predicate holds one of its unless words (a metric such as 'p95 < 200ms' names no recipe). negation.mask_only words are blanked when negated ('don't fix anything', 'never turn off automation') but skip and record nothing. A ship verb within two words after a negated_by word skips deploy; one whose clause holds a deferred_by word ('deploy to prod later') asks for nothing now. patterns are extra ship phrasings, with an optional named group 'to' for the environment. A question aux word starts a question only when the text ends with '?' or the next word is in aux_next ('do we', 'when will'): 'do the migration' and 'when ready, ship it' are requests.",
     "named_chain": "The chain built from named skills when no recipe matches: one stage loading at most max_stage_skills of them, then test and review when code changed.",
     "pipeline": "An explicit pipeline: arrows with at least min_segments_arrows stage segments, or 'then' with at least min_segments_then.",
     "work_verbs": "Verbs that ask for new work. A run-tests phrase (yields_to_work) after one is a stage of that work, not the whole chain; a stage recipe (stage_recipes) whose trigger follows a work verb in an earlier clause ('implement X and get a security review') gives way to the best recipe whose first stage is in work_stages.",
@@ -27,6 +29,26 @@
   "max_rounds": 2,
   "resume_max_days": 7,
   "idea_min_words": 2,
+  "subject_words": [
+    "report", "reports", "issue", "issues", "ticket", "tickets", "bugs", "backlog", "meeting", "call", "claims", "facts",
+    "fact", "prompt", "design", "terms", "fields", "expert", "impact", "downstream", "duplicate", "spike", "prototype",
+    "variants", "automation", "schedule", "scheduled", "switch", "kill", "sleep", "morning", "night", "monday",
+    "weekday", "weeknight", "daily", "weekly", "overnight", "red",
+    "runs", "checks", "checking", "compare", "verify", "triage", "reproduce", "reproduces", "ones", "whatever",
+    "fixing", "stop", "turn", "disable", "while", "asleep", "autopilot", "unattended", "ran", "break", "else",
+    "arena", "best", "best-of-n", "both", "throwaway", "sharpen", "neighboring", "neighbouring", "fact-check",
+    "fact-checking", "breaks"
+  ],
+  "loop_objects": {
+    "words": [
+      "run", "runs", "test", "tests", "eval", "evals", "triage", "job", "jobs", "loop", "schedule", "scheduled",
+      "agent", "agents", "check", "checks", "ci", "sweep", "pr", "prs", "pull request", "pull requests"
+    ],
+    "patterns": [
+      "(?<![\\w-])review\\s+(?:[\\w'-]+\\s+){0,2}(?:code|branch(?:es)?|prs?|pull\\s+requests?)(?![\\w-])",
+      "(?<![\\w-])next\\s+(?:(?:\\d+|two|three|four|five|six|seven|eight|nine|ten|few|couple\\s+of)\\s+)?tasks(?![\\w-])"
+    ]
+  },
   "idea_stoplist": ["hi", "hello", "hey", "hiya", "yo", "sup", "howdy", "greetings", "good", "morning", "afternoon", "evening", "night", "there", "thanks", "thank", "thx", "ty", "cheers", "please", "pls", "ok", "okay", "yes", "no", "sure", "cool", "nice", "great", "a", "an", "the", "to", "for", "of", "and", "or", "with", "my", "our", "me", "i", "you", "we", "it", "is", "this", "that", "so", "just", "what's", "whats", "up", "how", "are", "doing", "all", "everyone"],
   "required_after_change": ["test", "review"],
   "never_skip": ["implement", "test", "review"],
@@ -56,6 +78,14 @@
       "primary": ["plan-loop"],
       "specialists": [
         {"skill": "resolve-doubts", "when": "blocking-doubts"},
+        {
+          "skill": "arena",
+          "when": "words",
+          "words": [
+            "arena", "best of n", "best-of-n", "prototype both", "throwaway prototype", "compare variants",
+            "design spike"
+          ]
+        },
         {"skill": "grill", "when": "signal"},
         {
           "skill": "council",
@@ -115,12 +145,19 @@
       "primary": ["diagnose-loop"],
       "specialists": [
         {"skill": "tdd", "when": "always"},
+        {"skill": "cicd-release", "when": "signal"},
         {"skill": "error-handling", "when": "signal"},
         {"skill": "agent-introspection-debugging", "when": "signal"},
         {"skill": "agent-architecture-audit", "when": "signal"},
         {"skill": "network-troubleshooter", "when": "signal"},
         {"skill": "latency-critical-systems", "when": "signal"}
       ]
+    },
+    "triage": {
+      "exit": "noted",
+      "approval": false,
+      "primary": ["issue-triage"],
+      "specialists": []
     },
     "simplify": {
       "exit": "source-changed",
@@ -145,6 +182,7 @@
       "approval": false,
       "primary": ["qa-validation", "tdd"],
       "specialists": [
+        {"skill": "app-driver", "when": "words", "words": ["e2e harness", "drive the app", "real ui", "user journey", "verification harness"]},
         {"skill": "pr-test-analyzer", "when": "signal"},
         {"skill": "dev-tooling", "when": "no-test-command"},
         {"skill": "eval-harness", "when": "signal"}
@@ -211,6 +249,7 @@
       "primary": ["code-reviewer"],
       "specialists": [
         {"skill": "feature-converge", "when": "plan-mode"},
+        {"skill": "blast-radius", "when": "signal"},
         {"skill": "santa-method", "when": "signal"},
         {"skill": "council-multi-model", "when": "signal"},
         {"skill": "dev-team", "when": "signal"},
@@ -281,11 +320,27 @@
         {"skill": "cicd-release", "when": "signal"}
       ]
     },
+    "automate": {
+      "exit": "schedule-ready",
+      "approval": "consent",
+      "primary": ["continuous-agent-loop"],
+      "specialists": [
+        {"skill": "automation-audit-ops", "when": "signal"}
+      ]
+    },
     "docs-write": {
       "exit": "evidence-or-change",
       "approval": false,
       "primary": ["docs"],
       "specialists": [
+        {
+          "skill": "fact-check",
+          "when": "words",
+          "words": [
+            "fact check", "fact-check", "fact checking", "fact-checking", "verify the claims", "verify these claims",
+            "verify the facts", "check the facts", "check the claims"
+          ]
+        },
         {"skill": "living-docs-governance", "when": "signal"},
         {
           "skill": "architecture-decision-records",
@@ -302,6 +357,7 @@
       "approval": false,
       "primary": ["ask-loop"],
       "specialists": [
+        {"skill": "reframe", "when": "words", "words": ["expert terms", "what is this called?", "what's this called?", "what is this technique called", "what is this pattern called", "neighbouring fields", "neighboring fields", "sharpen this prompt"]},
         {"skill": "session-recall", "when": "signal"},
         {"skill": "iterative-retrieval", "when": "signal"},
         {"skill": "product-tree", "when": "signal"},
@@ -313,8 +369,30 @@
       "approval": false,
       "primary": ["research-search"],
       "specialists": [
+        {"skill": "reframe", "when": "words", "words": ["expert terms", "what is this called?", "what's this called?", "what is this technique called", "what is this pattern called", "neighbouring fields", "neighboring fields", "sharpen this prompt"]},
+        {
+          "skill": "fact-check",
+          "when": "words",
+          "words": [
+            "fact check", "fact-check", "fact checking", "fact-checking", "verify the claims", "verify these claims",
+            "verify the facts", "check the facts", "check the claims"
+          ]
+        },
         {"skill": "market-research", "when": "signal"},
         {"skill": "competitive-platform-analysis", "when": "signal"},
+        {"skill": "iterative-retrieval", "when": "signal"}
+      ]
+    },
+    "fact-check": {
+      "exit": "noted",
+      "approval": false,
+      "primary": ["fact-check"],
+      "specialists": [
+        {
+          "skill": "research-search",
+          "when": "words",
+          "words": ["arxiv", "pubmed", "papers", "study", "studies", "published evidence", "literature"]
+        },
         {"skill": "iterative-retrieval", "when": "signal"}
       ]
     },
@@ -399,7 +477,12 @@
         {"skill": "upgrade-loop-engineer", "when": "words", "words": ["upgrade", "update loop", "update the tool"]},
         {"skill": "scope", "when": "words", "words": ["switch scope", "sub-product", "which product"]},
         {"skill": "product-tree", "when": "signal"},
-        {"skill": "status", "when": "words", "words": ["status", "where are we", "progress report"]}
+        {"skill": "status", "when": "words", "words": ["status", "where are we", "progress report"]},
+        {
+          "skill": "continuous-agent-loop",
+          "when": "words",
+          "words": ["automation", "kill switch", "scheduled run", "scheduled runs", "loop schedule"]
+        }
       ]
     }
   },
@@ -447,9 +530,13 @@
       "triggers": [
         "bug", "broken", "crash", "crashes", "throws", "exception", "failing", "fails", "regression", "500", "5xx",
         "500 error", "http 500", "not working", "doesn't work", "flaky", "stack trace", "fix", "error", "errors",
-        "debug", "can't", "cannot", "unable to", "stopped working", "no longer", "failed", "failure"
+        "debug", "can't", "cannot", "unable to", "stopped working", "no longer", "failed", "failure", "fix ci",
+        "fixing ci", "ci is red", "ci failing", "checks failing"
       ],
-      "except": ["error handling", "fix the plan", "fix a typo", "fix the typo"],
+      "except": [
+        "error handling", "fix the plan", "fix a typo", "fix the typo", "triage and fix", "fix the ones that reproduce",
+        "fix what reproduces", "fix whatever reproduces"
+      ],
       "stages": [
         {"stage": "diagnose"},
         {"stage": "test"},
@@ -489,9 +576,19 @@
       "reply": "The verdict (Approve, Warning or Block), each finding by axis with file and line, and what must change before merge.",
       "triggers": [
         "code review", "review the code", "review my changes", "review the diff", "review this pr", "review the pr",
-        "review my pr", "pr review", "review"
+        "review my pr", "pr review", "review", "what could this change break", "impact of this change",
+        "what else breaks if we change"
       ],
-      "stages": [{"stage": "review"}, {"stage": "test", "when": "code-changed"}]
+      "held": [
+        {
+          "triggers": ["what could this change break", "impact of this change", "what else breaks if we change"],
+          "unless": ["pricing", "price", "prices", "revenue", "signups", "churn", "conversion", "latency", "timeout", "timeouts"]
+        }
+      ],
+      "stages": [
+        {"stage": "review", "add": [{"skill": "blast-radius", "when": "signal"}]},
+        {"stage": "test", "when": "code-changed"}
+      ]
     },
     {
       "intent": "docs",
@@ -522,7 +619,7 @@
             {"skill": "performance-optimizer", "when": "signal"}
           ]
         },
-        {"stage": "test"},
+        {"stage": "test", "add": [{"skill": "app-driver", "when": "words", "words": ["e2e harness", "drive the app", "real ui", "user journey", "verification harness"]}]},
         {"stage": "review"},
         {"stage": "security", "when": "security-relevant"},
         {"stage": "deploy-prep", "tail": true},
@@ -558,6 +655,7 @@
         "ai agent", "llm agent", "agent", "agents", "agentic", "multi-agent", "tool calling", "autonomous", "rag",
         "agent harness"
       ],
+      "except": ["keep working autonomously"],
       "stages": [
         {
           "stage": "implement",
@@ -601,8 +699,9 @@
       "triggers": [
         "monitoring", "observability", "alerting", "alerts", "incident", "on-call", "backup", "restore", "capacity",
         "uptime", "slo", "dns", "load balancer", "firewall", "cron", "ci", "ci/cd", "github actions", "ci pipeline",
-        "docker", "dockerfile", "container", "deployment status", "roll back", "backups", "error rate"
+        "docker", "dockerfile", "container", "deployment status", "roll back", "backups", "error rate", "cron job"
       ],
+      "except": ["cron job for loop"],
       "stages": [
         {"stage": "ops"},
         {"stage": "test", "when": "code-changed"},
@@ -660,15 +759,95 @@
       ]
     },
     {
+      "intent": "automation",
+      "example": "schedule a nightly run of the test suite",
+      "reply": "The job added to plan/SCHEDULES.json with its schedule, recipe and done predicate, the dry-run report, and the command that turns it on.",
+      "triggers": [
+        "every night", "each night", "every morning", "every weekday", "every weeknight", "every monday", "every week",
+        "schedule a run", "schedule a nightly", "set up a schedule", "a nightly run", "overnight run",
+        "loop schedule", "cron job for loop", "while i sleep", "while i'm asleep", "while i am asleep",
+        "on autopilot", "run unattended", "unattended run", "schedule a weekly", "schedule a daily",
+        "schedule the nightly", "schedule the weekly", "run it nightly", "run this nightly"
+      ],
+      "except": [
+        "users schedule", "users can schedule", "autopilot toggle", "autopilot mode", "unattended install",
+        "unattended installs", "unattended installation", "unattended upgrade", "unattended upgrades",
+        "overnight run report"
+      ],
+      "held": [
+        {
+          "triggers": ["every night", "each night", "every morning", "every weekday", "every weeknight", "every monday", "every week"],
+          "needs": "loop_objects",
+          "unless": [
+            "fail", "fails", "failing", "failed", "broken", "breaks", "crash", "crashes", "crashed", "throws", "flaky",
+            "hangs", "wrong", "slow", "slower", "slows", "slowed", "faster", "timed out", "times out", "timing out",
+            "logged out", "went red", "goes red", "spikes", "drops", "goes down", "stalls", "stuck", "leaks",
+            "corrupted", "corrupts"
+          ],
+          "questions": false,
+          "recurrence": true,
+          "else": "build-feature"
+        },
+        {
+          "triggers": ["while i sleep", "while i'm asleep", "while i am asleep"],
+          "needs": "loop_objects",
+          "unless": [
+            "fail", "fails", "failing", "failed", "broken", "breaks", "crash", "crashes", "crashed", "throws", "flaky",
+            "hangs", "wrong", "slow", "slower", "slows", "slowed", "faster", "timed out", "times out", "timing out",
+            "logged out", "went red", "goes red", "spikes", "drops", "goes down", "stalls", "stuck", "leaks",
+            "corrupted", "corrupts"
+          ],
+          "questions": false,
+          "recurrence": true
+        },
+        {
+          "triggers": [
+            "schedule a run", "schedule a nightly", "set up a schedule", "a nightly run", "schedule a weekly",
+            "schedule a daily", "schedule the nightly", "schedule the weekly"
+          ],
+          "needs": "loop_objects",
+          "needs_after_work": true
+        }
+      ],
+      "recurrence_wins": {
+        "unless_negated": ["schedule", "scheduled", "scheduling", "automate", "automated", "automation", "autopilot"]
+      },
+      "stages": [{"stage": "automate"}]
+    },
+    {
+      "intent": "issue-triage",
+      "example": "triage the new bug reports and fix the ones that reproduce",
+      "reply": "Each report's verdict and why, the duplicates found, the tickets drafted for approval, and each fix with its failing-then-passing run ids.",
+      "triggers": ["triage and fix", "fix the ones that reproduce", "fix what reproduces", "fix whatever reproduces"],
+      "ships": false,
+      "stages": [
+        {"stage": "triage"},
+        {"stage": "diagnose"},
+        {"stage": "test"},
+        {"stage": "review"},
+        {"stage": "security", "when": "security-relevant"}
+      ]
+    },
+    {
       "intent": "plan-product",
       "example": "a marketplace for local tutors with escrow payments",
       "reply": "The decisions recorded and why, the doubts still open, the tasks compiled, and each later stage's evidence id.",
       "triggers": [
         "product idea", "new product", "startup", "mvp", "plan the product", "an app for", "an app that",
         "a platform for", "a marketplace", "a saas", "pivot", "roadmap", "product plan", "plan a product",
-        "council", "tradeoff", "go/no-go", "decide between", "trade-off"
+        "council", "tradeoff", "go/no-go", "decide between", "trade-off", "arena", "best of n", "best-of-n",
+        "prototype both", "throwaway prototype", "compare variants", "design spike"
       ],
-      "decision_only": ["council", "tradeoff", "trade-off", "go/no-go", "decide between"],
+      "decision_only": [
+        "council", "tradeoff", "trade-off", "go/no-go", "decide between", "arena", "best of n", "best-of-n",
+        "prototype both", "throwaway prototype", "compare variants", "design spike"
+      ],
+      "held": [
+        {
+          "triggers": ["arena", "best of n", "best-of-n", "prototype both", "throwaway prototype", "compare variants", "design spike"],
+          "unless": ["ios", "android", "sampling", "page", "pages", "screen", "screens"]
+        }
+      ],
       "stages": [
         {"stage": "plan"},
         {"stage": "implement"},
@@ -683,7 +862,10 @@
       "intent": "research",
       "example": "what does the literature say about retrieval for legal search?",
       "reply": "The answer with its sources cited, how confident it is, and what remains unknown.",
-      "triggers": ["research", "arxiv", "pubmed", "papers", "literature", "market size", "competitors", "competitor", "tam"],
+      "triggers": ["research", "arxiv", "pubmed", "papers", "literature", "market size", "competitors", "competitor", "tam", "expert terms", "neighbouring fields", "neighboring fields", "sharpen this prompt"],
+      "held": [
+        {"triggers": ["sharpen this prompt"], "unless": ["agent", "agents", "generator", "email", "emails", "bot", "chatbot", "assistant"]}
+      ],
       "stages": [{"stage": "answer", "when": "workspace-question"}, {"stage": "research", "when": "!workspace-question"}]
     },
     {
@@ -695,6 +877,7 @@
         "explain the architecture", "architecture map", "how do i contribute", "codebase",
         "understand this codebase"
       ],
+      "except": ["onboarding flow", "user onboarding", "onboarding screen"],
       "stages": [{"stage": "onboard"}]
     },
     {
@@ -718,7 +901,7 @@
       "triggers": [
         "status", "where are we", "doctor", "health check", "sync", "out of sync", "handoff",
         "set up the workspace", "set up loop", "setup loop", "register the workspace", "upgrade loop",
-        "memory review", "compact", "what's next", "session"
+        "memory review", "compact", "what's next", "session", "what ran overnight", "overnight run report"
       ],
       "stages": [{"stage": "admin"}]
     }
@@ -737,6 +920,21 @@
       "reply": "What changed in the plan and why, which files were updated, and the decisions or doubts that changed with it."
     },
     {
+      "name": "revise-notes",
+      "label": "revise",
+      "intent": "plan-product",
+      "when": "plan-initialized",
+      "stages": ["revise"],
+      "phrases": ["meeting notes", "call notes", "from our call"],
+      "yields_to_work": true,
+      "skip_questions": true,
+      "unless": [
+        "fix", "bug", "bugs", "broken", "crash", "crashes", "error", "errors", "500", "throws", "page", "export",
+        "summarize", "summarise", "summary"
+      ],
+      "reply": "What changed in the plan and why, which files were updated, and the decisions or doubts that changed with it."
+    },
+    {
       "name": "run-tests",
       "intent": "add-tests",
       "when": "always",
@@ -746,7 +944,89 @@
         "make sure the tests pass", "check the tests"
       ],
       "yields_to_work": true,
+      "unless": [
+        "every night", "each night", "every morning", "every weekday", "every weeknight", "every monday",
+        "every week", "a nightly run", "while i sleep", "on autopilot", "run unattended"
+      ],
       "reply": "The test command, the run id, pass and fail counts, and each failure with its likely cause."
+    },
+    {
+      "name": "automation-off",
+      "intent": "automation",
+      "when": "always",
+      "stages": ["admin"],
+      "phrases": [
+        "turn off all automation", "stop all automation", "turn off automation", "disable all automation",
+        "stop all scheduled runs", "automation kill switch", "loop schedule off"
+      ],
+      "patterns": [
+        "\\b(?:flip|hit|pull|throw|engage|use|set|turn on)\\s+(?:the\\s+)?(?:loop\\s+)?kill\\s+switch\\b",
+        "\\b(?:turn|switch)\\s+(?:all\\s+)?(?:the\\s+)?(?:loop\\s+)?automation\\s+off\\b",
+        "\\b(?:disable|pause|cancel|stop)\\s+(?:all\\s+)?(?:the\\s+)?(?:loop\\s+)?(?:automation|scheduled\\s+(?:runs?|jobs?)|nightly\\s+runs?)\\b"
+      ],
+      "skip_questions": true,
+      "unless": [
+        "email", "emails", "campaign", "campaigns", "rule", "rules", "feature", "features", "flag", "flags", "model",
+        "models", "users", "customers", "fix", "crash", "crashes", "crashing", "fail", "fails", "failing", "failed",
+        "error", "errors", "broken"
+      ],
+      "reply": "Run `loop schedule off` first, then report that the kill switch is set, which jobs it stops, and how to turn them back on."
+    },
+    {
+      "name": "automation",
+      "intent": "automation",
+      "when": "always",
+      "stages": ["automate"],
+      "patterns": ["^\\W*overnight\\s*[,:]"],
+      "needs": "loop_objects",
+      "skip_questions": true,
+      "unless": [
+        "fix", "debug", "broken", "crash", "crashed", "crashes", "failed", "fails", "failing", "red", "reported",
+        "error", "errors", "500", "bug", "bugs"
+      ],
+      "reply": "The job added to plan/SCHEDULES.json with its schedule, recipe and done predicate, the dry-run report, and the command that turns it on."
+    },
+    {
+      "name": "triage",
+      "intent": "issue-triage",
+      "when": "always",
+      "stages": ["triage"],
+      "phrases": [
+        "triage this bug report", "triage this report", "triage this issue", "triage this user report",
+        "triage this support ticket", "triage these reports", "triage these issues", "triage these bug reports",
+        "triage new issues", "triage the new issues", "triage new bugs", "triage the backlog",
+        "is this a duplicate issue", "is this a duplicate bug"
+      ],
+      "patterns": [
+        "\\btriage\\s+(?:this|these|those|the|our|all|new|incoming|open)\\s+(?:[\\w'-]+\\s+){0,2}(?:bug reports?|user reports?|reports|issues|tickets|bugs)\\b"
+      ],
+      "yields_to_work": true,
+      "skip_questions": true,
+      "unless": [
+        "fix", "fixes", "fixing", "every night", "each night", "every morning", "every weekday", "every weeknight",
+        "every monday", "every week", "a nightly run", "while i sleep", "on autopilot", "run unattended"
+      ],
+      "unless_before": ["crash", "crashes", "crashed", "broken", "error", "errors", "500", "throws", "failing", "fails", "hangs"],
+      "reply": "Each report's verdict and why, the duplicates found with links, and any ticket drafted for approval."
+    },
+    {
+      "name": "fact-check",
+      "intent": "research",
+      "when": "always",
+      "stages": ["fact-check"],
+      "phrases": [
+        "fact check", "fact-check", "fact checking", "fact-checking", "verify the claims", "verify these claims",
+        "verify the facts", "check the facts", "check the claims"
+      ],
+      "yields_to_work": true,
+      "skip_questions": true,
+      "unless": [
+        "every night", "each night", "every morning", "every weekday", "every weeknight", "every monday",
+        "every week", "a nightly run", "while i sleep", "on autopilot", "run unattended", "endpoint", "endpoints",
+        "api", "table", "schema", "export", "button", "page", "migration", "queue", "500", "error", "errors", "crash",
+        "crashes", "broken", "pr"
+      ],
+      "reply": "Each claim with its grade and source, the claims cut or corrected, and whether the document passes."
     }
   ],
   "named_chain": {
@@ -838,7 +1118,13 @@
         "commit": "commit",
         "committing": "commit"
       },
-      "veto_only": ["commit"]
+      "veto_only": ["commit"],
+      "mask_only": [
+        "every night", "each night", "every morning", "every weekday", "every weeknight", "every monday", "every week",
+        "a nightly run", "nightly run", "nightly runs", "on autopilot", "autopilot", "while i sleep", "run unattended",
+        "fact check", "fact-check", "fact checking", "fact-checking", "fix", "fixes", "fixing", "turn off", "stop",
+        "disable", "kill switch", "schedule", "scheduled runs"
+      ]
     },
     "ship": {
       "verbs": [
@@ -904,6 +1190,23 @@
         "webhook", "upload", "query"
       ],
       "anywhere": ["crypt", "sql"]
+    },
+    "until": {
+      "patterns": [
+        "until\\s+(?:green|it's green|it is green|everything is green|(?:the\\s+)?(?:ci|build|tests?|suite|checks?)\\s+(?:is|are)\\s+green)(?![\\w-])",
+        "until\\s+(?:it|they|everything|(?:all\\s+)?(?:the\\s+)?(?:tests?|suite|build|checks?|ci))\\s+pass(?:es)?(?![\\w-])",
+        "until\\s+(?:the\\s+)?(?:p50|p90|p95|p99|latency|error rate|coverage|score|lcp|ttfb|bundle size)\\b[^,.;!?]{0,30}?(?:<=?|>=?|under|below|above|over|at least|at most)\\s*\\d[\\d.]*\\s*(?:ms|s|%|kb|mb)?",
+        "until\\s+(?:there\\s+(?:are|is)\\s+)?(?:zero|no)\\s+(?:[\\w-]+\\s+){0,2}(?:errors?|failures?|warnings?|findings?|flakes?|failing tests?|lint errors?)(?![\\w-])"
+      ],
+      "joined": [
+        "\\s*,?\\s*(?:and|or)\\s+(?:there\\s+(?:are|is)\\s+)?(?:zero|no)\\s+(?:[\\w-]+\\s+){0,2}(?:errors?|failures?|warnings?|findings?|flakes?|failing tests?|lint errors?)(?![\\w-])",
+        "\\s*,?\\s*(?:and|or)\\s+(?:it|they|everything|(?:all\\s+)?(?:the\\s+)?(?:tests?|suite|build|checks?|ci))\\s+pass(?:es)?(?![\\w-])",
+        "\\s*,?\\s*(?:and|or)\\s+(?:green|it's green|it is green|everything is green|(?:the\\s+)?(?:ci|build|tests?|suite|checks?)\\s+(?:is|are)\\s+green)(?![\\w-])"
+      ],
+      "else": {
+        "recipe": "fix-bug",
+        "unless": ["p50", "p90", "p95", "p99", "latency", "error rate", "coverage", "score", "lcp", "ttfb", "bundle size"]
+      }
     },
     "question": {
       "words": ["why", "how", "what", "where", "which", "who", "can you explain", "could you explain", "explain", "tell me"],

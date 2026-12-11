@@ -8,6 +8,11 @@ to judge:
 - a parent workspace proposing a change into a sub-product (which plan is wrong
   is a judgment call, and one workspace must never silently rewrite another)
 - agent-authored skill files
+- an irreversible step (deploy, worker merge, push) parked as an action record in
+  `.loop/pending/actions/`. A person approves each one by id; the approval is bound to
+  what it covers (`action_binding`), so a moved head or a changed source voids it.
+  Inside a scheduled run's worktree the records live in the main workspace the runner
+  named (LOOP_RUN_HOME), so `loop pending list` there shows what the run parked.
 
 Staging is idempotent by content, so a repeated session is a no-op rather than a
 new copy (AGENTS.md non-negotiable #8).
@@ -17,10 +22,13 @@ from __future__ import annotations
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 import json
-from datetime import datetime, timezone
+import re
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from uuid import uuid4
+
+import unattended
 
 
 def pending_root(workspace: Path) -> Path:
@@ -37,6 +45,14 @@ def pending_skills_dir(workspace: Path) -> Path:
 
 def pending_files_dir(workspace: Path) -> Path:
     return pending_root(workspace) / "files"
+
+
+def pending_actions_dir(workspace: Path | str) -> Path:
+    """The main workspace's folder when called from inside a scheduled run's worktree (one call site, so
+    staging, listing and every state change agree on where a record lives)."""
+    from scheduled_run import home_workspace
+
+    return pending_root(home_workspace(workspace)) / "actions"
 
 
 # Product-state files another workspace may *propose* a change to. Nothing else is
@@ -148,6 +164,255 @@ def stage_file_write(
     return write_id
 
 
+# Parked actions: proposed -> approved -> done, or rejected; an open one lapses to expired.
+ACTION_TTL_DAYS = 7
+ACTION_NAMES = ("deploy", "worker-merge", "push", "pr-ready", "comment", "ticket-create", "ticket-close", "other")
+OPEN_ACTION_STATES = ("proposed", "approved")
+_ACTION_ID = re.compile(r"^act-[0-9a-f]{12}$")
+
+
+class PendingError(ValueError):
+    """A parked action that cannot move: unknown, expired, in the wrong state, or nobody is watching."""
+
+
+def action_binding(*parts: str) -> str:
+    """What one approval covers. Any part changing (a new head, another env, a source edit) needs a new one."""
+    return sha256("\x1f".join(str(part) for part in parts).encode("utf-8")).hexdigest()[:16]
+
+
+def _now_dt() -> datetime:
+    stamp = datetime.fromisoformat(_now())
+    return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+
+
+def _expired(record: dict, now: datetime) -> bool:
+    """Past expires_at, or no readable expiry at all: an approval with no end date is not one."""
+    try:
+        expires = datetime.fromisoformat(str(record.get("expires_at") or ""))
+    except ValueError:
+        return True
+    return now >= (expires if expires.tzinfo else expires.replace(tzinfo=timezone.utc))
+
+
+def _effective_status(record: dict, now: datetime) -> str:
+    status = str(record.get("status") or "")
+    return "expired" if status in OPEN_ACTION_STATES and _expired(record, now) else status
+
+
+def _redact(text: object) -> str:
+    """Credential values never reach a record on disk: the runner's redaction (the values of this process's
+    secret-named variables, whatever their shape, and the chain's patterns), then the patterns the safeguard
+    hook blocks on."""
+    from safeguard_hook import SECRET_VALUES
+    from scheduled_run import redact
+
+    clean = redact(text)
+    for label, pattern in SECRET_VALUES:
+        clean = pattern.sub(lambda _match, label=label: f"[redacted {label}]", clean)
+    return clean
+
+
+def _read_action(path: Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        _degraded_note("pending_writes._read_action", exc)
+        return None
+    if not isinstance(data, dict) or data.get("kind") != "action" or data.get("id") != path.stem:
+        return None
+    return data
+
+
+def _write_action(workspace: Path | str, record: dict) -> None:
+    folder = pending_actions_dir(workspace)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{record['id']}.json"
+    tmp = folder / f".{record['id']}.{uuid4().hex[:6]}.tmp"
+    tmp.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def _all_actions(workspace: Path | str) -> list[dict]:
+    folder = pending_actions_dir(workspace)
+    if not folder.is_dir():
+        return []
+    records = (_read_action(path) for path in sorted(folder.glob("act-*.json")))
+    return [record for record in records if record is not None]
+
+
+def _load_action(workspace: Path | str, action_id: str) -> dict:
+    """The stored record. The id is checked first, so it can never name a path outside the folder."""
+    if not _ACTION_ID.match(str(action_id or "")):
+        raise PendingError(f"unknown action: {action_id}")
+    path = pending_actions_dir(workspace) / f"{action_id}.json"
+    record = _read_action(path) if path.is_file() else None
+    if record is None:
+        raise PendingError(f"unknown action: {action_id}")
+    return record
+
+
+def _matches(record: dict, action: str, subject: str, binding: str) -> bool:
+    return (record.get("action"), record.get("subject"), record.get("binding")) == (action, subject, binding)
+
+
+def run_ids(record: dict) -> set[str]:
+    """Every run that parked this step: the one that staged it and those that staged it again."""
+    more = record.get("run_ids") if isinstance(record.get("run_ids"), list) else []
+    return {str(run) for run in [record.get("run_id"), *more] if run}
+
+
+def stage_action(
+    workspace: Path | str,
+    *,
+    action: str,
+    subject: str,
+    binding: str,
+    command: str,
+    reason: str,
+    evidence: list[str] | tuple = (),
+    run_id: str = "",
+) -> dict:
+    """Park an irreversible step for a person.
+
+    Allowed while unattended: parking is how an unattended run hands the step over. Staging
+    the same step again returns the open record, so a retrying run never queues a copy; a later
+    run that parks it again is added to the record's run_ids, so its report still names it. A new
+    deploy (or worker merge) supersedes the older proposals for the same target that cover
+    something else - attended only, so a run cannot close what a person has not seen.
+    """
+    if action not in ACTION_NAMES:
+        raise PendingError(f"unknown action name: {action} (known: {', '.join(ACTION_NAMES)})")
+    if not str(subject or "").strip() or not str(binding or "").strip():
+        raise PendingError("a parked action needs a subject and a binding")
+    subject = _redact(subject)
+    now = _now_dt()
+    run_id = str(run_id or unattended.run_id(workspace) or "")
+    for record in _all_actions(workspace):
+        if _matches(record, action, subject, binding) and _effective_status(record, now) in OPEN_ACTION_STATES:
+            if run_id and run_id not in run_ids(record):
+                record["run_ids"] = [*(record.get("run_ids") if isinstance(record.get("run_ids"), list) else []),
+                                     run_id]
+                _write_action(workspace, record)
+                _emit_parked(workspace, {**record, "run_id": run_id})
+            return record
+    record = {
+        "id": f"act-{uuid4().hex[:12]}",
+        "kind": "action",
+        "action": action,
+        "subject": subject,
+        "binding": binding,
+        "command": _redact(command),
+        "reason": _redact(reason),
+        "evidence": [_redact(item) for item in evidence],
+        "run_id": run_id,
+        "status": "proposed",
+        "created_at": now.isoformat(),
+        "expires_at": (now + timedelta(days=ACTION_TTL_DAYS)).isoformat(),
+    }
+    _write_action(workspace, record)
+    if action in SUPERSEDES and not unattended.is_unattended(workspace):
+        _supersede(workspace, record, now)
+    if run_id:
+        _emit_parked(workspace, record)
+    return record
+
+
+# Steps where only the newest proposal for a target can be right: an older one names a stale head or source.
+SUPERSEDES = ("deploy", "worker-merge")
+
+
+def _supersede(workspace: Path | str, record: dict, now: datetime) -> None:
+    """Older proposed deploys to the same environment (or merges into the same branch) that cover another chain
+    or source would only wait to be approved by mistake: they close as rejected, naming the record that replaced
+    them."""
+    for old in _all_actions(workspace):
+        if (old["id"] != record["id"] and old.get("action") == record["action"]
+                and old.get("subject") == record["subject"]
+                and old.get("binding") != record["binding"] and _effective_status(old, now) == "proposed"):
+            old.update(status="rejected", rejected_at=now.isoformat(), parked_reason=old.get("reason", ""),
+                       reason=f"superseded by {record['id']}", superseded_by=record["id"])
+            _write_action(workspace, old)
+
+
+def _emit_parked(workspace: Path | str, record: dict) -> None:
+    """run.parked in the log of the workspace the record went to; ids only, never the command."""
+    context = unattended.run_context(workspace)
+    payload = {"run_id": record["run_id"], "job": context.get("job", ""), "slot": context.get("slot", ""),
+               "count": 1, "ids": [record["id"]], "action": record["action"]}
+    try:
+        import event_store
+        from scheduled_run import home_workspace
+
+        event_store.append(home_workspace(workspace), "run.parked", payload,
+                           idempotency_key=f"run:{record['run_id']}:parked:{record['id']}")
+    except Exception as _degraded_exc:  # noqa: BLE001 - the record is on disk; a missing event is a note
+        _degraded_note("pending_writes.run_parked", _degraded_exc)
+
+
+def list_actions(workspace: Path | str, *, status: str | None = None) -> list[dict]:
+    """Every parked action, newest first. An open one past its expiry reads as expired: it can no longer be approved or used."""
+    now = _now_dt()
+    rows = [dict(record, status=_effective_status(record, now)) for record in _all_actions(workspace)]
+    rows = [row for row in rows if status is None or row["status"] == status]
+    return sorted(rows, key=lambda row: (str(row.get("created_at", "")), str(row["id"])), reverse=True)
+
+
+def approve_action(workspace: Path | str, action_id: str) -> dict:
+    """A person's yes to one parked action. Never while unattended: approving is itself a parked step."""
+    refused = unattended.refusal(workspace, "loop pending approve")
+    if refused:
+        raise PendingError(refused)
+    record = _load_action(workspace, action_id)
+    now = _now_dt()
+    status = _effective_status(record, now)
+    if status == "expired":
+        raise PendingError(f"{action_id} expired at {record.get('expires_at')}: run the step again to park a fresh one")
+    if status != "proposed":
+        raise PendingError(f"{action_id} is {status or 'unreadable'}: only a proposed action can be approved")
+    record.update(status="approved", approved_at=now.isoformat())
+    _write_action(workspace, record)
+    return record
+
+
+def approved_action(workspace: Path | str, *, action: str, subject: str, binding: str) -> dict | None:
+    """The approved, unexpired, not yet done record for exactly this step, or None."""
+    now = _now_dt()
+    for record in _all_actions(workspace):
+        if _matches(record, action, subject, binding) and _effective_status(record, now) == "approved":
+            return record
+    return None
+
+
+def complete_action(workspace: Path | str, action_id: str, *, evidence: str = "") -> dict:
+    """Close an approved action once its step ran, so the same approval cannot run it twice."""
+    record = _load_action(workspace, action_id)
+    if record.get("status") == "done":
+        return record
+    if record.get("status") != "approved":
+        raise PendingError(f"{action_id} is {record.get('status')}: only an approved action can be completed")
+    record.update(status="done", done_at=_now_dt().isoformat())
+    if evidence:
+        record["evidence"] = [*record.get("evidence", []), _redact(evidence)]
+    _write_action(workspace, record)
+    return record
+
+
+def reject_action(workspace: Path | str, action_id: str) -> dict:
+    """A person's no. The record stays, so the run report can still say what was parked and why. Never
+    while unattended: a run that could reject what it parked could hide it from the person."""
+    refused = unattended.refusal(workspace, "loop pending reject")
+    if refused:
+        raise PendingError(refused)
+    record = _load_action(workspace, action_id)
+    if record.get("status") == "rejected":
+        return record
+    if record.get("status") == "done":
+        raise PendingError(f"{action_id} already ran: a done action cannot be rejected")
+    record.update(status="rejected", rejected_at=_now_dt().isoformat())
+    _write_action(workspace, record)
+    return record
+
+
 def list_pending(workspace: Path) -> list[dict]:
     items: list[dict] = []
     for folder, kind in (
@@ -163,6 +428,7 @@ def list_pending(workspace: Path) -> list[dict]:
             data["_path"] = str(path)
             if data.get("status") == "pending":
                 items.append(data)
+    items.extend(row for row in list_actions(workspace) if row["status"] in (*OPEN_ACTION_STATES, "expired"))
     return items
 
 
@@ -213,11 +479,27 @@ def approve_pending(
     approve_all: bool = False,
     kind: str | None = None,
 ) -> list[str]:
+    """Apply what a person approved. Refused while unattended; `approve_all` never approves an
+    action record, because an irreversible step is approved one id at a time."""
     from memory_paths import user_skills_dir
 
+    refused = unattended.refusal(workspace, "loop pending approve")
+    if refused:
+        raise PendingError(refused)
+    if write_id and str(write_id).startswith("act-") and not approve_all:
+        if kind not in (None, "action"):
+            return []
+        record = approve_action(workspace, write_id)
+        return [f"approved action {record['id']} ({record['action']} {record['subject']}) - now run: {record['command']}"]
+
     results: list[str] = []
+    skipped_actions = 0
     for item in list_pending(workspace):
         if kind and item.get("kind") != kind:
+            continue
+        if item["kind"] == "action":
+            if approve_all and item.get("status") == "proposed":
+                skipped_actions += 1
             continue
         if not approve_all and item.get("id") != write_id:
             continue
@@ -287,6 +569,9 @@ def approve_pending(
         Path(item["_path"]).unlink(missing_ok=True)
         if not approve_all:
             break
+    if skipped_actions:
+        results.append(f"skipped {skipped_actions} parked action(s): an irreversible step is approved "
+                       "one id at a time - loop pending approve <id>")
     return results
 
 
@@ -301,6 +586,8 @@ def dedupe_pending(workspace: Path, *, dry_run: bool = False) -> list[str]:
     seen: set[tuple[str, str]] = set()
     for item in sorted(list_pending(workspace), key=lambda i: str(i.get("created_at", ""))):
         kind = str(item.get("kind", ""))
+        if kind == "action":
+            continue  # deduped at stage time by action, subject and binding
         if kind == "memory":
             key = item.get("content_key") or content_key(
                 str(item.get("target", "")), str(item.get("action", "")), str(item.get("content", ""))
@@ -327,11 +614,24 @@ def reject_pending(
     reject_all: bool = False,
     kind: str | None = None,
 ) -> list[str]:
+    """Drop what a person said no to. Refused while unattended, like approving."""
+    refused = unattended.refusal(workspace, "loop pending reject")
+    if refused:
+        raise PendingError(refused)
+    if write_id and str(write_id).startswith("act-") and not reject_all:
+        if kind not in (None, "action"):
+            return []
+        record = reject_action(workspace, write_id)
+        return [f"rejected action {record['id']} ({record['action']} {record['subject']})"]
     results: list[str] = []
     for item in list_pending(workspace):
         if kind and item.get("kind") != kind:
             continue
         if not reject_all and item.get("id") != write_id:
+            continue
+        if item["kind"] == "action":
+            record = reject_action(workspace, item["id"])
+            results.append(f"rejected action {record['id']} ({record['action']} {record['subject']})")
             continue
         Path(item["_path"]).unlink(missing_ok=True)
         results.append(f"rejected {item['kind']} write {item['id']}")

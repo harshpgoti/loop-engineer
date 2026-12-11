@@ -32,6 +32,30 @@ Adapters for Cursor, Claude Code, Codex, OpenCode, Grok Build, and every other c
 | `upgrade-loop-engineer` | Safely update tool files while preserving product-state files |
 | `agent-builder` | Design/scaffold an AI agent (or agentic/dynamic workflow) as the product itself |
 | `agent-development` | Selective architecture, harness, orchestration, eval, recovery, operations, and memory chain for agent products |
+| `research-search` | Search arXiv, Research Square, and SSRN to ground claims in evidence |
+| `product-council` | Senior role review across strategy, PM, CTO, engineering, design, QA, security, release |
+| `product-grill` | Ask hard product questions and track doubts |
+| `task-compiler` | Convert plans into tasks, gates, acceptance criteria, and test plans |
+| `implementation-planner` | Plan the smallest safe engineering diff before coding |
+| `code-reviewer` | Review changes for correctness, tests, maintainability, and risk |
+| `qa-validation` | Tests, evals, golden cases, post-development validation |
+| `security-compliance` | Product-specific security, privacy, sensitive-data, and compliance reviews |
+| `docs` | PRDs, ADRs, runbooks, API docs, handoffs |
+| `cicd-release` | CI/CD, staging, rollback, deployment readiness |
+| `tool-orchestrator` | Use supporting tools and external references inside the loop |
+| `continuous-agent-loop` | Run one chain unattended to a done predicate under a budget, or set up a schedule (`loop schedule`, `loop run`) |
+| `issue-triage` | Library: triage a bug or user report; the `triage` route and the `issue-triage` recipe load it |
+| `blast-radius` | Library: what a change could break beyond its diff; the review stage loads it on signal |
+| `fact-check` | Library: verify each factual claim against primary sources; the `fact-check` route loads it |
+| `arena` | Library: settle a design fork by trying variants; plan-stage specialist, needs consent |
+| `app-driver` | Library: a proven harness that drives the running app through user journeys |
+| `reframe` | Library: a plain description into the field's expert terms and a sharper prompt |
+
+The six marked Library are model-invoked (`user-invocable: false`), so none is a slash
+command: the work chain loads them by stage or signal, and writing one's name with a leading
+slash inside a `/loop-engine` request runs it as a named chain, then test and review.
+fact-check is the exception: it has its own direct route and runs only the fact-check
+stage.
 
 ### Agent-development capability pack
 
@@ -49,17 +73,6 @@ large prompt. The generated `plan/AUTO_AGENT_SKILLS.md` names the exact entrypoi
   `token-budget-advisor`
 - Operations, learning, and memory: `continuous-learning`, `continuous-learning-v2`,
   `enterprise-agent-ops`, `unified-memory`
-| `research-search` | Search arXiv, Research Square, and SSRN to ground claims in evidence |
-| `product-council` | Senior role review across strategy, PM, CTO, engineering, design, QA, security, release |
-| `product-grill` | Ask hard product questions and track doubts |
-| `task-compiler` | Convert plans into tasks, gates, acceptance criteria, and test plans |
-| `implementation-planner` | Plan the smallest safe engineering diff before coding |
-| `code-reviewer` | Review changes for correctness, tests, maintainability, and risk |
-| `qa-validation` | Tests, evals, golden cases, post-development validation |
-| `security-compliance` | Product-specific security, privacy, sensitive-data, and compliance reviews |
-| `docs` | PRDs, ADRs, runbooks, API docs, handoffs |
-| `cicd-release` | CI/CD, staging, rollback, deployment readiness |
-| `tool-orchestrator` | Use supporting tools and external references inside the loop |
 
 ## Portable Command Mapping
 
@@ -86,6 +99,7 @@ large prompt. The generated `plan/AUTO_AGENT_SKILLS.md` names the exact entrypoi
 | `/upgrade-loop-engineer` | `skills/upgrade-loop-engineer/SKILL.md` |
 | `/agent-builder` | `skills/agent-builder/SKILL.md` |
 | `/research-search` | `skills/research-search/SKILL.md` |
+| `/continuous-agent-loop` | `skills/continuous-agent-loop/SKILL.md` |
 
 ## Adapter Rule
 

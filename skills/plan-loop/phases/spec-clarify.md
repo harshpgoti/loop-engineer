@@ -19,9 +19,14 @@ Turn open questions in the active feature `spec.md` into answered rows in `clari
 1. If no active feature, run `loop feature new "<title>"` or ask which feature to clarify.
 2. List every open question from `spec.md` and step plan.
 3. Reuse answers from `clarifications.md`, `DOUBTS.md`, `DECISIONS.md`, manifest `## Recall` - inform the user; do not re-ask.
-4. Ask only blocking unknowns. Record the rest in `DOUBTS.md`.
+4. Ask only blocking unknowns, one at a time in the format of `docs/shared/choice-gate.md`,
+   with a hypothesis: "Searched X. Found Y. Is Z right? Confirm, Correct or Skip." High
+   confidence resolves it and tells the user (an approval is always asked); medium asks
+   with the hypothesis; low asks openly. A safe, reversible default is applied without asking, and said. Record the rest
+   in `DOUBTS.md`.
 5. Update `clarifications.md` with question / answer / source table.
-6. Update `spec.md` open questions section - remove resolved items.
+6. Update `spec.md` open questions section - remove resolved items. No `TBD` survives into
+   the spec: each is answered, defaulted, or an open question with a doubt id.
 7. Log evidence-backed answers in `EVIDENCE_LOG.md` when needed.
 
 ## Output
@@ -40,3 +45,5 @@ for build**. See `docs/CONTINUATION.md`.
 Stop early only on a Stop Condition - a blocking question the user must answer, a
 strategic pivot (→ `phases/council.md`), or a sensitive-data boundary. When you
 stop, report the unanswered question, not a command to run.
+
+Adapted from gbrain/skills/ask-user/SKILL.md and gbrain/skills/resolve-before-asking/SKILL.md (gbrain, MIT); see THIRD_PARTY_NOTICES.md.

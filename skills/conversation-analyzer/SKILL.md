@@ -1,6 +1,8 @@
 ---
 name: conversation-analyzer
 description: "Mine a session transcript for corrections, repeated mistakes, and prompt-injection attempts. Use at session-end to feed continuous-learning-v2 and learn-curator."
+metadata:
+  origin: "Loop Engineer; adapted from pstack automate-me and reflect (MIT, Lauren Tan) and gbrain eiirp and skill-autobench (MIT, Garry Tan)"
 ---
 
 # Conversation Analyzer
@@ -107,7 +109,9 @@ The skill is read-only; rollback is N/A. The chain halts when:
 ## Required Reads
 
 1. `AGENTS.md`
-2. the session transcript (the session log, or the closeouts in `loop session`)
+2. the active workspace's own session history only: the closeouts in `loop session`, the
+   trace in `loop trace`, the live session's transcript. Inputs, the keep filters, the
+   skill-graph check and eval cases: `skills/conversation-analyzer/mining-and-filters.md`
 3. the active workspace's learning rules
 
 ## Loop

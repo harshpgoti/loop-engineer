@@ -13,7 +13,9 @@ after writing code, before a commit, or as a CI gate (with `--check`).
 
 1. `AGENTS.md`
 
-2. `<workspace>/.loop/dev_config.json` (the format config; reads `format.command`)
+2. `<workspace>/.loop/dev_config.json` (the format config; reads `format.command`). In a
+   scheduled run's worktree it is the main workspace's file (`LOOP_RUN_HOME`); a copy in
+   the worktree changes nothing.
 
 ## Loop
 

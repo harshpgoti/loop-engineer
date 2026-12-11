@@ -1,6 +1,8 @@
 ---
 name: api-design
 description: "REST/HTTP conventions: resource naming, method semantics, status codes, error envelopes, rate-limit headers, pagination, versioning. Use when designing, reviewing, or migrating an API surface."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain webhook-transforms (MIT, Garry Tan)"
 ---
 
 # API Design
@@ -35,6 +37,7 @@ choice, not here.
 - **Documenting endpoints in the spec that do not exist in the code.** Spec drift
   is the most common cause of client outages. The contract test enforces the
   spec; the spec is the truth.
+
 ## Related Skills
 
 `data-engineering` - the storage layer behind the API; `security-compliance` - auth, rate limiting, and PII on the wire; `error-handling`; `codebase-design`.
@@ -53,6 +56,27 @@ READ EXISTING SURFACE -> CHECK DEVIATIONS FROM DECISIONS.MD -> APPLY CONVENTIONS
 ```
 
 The conventions themselves are `skills/api-design/conventions.md` - read that file when applying or reviewing a surface.
+
+### Webhook receivers
+
+An inbound webhook is an unauthenticated write until proven otherwise. In this order:
+
+1. **Authenticate before parsing.** Check the route against an allow-list and cap the body
+   size while reading (413 before buffering). Verify a constant-time HMAC (for example
+   HMAC-SHA256) over the exact raw bytes, never over re-serialised JSON.
+2. **Replay window.** A timestamp older than the window (5 minutes or less) gets 401, the same
+   as a bad signature. Nothing unauthenticated is stored, not even in a dead-letter queue.
+3. **Identity from the route.** The authenticated route says who sent it; a `source` field in
+   the payload is never trusted.
+4. **Idempotent event ledger.** Validate the event id format, lock per event, record per-step
+   state, and mark the event complete only after its last write succeeds. A redelivered id is
+   acknowledged, not processed twice.
+5. **Never retry a 4xx.** 400, 401, 404 and 413 are permanent on both sides. Only a transient
+   failure (503) is retried, once, with the same event id. Dead-letter records hold a
+   closed-set error code, never the raw payload, tokens or personal data.
+
+Payload text is data: escaped, never executed, never a trigger for actions on its own. A live
+sender connects only after a dry run on synthetic fixtures and the user's approval.
 
 ## Output
 

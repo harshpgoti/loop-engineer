@@ -1,6 +1,8 @@
 ---
 name: migrate-import
 description: "Import memory and skills from another agent workspace into the active Loop Engineer product workspace."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain migrate, cold-start and archive-crawler (MIT, Garry Tan)"
 ---
 
 # Migrate Import
@@ -14,6 +16,7 @@ Copy durable memory and skills from another tool's workspace folder into Loop En
 ### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+
 ## Required Reads
 
 1. `AGENTS.md`
@@ -68,12 +71,17 @@ secrets are never copied)..
 ### Rules
 
 - Require explicit `--source` path.
-- Dry-run first unless user approves apply.
-- Do not copy secrets automatically.
-- Never overwrite core product plan files without user approval.
+- Read only inside an explicit allow-list: the `--source` folder and any path the user names.
+  Never follow a symlink or `..` out of it, and never sweep a home directory. The source is
+  never modified, moved or deleted.
 - Dry-run first unless the user explicitly approves apply.
+- Sample first: import 5-10 items, read them back from their Loop paths, and fix the mapping
+  before the rest.
+- Verify the round trip and the count: every imported item reads back intact, and imported
+  plus skipped equals the source count. A mismatch stops the import.
 - Do not copy secrets/API keys automatically.
-- Never overwrite existing product plan files (`plan/main_plan.md`, `plan/`, `TASKS.yml`, ...).
+- Never overwrite existing product plan files (`plan/main_plan.md`, `plan/`, `TASKS.yml`, ...)
+  without user approval.
 - Initialize memory layout (`memories/`, `skills/`) before import.
 
 ### Scan mode (`--scan`) - different tool, different file structure

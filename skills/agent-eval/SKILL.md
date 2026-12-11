@@ -1,6 +1,8 @@
 ---
 name: agent-eval
 description: "Compare coding agents or configurations head-to-head on a YAML task suite in isolated worktrees: pass rate, cost, time, consistency."
+metadata:
+  origin: "Loop Engineer; adapted from pstack poteto-mode eval playbook and no-prose (MIT, Lauren Tan)"
 ---
 
 # Agent Eval
@@ -94,6 +96,11 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 ```text
 FOR each agent in agents[]: CREATE worktree -> RUN task suite -> SCORE per grader -> RECORD run -> REMOVE worktree
 ```
+
+Design the experiment before the first run - preregistration, control and negative-control
+arms, ablation, k of 2 or more, blinding, judge rules and the `inconclusive within noise`
+verdict: `skills/agent-eval/eval-design.md`. Adopting a winning configuration follows
+`docs/shared/keep-or-revert-loop.md`.
 
 ### Task Suite Format
 

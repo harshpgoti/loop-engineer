@@ -1,6 +1,8 @@
 ---
 name: loop-engine
 description: "All-in-one loop: turns described work into a skill chain (plan, build, test, review, security, release), runs each stage to its exit, asks before deploying."
+metadata:
+  origin: "Loop Engineer; unattended runs adapted from pstack overnight guide, worker brief, autonomous-run and babysit playbooks, principle-never-block-on-the-human and principle-make-operations-idempotent (MIT, Lauren Tan) and gbrain maintain, minion-orchestrator, conventions/untrusted-content and core-cycle (MIT, Garry Tan)"
 ---
 
 # Loop Engine
@@ -62,6 +64,9 @@ With a `## Chain` block, the terminus is the chain's **last offered stage done**
 named Stop Condition. Deploy always stops once for approval (Stop Condition 2): "ship
 it" asks for the stage and never answers the approval. A stage the chain did not offer
 is reported as an offer, not run.
+
+Unattended runs are started only by `loop run`. In one, read `skills/loop-engine/unattended.md`
+(the run's copy is `.loop/run-brief/unattended.md`): never ask, park every irreversible step.
 
 ## Failure modes
 

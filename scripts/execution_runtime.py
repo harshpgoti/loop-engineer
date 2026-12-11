@@ -7,6 +7,7 @@ import json
 import hashlib
 import os
 import re
+import shlex
 import subprocess
 import tempfile
 import time
@@ -14,8 +15,10 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from contextlib import contextmanager
+import unattended
 from execution_backends import LocalSubprocessBackend
 from execution_schemas import validate_dispatch, validate_event, validate_research, validate_review, validate_worker
+from pending_writes import PendingError, action_binding, approved_action, complete_action, stage_action
 
 EVENTS = {"created", "launched", "working", "waiting_external", "blocked", "checkpoint", "tests_passed", "review_ready", "pr_ready", "report_ready", "failed", "stopped", "torn_down"}
 KINDS = {"delivery", "research", "validation"}
@@ -23,6 +26,17 @@ DELIVERY_MODES = {"local-only", "direct-pr", "gated-pipeline", "manual"}
 ACTIONABLE_EVENTS = {"blocked", "failed", "review_ready", "pr_ready", "report_ready", "waiting_external"}
 TERMINAL_STATES = {"failed", "stopped", "torn_down", "report_ready"}
 _LOCAL_PROCESSES: dict[str, subprocess.Popen] = {}
+# Everything the runtime (and its supervisor) writes into its workspace, as ignore patterns relative to it. A
+# scheduled run's exclude file carries them (scheduled_run._write_exclude), so a worker spawned inside a run leaves
+# the run's worktree clean. Each names only the runtime's own files: run-<12 hex> folders, its fixed file names and
+# task-*.lock leases, never a product's own workers/ or locks/ files.
+RUN_ID_GLOB = "run-" + "[0-9a-f]" * 12
+STATE_PATTERNS = (
+    "workers/registry.json", f"workers/{RUN_ID_GLOB}/", f"workers/worktrees/{RUN_ID_GLOB}/",
+    "workers/actions.jsonl", "workers/action-acks.json", "workers/dispatch.json", "workers/dispatch.lock",
+    "workers/supervisor.json", "workers/supervisor.stop", "workers/supervisor-start.lock",
+    "workers/supervisor-heartbeat.json", "locks/task-*.lock", "locks/delivery.lock",
+)
 
 
 class ExecutionError(RuntimeError):
@@ -66,13 +80,19 @@ def _atomic_text(path: Path, value: str) -> None:
 class NativeGitWorktreeProvider:
     """Native Git isolation boundary; never treats the primary checkout as a worker."""
 
+    def require_clean(self, repository: Path) -> None:
+        """The primary checkout holds no uncommitted work. Asked before the runtime writes anything: its own
+        registry and leases sit in its workspace, which can be inside the checkout, and must never make the
+        checkout look dirty to itself."""
+        if _git(repository.resolve(), "status", "--porcelain").stdout.strip():
+            raise ExecutionError("primary checkout is dirty; worktree allocation refused")
+
     def allocate(self, repository: Path, worktree: Path, branch: str, base: str) -> None:
+        """Called once require_clean passed and the run is registered."""
         repository = repository.resolve()
         top = Path(_git(repository, "rev-parse", "--show-toplevel").stdout.strip()).resolve()
         if worktree.resolve() == top:
             raise ExecutionError("primary checkout cannot be used as a worker worktree")
-        if _git(repository, "status", "--porcelain").stdout.strip():
-            raise ExecutionError("primary checkout is dirty; worktree allocation refused")
         _git(repository, "rev-parse", "--verify", f"{base}^{{commit}}")
         worktree.parent.mkdir(parents=True, exist_ok=True)
         _git(repository, "worktree", "add", "-b", branch, str(worktree), base)
@@ -125,6 +145,7 @@ class ExecutionRuntime:
             raise ExecutionError(f"invalid delivery mode: {delivery_mode}")
         repository = repository.resolve()
         _git(repository, "rev-parse", "--show-toplevel")
+        self.worktrees.require_clean(repository)  # before the leases and the registry: they may be inside it
         run_id = f"run-{uuid.uuid4().hex[:12]}"
         safe_task = re.sub(r"[^a-zA-Z0-9-]+", "-", task_id).strip("-").lower() or "task"
         lease = self.workspace / "locks" / f"task-{safe_task}.lock"
@@ -466,13 +487,10 @@ class ExecutionRuntime:
 
     @staticmethod
     def _pid_alive(pid: int) -> bool:
-        if pid <= 0:
-            return False
-        try:
-            os.kill(pid, 0)
-            return True
-        except OSError:
-            return False
+        """One check shared with the scheduled runner: on Windows os.kill(pid, 0) sends CTRL_C_EVENT."""
+        from scheduled_run import pid_alive
+
+        return pid_alive(pid)
 
     def reconcile(self) -> list[str]:
         registry = self._registry()
@@ -651,19 +669,80 @@ class ExecutionRuntime:
         pipeline = "passed" if checks and all(value in {"SUCCESS", "NEUTRAL", "SKIPPED"} for value in conclusions) else "pending"
         return self._record_delivery_evidence(run_id, source="github-cli", head=str(payload.get("headRefOid", "")), pr_state=str(payload.get("state", "")).lower(), pipeline_state=pipeline, url=str(payload.get("url", "")))
 
-    def merge_github(self, run_id: str, pr: str, *, approval: str, gh: str | list[str] = "gh") -> str:
+    def _refuse_unattended(self, run: dict, what: str, target: str, attended: list[str]) -> None:
+        """While unattended a worker merge is refused, and a note is left for a person in the main workspace (the
+        one LOOP_RUN_HOME names), the way a refused deploy is: action 'other', naming the run, the target and the
+        command a person runs attended, which then asks for the real worker-merge approval. The note approves
+        nothing, and a retried merge finds the same note instead of parking a copy."""
+        reason = unattended.refusal(self.workspace, what) or unattended.refusal(run.get("repository") or None, what)
+        if not reason:
+            return
+        try:
+            record = self._park_merge_note(run, target, attended)
+        except (PendingError, OSError, ValueError) as exc:
+            raise ExecutionError(f"{reason.split(':', 1)[0]}, and nothing was parked: {exc}") from exc
+        raise ExecutionError(f"{reason} (parked {record['id']}: a person runs `{record['command']}` attended, which "
+                             "asks for the merge approval)")
+
+    def _park_merge_note(self, run: dict, target: str, attended: list[str]) -> dict:
+        from scheduled_run import home_workspace
+
+        places = [self.workspace, Path(run["repository"]) if run.get("repository") else None]
+        place = next((p for p in places if p is not None and home_workspace(p) != p.resolve()), self.workspace)
+        prefix = ["loop"] if home_workspace(place) == self.workspace else ["loop", "--workspace", self.workspace.as_posix()]
+        command = shlex.join([*prefix, *attended])
+        worktree = Path(run["worktree"]) if run.get("worktree") else None
+        head = _git(worktree, "rev-parse", "HEAD", check=False).stdout.strip() if worktree and worktree.is_dir() else ""
+        run_id, scheduled = run["run_id"], unattended.run_id(place) or unattended.run_id(self.workspace)
+        at = f"{run.get('branch') or run_id}{f' at {head[:12]}' if head else ''}"
+        return stage_action(
+            place, action="other", subject=f"merge worker {run_id} into {target}",
+            binding=action_binding("worker-merge", run_id, target, head), command=command,
+            reason=(f"run {scheduled or 'unattended'} asked to land worker run {run_id} ({at}) on {target}: a person "
+                    f"runs `{command}` in an attended session, which asks for the merge approval to give; this note "
+                    "approves nothing"),
+            evidence=[f"head:{head}"] if head else [], run_id=scheduled)
+
+    def _merge_approval(self, run: dict, head: str, target: str, command: list[str], approval: str, reason: str) -> dict:
+        """The approved worker-merge record for this run, head and target.
+
+        A typed token proves nothing (an agent can type it), so the approval is a parked action a
+        person approved by id. It is bound to the head, so a head that moved since needs a new one.
+        """
+        run_id, approval = run["run_id"], str(approval or "")
+        binding = action_binding(run_id, head, target)
+        record = approved_action(self.workspace, action="worker-merge", subject=run_id, binding=binding)
+        legacy = approval.startswith("approve:")
+        if record is None:
+            staged = stage_action(self.workspace, action="worker-merge", subject=run_id, binding=binding, command=shlex.join(command), reason=reason, evidence=[f"head:{head}"])
+            note = " (the approve:<run_id> token is no longer accepted; this approval id replaced it)" if legacy else (f" ({approval} does not cover this run's current head and target)" if approval and approval != staged["id"] else "")
+            raise ExecutionError(f"merge needs a person's approval: loop pending approve {staged['id']}, then run this again{note}")
+        if approval and approval != record["id"]:
+            if legacy:
+                raise ExecutionError(f"the approve:<run_id> token is no longer accepted: the approval is now the parked action {record['id']} - pass --approval {record['id']} or leave --approval out")
+            raise ExecutionError(f"--approval {approval} is not the approved action for this run's current head and target ({record['id']})")
+        return record
+
+    def _close_merge_approval(self, record: dict, head: str, target: str) -> None:
+        try:
+            complete_action(self.workspace, record["id"], evidence=f"landed {head} on {target}")
+        except (PendingError, OSError) as exc:
+            raise ExecutionError(f"merged {head[:12]} on {target}, but approval {record['id']} could not be closed: {exc}") from exc
+
+    def merge_github(self, run_id: str, pr: str, *, approval: str = "", gh: str | list[str] = "gh") -> str:
         run = self._run(run_id)
+        self._refuse_unattended(run, "loop worker merge-github", f"PR {pr}", ["worker", "merge-github", run_id, "--pr", str(pr)])
         if run["delivery_mode"] not in {"direct-pr", "gated-pipeline"}:
             raise ExecutionError("GitHub merge requires direct-pr or gated-pipeline delivery mode")
-        if approval != f"approve:{run_id}":
-            raise ExecutionError(f"explicit approval token approve:{run_id} is required")
         self.refresh_github_evidence(run_id, pr, gh=gh)
         ready = self.verify_merge_ready(run_id)
+        record = self._merge_approval(run, ready["head"], str(pr), ["loop", "worker", "merge-github", run_id, "--pr", str(pr)], approval, f"merge PR {pr} of worker run {run_id} at {ready['head'][:12]}")
         prefix = [gh] if isinstance(gh, str) else gh
         result = subprocess.run([*prefix, "pr", "merge", pr, "--merge", "--match-head-commit", ready["head"]], cwd=run["repository"], text=True, capture_output=True, check=False)
         if result.returncode:
             raise ExecutionError(f"GitHub merge failed: {(result.stderr or result.stdout).strip()}")
         registry = self._registry(); registry["runs"][run_id]["landed_target"] = f"github-pr:{pr}"; registry["runs"][run_id]["landed_head"] = ready["head"]; self._save(registry)
+        self._close_merge_approval(record, ready["head"], f"github-pr:{pr}")
         return ready["head"]
 
     def verify_merge_ready(self, run_id: str) -> dict:
@@ -685,19 +764,20 @@ class ExecutionRuntime:
         self.append_event(run_id, "pr_ready" if mode != "local-only" else "review_ready", f"{mode} delivery verified at {head[:12]}", run["generation"], event_id=f"merge-ready:{run_id}:{run['generation']}:{head}")
         return {"run_id": run_id, "head": head, "mode": mode, "review": review}
 
-    def merge_local(self, run_id: str, target: str, *, approval: str) -> str:
+    def merge_local(self, run_id: str, target: str, *, approval: str = "") -> str:
         run = self._run(run_id)
+        self._refuse_unattended(run, "loop worker merge-local", target, ["worker", "merge-local", run_id, "--target", target])
         if run["delivery_mode"] != "local-only":
             raise ExecutionError("local merge applies only to local-only delivery mode")
-        if approval != f"approve:{run_id}":
-            raise ExecutionError(f"explicit approval token approve:{run_id} is required")
         ready = self.verify_merge_ready(run_id)
+        record = self._merge_approval(run, ready["head"], target, ["loop", "worker", "merge-local", run_id, "--target", target], approval, f"land worker run {run_id} at {ready['head'][:12]} on {target}")
         repository = Path(run["repository"])
         if _git(repository, "status", "--porcelain").stdout.strip():
             raise ExecutionError("target checkout is dirty; merge refused")
         _git(repository, "checkout", target)
         _git(repository, "merge", "--ff-only", ready["head"])
         registry = self._registry(); registry["runs"][run_id]["landed_target"] = target; registry["runs"][run_id]["landed_head"] = ready["head"]; self._save(registry)
+        self._close_merge_approval(record, ready["head"], target)
         return ready["head"]
 
     def reconcile_product_truth(self, run_id: str, tasks_path: Path, gates_path: Path) -> Path:

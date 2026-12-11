@@ -1,17 +1,16 @@
 ---
 name: ask-loop
 description: "Answer a question about the existing plan or build with citations, read-only: why did we, how does it work, what is built."
+metadata:
+  origin: "Loop Engineer; adapted from pstack how, why, teach and the investigation playbook (MIT, Lauren Tan) and gbrain idea-lineage, query, retrieval-reflex and correction-pipeline (MIT, Garry Tan)"
 ---
 
 # Ask Loop
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-After `/plan-loop` or `/develop-product` finishes, a user who wants to *understand* what
-exists has no entry point today. `/status` gives a fixed snapshot, not answers to questions.
-`/session-recall` searches past sessions, not current product state. `/revise-plan` changes
-the plan rather than reading it. Otherwise the user has to open a dozen plan files themselves
-- which contradicts the whole "the agent knows where things live" premise of this OS.
+`/status` gives a fixed snapshot, `/session-recall` searches past sessions and `/revise-plan`
+changes the plan; none answers a question about what exists now.
 
 `/ask-loop` is that entry point. It is the exact mirror of `/revise-plan`:
 
@@ -48,8 +47,7 @@ Build surface:
 2. `DEPLOYMENT_PLAN.md`
 3. `docs/` (PRD, acceptance criteria, test plan, architecture notes, and any generated docs)
 
-Answering on partial context is the failure mode this command exists to avoid - load the
-whole surface before answering, the same way `/revise-plan` does.
+Answering on partial context is the failure this command exists to prevent.
 
 ## Loop
 
@@ -63,8 +61,9 @@ READ FULL PLAN + BUILD CONTEXT -> PARSE QUESTION -> ANSWER FROM PLAN/DOCS
 2. Read everything in **Required Reads**.
 3. Parse the question. If it's genuinely ambiguous about *what* is being asked (not just
    where the answer lives), ask one direct clarifying question - otherwise answer.
-4. Answer from plan/docs. Escalate to product code when the question is implementation-level
-   and plan/docs can't fully answer.
+4. Answer from plan/docs, in the mode `skills/ask-loop/answer-modes.md` picks (how, why from
+   git history, explain, investigation, lineage). Escalate to product code when the question
+   is implementation-level and plan/docs can't fully answer.
 5. Route by intent (table above): plain answer, or answer-plus-handoff for change requests,
    undecided items, drift, or net-new scope.
 6. Attach citations to every claim.
@@ -111,7 +110,8 @@ Every substantive claim in the answer names its source, e.g.
 `(plan/step_02_billing.md -> Architecture)`, `(DECISIONS.md -> D-014)`, or
 `(src/auth/session.ts:42)`. This keeps answers auditable and consistent with the OS's
 evidence-first rule. If a claim has no source in context, say so explicitly rather than
-inventing one.
+inventing one. Never claim "all done", or any count ("every task", "three agents"), from
+session memory alone: read the owning file (`TASKS.yml`, `GATES.yml`) now and cite it.
 
 ### Scope boundary
 

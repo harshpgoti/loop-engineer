@@ -31,13 +31,12 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 
 ## Required Reads
-1. Active feature folder
-2. `TASKS.yml`, `HANDOFF.md`
 
-3. `skills/feature-workflow/SKILL.md`
-4. Active feature folder artifacts
-5. `TASKS.yml`, `HANDOFF.md`, `CURRENT_STATE.md`
-6. `skills/living-docs-governance/SKILL.md` when product docs exist - documentation drift is convergence too
+1. `skills/feature-workflow/SKILL.md`
+2. Active feature folder artifacts
+3. `TASKS.yml`, `HANDOFF.md`, `CURRENT_STATE.md`
+4. `skills/living-docs-governance/SKILL.md` when product docs exist - documentation drift is convergence too
+
 ## Continuation
 
 Terminus: **drift resolved or captured.** Detecting drift is not the deliverable -

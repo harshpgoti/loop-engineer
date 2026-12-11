@@ -1,6 +1,8 @@
 ---
 name: revise-plan
 description: "Apply a free-form correction or addition to an existing plan, choosing the files that change: actually X should be Y."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain correction-pipeline, meeting-ingestion, voice-note-ingest, media-ingest and voice-post-call (MIT, Garry Tan)"
 ---
 
 # Revise Plan
@@ -56,8 +58,7 @@ The whole plan surface, always - no progressive disclosure.
 6. `TASKS.yml`, `GATES.yml`
 7. `DEPLOYMENT_PLAN.md`, `CURRENT_STATE.md`, `HANDOFF.md`
 
-Skipping any of these defeats the purpose of the command - a routing decision made on partial
-context is exactly the failure mode this command exists to avoid.
+Routing on partial context is the failure this command exists to prevent.
 
 ## Loop
 
@@ -110,8 +111,9 @@ starting a new planning session. The frontmatter description carries the trigger
 
 ### Routing table
 
-`skills/revise-plan/routing.md` maps a fact to the file that owns it. Heuristic,
-not exhaustive - use judgement at the edges.
+`skills/revise-plan/routing.md` maps a fact to the file that owns it. A disputed agent
+claim follows `skills/revise-plan/wrong-claim.md`; meeting, call or voice notes follow
+`skills/revise-plan/meeting-input.md`.
 
 ### Not a question - if the user is asking, not changing
 

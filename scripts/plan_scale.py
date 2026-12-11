@@ -167,7 +167,7 @@ def render_scale_report(workspace: Path, result: dict) -> str:
         lines.extend(
             [
                 "1. Continue standard `/plan-loop` with `plan/step_XX.md` + feature spec.",
-                "2. Override to platform: `loop plan-loop scale --set platform` if idea grows.",
+                "2. Override to platform: `loop plan-loop scale -- --set platform` if idea grows.",
             ]
         )
     lines.append("")

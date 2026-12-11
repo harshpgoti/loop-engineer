@@ -13,9 +13,13 @@ verdict files and the source fingerprint.
 words, and `- Mode:` plan (stages follow the develop-product phase files and build only
 the focus tasks) or plan-free. Stage states: done (with its evidence id), current,
 pending, skipped, not offered, blocked. `- Ignored:` lists words the router did not act
-on; repeat them in the report. When `- Request:` says `also matched: <recipe>`, ask the
-user in one line which they meant before stage 1. `- On demand` names other matched
-skills: load one only when a stage needs it.
+on; repeat them in the report. A ship request on a chain with no deploy stage (issue-triage
+never deploys) shows once, on the `- Request:` line:
+`ship asked - <chain> has no deploy stage, run /deploy after`; offer `/deploy` after. When
+`- Request:` says `also matched: <recipe>`, ask the user in one line which they meant
+before stage 1 (`automation`, beside a named skill and a
+schedule phrase such as "every morning": run it now, or set up a job). `- On demand` names
+other matched skills: load one only when a stage needs it.
 
 A menu instead of a `CHAIN:` line means nothing matched: present it, recommended option
 first, and stop - Stop Condition 4 (numbered in `docs/CONTINUATION.md`). Re-run session
@@ -35,6 +39,12 @@ First copy the stages into your todo list, one item each, and keep it current.
 
 A stage whose State says it asks (approval or consent) stops once before it runs: Stop
 Condition 2. Commit only when a stage lists `commit`; never push.
+
+In an unattended run (only `loop run` starts one), nobody answers an ask: follow
+`skills/loop-engine/unattended.md`, which parks the step instead of stopping on it. Every
+stage after the job's `stop_at` shows as skipped
+(`stop_at <stage>: a person carries on from here`), and verifying one answers not yet and
+parks nothing.
 
 | Stage | Closes when | Evidence from |
 |---|---|---|
@@ -98,7 +108,13 @@ Outside a chain, Block halts for the user.
 - The deploy skill's single approval ask carries the chain summary: chain id,
   environment, provider, fingerprint, test evidence id, review and security verdicts,
   release-check state, skipped stages and any red-run override, quoting the user's
-  words. End the turn there: Stop Condition 2.
+  words, and the approval id that `loop verify stage deploy --env <env>` printed. End
+  the turn there: Stop Condition 2. Record the user's yes with
+  `loop pending approve <id>`; it holds for that source only.
+- An unattended run never deploys: deploy shows as skipped. In the job's chain it comes
+  after `stop_at`, so verifying it answers not yet and parks nothing; in a chain without
+  the `stop_at` stage, verifying it leaves a note for a person (action `other`) that
+  approves nothing; they run `loop verify stage deploy --env <env>` attended.
 - "ship it" asks for the stage; it never answers the approval. Only the user's reply to
   the ask does, for the environment, provider and fingerprint it showed, in the same
   session. A "yes", "ok", "proceed" or "continue" that opens a session resumes the

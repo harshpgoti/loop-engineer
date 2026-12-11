@@ -2,7 +2,7 @@
 name: eval-harness
 description: "Formal eval-driven development for agent harness sessions: define and run evals before a harness workflow is trusted or changed."
 metadata:
-  origin: Loop Engineer
+  origin: "Loop Engineer; adapted from gbrain skill-autobench (MIT, Garry Tan)"
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 user-invocable: false
 ---
@@ -24,6 +24,7 @@ Inherits `docs/SKILL_CONTRACT.md`.
 - Measuring agent reliability with pass@k metrics
 - Creating regression test suites for prompt or agent changes
 - Benchmarking agent performance across model versions
+- Turning a user correction into a hard-fail case, added and reported: `skills/eval-harness/case-mining.md`
 ### Philosophy
 
 Eval-Driven Development treats evals as the "unit tests of AI development":

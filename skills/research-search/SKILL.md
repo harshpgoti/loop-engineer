@@ -1,6 +1,8 @@
 ---
 name: research-search
 description: "Search arXiv, PubMed, SSRN and Research Square to ground product, architecture or agent-design claims in published evidence."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain research-compendium (MIT, Garry Tan)"
 ---
 
 # Research search skill
@@ -77,6 +79,12 @@ somebody's summary into your plan.
 The tell that you have not reached the source yet: you can quote the figure but cannot say
 what was measured, on whom, or when.
 
+To check every claim in a finished document, deck or answer, use
+`skills/fact-check/SKILL.md`: it grades each claim and passes or blocks the artifact. For a
+multi-source write-up that later work will cite ("research everything about X"), follow
+`skills/research-search/compendium.md`: folder contract, depth dial, retention and the
+claims ledger that fact-check reads.
+
 ### Recording a decision or a finding
 
 See `docs/shared/recording.md` - `loop record decision` / `loop record evidence`
@@ -100,18 +108,4 @@ Importable: `scripts/research_search.py` exposes `search(query, sources=None, li
   several weak sources into one high-confidence claim.
 - Stop when additional searches no longer change the decision, or when a named evidence gap
   requires a human, paid source, or inaccessible primary record.
-- Cite the returned URL in `EVIDENCE_LOG.md`, not just the search term.
-- SSRN has no public API - `--source ssrn` only prints a search URL (unverified; SSRN blocks automated fetches). Open it yourself; do not report SSRN results you have not actually read.
 - Prefer this over a generic web search when the claim is research-grounded (architecture pattern, eval methodology, benchmark result, safety finding).
-- Healthcare/clinical AI: run PubMed alongside arXiv; preprint-only evidence for diagnosis, triage, or treatment claims is low-confidence until peer-reviewed.
-
-### One-shot commands
-
-```bash
-loop research "<query>"
-loop research "<query>" --source arxiv
-loop research "<query>" --source researchsquare
-loop research "<query>" --source pubmed
-loop research "<query>" --source ssrn
-loop research "<query>" --limit 20
-```

@@ -1,6 +1,8 @@
 ---
 name: docs
 description: "Create and update product documentation - plans, PRDs, ADRs, API specs, runbooks, onboarding, compliance docs, release notes, handoffs."
+metadata:
+  origin: "Loop Engineer; adapted from pstack technical-writing and unslop (MIT, Lauren Tan) and gbrain reports (MIT, Garry Tan)"
 ---
 
 # Docs
@@ -22,6 +24,20 @@ validators detect drift.
 
 `docs/shared/pre-report-gate.md` - the four questions every HIGH or CRITICAL
 clears before it ships. Here, "cite it exactly" means **the exact file, path, anchor, or code example, with line**.
+
+### Link gate
+
+Check every link in a report, briefing or doc before it is delivered:
+
+| Link | Effect |
+|---|---|
+| Broken: a placeholder, a fake URL, a 404 | blocks delivery |
+| Dead: points at a file that is not committed and pushed | blocks delivery |
+| Indirect: a homepage, profile or search page instead of the item itself | blocks delivery |
+| Missing: an actionable item with no link | warning |
+
+Fix and re-check at most twice. When the direct link cannot be found, remove the link and
+describe the item: a missing link is better than an indirect one.
 
 ## Failure modes
 
@@ -75,6 +91,7 @@ READ existing docs -> READ code the docs describe -> WRITE the diff (only what i
 
 ### Rules
 
+- Write to `docs/shared/writing-standard.md` (single copy - do not paste here).
 - Product-specific planning belongs in `plan/main_plan.md` and `plan/`.
 - Reusable loop instructions belong in `skills/` and `commands/`.
 - Architecture choices require `DECISIONS.md`.

@@ -2,7 +2,7 @@
 name: agent-harness-construction
 description: "Design an agent's action space, tool definitions and observation format for higher completion rates."
 metadata:
-  origin: Loop Engineer
+  origin: "Loop Engineer; adapted from gbrain google-loops (MIT, Garry Tan)"
 user-invocable: false
 ---
 
@@ -44,6 +44,10 @@ Every tool response should include:
 - `summary`: one-line result
 - `next_actions`: actionable follow-ups
 - `artifacts`: file paths / IDs
+
+An agent-facing CLI returns one JSON envelope: `ok`, `status`,
+`next_action` (`command`, `user_message`) and `error` (`code`, `problem`,
+`cause`, `fix`, `doc_url`).
 
 ## Error Recovery Contract
 

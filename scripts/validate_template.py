@@ -212,6 +212,7 @@ REQUIRED_PATHS = [
     "scripts/session_recall.py",
     "scripts/skill_resolver.py",
     "scripts/pending_writes.py",
+    "scripts/unattended.py",
     "loop.cmd",
     "loop",
     "install.sh",

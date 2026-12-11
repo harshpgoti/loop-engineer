@@ -1,6 +1,8 @@
 ---
 name: performance-optimizer
 description: "Fix algorithmic complexity, Core Web Vitals, and bundle-size regressions. Use for 'profile this', a slow hot path, or a breached page-load budget."
+metadata:
+  origin: "Loop Engineer; adapted from pstack benchmark-checklist, principle-explain-the-number and the perf-issue, trace-forensics and hillclimb playbooks (MIT, Lauren Tan)"
 ---
 
 # Performance Optimizer
@@ -34,14 +36,12 @@ profile is a guess.
 ## Output
 
 - The before and after profiles.
-- The bottleneck identified.
-- The change made.
+- The bottleneck identified (the limiter), with the evidence that names it.
+- The change made, and the mantra rung it used.
+- The verdict: faster, slower, no measurable difference, or inconclusive,
+  with the run count and range.
 - The new budget met (yes / no).
 - The CI test that will catch a regression.
-
-A before/after pair of profiles, the bottleneck identified, the change
-made, the new budget met (yes/no), and the CI test that catches a
-regression.
 
 ### Validation
 
@@ -71,6 +71,16 @@ regression.
   clarity is a goal; the change must serve both.
 
 ### Stop conditions and rollback
+
+- **Stop** when the budget is met, or when the earliest mantra rung
+  meets the target; later rungs cost more and buy nothing.
+- **Stop and revert** a change whose verdict is not "faster" past the
+  run-to-run range, or that turns a test red. One change per commit,
+  so the rollback is reverting that one commit.
+- **Stop and report** when the limiter cannot be named: the verdict is
+  inconclusive, not a win.
+
+See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 
 ## Approval Criteria (E5)
 
@@ -113,13 +123,30 @@ before and after; the change is shipped only if the budget is met.
    exist.
 2. **Profile the hot path** before any change. The profile is the
    only proof the change targets the bottleneck.
-3. **Change one thing at a time.** Batching changes hides which one
+3. **Climb the mantras, cheapest rung first**, and stop at the first
+   rung that meets the budget:
+   1. Don't do it: drop work whose result nothing uses.
+   2. Don't do it again: cache or memoize.
+   3. Do less of it.
+   4. Do it later.
+   5. Do it when they're not looking.
+   6. Do it concurrently.
+   7. Do it cheaper.
+4. **Change one thing at a time.** Batching changes hides which one
    helped; per-change profiles expose the cause.
-4. **Profile after the change.** The after-profile is the only
+5. **Profile after the change.** The after-profile is the only
    proof the change worked. A before-and-after pair without the
    after is a guess.
-5. **Track the budget in CI.** A profile test that fails the build
+6. **Vet every number before reporting it** with
+   `skills/performance-optimizer/benchmark-checklist.md`: the claim,
+   the limiter, tuning parity, errors, repeat runs, and whether the
+   work happened.
+7. **Track the budget in CI.** A profile test that fails the build
    is a regression. A profile test that no one runs is a lie.
+
+For sustained climbing of one metric against a target, rather than
+a one-off fix, run `docs/shared/keep-or-revert-loop.md`.
+
 ## Continuation
 
 The chain halts on any test failure or budget regression. The next

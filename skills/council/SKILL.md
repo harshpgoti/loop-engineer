@@ -2,7 +2,7 @@
 name: council
 description: Convene a four-voice council for ambiguous decisions, tradeoffs, and go/no-go calls. Use when multiple valid paths exist and you need structured disagreement before choosing.
 metadata:
-  origin: Loop Engineer
+  origin: "Loop Engineer; adapted from pstack principle-exhaust-the-design-space (MIT, Lauren Tan)"
 ---
 # Council
 
@@ -30,9 +30,10 @@ Examples:
 
 | Instead of council | Use |
 | --- | --- |
+| A fork you can build or measure | spike mode in `skills/arena/SKILL.md`, or a measurement |
 | Verifying whether output is correct | `santa-method` |
-| Breaking a feature into implementation steps | `planner` |
-| Designing system architecture | `architect` |
+| Breaking a feature into implementation steps | `implementation-planner` |
+| Designing system architecture | `codebase-design`, recorded through `architecture-decision-records` |
 | Reviewing code for bugs or security | `code-reviewer` or `santa-method` |
 | Straight factual questions | just answer directly |
 | Obvious execution tasks | just do the task |
@@ -41,8 +42,6 @@ Examples:
 
 ### Anti-patterns
 
-- using council for code review
-- using council when the task is just implementation work
 - feeding the subagents the entire conversation transcript
 - hiding disagreement in the final verdict
 - persisting every decision as a note regardless of importance
@@ -151,9 +150,7 @@ You are both a participant and the synthesizer, so use these rules:
 
 ### 6. Present a compact verdict
 
-Emit the shape `## Output` defines, and keep it scannable on a phone screen. The raw
-positions stay visible above the verdict - a synthesis that hides what each voice
-actually said cannot be audited.
+Emit the shape `## Output` defines, and keep it scannable on a phone screen.
 
 Worked example, persistence rule and multi-round follow-up: `skills/council/references/details.md`.
 

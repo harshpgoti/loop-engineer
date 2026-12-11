@@ -202,6 +202,19 @@ The loop is the same whether the contribution is a 5-line fix or a
 If a contribution does not fit any of these, ask in `HANDOFF.md` first
 before writing.
 
+## Prompting the Chain
+
+State what to achieve and how to tell it is done; the skills supply the steps.
+
+- **Put in:** the goal; a done check that can pass or fail ("make it better"
+  is not one, nor is a time limit); the proof you want (command output, a
+  before and after number); what you already know (a symptom, a log, a repro
+  step); and the real constraints ("reproduce first", "no behaviour change",
+  "show me before you commit").
+- **Leave out:** the how, a hand-written list of skills or steps, and your
+  theory of the cause until the agent has restated the problem.
+- **Steer in one line:** restate the goal, or name the rule it missed.
+
 ## Where to Get Help
 
 - **`/doctor`** - run the runtime doctor; the chain's runtime health.
@@ -231,3 +244,5 @@ before writing.
    understand the responsibility matrix.
 9. Pick a small contribution from "Common First-Contribution Tasks"
    above. Ship it. Get a review. Repeat.
+
+Adapted from pstack/skills/poteto-help/references/prompting.md (pstack, MIT); see THIRD_PARTY_NOTICES.md.

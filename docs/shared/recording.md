@@ -26,3 +26,19 @@ An over-long claim is **refused**, with the instruction to move the reasoning in
 `--detail`. Do not work around the refusal by editing the file directly: a free-form
 append is exactly what let `DECISIONS.md` reach 225 KB, while `DOUBTS.md` - which has
 had a schema-shaped writer from the start - never did.
+
+A record that depends on, replaces, contradicts or builds on another names the relation:
+`relies_on`, `supersedes`, `refutes` or `extends`. Each relation carries a quoted basis,
+the words from either record that show the link. Write the relations as the first lines
+of `--detail`, one per line, and also pass `--supersedes` for a replaced decision so the
+inline `Supersedes:` line is written:
+
+```text
+relies_on: D-M-042 "assumes the single-tenant database chosen in D-M-042"
+refutes: E-M-118 "the cohort study behind E-M-118 was retracted in 2026"
+```
+
+Leave a relation out when you cannot quote its basis. To find what a reversed decision
+still holds up, search the archive: `grep -rn "relies_on: D-M-042" plan/archive/`.
+
+Adapted from gbrain/skills/citation-graph-ingest/SKILL.md (gbrain, MIT); see THIRD_PARTY_NOTICES.md.

@@ -41,10 +41,6 @@ A report listing each finding with:
 - The proposed change (delete / uninstall / comment-out).
 - The test that proves the change is safe.
 
-A list of findings, each with the file, line, category, severity, and
-proposed change. After each category is removed, the re-run of the
-static analysis tool reports zero for that category.
-
 ### Validation
 
 - **The test suite passes** after each removal.
@@ -66,11 +62,17 @@ static analysis tool reports zero for that category.
   is a hint that the type checker is wrong. Read before deleting.
 - **A cleaner that does not run the test suite.** A removal
   without a test is a guess; the test is the only proof.
-- **A cleaner that deletes category at a time.** Mixing
-  categories hides the effect; per-category commits expose the
-  cause.
+- **A cleaner that removes several categories at once.** Mixing
+  categories hides which removal broke the build; one category per
+  commit exposes the cause.
 
 ### Stop conditions and rollback
+
+Stop when a test fails after a removal, when the tool flags code reached only through
+reflection, dynamic imports, config or a published package's exports, or when the lock
+file and the manifest disagree. Rollback: revert that category's removal - code and lock
+file together - and re-run the suite and the tool. Recovery: move the finding that broke
+the build to RISKY, record why, and continue with the next category.
 
 ## Approval Criteria (E5)
 
@@ -118,6 +120,7 @@ code needs a test that proves it is unreachable before deletion.
    removal was wrong; revert and try again.
 5. **Commit per category** with a message that names the tool
    (`chore(deps): prune via depcheck` not `chore: cleanup`).
+
 ## Continuation
 
 The chain halts on any test failure. The next `/code-reviewer` or

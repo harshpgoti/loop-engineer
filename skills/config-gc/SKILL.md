@@ -1,6 +1,8 @@
 ---
 name: config-gc
 description: "Find configuration nothing references any more - env vars, feature flags, build settings, dependency entries - and report what can be deleted."
+metadata:
+  origin: "Loop Engineer; adapted from pstack poteto-mode worktree-cleanup playbook (MIT, Lauren Tan)"
 ---
 
 # Config GC
@@ -77,6 +79,9 @@ deletion is a separate task in `TASKS.yml`. The deletion:
 
 A dead key that breaks tests is **not** dead; the report is wrong, not
 the code. The key is live; the skill that flagged it is the bug.
+
+A keep-list the user pins wins over the scanner's dead bucket. Pause, and
+show the diff, when the working tree has uncommitted changes.
 
 ## Failure modes
 

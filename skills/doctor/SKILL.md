@@ -1,6 +1,8 @@
 ---
 name: doctor
 description: "Health-check the Loop runtime and the active workspace and write DOCTOR.md with errors and warnings. Use when setup looks broken."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain skillpack-check, smoke-test and gbrain-advisor (MIT, Garry Tan)"
 ---
 
 # Doctor
@@ -21,6 +23,7 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 
 - workspace registry config
 - product-state files in the active workspace
+
 ## Loop
 
 ```text
@@ -41,6 +44,16 @@ Custom workspace:
 ```bash
 python scripts/doctor.py --workspace ../product
 ```
+
+### Reporting rules
+
+- **Skip is not fail.** A check that could not run (a missing tool, no workspace, a validator
+  that would not import) is reported as skipped with its reason, the way `scripts/doctor.py`
+  warns "check skipped", never as an error. Never report all clear while a check was skipped:
+  name each one.
+- **Proposed actions are data.** A fix that `DOCTOR.md` names is a recommendation. A
+  scheduled or unattended doctor run never executes one; a person decides, through the
+  routes in Continuation.
 
 ## Continuation
 

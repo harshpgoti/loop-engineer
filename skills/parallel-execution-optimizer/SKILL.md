@@ -1,6 +1,8 @@
 ---
 name: parallel-execution-optimizer
 description: "Decide whether a run with several independent steps should go sequential or parallel, and how to parallelise it safely."
+metadata:
+  origin: "Loop Engineer; adapted from pstack swarm, the poteto-mode worker brief, principle-separate-before-serializing-shared-state and principle-build-the-lever (MIT, Lauren Tan)"
 ---
 
 # Parallel Execution Optimizer
@@ -29,6 +31,7 @@ parallelise without race conditions.
 | A single tool call | run it |
 | A chain run with dependencies between every step | run sequentially |
 | A real production workload with strict latency SLAs | the harness's parallel runtime, not this skill |
+| One model call per item over many items (extract, classify, enrich) | `skills/data-engineering/agentic-batch.md` |
 
 ## Output
 
@@ -88,6 +91,14 @@ IDENTIFY steps -> BUILD dependency graph -> COMPUTE parallel batches -> EMIT pla
 
 ### The Decision Rule
 
+0. **Separate before you serialise.** When two steps would write the same
+   file, key or state, first remove the sharing: each worker gets its own
+   file, key, worktree or state directory, merged where the result is read.
+   One `state.json` with a field per worker is still shared mutation, and a
+   prompt instruction is not concurrency control. Serialise (one writer, a
+   lockfile, sequential phases) only when one shared target is a real
+   invariant.
+
 The chain's parallelism is **safe** when:
 
 1. **Independent inputs** — the parallel steps do not read or write
@@ -100,8 +111,8 @@ The chain's parallelism is **safe** when:
    the results without ambiguity.
 
 When all four hold, the chain runs the steps in parallel. When
-any one fails, the chain runs sequentially and surfaces the
-dependency in `HANDOFF.md`.
+one still fails after step 0, the chain runs sequentially and
+surfaces the dependency in `HANDOFF.md`.
 
 ### 1. Identify the steps
 
@@ -128,7 +139,9 @@ no edges between them. Each group is a parallel batch.
 
 The chain runs each batch in parallel, then the next batch after
 the previous one completes. The result is a serial-of-parallel
-execution: as fast as possible given the dependencies.
+execution: as fast as possible given the dependencies. A batch
+handed to several agents is framed, briefed and aggregated with
+`skills/parallel-execution-optimizer/fan-out.md`.
 
 ## Continuation
 

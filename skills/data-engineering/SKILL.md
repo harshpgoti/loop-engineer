@@ -1,6 +1,8 @@
 ---
 name: data-engineering
 description: Designs and validates data models, migrations, pipelines, quality controls, lineage, retention, and tenant-safe access. Use when work changes stored, transformed, imported, exported, or analytical data.
+metadata:
+  origin: "Loop Engineer; adapted from gbrain bulk-ingestion, data-research, two-tier-extraction, schema-unify and minion-orchestrator (MIT, Garry Tan)"
 ---
 
 # Data Engineering
@@ -70,6 +72,7 @@ LLM reviewer will reach for; in this codebase or stage, it is almost always wron
 ### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+
 ## Required Reads
 
 1. `AGENTS.md`
@@ -89,6 +92,10 @@ READ schema + migrations + pipeline -> STATE source, owner, classification, sche
 4. Preserve lineage from source through transformations to every consumer.
 5. Scope tenant-owned access on the server and test cross-tenant denial.
 6. Use synthetic or de-identified fixtures; keep sensitive data out of tests and prompts.
+7. For a model run over many items, or a reshape of stored records, follow
+   `skills/data-engineering/agentic-batch.md`: an approved USD cap, a 5-10 item trial, a ramp,
+   status read from disk, and a privacy wall before any model call.
+
 ## Continuation
 
 A migration is forward-only in production; expand-contract is the

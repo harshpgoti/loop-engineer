@@ -1,6 +1,8 @@
 ---
 name: type-design-analyzer
 description: "Score type design on encapsulation, invariant expression, usefulness and enforcement, in review or before a public API change. Read-only."
+metadata:
+  origin: "Loop Engineer; adapted from pstack principle-type-system-discipline and typescript-best-practices (MIT, Lauren Tan)"
 ---
 
 # Type Design Analyzer
@@ -119,13 +121,14 @@ READ the type and its callers -> SCORE each of 4 axes (Encapsulation, Invariant 
 | Axis | Question | What to look for |
 |---|---|---|
 | **Encapsulation** | Are the fields private? Are the invariants enforced? | Public fields; getters that return mutable state; no constructor validation. |
-| **Invariant Expression** | Do the types make the invariant obvious? | `string` for an enum, `int` for a state, `Optional[T]` for a required value. |
+| **Invariant Expression** | Do the types make the invariant obvious? | `string` for an enum, `int` for a state, `Optional[T]` for a required value; a union or enum handled with no exhaustiveness check (`never`, `assertNever`, an exhaustive `match`). |
 | **Usefulness** | Do the operations do what the type is for? | A `User` type with no `login` method; a `Money` type with no `add`. |
-| **Enforcement** | Are the types enforced at runtime? | Type assertions in the constructor; `NewType` for distinct types; branded types for IDs. |
+| **Enforcement** | Are the types enforced at runtime? | Type assertions in the constructor; `NewType` for distinct types; branded types for IDs. Flag external data (JSON, env, rows, RPC payloads) used before a parse function returns the typed model, and a hand-written type parallel to a schema that owns the shape: derive or generate it (`contract-first`). |
 
 Each axis is scored 0-3. The total is 0-12. A total of 0-4 is a finding
 ("the type does not earn its keep"); 5-8 is acceptable; 9-12 is
-excellent.
+excellent. TypeScript remedies for each axis, with examples:
+`skills/type-design-analyzer/typescript-patterns.md`.
 
 1. **Identify the type** under review. A single class, struct, or
    interface.

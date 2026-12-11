@@ -40,10 +40,7 @@ class SupervisorController:
 
     @staticmethod
     def _alive(pid: int) -> bool:
-        try:
-            os.kill(pid, 0); return pid > 0
-        except OSError:
-            return False
+        return ExecutionRuntime._pid_alive(pid)
 
     def status(self) -> dict:
         if not self.state_path.exists():

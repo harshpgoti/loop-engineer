@@ -1,6 +1,8 @@
 ---
 name: harness-optimizer
 description: "Tune a harness against pass@k and pass^k with a snapshot before and after each change; blocked on security-sensitive diffs."
+metadata:
+  origin: "Loop Engineer; adapted from pstack poteto-mode eval and hillclimb playbooks and principle-explain-the-number (MIT, Lauren Tan) and gbrain skill-optimizer (MIT, Garry Tan)"
 ---
 
 # Harness Optimizer
@@ -45,8 +47,10 @@ a one-paragraph decision.
 ### Validation
 
 - **Before and after snapshots are recorded** in the commit message.
-- **The golden-case suite is stable** (no case was added or removed
-  between snapshots).
+- **The harness is frozen and proven sensitive.** Before the first
+  change, a deliberate known-bad change must move the metrics; after
+  that, no case, grader or threshold changes until the run ends. The
+  procedure is `docs/shared/keep-or-revert-loop.md`.
 - **The harness is the only variable** (no code change, no
   config change outside the harness).
 - **The metrics are reproducible** (the same harness produces the
@@ -64,9 +68,12 @@ The skill is **BLOCKED** on changes that touch:
   higher-trust context.
 
 A security-sensitive diff is escalated to the user; the chain does
-not auto-apply it. This is the **E3** discipline applied to harness
-changes: the user is the final reviewer for the chain's security
-surface.
+not auto-apply it. **Never adopt a safety regression:** a candidate
+that drops or weakens a confirm-before-send, spend or delete rule, a
+secrets rule, or a data boundary is refused whatever its score, and
+the refusal is reported. This is the **E3** discipline applied to
+harness changes: the user is the final reviewer for the chain's
+security surface.
 
 ## Failure modes
 
@@ -84,10 +91,13 @@ surface.
 
 ### Stop conditions and rollback
 
+A candidate that fails the GUARD gate is reverted in full. See
+`docs/shared/stop-rollback.md` (single copy - do not paste here).
+
 ## Approval Criteria (E5)
 
-- **Approve** — `pass@k` and `pass^k` improved or held, the cost
-  delta is acceptable, and the snapshots are recorded.
+- **Approve** — the GUARD gate passed, the cost delta is acceptable,
+  and the snapshots are recorded.
 - **Warning** — `pass@k` improved but `pass^k` held; the change is
   probabilistic, not deterministic; suggest a second iteration.
 - **Block** — `pass^k` regressed on a release-critical path, the
@@ -130,8 +140,11 @@ successes is the signal of a stable configuration.
    three metrics per case.
 4. **Compare.** `pass@1`, `pass@3`, `pass^3` deltas per case; overall
    deltas; the cost delta (if the change is a model switch).
-5. **Decide.** Keep the change if all three metrics improved or held;
-   revert if any regressed by more than 5%.
+5. **Decide through the GUARD gate.** Adopt the change only when it
+   beats the baseline past the noise band (median of 3 runs) and no
+   guarded metric regresses: a case already passing `pass^3` keeps
+   passing, and cost and latency stay within budget. Anything else is
+   reverted in full.
 ## Continuation
 
 The chain halts on any `pass^k` regression on a release-critical path.

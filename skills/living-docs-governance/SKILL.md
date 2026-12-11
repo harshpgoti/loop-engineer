@@ -1,6 +1,8 @@
 ---
 name: living-docs-governance
 description: "Detect drift between documentation (CLAUDE.md, ADRs, READMEs, API specs, runbooks) and the code it describes. Use when docs feel stale or an audit flags drift."
+metadata:
+  origin: "Loop Engineer; adapted from pstack maintain-verification-skill and maintain-formal-verification-skill (MIT, Lauren Tan)"
 ---
 
 # Living Docs Governance
@@ -25,6 +27,7 @@ drift visible so a human (or a `/docs` pass) can act on it.
 - To tune `AGENTS.md` or `CONTEXT.md` against what agents actually used: `loop probe`
   reports instruction lines no traced session touched, and folders agents read file by
   file with no context line naming them.
+- A contract test, golden case or eval suite has drifted: `skills/living-docs-governance/verification-drift.md`.
 
 ### When not to use
 

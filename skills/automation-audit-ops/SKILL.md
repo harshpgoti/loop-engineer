@@ -1,6 +1,8 @@
 ---
 name: automation-audit-ops
 description: "Audit every automation the chain runs - CI workflows, scheduled jobs, hooks, scripts - for dead, broken or unowned entries."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain cron-scheduler, cron-via-minions and the cron-schedule guide (MIT, Garry Tan)"
 ---
 
 # Automation Audit Ops
@@ -33,11 +35,8 @@ silently). The audit surfaces dead, broken, or unowned automations.
 
 ## Output
 
-A single Markdown report with the four categories and a per-automation
-list. The chain does not auto-fix; the audit is read-only.
-
-A single Markdown report with the four categories and a per-automation
-list. The report is read-only; the maintainer triages.
+A single Markdown report with the four categories, a per-automation
+list and the schedule findings. The audit is read-only; the maintainer triages.
 ## Failure modes
 
 ### Anti-patterns
@@ -59,7 +58,8 @@ list. The report is read-only; the maintainer triages.
 
 1. `AGENTS.md`
 2. `scripts/automation_audit.py`
-3. the LE app's manifests, hooks, harnesses, scripts, and CI
+3. `plan/SCHEDULES.json`, `loop schedule check`, `loop schedule list`, `loop runs`
+4. the LE app's manifests, hooks, harnesses, scripts, and CI
 
 ## Loop
 
@@ -80,6 +80,7 @@ WALK the LE app's automation surface -> CLASSIFY each automation (healthy / stal
 | `docs/UPGRADE.md` and similar | upgrade paths reference current code, not deprecated scripts |
 | `templates/` | all templates are referenced by at least one command or skill |
 | GitHub Actions / `.github/workflows/` | all referenced scripts exist; all secrets are declared |
+| `plan/SCHEDULES.json` and every host schedule | the schedule checks in step 2 |
 
 ### 1. Run the audit
 
@@ -89,7 +90,36 @@ python scripts/automation_audit.py --root <le-app> --out plan/AUTOMATION_AUDIT.m
 
 The script walks the sources above and emits a Markdown report.
 
-### 2. Triage the report
+### 2. Audit the schedules
+
+The script does not read schedules; check them yourself. For every job in
+`plan/SCHEDULES.json` and every schedule installed on a host (crontab, systemd, launchd,
+Windows Task Scheduler, `on: schedule` workflows, Claude `/loop` or cloud tasks), each
+failed check is a finding:
+
+- **Thin prompt.** The host entry runs `loop run <job>`; the runner builds the prompt, which
+  points at its run brief (`.loop/run-brief/`). A long hand-written host prompt is a finding.
+- **Push triggers.** For a job pushing from github-actions, every push-triggered workflow
+  ignores `loop/auto/**` or holds no secret (`loop schedule check` warns).
+- **Staggered.** At most 1 job per 5-minute slot. `loop schedule check` enforces this for
+  enabled jobs; check host-only entries yourself.
+- **Notify.** `notify` is `none`, the only value the spec accepts.
+- **Idempotent.** A second run of one slot does no work twice (`loop run` locks each slot and
+  skips one already delivered); long work checkpoints and resumes.
+- **Dated report.** Every run leaves `.loop/runs/<job>/<slot>/REPORT.md`.
+- **Exit codes checked.** No `2>/dev/null` and no `|| true` around the run.
+- **No secrets in logs.** No env dump, no `set -x`, no credential value in a log or report.
+- **Owner.** Each job names an owner role (a role, not a person); the spec has no owner key,
+  so the report records it.
+- **Deadman.** No run without a report: `loop runs` lists a started run with no `run.json`,
+  older than its budget plus 15 minutes, as lost.
+- **Breakers reviewed.** No tripped breaker in `loop schedule list` left unreviewed.
+- **Declared.** No host schedule missing from `plan/SCHEDULES.json`.
+- **Runtime present.** No schedule on a host without the Loop runtime and its guard hook.
+
+The audit reports. Enabling, fixing or removing a schedule is the user's step.
+
+### 3. Triage the report
 
 The report's structure is:
 
@@ -102,16 +132,17 @@ The report's structure is:
 
 The report is a list, not a verdict. The maintainer triages.
 
-### 3. Take action
+### 4. Take action
 
 - **Stale** — remove the stale automation, or fix the reference.
-- **Unowned** — assign an owner; the next round of the audit will
-  expect a `owner: <name>` field.
+- **Unowned** — the maintainer names an owner role (never a person's
+  name); the next audit report records it. `plan/SCHEDULES.json` has no
+  owner key, and an unknown key fails `loop schedule check`.
 - **Risky** — rotate the secret, update the API version, or add a
   fallback.
 
 ## Continuation
 
 Stale or risky automations become Stop Conditions in the next release
-check. Unowned automations require the maintainer to assign an owner
-before the next audit.
+check. Unowned automations need an owner role from the maintainer before
+the next audit.

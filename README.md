@@ -80,7 +80,7 @@ skills made tasks worse ([SkillsBench](https://arxiv.org/abs/2602.12670)).
 | Tier | What it is | How it loads |
 |---|---|---|
 | **Core** (38) | Entry points and the skills most runs need | Listed in every harness with its description |
-| **Library** (90) | Everything else, none removed | A phase file names it; the session manifest matches its signals against your words and the active task; or `loop skills find "<need>"` |
+| **Library** (94) | Everything else, none removed | A phase file names it; the session manifest matches its signals against your words and the active task; or `loop skills find "<need>"` |
 
 `manifests/skill_triggers.json` holds the split and the signals. Each harness gets the
 cheapest install it supports: Claude Code hides library descriptions and keeps `/name`
@@ -304,9 +304,19 @@ it, and deploy-prep always comes before deploy. Deploy is offered when
 `DEPLOYMENT_PLAN.md` names a provider and an environment, or when you say ship it ("don't
 deploy" skips it); either way it stops once for your approval, and prod only when you name
 it. "continue" resumes the chain in a later session but never counts as that approval.
-Words that match nothing get a menu: answer with a recipe name. The stage comments above
-assume a folder with code; in an empty folder a chain that builds gets a plan stage
-first. Ask to see the route first and the agent shows it with
+Words that match nothing get a menu: answer with a recipe name. A schedule phrase ("every
+night", "while I sleep", "overnight,") sets up a scheduled job only beside something Loop
+runs, such as tests, evals, triage, checks, CI, PRs, reviewing code or the plan's next
+tasks ("overnight, build the next three tasks"). The job then wins over doing that work
+now: "every night review the code" sets up a job, unless the schedule is negated ("don't
+schedule it, just review the code every night" reviews now). Otherwise the rest of the
+request picks the chain ("while I sleep, refactor the parser" refactors), and a bare
+"every night" gets the menu. With a named skill, as in "every morning /blast-radius", the
+skill runs now and the route adds `also matched: automation`, so the agent asks which you
+meant. "don't stop until the tests pass" runs fix-bug until they pass. Asking what a change
+could break ("what could this change break") reviews it with blast-radius loaded; a plain
+"what could this break?" is answered as a question. The stage comments above assume a
+folder with code; in an empty folder a chain that builds gets a plan stage first. Ask to see the route first and the agent shows it with
 `loop skills chain --text "<your words>"`, a dry run.
 
 ### Ask, revise, unblock
@@ -406,7 +416,7 @@ change to agent behaviour - a prompt, a model, a tool definition - which unit te
 /lint      # run the project's linter
 /test      # run the project's test suite
 /format    # format the project
-/commit    # stage and commit with a conventional-commits message
+/commit    # commit only the paths you name (--path), with a conventional-commits message
 ```
 
 ### Docs, retrieval & orchestration
@@ -534,7 +544,8 @@ Details: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 /migrate-import       # import another tool's data after setup; add --scan to classify arbitrary files by content
 /upgrade-loop-engineer  # update tool files without touching product data
 /config-gc            # walk the workspace for env vars / flags / config entries no longer referenced
-/automation-audit-ops # audit every automation (CI, hooks, scripts) for stale, unowned, or risky ones
+/automation-audit-ops # audit every automation (CI, hooks, scripts, schedules) for stale, unowned, or risky ones
+/continuous-agent-loop  # run one chain unattended to a done predicate, or set up a scheduled job (loop schedule, loop run)
 /codehealth-mcp       # code-health snapshot: lint debt, coverage, churn, dep freshness, doc coverage
 ```
 
@@ -579,13 +590,18 @@ loop probe                     # which context-file lines agents actually use, f
 /memory-review        # memory curation only (normally inside session-end)
 ```
 
-Full, current list: `loop skill-list`. Find one for a need: `loop skills find "<need>"`.
+Full, current list: `loop skills list`. Find one for a need: `loop skills find "<need>"`.
 
-For recurring Cursor work:
+For recurring Cursor work inside an open session:
 
 ```text
 /loop 2h /loop-engine
 ```
+
+For runs with no session open (nightly tests, issue triage, a morning brief), use
+`/continuous-agent-loop`: jobs live in `plan/SCHEDULES.json`, every run enters through
+`loop run <job>` under a budget, a breaker and a guard hook, and anything irreversible is
+parked for your approval (`loop pending list`). Details: [`docs/LOOP_SCHEDULE.md`](docs/LOOP_SCHEDULE.md).
 
 ## Cross-Tool Adapters
 
@@ -642,6 +658,20 @@ the phase that needs one reads it.
 | [`tdd`](skills/tdd/SKILL.md) | Writing or reviewing tests | Which seam to test at, and the three ways a test ends up proving nothing |
 | [`code-reviewer`](skills/code-reviewer/SKILL.md) | After code edits | Spec and Standards as separate axes, plus a twelve-smell baseline |
 | [`diagnose-loop`](skills/diagnose-loop/SKILL.md) | A bug the diff does not explain | A feedback loop that goes red before any theory is allowed |
+
+Six more library skills the work chain loads by stage or by the words of the request. None is
+a slash command of its own; to run one directly, write its name with a leading slash inside a
+`/loop-engine` request and the chain runs it as a named chain, then test and review. The
+exception is fact-check, which has its own direct route: it runs only the fact-check stage.
+
+| Skill | When it loads | What it settles |
+|-------|---------------|-----------------|
+| [`issue-triage`](skills/issue-triage/SKILL.md) | "triage this bug report", or "triage and fix" (the `issue-triage` recipe, also the `nightly-triage` job) | A verdict per report, deduped against the tracker; a ticket drafted only for a clear new bug. It never deploys: on "ship it" the `- Request:` line says to run `/deploy` after |
+| [`blast-radius`](skills/blast-radius/SKILL.md) | Review, when the request asks what a change could break | What depends on the change beyond its diff, proved by running real code |
+| [`fact-check`](skills/fact-check/SKILL.md) | "fact check the deck", or "verify the claims" during research | Each factual claim graded against primary sources, passed or blocked |
+| [`arena`](skills/arena/SKILL.md) | "prototype both", "best of n" at a design fork; asks consent first | Variants judged on a rubric written before any is built |
+| [`app-driver`](skills/app-driver/SKILL.md) | Test stage, when the request says "drive the app", "user journey" or "e2e harness" | A proven harness that drives user journeys and captures evidence |
+| [`reframe`](skills/reframe/SKILL.md) | Research or a question, on "what is this called", "expert terms" or "sharpen this prompt" | The field's expert terms, neighbouring fields and a sharper prompt, with verified links |
 
 The bar `tdd` adds to "tests required" is mostly about the **tautological test** - where the
 expected value is computed the way the code computes it, so the test passes by construction and

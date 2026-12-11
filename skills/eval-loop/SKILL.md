@@ -1,6 +1,8 @@
 ---
 name: eval-loop
 description: "Score the golden cases, record the run, compare it with the last one, and let the failure pattern pick what to build next."
+metadata:
+  origin: "Loop Engineer; adapted from pstack poteto-mode eval playbook and principle-explain-the-number (MIT, Lauren Tan)"
 ---
 
 # Eval Loop
@@ -34,14 +36,8 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 2. `plan/SESSION_MANIFEST.md` → the `## Evals` block when present
 3. `plan/EVAL_ANALYSIS.md` (previous run's failures, grouped)
 4. `agent/AGENT_ARCHITECTURE.md` → eval plan
-5. The failing cases only - not every case file
+5. The failing cases only, in `agent/evals/` - not every case file
 
-6. `plan/SESSION_MANIFEST.md` - the **`## Evals`** block when present
-7. `plan/EVAL_ANALYSIS.md` - what failed last run, grouped
-8. `agent/AGENT_ARCHITECTURE.md` → eval plan
-9. The failing cases themselves, in `agent/evals/`
-
-Do not read every case file. Read the failing ones.
 ## Loop
 
 ```text
@@ -58,9 +54,10 @@ SESSION-START -> SCORE CASES -> RECORD RUN -> COMPARE -> ANALYSE -> DECIDE ONE T
   reviewability both run in that direction.
 - **Report, never auto-act.** A regression is surfaced with the cases that broke; it
   rolls nothing back and edits no plan.
-- **Do not tune the threshold to make the gate pass.** If the bar is wrong, argue for
+- **Never tune a threshold to make the gate pass.** If the bar is wrong, argue for
   the new bar in `DECISIONS.md` and record why.
-- **Do not delete a failing case** to raise the score. Mark it, explain it, or fix it.
+- **Never delete or weaken a golden case** - loosen its expectation, downgrade its
+  kind - to raise the score. Mark it, explain it, or fix it.
 
 ### Script
 
@@ -77,14 +74,10 @@ under `agent/evals/` is a suite - keep whatever domain fields the product needs.
 A **regression blocks build work** the same way a failing test does. Fix it in the
 session that caused it.
 
-### The loop
-
-```text
-SCORE THE CASES -> RECORD THE RUN -> COMPARE -> ANALYSE THE FAILURES -> DECIDE ONE THING -> BUILD IT
-```
-
 A regression traced to the harness itself - a model, prompt, or tool configuration change -
 routes to `skills/harness-optimizer/SKILL.md`: pass@k and pass^k, snapshot before and after.
+Climbing the score over many attempts follows `docs/shared/keep-or-revert-loop.md`: one
+change per attempt, kept only past the noise with the gate green.
 
 ### Scoring a case
 
@@ -100,8 +93,7 @@ Most cases people reach for a judge on are deterministic once the expectation is
 stated precisely. `must_refuse_workflows` is a set membership test, not an opinion.
 
 **A failing `judge` or `human` verdict must record why.** The harness rejects one
-that does not. A verdict with no reasoning cannot be argued with later, and it will
-be argued with - by you, in a month, when the score moves.
+that does not: a verdict with no reasoning cannot be argued with later.
 
 Record results as `{"case-id": {"pass": true|false, "kind": ..., "why": ...}}`.
 
@@ -109,6 +101,10 @@ Record results as `{"case-id": {"pass": true|false, "kind": ..., "why": ...}}`.
 
 The number is not the point. **The pattern is.**
 
+- **A gap must hold before it picks the build.** Check that every run did the task (no
+  errors, no skipped or cached work), then rerun: a score move or a failure cluster picks
+  the next build only when it holds across repeated runs and exceeds the run-to-run
+  spread. Inside the noise it is `inconclusive`: say so and build nothing on it.
 - **Anything regressed** - that is a defect in the change, not a flaky suite, until
   shown otherwise. Fix it before building further; a regression you build on top of
   becomes two problems.
@@ -138,8 +134,7 @@ An eval gate is satisfied by a **recorded run**, not by a claim in prose:
 - score at or above the threshold (default 90%)
 
 Below either, the gate stays blocked and `loop eval` says which. Never mark an eval
-gate passed because the work "looks done" - that is exactly the thing evals exist to
-replace.
+gate passed because the work "looks done".
 
 ## Continuation
 

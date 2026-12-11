@@ -1,6 +1,8 @@
 ---
 name: competitive-platform-analysis
 description: "Map direct, indirect, and substitute competitors, then surface wedges and positioning. Use during early planning, before a pivot, or alongside the technical view."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain strategic-reading, perplexity-research and enrich (MIT, Garry Tan)"
 ---
 
 # Competitive Platform Analysis
@@ -20,7 +22,10 @@ Every claim is cited; no claim is unsourced.
 - When the user asks "who are our competitors" or "what's our
   positioning" or "are we different from X."
 - As a periodic maintenance signal: a quarterly competitive review
-  to catch new entrants.
+  to catch new entrants. Run it as a delta refresh (below).
+- To read one source (a book, a case study, a competitor's filing, a
+  postmortem) through one named problem, follow
+  `skills/competitive-platform-analysis/lens-reading.md`.
 
 ### When not to use
 
@@ -129,6 +134,31 @@ The table is in `plan/COMPETITIVE.md`.
 A one-paragraph positioning statement that names the user, the
 job, the alternative, and the advantage. The positioning drives
 every downstream decision (marketing, sales, product).
+
+### Delta refresh
+
+For the quarterly review, or whenever `plan/COMPETITIVE.md` exists:
+
+1. State the baseline: what the map and `EVIDENCE_LOG.md` already
+   say, and the date of the newest entry.
+2. Search only for what changed since that date. Queries carry
+   public names only, never private plans or metrics.
+3. Report under New developments, Confirming signals,
+   Contradictions, Recommended updates (proposed, not yet written)
+   and Citations, each item dated.
+4. A fetch that failed (an HTTP error, a timeout, a block) is
+   reported as failed, with its status. It is never "no news".
+
+### Company enrichment
+
+Company facts only: product, pricing, stage, funding, headcount,
+recent news. Spend effort by layer: direct competitors in depth,
+substitutes lightly. Send what you already know so a search returns
+only the delta, and keep the link and date of every fact. When two
+companies share a name, skip and flag rather than merge. Never
+overwrite a human-written assessment. No people enrichment: no
+profiles, career histories or contact details of individuals. Use
+free public sources; no paid data API.
 
 ## Continuation
 

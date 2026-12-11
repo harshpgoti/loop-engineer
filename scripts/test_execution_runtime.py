@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import subprocess
 import json
+import re
 import sys
 import tempfile
 import time
@@ -11,6 +12,7 @@ from pathlib import Path
 
 from execution_runtime import ExecutionRuntime, ExecutionError
 from execution_supervisor import SupervisorController
+from pending_writes import approve_action
 
 
 def git(root: Path, *args: str) -> str:
@@ -204,9 +206,15 @@ class ExecutionRuntimeContract(unittest.TestCase):
         git(worktree, "commit", "-am", "ship")
         validation = self.runtime.start_validation(delivery["run_id"], "reviewer")
         self.runtime.submit_validation(validation["run_id"], "pass", "pass", "pass")
-        with self.assertRaisesRegex(ExecutionError, "approval token"):
+        before = git(self.repo, "rev-parse", "HEAD")
+        with self.assertRaisesRegex(ExecutionError, r"needs a person's approval: loop pending approve act-[0-9a-f]{12}") as parked:
             self.runtime.merge_local(delivery["run_id"], "master", approval="no")
-        head = self.runtime.merge_local(delivery["run_id"], "master", approval=f"approve:{delivery['run_id']}")
+        action_id = re.search(r"act-[0-9a-f]{12}", str(parked.exception)).group(0)
+        with self.assertRaisesRegex(ExecutionError, "no longer accepted"):
+            self.runtime.merge_local(delivery["run_id"], "master", approval=f"approve:{delivery['run_id']}")
+        self.assertEqual(before, git(self.repo, "rev-parse", "HEAD"))
+        approve_action(self.data, action_id)
+        head = self.runtime.merge_local(delivery["run_id"], "master", approval=action_id)
         self.assertEqual(head, git(self.repo, "rev-parse", "HEAD"))
         tasks = self.data / "TASKS.yml"
         gates = self.data / "GATES.yml"

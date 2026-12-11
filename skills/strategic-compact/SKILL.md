@@ -1,6 +1,8 @@
 ---
 name: strategic-compact
 description: "Propose compaction at a phase boundary rather than a token threshold, choosing what to keep from what the session used."
+metadata:
+  origin: "Loop Engineer; adapted from pstack principle-guard-the-context-window (MIT, Lauren Tan)"
 ---
 
 # Strategic Compact
@@ -12,6 +14,9 @@ indiscriminate; it loses the recent reasoning that matters most. The
 strategic version proposes a compact at a **phase boundary** where the
 prior phase's work is durable on disk and the new phase needs a fresh
 working set.
+
+**Prevent before you compact:** send bulk reads and large tool output to a
+subagent that returns a summary with paths, never the raw payload.
 
 ## When to use
 

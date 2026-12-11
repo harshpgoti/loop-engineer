@@ -68,24 +68,23 @@ Use mcp__memory__add_observations for new facts about known entities
 
 ### 2. Scheduled Operations (Crons)
 
-Use agent harness's scheduled tasks to create recurring agent operations.
+Recurring operations are jobs in `plan/SCHEDULES.json`, owned by
+`skills/continuous-agent-loop/SKILL.md`. Never create them by hand with a cron line or a
+scheduled-task tool.
 
-**Setting up a cron:**
-
-```
-# Via MCP tool
-mcp__scheduled-tasks__create_scheduled_task({
-  name: "daily-pr-review",
-  schedule: "0 9 * * 1-5",  # 9 AM weekdays
-  prompt: "Review all open PRs in the workspace repo. For each: check CI status, review changes, flag issues. Post summary to memory.",
-  project_dir: "/path/to/repo"
-})
-
-# Via the host agent's programmatic mode
-echo "Review open PRs and summarize" | <agent> -p --project /path/to/repo
+```bash
+loop schedule init                      # the spec, every job disabled; ignores .loop/* except dev_config.json
+loop schedule check                     # fails closed on a bad key, budget or stop_at
+loop run daily-pr-review --dry-run      # what a run would do; nothing starts
+loop schedule render --host <host> daily-pr-review   # prints the host entry; installs nothing
 ```
 
-**Useful cron patterns:**
+The host only fires `loop run <job>`. The OS scheduler, GitHub Actions, a Claude cloud task,
+or a scheduled-tasks MCP server when the user opts into one: each is a trigger, never the
+place the prompt, budget or permissions live. A scheduled-tasks MCP server is not a render
+host, so its entry is set up by hand with the same one-line command.
+
+**Useful schedule patterns** (UTC unless the job sets `timezone`):
 
 | Pattern | Schedule | Use Case |
 |---------|----------|----------|
@@ -93,14 +92,13 @@ echo "Review open PRs and summarize" | <agent> -p --project /path/to/repo
 | Weekly review | `0 10 * * 1` | Code quality metrics, test coverage |
 | Hourly monitor | `0 * * * *` | Production health, error rate checks |
 | Nightly build | `0 2 * * *` | Run full test suite, security scan |
-| Pre-meeting | `*/30 * * * *` | Prepare context for upcoming meetings |
 <!-- 2-scheduled-operations-crons -->
 
 ### Loop Engineer Building Blocks
 
 | Capability | Loop Engineer Equivalent | How |
 |------------|---------------|----|
-| Scheduled dispatch | agent harness dispatch + crons | Scheduled tasks trigger agent sessions |
+| Scheduled dispatch | `loop schedule` + `loop run` | A host scheduler fires `loop run <job>`, which runs the session under its budget and guard |
 | Memory System | session management + memory | Built-in persistence + knowledge graph |
 | Tool Registry | MCP servers | Dynamically loaded tool providers |
 | Orchestration | Loop Engineer skills + agents | Skill definitions direct agent behavior |

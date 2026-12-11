@@ -2,7 +2,7 @@
 name: team-agent-orchestration
 description: "Coordinate an agent squad with work items, ownership, a Kanban board, merge gates and control-pane handoffs."
 metadata:
-  origin: Loop Engineer
+  origin: "Loop Engineer; adapted from pstack swarm and principle-separate-before-serializing-shared-state (MIT, Lauren Tan)"
 user-invocable: false
 ---
 
@@ -16,7 +16,7 @@ See `docs/shared/loop-engineer-integration.md` (single copy - do not paste here)
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-## When To Activate
+## When to use
 
 - The task spans multiple agents, tools, harnesses, branches, or worktrees.
 - The user mentions team orchestration, agent Kanban, squad, conductor, control pane, manager, or multi-agent work.
@@ -71,11 +71,20 @@ Each card should fit this schema:
 
 1. **Shape the board**: convert fuzzy ambition into work items with owners and merge gates.
 2. **Pick execution mode**: single-agent, dynamic workflow mode, dmux/tmux, worktree fan-out, or external desktop orchestrator.
-3. **Assign boundaries**: one owner per card, clear file scope, and no overlapping writes without an integrator.
-4. **Run agents**: each agent writes evidence and handoff notes, not just code.
+3. **Assign boundaries**: one owner per card, clear file scope, and no overlapping writes without an integrator. Separate before you serialise: each agent gets its own files, worktree and state directory, merged where they are read; one shared file with a field per agent is still shared mutation.
+4. **Run agents**: each agent writes evidence and handoff notes, not just code. One brief across many agents: `skills/parallel-execution-optimizer/fan-out.md`. An LLM batch over many items: `skills/data-engineering/agentic-batch.md`.
 5. **Review in sequence**: tests first, then diff review, then security/risk checks, then content/product polish.
 6. **Merge deliberately**: one integrator resolves conflicts and updates the control pane or status artifact.
 7. **Extract reusable skill**: if the card pattern repeats, promote it into `skills/`.
+
+### Dynamic workflow cards
+
+When a card needs dynamic workflow mode:
+
+- Put the task-local harness under the card owner.
+- Store inputs and outputs on the card.
+- Require an eval before moving from Running to Review.
+- Promote the harness to a shared skill only after repeat use.
 
 ## Control Pane Requirements
 
@@ -90,23 +99,6 @@ A useful control pane for team orchestration should show:
 
 Do not add more automation until the operator can answer: who owns this, what changed, what gate failed, and what can safely merge?
 
-## Dynamic Workflow Compatibility
-
-When a card needs dynamic workflow mode:
-
-- Put the task-local harness under the card owner.
-- Store inputs and outputs on the card.
-- Require an eval before moving from Running to Review.
-- Promote the harness to a shared skill only after repeat use.
-
-## Failure Modes To Watch
-
-- **Agent soup**: many agents running, no owner or merge gate.
-- **Invisible work**: useful output exists only in a chat transcript.
-- **Board theater**: a Kanban board exists but cards have no acceptance criteria.
-- **Overlapping writes**: parallel agents edit the same files without worktrees.
-- **No product artifact**: the process produces docs but no runnable or publishable surface.
-
 ## Output
 
 Finish each orchestration pass with:
@@ -118,6 +110,14 @@ Finish each orchestration pass with:
 - New shared skill candidates.
 
 ## Failure modes
+
+### Anti-patterns
+
+- **Agent soup**: many agents running, no owner or merge gate.
+- **Invisible work**: useful output exists only in a chat transcript.
+- **Board theater**: a Kanban board exists but cards have no acceptance criteria.
+- **Overlapping writes**: parallel agents edit the same files without worktrees.
+- **No product artifact**: the process produces docs but no runnable or publishable surface.
 
 ### Stop conditions and rollback
 

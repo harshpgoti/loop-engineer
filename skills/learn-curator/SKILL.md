@@ -1,6 +1,8 @@
 ---
 name: learn-curator
 description: "Curate repeated observations into doubts, decisions or CONTEXT.md conventions. A skill proposal also needs human approval and a measured eval uplift."
+metadata:
+  origin: "Loop Engineer; adapted from pstack bugbot-triage and reflect (MIT, Lauren Tan) and gbrain concept-synthesis, skillpack-harvest and maintain (MIT, Garry Tan)"
 ---
 
 # Learn Curator
@@ -72,7 +74,7 @@ internal review.
   recurs 3+ times is a config bug, not a learning.
 ## Related Skills
 
-`continuous-learning-v2` - the v2 model documentation; this skill is the runtime; `memory-review` - the consumer of the staged records; runs the actual promotion to `memories/MEMORY.md`; `recursive-decision-ledger` - the analogous skill for architecture decisions; this skill is for behavioural patterns; `continuous-learning-v2` - the v2 model documentation; this command is the runtime; `memory-review` - the consumer of the staged records; `recursive-decision-ledger` - the analogous skill for architecture decisions.
+`continuous-learning-v2` - the v2 model documentation; this skill is the runtime; `memory-review` - the consumer of the staged records; runs the actual promotion to `memories/MEMORY.md`; `recursive-decision-ledger` - the analogous skill for architecture decisions; this skill is for behavioural patterns.
 
 ## Required Reads
 
@@ -101,7 +103,9 @@ A candidate observation is eligible when **all** are true:
   points below having no skills at all (SkillsBench, arXiv:2602.12670).
 
 A candidate that fails the gate stays in `observations.jsonl` and is
-re-evaluated on the next curator run.
+re-evaluated on the next curator run. A candidate that passes is written up and
+filtered by `skills/learn-curator/promotion-rules.md` (record, six-month filter,
+Accepted/Rejected/Backlog, quotes, merges, privacy lint) before it is surfaced.
 
 ### 1. Read the observations
 

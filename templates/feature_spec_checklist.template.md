@@ -8,8 +8,11 @@ Quality gate before locking `feature-plan.md`. Run `/spec-checklist`.
 ## Completeness
 
 - [ ] Problem and users defined
+- [ ] Consumers named: end users, teams that call or import it, the next maintainer
 - [ ] In/out of scope explicit
+- [ ] Each requirement serves the core workflow; the rest is cut or deferred
 - [ ] Requirements have IDs and priority
+- [ ] Error and empty states specified for each user-facing step
 - [ ] Acceptance criteria testable
 - [ ] Non-functional requirements listed
 - [ ] Open questions in spec or clarifications.md

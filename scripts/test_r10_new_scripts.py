@@ -113,18 +113,26 @@ class DevCommandTests(unittest.TestCase):
                 self.assertEqual(1, rc)
                 self.assertIn("not in allowed types", buf.getvalue())
 
-                # Good message but no git repo
+                # Good message but no path named: nothing is staged (D18)
                 sys.argv = ["dev.py", "--workspace", str(tmp_path), "commit",
                             "--message", "feat(scripts): add /lint"]
                 buf = io.StringIO()
                 with redirect_stdout(buf):
                     rc = dev.main()
-                # 0 or 1 depending on whether the workspace happens to be a git repo
-                # (the validation passed; the git call is what fails next)
-                # Validation passed (script reached git add -A); we cannot
-                # actually commit in a temp dir, so the test passes if git add
-                # was attempted.
-                self.assertIn("$ git add -A", buf.getvalue())
+                self.assertEqual(1, rc)
+                self.assertIn("Nothing was staged", buf.getvalue())
+                self.assertNotIn("$ git add", buf.getvalue())
+
+                # Good message and a path, but no git repo
+                sys.argv = ["dev.py", "--workspace", str(tmp_path), "commit",
+                            "--message", "feat(scripts): add /lint", "--path", "app.py"]
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    rc = dev.main()
+                # Validation passed (script reached git add for the named path
+                # only); we cannot actually commit in a temp dir, so the test
+                # passes if that git add was attempted.
+                self.assertIn("$ git add -- app.py", buf.getvalue())
             finally:
                 sys.argv = backup_argv
 

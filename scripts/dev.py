@@ -41,6 +41,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -48,13 +49,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _read_config(workspace: Path) -> dict:
-    config_path = workspace / ".loop" / "dev_config.json"
+    """The dev config that applies here. Inside an unattended run's worktree that is the main workspace's
+    (LOOP_RUN_HOME), so `lint` and `format` run the project's commands, as `test` does (verification.config_home)."""
+    import sys
+
+    scripts = str(Path(__file__).resolve().parent)
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from verification import config_home
+
+    config_path = config_home(workspace) / ".loop" / "dev_config.json"
     if not config_path.exists():
         return {}
     try:
-        return json.loads(config_path.read_text(encoding="utf-8"))
+        data = json.loads(config_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _run(cmd: str, workspace: Path, *, timeout: int = 300) -> int:
@@ -66,6 +77,20 @@ def _run(cmd: str, workspace: Path, *, timeout: int = 300) -> int:
             cmd, shell=True, cwd=workspace, timeout=timeout,
         )
         return result.returncode
+    except subprocess.TimeoutExpired:
+        print(f"  timeout after {timeout}s")
+        return 124
+    except (OSError, ValueError) as exc:
+        print(f"  error: {exc}")
+        return 1
+
+
+def _run_argv(argv: list[str], workspace: Path, *, timeout: int = 300) -> int:
+    """Like _run, without a shell: a commit message or a path is one argument, never shell text."""
+    print(f"$ {shlex.join(argv)}")
+    print(f"  (in {workspace})")
+    try:
+        return subprocess.run(argv, cwd=workspace, timeout=timeout).returncode
     except subprocess.TimeoutExpired:
         print(f"  timeout after {timeout}s")
         return 124
@@ -114,10 +139,41 @@ def cmd_format(workspace: Path, *, check: bool = False) -> int:
     return _run(cmd, workspace)
 
 
-def cmd_commit(workspace: Path, *, message: str | None = None) -> int:
-    """Stage all tracked + untracked changes and commit with a structured
-    message. The commit format follows the conventional-commits template
-    configured in `<workspace>/.loop/dev_config.json` `commit.template`.
+PATHSPEC_WILDCARDS = ("*", "?", "[")
+
+
+def pathspec_problem(path: str, workspace: Path) -> str:
+    """Why a --path value is not one explicit file or folder, or ''. git still reads pathspec magic (`:/`,
+    `:(glob)`) and wildcards after `--`, and the repository's top folder is every file in it."""
+    if path.startswith(":"):
+        return "is pathspec magic (it starts with ':'), which git can widen to the whole repository"
+    wild = next((mark for mark in PATHSPEC_WILDCARDS if mark in path), "")
+    if wild:
+        return f"holds the wildcard {wild!r}, which git expands to every file it matches"
+    try:
+        top = subprocess.run(["git", "-C", str(workspace), "rev-parse", "--show-toplevel"], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", check=False, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    root = top.stdout.strip()
+    if top.returncode != 0 or not root:
+        return ""
+    target = Path(path) if Path(path).is_absolute() else workspace / path
+    try:
+        if target.resolve() == Path(root).resolve():
+            return "is the top folder of the repository, so it would commit every change in it"
+    except OSError:
+        return ""
+    return ""
+
+
+def cmd_commit(workspace: Path, *, message: str | None = None, paths: list[str] | tuple = ()) -> int:
+    """Stage the named paths and commit only them, with a structured message.
+
+    Never `git add -A`: that sweeps in whatever else is lying in the tree (a scratch file,
+    a half-made change, a secret), so the caller names each path it means to commit. The
+    commit format follows the conventional-commits template configured in
+    `<workspace>/.loop/dev_config.json` `commit.template`.
     """
     config = _read_config(workspace).get("commit", {})
     template = config.get("template", "<type>(<scope>): <subject>")
@@ -148,6 +204,18 @@ def cmd_commit(workspace: Path, *, message: str | None = None) -> int:
     if len(subject) > max_subject:
         print(f"Subject is {len(subject)} chars, max is {max_subject}")
         return 1
+    paths = [str(path) for path in paths if str(path).strip()]
+    if not paths:
+        print("Nothing was staged: name each file or folder to commit with --path (repeat it per path).")
+        print('  /commit --path src/app.py --path tests/test_app.py --message "fix(app): ..."')
+        print("Staging everything (git add -A) would sweep in files that are not part of this change.")
+        return 1
+    for path in paths:
+        why = pathspec_problem(path, workspace)
+        if why:
+            print(f"Nothing was staged: --path {path!r} {why}.")
+            print("Name each file or folder of this change; a path that covers the whole repository is git add -A again.")
+            return 1
 
     # Executable constraints before anything is staged: a credential value, an unscoped
     # tenant query, or a diff over the task's cap is a finding, not a commit.
@@ -163,12 +231,11 @@ def cmd_commit(workspace: Path, *, message: str | None = None) -> int:
         print("Commit stopped by `loop check`. Fix the findings above, then commit again.")
         return 1
 
-    # Stage and commit.
-    rc = _run("git add -A", workspace)
+    # Stage and commit exactly the named paths; anything staged earlier stays out of this commit.
+    rc = _run_argv(["git", "add", "--", *paths], workspace)
     if rc != 0:
         return rc
-    full_message = message
-    return _run(f'git commit -m "{full_message}"', workspace)
+    return _run_argv(["git", "commit", "-m", message, "--", *paths], workspace)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -186,8 +253,11 @@ def main(argv: list[str] | None = None) -> int:
     p_format = sub.add_parser("format", help="Format the project")
     p_format.add_argument("--check", action="store_true", help="Check formatting without writing")
 
-    p_commit = sub.add_parser("commit", help="Stage and commit with a structured message")
+    p_commit = sub.add_parser("commit", help="Stage the named paths and commit them with a structured message")
     p_commit.add_argument("--message", required=True, help="Commit message")
+    p_commit.add_argument("--path", dest="paths", action="append", default=[],
+                          help="A file or folder to commit; repeat per path. Required: nothing is staged without one. "
+                               "Refused: pathspec magic (':...'), wildcards (* ? [) and the repository's top folder.")
 
     args = parser.parse_args(argv)
     workspace = args.workspace.resolve()
@@ -198,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "format":
         return cmd_format(workspace, check=args.check)
     if args.command == "commit":
-        return cmd_commit(workspace, message=args.message)
+        return cmd_commit(workspace, message=args.message, paths=args.paths)
     return 1
 
 

@@ -1,6 +1,8 @@
 ---
 name: council-multi-model
 description: "Run an external-model critique of a council decision, labelling the provider relationship honestly and asking consent before the call."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain cross-modal-review and skill-autobench (MIT, Garry Tan)"
 ---
 
 # Council Multi-Model
@@ -27,13 +29,12 @@ the external call.
 |---|---|
 | The decision is low-stakes | `/council` alone |
 | Same-provider reviews that pretend to be cross-provider | the honesty labels below |
-| Reviews that silently substitute a fallback model | never - the labels are the discipline |
 
 ## Review Absent Branch
 
-When the user does not consent, or the external model is unreachable,
-or the provider relationship is unverifiable, the chain falls through
-to `review absent`:
+When the user does not consent, the external model is unreachable or
+refuses, or the provider relationship is unverifiable, the chain falls
+through to `review absent`:
 
 ```markdown
 ## Council: <title> (council-only)
@@ -54,7 +55,8 @@ to `review absent`:
 
 The `review absent` branch is the default; a successful external
 review is the explicit opt-in. The chain does not pretend a review
-happened.
+happened. A refusal is recorded with the reason `<provider> refused`
+and is never retried on another model or reworded to get past it.
 
 ## Failure modes
 
@@ -150,6 +152,15 @@ The reviewer answers:
 The reviewer's answer is in a separate subagent context; the host model
 does not see it before the synthesis.
 
+**Adversarial mode (optional, named in the consent prompt).** The
+reviewer is told to break the recommendation rather than weigh it: the
+failure paths, abuse cases and hidden assumptions, each rated by impact.
+
+**Panel integrity.** With several reviewers, count only non-empty
+outputs from distinct providers; byte-identical outputs count once.
+Fewer than 2 usable outputs is `inconclusive`, never a pass. A failed
+call never counts as agreement.
+
 ### 4. Update the synthesis
 
 The host synthesises again, this time with the external critique.
@@ -168,9 +179,6 @@ estimate inline.
 `plan/COUNCIL_MULTI_MODEL.md` with the locked provider-relationship label,
 the cost estimate, the reviewer's response, and the updated synthesis
 naming what the external critique changed.
-
-A `review absent` branch is the default; a successful review is the
-explicit opt-in. The chain does not pretend a review happened.
 
 ## Continuation
 

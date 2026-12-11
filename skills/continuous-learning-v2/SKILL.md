@@ -3,7 +3,7 @@ name: continuous-learning-v2
 description: "Observe sessions via hooks, create atomic project-scoped instincts with confidence scores, and evolve them into skills, commands, or agents. Use to capture a session's lessons."
 metadata:
   version: 2.1.0
-  origin: Loop Engineer
+  origin: "Loop Engineer; adapted from gbrain signal-detector (MIT, Garry Tan)"
 user-invocable: false
 ---
 
@@ -193,6 +193,7 @@ v2.1 is fully compatible with v2.0 and v1:
 
 ### Privacy
 
+- Ambient capture is **opt-in**; announcing it is not consent. Capture the user's words verbatim and never block the reply.
 - Observations stay **local** on your machine
 - Project-scoped instincts are isolated per project
 - Only **instincts** (patterns) can be exported — not raw observations

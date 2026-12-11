@@ -57,9 +57,23 @@ Run these only when their trigger fires. Never as unconditional closeout.
 | Full ultraplan pack (8 files) | platform scale AND this step is the active one; otherwise core 3 only (see `phases/ultraplan.md`) |
 | Council (8 roles) | strategy/architecture lock or pivot; skip for detail corrections (`/revise-plan`) |
 
+## Claims and verdicts
+
+- Label each claim in a summary or report: **measured** (you ran it and saw the result),
+  **inferred** (it follows from something measured or read), or **guess**. Never write a
+  guess as a measured fact.
+- Never hand the user a check you could run. Run it and report what it showed
+  (`docs/shared/needs-a-decision.md`).
+- "No" is an acceptable answer. Asked whether to do something, give your real judgement, and
+  decline or push back when the idea does not earn its place.
+- One verdict vocabulary for any check: **VERIFIED**, **NOT VERIFIED** or **INCONCLUSIVE**,
+  as in `docs/shared/keep-or-revert-loop.md`. INCONCLUSIVE is never reported as a pass.
+
 ## Touch-only writes
 
 Update only files the run actually changed. Do not "refresh" untouched
 `MEMORY.md`, `HANDOFF.md`, `CURRENT_STATE.md`, `DOUBTS.md`, `GATES.yml` to
 prove the reads happened. Session-end still writes `HANDOFF.md`/`MEMORY.md`,
 but as 3-5 line pointers, not summaries of every file.
+
+Adapted from pstack/skills/poteto-mode/SKILL.md (pstack, MIT); see THIRD_PARTY_NOTICES.md.

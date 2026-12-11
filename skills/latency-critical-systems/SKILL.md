@@ -1,6 +1,8 @@
 ---
 name: latency-critical-systems
 description: "Set p99 budgets and apply hot-path profiling, batching, caching, and regression detection. Use when a product has a user-visible latency SLO or a performance regression."
+metadata:
+  origin: "Loop Engineer; adapted from pstack benchmark-checklist (MIT, Lauren Tan)"
 ---
 
 # Latency-Critical Systems
@@ -51,6 +53,8 @@ Return:
 
 - **Hot-path profile** before and after, with the same load, the same
   scenario, the same harness.
+- **Benchmark method** from `skills/performance-optimizer/benchmark-checklist.md`:
+  the claim first, alternating A/B runs, median and range, and a stated verdict.
 - **p99 budget test** that runs in CI and fails the build on
   regression. A budget that is not in CI is a budget that does
   not exist.

@@ -57,6 +57,8 @@ This skill pairs with:
 - container orchestrators
 - CI/CD gates
 
+Scheduled agent runs are owned by `skills/continuous-agent-loop/SKILL.md`: they run under `loop run` with a budget, a breaker and the kill switch `loop schedule off`. Every external write follows the checklist in `skills/autonomous-agent-harness/durable-execution.md`.
+
 ## Failure modes
 
 ### Stop conditions and rollback

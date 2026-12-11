@@ -1,6 +1,8 @@
 ---
 name: loop-design-check
 description: "Review a closed loop for five failure modes - Goodhart, missing boundaries, no fallback, no layering, no reconciliation - before locking it."
+metadata:
+  origin: "Loop Engineer; adapted from pstack statechart and create-formal-verification-skill (MIT, Lauren Tan)"
 ---
 
 # Loop Design Check
@@ -78,6 +80,20 @@ Reconciliation anchors: golden samples, upstream totals, financial
 tie-out, platform back-office numbers, customer-reported reality. The
 anchor is the proof that the loop's verdict is not an illusion.
 
+### Risky state machines
+
+When the loop drives a state machine where a wrong order loses money or data (payments,
+retries, leases, sync):
+
+- List the explicit states and the rule each must hold, within a state budget of about
+  20 states.
+- Find the shortest bug path: the fewest steps from a start state to a broken rule.
+- Replay each counterexample against the real code as a test or repro, one step per
+  transition. One that does not reproduce means the model is wrong until shown otherwise.
+- Show each rule failing once on a broken variant, and never weaken a rule to pass.
+
+No TLA+ or Lean tooling.
+
 ### Pass / Fail Outcomes
 
 ```markdown
@@ -115,7 +131,7 @@ anchor is the proof that the loop's verdict is not an illusion.
   ship" is a noun. The loop is a thing that runs, not a thing the agent does.
 ## Related Skills
 
-`agent-architecture-audit`; `council` - adversarial review of a loop's design; `gan-style-harness` - the canonical closed-loop harness; `eval-harness` - the eval-driven discipline the loop relies on.
+`agent-architecture-audit`; `council` - opposing voices on a contested loop design; `gan-style-harness` - the canonical closed-loop harness; `eval-harness` - the eval-driven discipline the loop relies on.
 
 ## Required Reads
 
@@ -126,24 +142,12 @@ anchor is the proof that the loop's verdict is not an illusion.
 ## Loop
 
 ```text
-IDENTIFY loop -> 5-QUESTION REVIEW -> PASS / CONDITIONAL / FAIL VERDICT
+IDENTIFY loop -> 5-QUESTION REVIEW (STATE-MACHINE CHECK when risky) -> PASS / CONDITIONAL / FAIL VERDICT
 ```
-
-The 5 questions:
-
-1. Is the done-criterion machine-verifiable?
-2. Are boundary conditions defined alongside the done-criterion?
-3. Does the loop have a failure fallback?
-4. Is the goal layered?
-5. Does the loop reconcile against an external anchor?
 
 ## Output
 
-`plan/LOOP_DESIGN_CHECK.md` with the locked verdict:
-
-- All 5 yes -> Pass.
-- 1-2 nos -> Conditional; record the conditions.
-- 3+ nos -> Fail; the loop is blocked; re-design.
+`plan/LOOP_DESIGN_CHECK.md`: the table and locked verdict from `### Pass / Fail Outcomes`.
 
 ## Continuation
 

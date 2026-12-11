@@ -1,6 +1,8 @@
 ---
 name: qa-validation
 description: "Run product QA: unit, integration and end-to-end tests, golden cases, schema and tenant-isolation checks, recorded in the verification ledger."
+metadata:
+  origin: "Loop Engineer; adapted from pstack principle-prove-it-works, benny reproduce-and-fix-issues and the visual-parity playbook (MIT, Lauren Tan) and gbrain testing (MIT, Garry Tan)"
 ---
 
 # QA Validation
@@ -50,7 +52,7 @@ will reach for by default; in this codebase or stage of work, it is almost alway
 - "Test depends on network" when the test uses `MSW`/`nock`/`vi.mock` and the dependency is
   fully stubbed. The reviewer missed the stub.
 - "Snapshot test brittle" when the snapshot is small, deterministic, and the only failing
-  line is whitespace or locale. Update the snapshot; do not delete the test.
+  line is whitespace or locale. Classify it STALE (below); do not delete the test.
 - "Add a happy-path test" when every existing test in this file is already happy-path and the
   reviewer is asking for the missing edge-case. Name the edge case, not the happy path.
 ## Approval Criteria (E5)
@@ -71,15 +73,37 @@ READ TASKS.yml + GATES.yml -> RUN the smallest deterministic checks first -> RUN
 ```
 
 1. Read `TASKS.yml`, `GATES.yml`, and product test docs.
-2. Run relevant checks for the changed area.
+2. Run relevant checks for the changed area against the running artifact: run the feature,
+   CLI or page and read the actual value. A compile, cached output, an mtime or a
+   self-report is a proxy, not proof.
 3. Add missing tests when behavior changes.
 4. Do not mark work complete without validation.
 5. Record failures and gaps in `memories/MEMORY.md` and `HANDOFF.md`.
 6. Bind results to the exact code/configuration under test; stale green output is not evidence.
 7. Run the smallest deterministic checks first, then integration/E2E and expensive suites.
+   E2E proof needs the running app: with no harness to drive it, route to `skills/app-driver/SKILL.md`.
 8. For every failure, record expected/actual behavior, reproduction command, environment,
-   artifact identity, and whether it is new, baseline, flaky, or blocked.
+   artifact identity, its failure class (below), and whether the baseline already fails it.
 9. Quarantine requires owner, reason, expiry, and a replacement signal; retrying until green is not validation.
+
+### Failure classes
+
+When a check fails, suspect the observation first - a stale build, the wrong environment,
+a cached artifact, the wrong target - before the system. Then attribute it with `git log`
+over the window: did the test change, or the code it tests?
+
+| Class | Meaning | Action |
+|---|---|---|
+| REGRESSION | The code changed and the test broke | Name the commit |
+| STALE | The test expects behaviour that changed on purpose | Report it with the commit; never auto-edit it to pass. A test the current request changes is updated with it and reported (`AGENTS.md` #10); otherwise ask which behaviour is intended |
+| FLAKE | Timeout, provider or service noise | Retry once and record it |
+| NEW | The test was just added | Check it is meant to fail yet |
+| INFRA | The environment broke or was wiped | Restore it, rerun, record it |
+
+Security-test failures always escalate. Never report "all clear" when a tier was skipped:
+name the tier and why. A visual baseline follows the test rule (`AGENTS.md` #10): one the
+current request changes on purpose is updated with it and reported, diff included; any other
+nonzero image diff is a failure. Never update a baseline to make a diff pass.
 
 ### Required Checks
 

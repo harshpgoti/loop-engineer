@@ -1,6 +1,8 @@
 ---
 name: resolve-doubts
 description: "Clear every open doubt and blocker across the whole plan interactively, record the decisions, then give a go/no-go for development. Plan-wide, not one feature spec."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain ask-user and resolve-before-asking (MIT, Garry Tan)"
 ---
 
 # resolve-doubts
@@ -30,6 +32,12 @@ GATHER OPEN ITEMS (`loop doubts ask --all-scopes` + specs + blocked gates + weak
 -> RECORD resolutions (DOUBTS.md/DECISIONS.md/spec/EVIDENCE) -> RE-CHECK gates
 -> GO / NO-GO
 ```
+
+Walk each item in the format of `docs/shared/choice-gate.md`. Look the answer up
+first, then ask with a hypothesis: "Searched X. Found Y. Is Z right? Confirm, Correct
+or Skip." High confidence resolves it and tells the user (an approval is always
+asked); medium asks with the hypothesis; low asks openly. A safe, reversible default is still applied without
+asking, and said. No `TBD` survives into a compiled spec or `TASKS.yml`.
 
 ## Continuation
 

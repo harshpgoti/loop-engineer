@@ -80,7 +80,7 @@ when placing a seam, `tdd` when writing tests, `code-reviewer` after edits,
 `diagnose-loop` when the diff does not explain the breakage.
 
 Stack choice follows the product, team, risk and deployment needs - `plan/main_plan.md`
-and `DECISIONS.md` decide, not a default startup stack. `loop plan-loop scale --write`
+and `DECISIONS.md` decide, not a default startup stack. `loop plan-loop scale -- --write`
 routes **Convenient** to a step plus feature spec, **Platform** to `PRODUCT_MAP.md` plus
 an ultraplan pack per row:
 

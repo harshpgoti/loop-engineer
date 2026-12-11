@@ -1,6 +1,8 @@
 ---
 name: memory-review
 description: "Curate bounded memory at closeout: size limits, dedupe, drift detection, and optional approval-gated writes."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain brain-ingest-gate, concept-synthesis and maintain (MIT, Garry Tan)"
 ---
 
 # Memory Review
@@ -44,12 +46,6 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 7. `HANDOFF.md`
 8. `plan/MEMORY_REVIEW.md` if it exists
 
-9. `memories/SOUL.md`
-10. `memories/USER.md`
-11. `memories/MEMORY.md`
-12. `DECISIONS.md`
-13. `HANDOFF.md`
-14. `DOUBTS.md`
 ## Loop
 
 ```text
@@ -75,16 +71,40 @@ An over-long bullet is refused. That is the signal it is an argument, not a memo
 Hand-written sections (the undated kind above `## Recent`) are never rotated, so
 standing guidance goes there and is kept current in place.
 
+### Dedupe before writing
+
+Before a new bullet goes in (`loop record memory`, or a closeout proposal):
+
+1. **Exact lookup** - search `memories/MEMORY.md`, `plan/archive/MEMORY_LOG.md` and
+   `DECISIONS.md` for the bullet's key phrase.
+2. **Aliases** - search again under the subject's other names: its task or decision id,
+   the file, an older feature name.
+3. **Read the top hit** in full; a keyword match alone decides nothing.
+4. **Band it** - clear-dup (the same claim about the same subject: write nothing, cite the
+   existing entry), plausible-dup (same subject, maybe a new angle: write only what is new,
+   pointing at the old entry), or clear (write it).
+
+Merge two entries only when they share a mechanism (the same cause, rule or fix), never
+because they share a topic.
+
+### Audit dimensions
+
+The script measures size and drift. Read for these too, and report each finding with the
+review:
+
+- **Stale** - a bullet the state has moved past (a task since done, a decision superseded).
+- **Orphan** - a bullet nothing cites and no open work needs.
+- **Dead link** - a path or id that no longer resolves.
+- **Citation** - a claim with no decision, evidence or commit behind it.
+- **Open threads** - an open item older than 30 days with no next step.
+
+Fix them in this workspace's own memory; anything else is reported, not changed.
+
 ### Command
 
 `/memory-review`
 
 ### Script
-
-```bash
-python scripts/memory_curator.py
-loop memory review
-```
 
 Curate and write this workspace's memory (default):
 
@@ -107,8 +127,8 @@ python scripts/memory_curator.py --review-only
 Stage for approval instead of writing (opt-in):
 
 ```bash
-python scripts/memory_curator.py
-loop memory review
+python scripts/memory_curator.py --stage
+loop memory review --stage
 ```
 
 ### Limits

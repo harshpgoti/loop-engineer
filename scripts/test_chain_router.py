@@ -45,8 +45,8 @@ USER_SENTENCE = "develop -> QE -> security -> deploy preparation -> if env avaia
 BUILD_CHAIN = ["implement", "test", "review", "security", "deploy-prep", "deploy"]
 TIE_ORDER = [
     "security-review", "performance", "fix-bug", "refactor", "add-tests", "code-review", "docs", "frontend",
-    "data-ml", "agent-product", "ops-reliability", "deploy", "release-prep", "build-feature", "plan-product",
-    "research", "onboarding", "loop-meta", "workspace-admin",
+    "data-ml", "agent-product", "ops-reliability", "deploy", "release-prep", "build-feature", "automation",
+    "issue-triage", "plan-product", "research", "onboarding", "loop-meta", "workspace-admin",
 ]
 REQUIRED_KEYS = {
     "kind", "intent", "label", "matched", "stages", "mode", "modifiers", "ignored", "skipped", "forced", "menu",
@@ -471,7 +471,7 @@ class RoutePurity(unittest.TestCase):
 
 class RouteManifest(unittest.TestCase):
     def test_stages_and_recipes(self) -> None:
-        self.assertEqual(20, len(DATA["stages"]))
+        self.assertEqual(23, len(DATA["stages"]))
         self.assertEqual(TIE_ORDER, [r["intent"] for r in DATA["recipes"]])
         self.assertEqual(BUILD_CHAIN, [s["stage"] for s in cr._recipe_by_intent(DATA, "build-feature")["stages"]])
         self.assertTrue(cr.load(ROOT)["recipes"])
@@ -943,6 +943,16 @@ class _StateCase(unittest.TestCase):
     def assertBlocked(self, result: dict[str, Any], needle: str) -> None:
         self.assertEqual((result["ok"], result["blocked"]), (False, True), result)
         self.assertIn(needle, result["reason"])
+
+    def approve_deploy(self, ws: Path, chain: dict[str, Any], env: str = "staging") -> str:
+        """SAF-06: the user's yes to the deploy ask, recorded the way the deploy skill records it."""
+        import pending_writes
+
+        result = cr.verify_stage(ws, "deploy", env=env, chain=chain)
+        self.assertNotYet(result, "needs the user's approval")
+        action_id = re.search(r"act-[0-9a-f]{12}", result["reason"]).group(0)
+        pending_writes.approve_action(ws, action_id)
+        return action_id
 
     def assertClosed(self, ws: Path, chain: dict[str, Any], stage: str, result: dict[str, Any]) -> dict[str, Any]:
         """ok, and a kind=stage row for this chain, stage and source carries the evidence id."""
@@ -1438,6 +1448,7 @@ class DerivedStatus(_StateCase):
         self.assertIn(f"| pending - asks approval - source {first[:12]} |",
                       _table_row(cr.manifest_block(ws, chain), "deploy"))
         self.assertTrue(cr.verify_stage(ws, "deploy-prep", chain=chain)["ok"])
+        self.approve_deploy(ws, chain)
         cloud_inventory.add(ws, env="staging", provider="aws", service="ecs", resource="api-staging", purpose="api")
         self.assertTrue(cr.verify_stage(ws, "deploy", env="staging", chain=chain)["ok"])
         self.assertIn(f"| done - source {first[:12]} (", _table_row(cr.manifest_block(ws, chain), "deploy"))
@@ -1677,6 +1688,7 @@ class VerifyStage(_StateCase):
         self.assertBlocked(cr.verify_stage(ws, "deploy", chain=chain), "--env")
         self.assertNotYet(cr.verify_stage(ws, "deploy", env="staging", chain=chain), "deploy-prep comes first")
         self.assertTrue(cr.verify_stage(ws, "deploy-prep", chain=chain)["ok"])
+        approved = self.approve_deploy(ws, chain)
         self.assertNotYet(cr.verify_stage(ws, "deploy", env="staging", chain=chain), "no live plan/CLOUD_INVENTORY.md row")
         cloud_inventory.add(ws, env="staging", provider="aws", service="ecs", resource="old-api", purpose="api",
                             created="2020-01-01")
@@ -1686,6 +1698,10 @@ class VerifyStage(_StateCase):
         row = self.assertClosed(ws, chain, "deploy", done)
         self.assertEqual(row["env"], "staging")
         self.assertEqual(cr.verify_stage(ws, "deploy", env="staging", chain=chain)["evidence_id"], done["evidence_id"])
+        import pending_writes
+
+        used = next(a for a in pending_writes.list_actions(ws) if a["id"] == approved)
+        self.assertEqual((used["status"], used["evidence"][-1]), ("done", done["evidence_id"]))
         events = event_store.read(ws, "deployment.completed")
         fingerprint = cr._fingerprint(ws)
         self.assertEqual([e["idempotency_key"] for e in events], [f"chain:{chain['id']}:staging:{fingerprint}"])
@@ -1702,6 +1718,7 @@ class VerifyStage(_StateCase):
         chain = self.custom(ws, ["deploy-prep", "deploy"], modifiers={"ship_requested": True})
         self.assertEqual(chain["start_envs"], ["staging"])
         self.assertTrue(cr.verify_stage(ws, "deploy-prep", chain=chain)["ok"])
+        self.approve_deploy(ws, chain)
         self.assertNotYet(cr.verify_stage(ws, "deploy", env="staging", chain=chain), "already live")
         _age(_write(ws, "plan/deploy-old.log", "rolled out\n"), AGE)
         self.assertNotYet(cr.verify_stage(ws, "deploy", env="staging", evidence="plan/deploy-old.log", chain=chain),
@@ -2231,6 +2248,7 @@ class EvidenceFiles(_StateCase):
         cloud_inventory.add(ws, env="staging", provider="aws", service="ecs", resource="api-staging", purpose="api")
         deploy = self.custom(ws, ["deploy-prep", "deploy"], modifiers={"ship_requested": True})
         self.assertTrue(cr.verify_stage(ws, "deploy-prep", chain=deploy)["ok"])
+        self.approve_deploy(ws, deploy)
         for evidence, needle in (("plan/logs", "is not a file"), (".loop/session.json", "is a Loop state file"),
                                  ("plan/empty.log", "is empty")):
             with self.subTest(evidence=evidence):
@@ -2250,6 +2268,7 @@ class EvidenceFiles(_StateCase):
         chain = self.custom(ws, ["deploy-prep", "deploy"], modifiers={"ship_requested": True})
         self.assertEqual(chain["start_envs"], [])
         self.assertTrue(cr.verify_stage(ws, "deploy-prep", chain=chain)["ok"])
+        self.approve_deploy(ws, chain)
         # Torn down earlier, brought back now: the reactivated row keeps its old created date.
         cloud_inventory.add(ws, env="staging", provider="aws", service="ecs", resource="api-staging", purpose="api",
                             created="2020-01-01")
@@ -2268,6 +2287,8 @@ class EvidenceFiles(_StateCase):
                 chain = self.custom(ws, ["deploy-prep", "deploy"], modifiers={"ship_requested": True, "env_hint": hint})
                 self.assertTrue(cr.verify_stage(ws, "deploy-prep", chain=chain)["ok"])
                 cloud_inventory.add(ws, env="prod", provider="aws", service="ecs", resource="api-prod", purpose="api")
+                if closes:
+                    self.approve_deploy(ws, chain, env="production")
                 result = cr.verify_stage(ws, "deploy", env="production", chain=chain)
                 if closes:
                     self.assertClosed(ws, chain, "deploy", result)

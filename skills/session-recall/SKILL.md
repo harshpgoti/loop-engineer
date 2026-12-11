@@ -1,6 +1,8 @@
 ---
 name: session-recall
 description: Recalls relevant past loop sessions from the session history. Session-start inlines top hits automatically; /session-recall prints a deeper recall.
+metadata:
+  origin: "Loop Engineer; adapted from pstack recall (MIT, Lauren Tan)"
 ---
 
 # Session Recall
@@ -15,44 +17,48 @@ section; this command is the explicit version and prints its hits - it writes no
 
 ## Output
 
-- The hits, printed (explicit runs only); `loop session --id <id>` prints one in full
-- Query used and hit count
-- Top excerpts to reuse
+Printed, never written to a file (explicit runs only). Return, in this order:
 
-Return:
+1. **Scope** - the window, the topic and the workspace, stated back
+2. **Capsule** - at most 5 bullets: what the work is and where it stands
+3. **Threads** - one line each with exactly one tag: `[merged #N]`, `[open PR #N]`,
+   `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]` or
+   `[planned, not started]`, and its pointer (`loop session --id <id>`, a commit, a PR)
+4. **Problems** - at most 5, the recurring ones, including any fix that shipped and was reverted
+5. **Next move** - one concrete action
+6. The query used and the hit count, and a reminder not to re-ask what a past session
+   already answered unless the user wants to change it
 
-1. The hits, each with its `loop session --id` pointer
-2. Number of hits and query used
-3. Top recalled decisions to reuse
-4. Reminder not to re-ask unless the user wants to change something
 ## Required Reads
 
 1. `AGENTS.md`
 2. `plan/main_plan.md`
 3. `CURRENT_STATE.md`
-4. `HANDOFF.md`
+4. `HANDOFF.md`, `DECISIONS.md`, `DOUBTS.md`
 5. `loop session -q <words>` when one past decision matters
+6. Manifest `## Recall` (or the printed hits after an explicit run)
 
-6. `plan/main_plan.md`
-7. `CURRENT_STATE.md`
-8. `HANDOFF.md`
-9. Manifest `## Recall` (or the printed hits after an explicit run)
 ## Loop
 
 ```text
-EXTRACT KEYWORDS -> SEARCH THE SESSION HISTORY -> PRINT HITS
+LOCK SCOPE -> SEARCH THE SESSION HISTORY -> SWEEP THE RECORD -> VERIFY AGAINST GIT -> PRINT THE BRIEF
 ```
+
+1. **Lock the scope first** and state it back: the window (default the last 7 days), the
+   topic if one is named, and the active workspace only. Never narrow "all" to "recent"
+   quietly, and never read another workspace.
+2. **Search** the session history (`loop recall --query "<topic>"`).
+3. **Sweep the record**: `git log` over the window, `DECISIONS.md`, `DOUBTS.md`,
+   `HANDOFF.md`, and, when `gh` is configured, `gh pr list` and `gh issue list` (read-only).
+   An empty source is a finding; an unavailable one is named.
+4. **Verify each thread against live git**: the branch exists, the commit is on the base, the
+   PR state is current. Tag a thread by what git shows, not by what the record claims.
 
 ### Command
 
 `/session-recall`
 
 ### Script
-
-```bash
-python scripts/session_recall.py
-loop recall
-```
 
 ```bash
 python scripts/session_recall.py

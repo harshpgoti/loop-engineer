@@ -202,8 +202,8 @@ Growth is the failure mode - median **+57 words added per commit against under
 15 deleted**. Left alone, every file drifts up through its ceiling.
 
 Revise a file when its architecture, conventions, tests, or tooling change, and
-delete on the same pass as you add. `loop skill-audit` reports the ceilings; a
-file over budget is a finding, and the fix is a deletion, not a waiver.
+delete on the same pass as you add. `python scripts/skill_audit.py` and
+`python scripts/command_audit.py` report the ceilings; a file over budget is a finding, and the fix is a deletion, not a waiver.
 
 ## Enforcement
 

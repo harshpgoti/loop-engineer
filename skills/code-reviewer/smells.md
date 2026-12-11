@@ -22,6 +22,7 @@ cannot clear its own "do not flag when" column does not get reported.
 | Message Chains | `a.b().c().d()` the caller should not depend on -> hide behind one method | It is a deliberate facade and the caller cannot be expressed without the walk |
 | Middle Man | Mostly delegates onward -> cut it, call the target | It is the seam another implementation plugs into |
 | Refused Bequest | Subclass ignores most of what it inherits -> use composition | The inheritance is structural (interface), not an "is-a" claim |
+| Synced Flags | A second boolean or phase check that must stay in step with the first, or an if/else chain that grows a branch per feature -> one state machine, discriminated union or lookup table | The shape is local, clear and unlikely to grow, or the structure would add indirection without removing a branch or an invalid state |
 
 Shallowness is worth naming when you see it: an interface nearly as complex as what it
 hides. Apply the deletion test - would deleting the module make complexity vanish, or
@@ -38,3 +39,21 @@ Not smells, but the other findings an LLM reviewer manufactures by reflex:
 - A "possible null dereference" behind an `if` that already narrowed the type.
 - "Add error handling" where the caller already wraps in `try` / `Result` / `Either`.
 - "Use `const`" where `let` is required for the mutation that follows.
+
+## Idempotency check (`AGENTS.md` #8)
+
+For every command, job, migration, handler or lifecycle step the diff adds or changes that
+writes state, ask: what happens if it runs twice, or crashes after any step and runs again?
+
+- Each step is derived from the state that exists now - read it, compare it with the goal,
+  apply only the difference - not from what the previous run meant to do.
+- Files are written to a temporary path and renamed into place, so a crash never leaves a
+  half-written one.
+- Anything a crashed run leaves behind - a lock, a temp file, a claimed job, a half-written
+  record - is recognisable as stale by the next run.
+
+A finding names the step and the crash point that leaves the wrong state. Do not flag a
+pure read, or a write the caller already guards with an idempotency key the diff leaves
+unchanged.
+
+Adapted from pstack/skills/principle-make-operations-idempotent/SKILL.md and pstack/skills/principle-model-the-domain/SKILL.md (pstack, MIT); see THIRD_PARTY_NOTICES.md.

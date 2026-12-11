@@ -77,7 +77,7 @@ Not for users - debugging or recovery only:
 
 ```bash
 # Internal runtime reference for skill authors and maintainers:
-loop plan-loop scale --write --text "..."
+loop plan-loop scale -- --write --text "..."
 loop plan-loop decompose
 loop plan-loop ultraplan next
 loop plan-loop ultraplan next --step "19"  # explicit existing step

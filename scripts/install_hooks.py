@@ -6,10 +6,16 @@ refuses an unverified task, the build router sends unverified work back to `test
 and closeout reports unverified changes. Hooks add hard enforcement on top, and only
 where the host's wire format has been checked against its documentation:
 
-| Harness     | File                          | Events wired                              |
-|-------------|-------------------------------|-------------------------------------------|
-| claude      | `.claude/settings.json`       | PreToolUse (edits), Stop, PostToolUse     |
-| cursor      | `.cursor/hooks.json`          | preToolUse, stop, postToolUse             |
+| Harness     | File                          | Events wired                                        |
+|-------------|-------------------------------|-----------------------------------------------------|
+| claude      | `.claude/settings.json`       | PreToolUse (shell, edits, MCP), Stop, PostToolUse   |
+| cursor      | `.cursor/hooks.json`          | preToolUse, stop, postToolUse                       |
+
+Before a tool runs: `hook_protect_tests.py` keeps edits off the frozen tests,
+`safeguard_hook.py` stops secrets and known destructive commands, and
+`hook_unattended_guard.py` keeps an unattended run from pushing, merging, publishing,
+deploying or loosening its own leash. The shell matcher names PowerShell as well as
+Bash: on Windows Claude Code can run either, and a guard on one is a door left open.
 
 Every other harness is reported as "runtime gates only" rather than given a guessed
 config. Entries are recognised by the script name they run, so install is idempotent
@@ -25,12 +31,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-OURS = ("hook_protect_tests.py", "hook_stop_gate.py", "hook_trace.py")
+OURS = ("hook_protect_tests.py", "hook_stop_gate.py", "hook_trace.py", "safeguard_hook.py", "hook_unattended_guard.py")
 VERIFIED = ("claude", "cursor")
+GUARD = "hook_unattended_guard.py"
+CLAUDE_HOOKS: dict[str, list[tuple[str | None, list[str]]]] = {
+    "PreToolUse": [
+        ("Bash|PowerShell", ["safeguard_hook.py", GUARD]),
+        ("Edit|Write|MultiEdit|NotebookEdit", ["hook_protect_tests.py", "safeguard_hook.py", GUARD]),
+        ("mcp__.*", [GUARD]),
+    ],
+    "Stop": [(None, ["hook_stop_gate.py", "hook_trace.py"])],
+    "PostToolUse": [("*", ["hook_trace.py"])],
+}
+CURSOR_HOOKS = {
+    "preToolUse": ["hook_protect_tests.py", "safeguard_hook.py", GUARD],
+    "stop": ["hook_stop_gate.py", "hook_trace.py"],
+    "postToolUse": ["hook_trace.py"],
+}
 
 
 def _cmd(script: str) -> str:
-    return f'"{sys.executable}" "{(SCRIPTS / script).as_posix()}"'
+    """`-I -S`: no user site folder, no .pth file from site-packages, no current folder on the import path, and
+    no PYTHON* variable. The hooks are standard library only and put their own folder on the path themselves,
+    so nothing the agent drops into an import path runs inside them."""
+    return f'"{sys.executable}" -I -S "{(SCRIPTS / script).as_posix()}"'
 
 
 def _is_ours(command: str) -> bool:
@@ -46,28 +70,46 @@ def _load(path: Path, default: dict) -> dict:
         raise SystemExit(f"{path} is not valid JSON ({exc}); fix it before installing hooks.")
 
 
+def _without_ours(entries: list, *, grouped: bool) -> list:
+    """The entries of one event with Loop's commands taken out; a group left empty goes too."""
+    if not grouped:
+        return [e for e in entries if not (isinstance(e, dict) and _is_ours(str(e.get("command", ""))))]
+    kept = []
+    for group in entries:
+        if not isinstance(group, dict):
+            kept.append(group)
+            continue
+        hooks = [h for h in group.get("hooks", []) if not (isinstance(h, dict) and _is_ours(str(h.get("command", ""))))]
+        if hooks:
+            kept.append({**group, "hooks": hooks})
+    return kept
+
+
+def _set_event(hooks: dict, event_name: str, entries: list) -> None:
+    if entries:
+        hooks[event_name] = entries
+    else:
+        hooks.pop(event_name, None)
+
+
+def claude_hook_groups(event_name: str = "PreToolUse") -> list[dict]:
+    """The groups `loop hooks install` writes for one Claude event. The unattended runner hands the
+    PreToolUse ones to `claude --settings`, so a run is guarded whatever the repo's own file says."""
+    groups = []
+    for matcher, scripts in CLAUDE_HOOKS[event_name]:
+        group = {"hooks": [{"type": "command", "command": _cmd(script)} for script in scripts]}
+        groups.append({"matcher": matcher, **group} if matcher else group)
+    return groups
+
+
 def claude_config(existing: dict, *, remove: bool = False) -> dict:
     hooks = existing.setdefault("hooks", {})
-    wanted = {
-        "PreToolUse": ("Edit|Write|MultiEdit|NotebookEdit", ["hook_protect_tests.py"]),
-        "Stop": (None, ["hook_stop_gate.py", "hook_trace.py"]),
-        "PostToolUse": ("*", ["hook_trace.py"]),
-    }
-    for event_name, (matcher, scripts) in wanted.items():
-        groups = [
-            {**g, "hooks": [h for h in g.get("hooks", []) if not _is_ours(str(h.get("command", "")))]}
-            for g in hooks.get(event_name, [])
-        ]
-        groups = [g for g in groups if g["hooks"]]
-        if not remove:
-            group = {"hooks": [{"type": "command", "command": _cmd(script)} for script in scripts]}
-            if matcher:
-                group = {"matcher": matcher, **group}
-            groups.append(group)
-        if groups:
-            hooks[event_name] = groups
-        else:
-            hooks.pop(event_name, None)
+    # Loop's entries come out of every event first, so a group an older Loop wired elsewhere does not linger.
+    for event_name in [name for name, value in hooks.items() if isinstance(value, list)]:
+        _set_event(hooks, event_name, _without_ours(hooks[event_name], grouped=True))
+    if not remove:
+        for event_name in CLAUDE_HOOKS:
+            hooks[event_name] = hooks.get(event_name, []) + claude_hook_groups(event_name)
     if not hooks:
         existing.pop("hooks", None)
     return existing
@@ -76,15 +118,11 @@ def claude_config(existing: dict, *, remove: bool = False) -> dict:
 def cursor_config(existing: dict, *, remove: bool = False) -> dict:
     existing.setdefault("version", 1)
     hooks = existing.setdefault("hooks", {})
-    wanted = {"preToolUse": ["hook_protect_tests.py"], "stop": ["hook_stop_gate.py", "hook_trace.py"], "postToolUse": ["hook_trace.py"]}
-    for event_name, scripts in wanted.items():
-        entries = [e for e in hooks.get(event_name, []) if not _is_ours(str(e.get("command", "")))]
-        if not remove:
-            entries.extend({"command": _cmd(script)} for script in scripts)
-        if entries:
-            hooks[event_name] = entries
-        else:
-            hooks.pop(event_name, None)
+    for event_name in [name for name, value in hooks.items() if isinstance(value, list)]:
+        _set_event(hooks, event_name, _without_ours(hooks[event_name], grouped=False))
+    if not remove:
+        for event_name, scripts in CURSOR_HOOKS.items():
+            hooks[event_name] = [*hooks.get(event_name, []), *({"command": _cmd(script)} for script in scripts)]
     return existing
 
 

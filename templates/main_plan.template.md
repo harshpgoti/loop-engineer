@@ -72,7 +72,7 @@ Captured during `/plan-loop`. Reused by `/deployment-plan` unless the user chang
 | Platform map | `plan/PRODUCT_MAP.md` when scale is platform |
 | Ultraplan tracker | `plan/ULTRAPLAN_STATUS.md` when scale is platform |
 
-Run `loop plan-loop scale --write` after capturing the user's idea.
+Run `loop plan-loop scale -- --write` after capturing the user's idea.
 
 ## Operating Principles
 

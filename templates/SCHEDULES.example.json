@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "defaults": {
+    "timezone": "UTC",
+    "tool": "claude",
+    "budget": {"minutes": 60, "sessions": 4, "usd": 5},
+    "delivery": "branch",
+    "notify": "none",
+    "breaker": {"max_failed_in_a_row": 3},
+    "allow": [
+      "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git rev-parse:*)",
+      "Bash(git ls-files:*)", "Bash(git add:*)", "Bash(git commit:*)",
+      "Bash(loop status:*)", "Bash(loop verify:*)", "Bash(loop test:*)", "Bash(loop record:*)",
+      "Bash(loop pending list:*)", "Bash(loop pending park:*)", "Bash(loop doubts:*)", "Bash(loop runs:*)",
+      "Bash(loop run-stop:*)"
+    ]
+  },
+  "jobs": [
+    {
+      "id": "morning-brief",
+      "enabled": false,
+      "request": "summarise the runs since the last brief into STATUS.md: done, waiting on you (parked items and doubts), failed, lost, breakers tripped, and cost",
+      "recipe": "workspace-admin",
+      "schedule": "30 7 * * 1-5",
+      "host": "cron",
+      "done_when": "STATUS.md has an overnight section naming every run since the last brief, and each parked item with its loop pending approve line",
+      "stop_at": "admin",
+      "budget": {"minutes": 15, "sessions": 1, "usd": 1},
+      "delivery": "none",
+      "inputs": {}
+    },
+    {
+      "id": "nightly-tests",
+      "enabled": false,
+      "request": "run the full test and eval suite and chase any regression",
+      "recipe": "fix-bug",
+      "schedule": "0 3 * * *",
+      "host": "github-actions",
+      "done_when": "loop test is green for the current source, or the regression has a failing test and a draft fix",
+      "stop_at": "review",
+      "budget": {"minutes": 90, "usd": 8},
+      "delivery": "branch",
+      "inputs": {}
+    },
+    {
+      "id": "nightly-triage",
+      "enabled": false,
+      "request": "triage new issues labelled loop-auto and fix the ones that reproduce",
+      "recipe": "issue-triage",
+      "schedule": "30 2 * * *",
+      "host": "github-actions",
+      "done_when": "every labelled issue has a verdict line, and each fix has a failing-then-passing loop test run",
+      "stop_at": "review",
+      "budget": {"minutes": 90, "usd": 8},
+      "delivery": "draft-pr",
+      "allow": ["Bash(gh issue list:*)", "Bash(gh issue view:*)"],
+      "inputs": {"labels": ["loop-auto"], "max_items": 5}
+    },
+    {
+      "id": "weekly-deps",
+      "enabled": false,
+      "request": "update dependencies one patch or minor group at a time, revert any bump that turns the tests red, and raise each major as a doubt; install only inside the worktree (a .venv there for Python, named by path such as .venv/bin/pip), never into the system or user site",
+      "recipe": "refactor",
+      "schedule": "0 4 * * 1",
+      "host": "github-actions",
+      "done_when": "every kept bump has a green loop test run, and every reverted bump and every major is listed with its reason",
+      "stop_at": "review",
+      "budget": {"minutes": 90, "usd": 8},
+      "delivery": "draft-pr",
+      "inputs": {}
+    },
+    {
+      "id": "keep-pr-green",
+      "enabled": false,
+      "request": "keep the open loop/auto pull requests green: report conflicts, diagnose failing checks, and park a re-run of a flaky check for a person (loop pending park --action other) instead of re-running it",
+      "recipe": "fix-bug",
+      "schedule": "*/30 9-18 * * 1-5",
+      "host": "claude-loop",
+      "done_when": "every check on the watched pull requests is green, or two rounds ran and each remaining failure has a diagnosis",
+      "stop_at": "review",
+      "budget": {"minutes": 25, "sessions": 1, "usd": 2},
+      "delivery": "branch",
+      "allow": ["Bash(gh pr list:*)", "Bash(gh pr checks:*)", "Bash(gh run view:*)"],
+      "inputs": {}
+    },
+    {
+      "id": "next-tasks",
+      "enabled": false,
+      "request": "build the next ready tasks from the plan one at a time in this run's worktree, one commit per task, and converge each one",
+      "recipe": "build-feature",
+      "schedule": "0 1 * * *",
+      "host": "cron",
+      "done_when": "each of the next ready tasks has a verify id and a review verdict, or a parked doubt that blocks it",
+      "stop_at": "review",
+      "budget": {"minutes": 120, "sessions": 6, "usd": 15},
+      "delivery": "branch",
+      "inputs": {"max_tasks": 3}
+    },
+    {
+      "id": "drift-sweep",
+      "enabled": false,
+      "request": "sweep for drift: freshness, plan reconcile, graph, state budget, the schedule audit and docs drift; fix only docs drift",
+      "recipe": "docs",
+      "schedule": "0 5 * * 6",
+      "host": "github-actions",
+      "done_when": "the drift list is written, and every docs drift found is fixed or listed with why not",
+      "stop_at": "review",
+      "budget": {"minutes": 60, "usd": 5},
+      "delivery": "draft-pr",
+      "inputs": {}
+    },
+    {
+      "id": "until-target",
+      "enabled": false,
+      "request": "move the measure from inputs.check to inputs.target with the smallest kept changes; after a plateau change approach once, then park it",
+      "recipe": "performance",
+      "schedule": "15 1 * * 0",
+      "host": "cron",
+      "done_when": "inputs.check reports inputs.target, or one change of approach after a plateau is parked as a dead end",
+      "stop_at": "review",
+      "budget": {"minutes": 120, "sessions": 6, "usd": 10},
+      "delivery": "branch",
+      "inputs": {"check": "", "target": "", "one_shot": "loop run until-target --once"}
+    },
+    {
+      "id": "security-sweep",
+      "enabled": false,
+      "request": "run a security sweep: loop check, dependency advisories, and a fresh security review of the week's merged diff; park every finding, never file it publicly",
+      "recipe": "security-review",
+      "schedule": "0 6 * * 0",
+      "host": "github-actions",
+      "done_when": "plan/SECURITY_REVIEW.md has a verdict for the week's diff, and every finding is parked with its severity",
+      "stop_at": "security",
+      "budget": {"minutes": 60, "usd": 5},
+      "delivery": "none",
+      "inputs": {}
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 ---
 name: handoff
 description: "Write or read HANDOFF.md at a chain transition - the durable record that survives session boundaries, tool switches, and model resets. Use for 'what's next'."
+metadata:
+  origin: "Loop Engineer; adapted from pstack pause-safely and session-pickup (MIT, Lauren Tan) and gbrain eiirp and brain-link-discipline (MIT, Garry Tan)"
 ---
 
 # Handoff
@@ -47,17 +49,14 @@ loop record handoff --command /develop-product   --changed "<what changed>" --bl
 
 It bounds the entry (500 characters a field) **and** the ledger: older entries past the
 newest three are pushed to `plan/archive/HANDOFF_LOG.md` during the same write, in
-full. So `HANDOFF.md` is at its ceiling after every write rather than after a later
-sweep, and the closeout rotation finds nothing to do.
+full, so the closeout rotation finds nothing to do.
 
 An over-long field is refused. That is the signal that the text is an argument, and an
 argument belongs in the decision or evidence record the entry cites - `loop record
 decision` and `loop record evidence` keep those.
 
-Free-form editing is what this replaces: entries reached ~20KB each, a session
-narrative where three sentences were needed, and the file 165KB in the core read
-order. Standing sections - the undated `##` kind, working rules and next action - are
-never rotated, so durable guidance goes there and is kept current in place.
+Standing sections - the undated `##` kind, working rules and next action - are never
+rotated, so durable guidance goes there and is kept current in place.
 
 ## Failure modes
 
@@ -67,20 +66,15 @@ never rotated, so durable guidance goes there and is kept current in place.
   pointing the next session at memory is circular.
 - **A HANDOFF.md that says "TBD."** The hand-off is the answer; "TBD"
   is the failure to decide.
-- **A HANDOFF.md that lists every open doubt.** The hand-off lists
-  the doubts that block the next action, not every open doubt in
-  the workspace. A long doubt list is a fog report, not a hand-off.
-- **A HANDOFF.md that is not written.** A run that ends without a
-  hand-off is a run that the next session cannot continue. The
-  chain is broken in that case; `/session-end` is the only safe
-  recovery.
-- **A HANDOFF.md that contradicts the session history.** The hand-off is the
-  present; the history is the past. A contradiction means a session
-  ended without writing the hand-off. The next session must
-  reconcile, not pick a winner.
+- **A HANDOFF.md that lists every open doubt.** List the doubts that
+  block the next action; a long doubt list is a fog report.
+- **A HANDOFF.md that is not written.** The next session cannot
+  continue the run; `/session-end` is the only safe recovery.
+- **A HANDOFF.md that contradicts the session history.** A session
+  ended without writing one; reconcile, do not pick a winner.
 ## Related Skills
 
-`session-start` / `session-end` - the always-on session management; this skill is the HANDOFF.md discipline; `plan-loop` - the planning chain; writes a hand-off at the end of planning; `develop-product` - the build chain; writes a hand-off at the end of each task and at the end of the run; `feature-converge` - the post-build drift check; writes a hand-off if drift is found; `release-check` - the pre-launch gate; writes a hand-off if blockers are open; `prod-gap` - the production-readiness report; writes a hand-off when blockers are escalated.
+`session-start` / `session-end` - the always-on bookends; this skill is the HANDOFF.md discipline. `plan-loop`, `develop-product` (each task and each run), `feature-converge` (drift found), `release-check` (blockers open) and `prod-gap` (blockers escalated) write a hand-off.
 
 ## Required Reads
 
@@ -131,15 +125,18 @@ A skill that mutates state writes the hand-off at the end of its
 work, before the chain halts or the next skill starts. The hand-off
 is **not** a "nice to have"; it is the durability contract.
 
-The hand-off is the **only** place the next session reads the prior
-state from. The session history is searchable but lossy; `HANDOFF.md` is the
-single source of truth for the immediate next action.
+The session history is searchable but lossy; `HANDOFF.md` is the single source
+of truth for the immediate next action.
 
-### 2. The reading rule
+### 2. The reading rule (picking up)
 
 A skill that resumes a chain reads the hand-off first, before any
-other state. The hand-off is authoritative for the next action;
-`loop session` is authoritative for history.
+other state. The trail is authoritative: `HANDOFF.md` for the next
+action, `loop session` for history, and in a run worktree
+`.loop/RESUME.md` and `.loop/decisions.tsv`. Do not redo finished
+work. Verify each inherited claim with git and `loop verify status`
+before building on it; a prior report is not proof. Never read other
+workspaces.
 
 ### 3. The handoff between roles
 
@@ -155,8 +152,21 @@ the receiver reads. The hand-off names the receiver:
 
 A handoff that does not name the receiver is a TODO, not a handoff.
 
+### 4. Pausing
+
+A pause is explicit: the user asks for one, or the context runs out.
+"Keep going" never triggers a pause. Stop at a safe boundary: finish
+or back out of the current step and start nothing new. Take no
+irreversible step while pausing (no push, PR, merge or deploy). Make
+the work durable with a `wip:` commit on your own branch, committed
+locally with explicit paths (`git add -- <paths>`), or a stash; never
+pushed, and the hand-off says "local, not pushed". Then write the
+hand-off. Unattended, the resume note is `.loop/RESUME.md` in the run
+worktree plus `loop run-stop --reason SC6 --note "..."`; at a deadline
+the runner writes the run folder's `RESUME.md`. Never `/tmp`.
+
 ## Continuation
 
-The next session reads `HANDOFF.md` before any other state. A hand-off
-that does not name the receiver or the next concrete action is a
-TODO, not a hand-off; the next session cannot continue.
+The next session picks up by section 2. A hand-off that names no
+receiver or next concrete action is a TODO; the next session cannot
+continue.

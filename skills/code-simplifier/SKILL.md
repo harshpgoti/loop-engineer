@@ -1,6 +1,8 @@
 ---
 name: code-simplifier
 description: "Behaviour-preserving refactor of complexity, dead branches and unclear names, after a feature lands or when review flags a complexity smell."
+metadata:
+  origin: "Loop Engineer; adapted from pstack principle-minimize-reader-load, principle-migrate-callers-then-delete-legacy-apis, principle-laziness-protocol, no-comments and poteto-mode refactoring (MIT, Lauren Tan)"
 ---
 
 # Code Simplifier
@@ -42,10 +44,6 @@ A list of proposed edits, each with:
 - The proposed change (one paragraph).
 - The test that proves behavior is preserved.
 
-A list of proposed edits, each with the file, line range, the smell being
-addressed, the proposed change, and the test that proves behavior is
-preserved.
-
 ### Validation
 
 - **Tests pass** before and after each edit.
@@ -72,12 +70,19 @@ preserved.
 
 ### Stop conditions and rollback
 
+Stop when a test fails after an edit, when an edit would change behaviour or a public
+API, or when reader load does not drop. Rollback: revert that edit alone and re-run the
+suite; earlier green edits stay. Recovery from a suite that is red before the first edit:
+stop, because a simplify on a red baseline proves nothing, and hand it to `diagnose-loop`.
+
 ## Approval Criteria (E5)
 
 - **Approve** — the test suite passes before and after each edit;
   the public API is unchanged; the diff is small and named.
-- **Warning** — the edit is correct but a public name was renamed;
-  record a follow-up to add a deprecation alias.
+- **Warning** — the edit is correct but renames a name others call.
+  Internal-only (every caller is in this repo): migrate the callers and
+  delete the old name in the same change, with no alias. External or
+  published: deprecate it per `skills/api-design/SKILL.md`.
 - **Block** — a test fails after the edit, the public API
   changed silently, or the simplify hides a bug.
 
@@ -99,9 +104,20 @@ READ the diff or the file -> IDENTIFY complexity that does not earn its keep -> 
 
 1. **Read the diff or the file** under review. No edits until the
    read is complete.
-2. **Identify complexity** that does not earn its keep: dead
-   branches, speculative generality, nested ternaries, inline
-   comments that restate the code, parameter lists longer than 5.
+2. **Measure reader load** on two axes and cut what does not earn
+   its keep:
+   - **Layers** between a question and its answer: inline wrappers
+     with one caller, adapters with no second implementation, and
+     pass-through methods (the deletion test, `codebase-design`).
+   - **State** a reader must hold: returns over mutation; the
+     narrowest scope (locals, then fields, then module state, then
+     globals); derive a value instead of syncing two copies, and
+     keep a decision made in several places behind one source of truth.
+
+   The 30-second test: can a new reader answer "where does X come
+   from?" and "what can change X?" in under 30 seconds? If not, cut a
+   layer or a piece of state. Dead branches, nested ternaries and
+   comments that restate the code are the usual first cuts.
 3. **Propose minimal edits** that preserve behavior. Each edit must
    be testable: a passing test before the edit must still pass
    after.
@@ -109,6 +125,11 @@ READ the diff or the file -> IDENTIFY complexity that does not earn its keep -> 
    the edit; the skill is a discipline, not a free pass.
 5. **Commit per edit** with a message that names the smell
    (`refactor: extract x` not `refactor: cleanup`).
+
+Inside an explicit refactor task - pin, subtract, migrate callers,
+prove equivalence, keep only what lowers reader load - follow
+`skills/code-simplifier/refactor-protocol.md`.
+
 ## Continuation
 
 The chain halts on any test failure; the user is the final reviewer for

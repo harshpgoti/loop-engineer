@@ -38,7 +38,7 @@ explicitly; it never papers over disagreement.
 | A single decision with explicit dissent | `council` |
 | Breaking a feature into implementation steps | `implementation-planner` |
 | Reviewing code for bugs or security | `code-reviewer`, `security-compliance` |
-| Designing system architecture | `architect` |
+| Designing system architecture | `codebase-design` |
 
 ## Required Reads
 
@@ -138,7 +138,7 @@ Written to `plan/DEV_TEAM.md`:
 ## Failure modes
 
 - using dev-team for code review (use `code-reviewer` or `santa-method`);
-- using it for one-shot implementation work (use `builder`);
+- using it for one-shot implementation work (use `develop-product`);
 - feeding the personas the whole conversation transcript;
 - hiding disagreement in the final verdict;
 - treating the output as gospel - the personas lack context the user has.
@@ -152,6 +152,7 @@ never end a turn telling the user to run the next stage.
 
 ## Related Skills
 
-`council` (adversarial review), `implementation-planner` (feature planning), `architect`
-(system design), `code-reviewer` (two-axis review), `santa-method` (dual-reviewer
-verification), `architecture-decision-records` (formalize a lasting outcome).
+`council` (adversarial review), `implementation-planner` (feature planning),
+`codebase-design` (module and seam design), `code-reviewer` (two-axis review),
+`santa-method` (dual-reviewer verification), `architecture-decision-records` (formalize a
+lasting outcome).

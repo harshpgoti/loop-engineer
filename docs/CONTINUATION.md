@@ -6,7 +6,7 @@ honestly when the work cannot go further.**
 Loop Engineer is a loop engine rather than a set of scripts the user chains by hand.
 If a command finishes its slice and replies *"now run `/spec-checklist`"* for work it
 could have done itself, fix the command. Continuing is the default. Faking progress to
-keep continuing is never acceptable, and the second rule matters as much as the first.
+keep continuing is never acceptable.
 
 ## The four rules
 
@@ -56,21 +56,22 @@ So, in every command:
 
 ### 4. Stop only on a Stop Condition - and say why
 
-Legitimate reasons to stop before the terminus:
+Legitimate reasons to stop before the terminus. Only `loop run` makes a run unattended,
+never chat phrases; there, follow the last column and `skills/loop-engine/unattended.md`,
+recording each stop with `loop run-stop`.
 
-1. **User decision required** - a real choice the plan and code cannot settle
-   (strategic pivot, irreversible scope call, vendor lock-in).
-2. **Human-approval gate** - `GATES.yml` requires explicit approval, or the action is
-   high-risk, external or irreversible (deploy, spend, send, publish, delete).
-3. **Sensitive-data boundary** - regulated data before `G-SENSITIVE-DATA` passes.
-4. **Missing information** that cannot be safely defaulted, with no evidence available.
-5. **A check stays red** after a real attempt, and fixing it needs a product decision
-   or knowledge the agent does not have.
-6. **Context exhaustion** - run `/session-start` first, then continue.
+| Stop Condition | Unattended |
+|---|---|
+| 1. **User decision required** - a real choice the plan and code cannot settle (strategic pivot, irreversible scope call, vendor lock-in) | `loop doubts add`, park the item, go on |
+| 2. **Human-approval gate** - `GATES.yml` requires approval, or the action is high-risk, external or irreversible (deploy, spend, send, publish, delete) | Park the action, stop that line |
+| 3. **Sensitive-data boundary** - regulated data before `G-SENSITIVE-DATA` passes | Stop the whole run |
+| 4. **Missing information** that cannot be safely defaulted or found | As 1: fail closed, never guess |
+| 5. **A check stays red** after a real attempt, and the fix needs a product decision or missing knowledge | Stop with findings; after 2 re-opens, record what each round tried |
+| 6. **Context exhaustion** - run `/session-start` first, then continue | Wip commit on the run branch, `.loop/RESUME.md`; relaunched while budget lasts |
 
 When you stop, report **which condition fired, what you tried, and what you need**.
-Stopping with a named blocker is a successful outcome; a green-looking result built on
-a weakened check is a failed one.
+Stopping at a named blocker is a success; a green result built on a weakened check is a
+failure.
 
 ## Termini
 
@@ -89,7 +90,7 @@ a weakened check is a failed one.
 
 **Read-only commands do not cascade** (`/ask-loop`, `/status`, `/doctor`, `/prod-gap`,
 `/release-check`): they report and hand off by design. They still state the
-recommended next command - that is their product.
+recommended next command.
 
 ## Applying it in a command file
 

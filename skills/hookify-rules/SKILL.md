@@ -1,6 +1,8 @@
 ---
 name: hookify-rules
 description: "Turn a repeated agent mistake into a rule or hook, install it in the harness, and verify that it fires."
+metadata:
+  origin: "Loop Engineer; adapted from pstack correct, principle-encode-lessons-in-structure and no-prose (MIT, Lauren Tan)"
 ---
 
 # Hookify Rules
@@ -105,6 +107,9 @@ A pattern that fails any of the three is a `learn` candidate, not a
 hookify-rules candidate.
 
 ### 2. Design the rule
+
+First pick the level in `skills/hookify-rules/enforcement-ladder.md`: architecture,
+types or a lint beat a rule file. A repo-wide sweep for mistake classes starts there.
 
 A rule has four fields:
 

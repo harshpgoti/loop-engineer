@@ -30,6 +30,13 @@ claim" is one task that proves the whole path works, thinly.
 
 Prefactoring goes first: make the change easy, then make the easy change.
 
+Then the riskiest unknown: the task most likely to change the plan lands before the tasks
+that build on it. A measured goal (a score, a latency, a cost) gets a harness-plus-baseline
+task ahead of the work units, so each unit's check reads the old value against the new.
+
+A change of one or two files with an obvious approach is one task: skip the slicing and
+sequencing ceremony.
+
 ## The one exception: a wide refactor
 
 One mechanical change whose blast radius fans across the codebase - rename a column, retype a
@@ -45,6 +52,11 @@ vertical slice lands green. Sequence it **expand -> migrate -> contract** instea
 Tests stay green batch to batch because the old form still exists. When even a batch cannot
 stay green alone, keep the sequence but let the batches share an integration branch that all
 block a final integrate-and-verify task - green is promised there, and only there.
+
+For an internal API (every caller is in this repo), migrate the callers and delete the legacy
+API in the same task wave, with no shim left for later. A test that only protected the old
+internals is deleted by a task whose `files:` names it, and reported. An external API is
+deprecated per `skills/api-design/SKILL.md` instead.
 
 ## Compilation Rules
 
@@ -67,6 +79,9 @@ block a final integrate-and-verify task - green is promised there, and only ther
   Prefer an existing seam, and the highest one that reaches the behaviour.
 - Blockers must be explicit: `blocked_by` names the tasks that genuinely gate this one, and a
   task with none can start immediately. Work the frontier - whatever has no unfinished blocker.
+- **No placeholders.** No `TBD` or empty acceptance line survives into `TASKS.yml`: resolve
+  it from the plan, ask it per `docs/shared/choice-gate.md`, or record a blocking doubt
+  (`loop doubts add`) and compile that task once it is answered.
 - Write human-readable tasks to active feature `tasks.md` using `[P]` for parallel-safe items and `files:` paths.
 - Sync the same task ids into `TASKS.yml` - do not maintain two conflicting lists.
 
@@ -117,3 +132,5 @@ This is the **planning terminus**: tasks are compiled and the feature is buildab
 
 Either way, finish the run: update `TASKS.yml`, `HANDOFF.md`, and memory before
 ending. See `docs/CONTINUATION.md`.
+
+Adapted from pstack/skills/figure-it-out/SKILL.md, pstack/skills/poteto-mode/playbooks/multi-phase-plan.md and pstack/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md, and gbrain/skills/ask-user/SKILL.md and gbrain/skills/resolve-before-asking/SKILL.md (pstack and gbrain, MIT); see THIRD_PARTY_NOTICES.md.

@@ -1,6 +1,8 @@
 ---
 name: setup-loop-engine
 description: "First-time setup of a product workspace and its memory location, and wiring of skill routers into installed coding agents."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain setup (MIT, Garry Tan)"
 ---
 
 # Setup Loop Engine
@@ -14,6 +16,16 @@ Register where product memory lives and seed missing starter files.
 ### Stop conditions and rollback
 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
+
+- **Only observed stages are complete.** Report the workspace registered, the starter files
+  seeded and each agent wired as separate stages. A router file written is not an agent
+  wired: mark a stage done only after you saw it work (for example `/doctor`), else
+  "unverified".
+- **API keys are not permission to spend.** A key in the environment never turns on paid
+  model calls, enrichment or scheduled jobs; each is the user's opt-in, with its own budget.
+- **Never re-initialise to repair.** Resume a partial setup from the stage that failed;
+  existing memory is never overwritten to start over.
+
 ### Ask the user
 
 > Where should product memory live?
@@ -31,7 +43,8 @@ recommending `/plan-loop` here is correct - see `docs/CONTINUATION.md`.
 
 1. Workspace path and memory mode
 2. Files created / skipped
-3. Next command: `/plan-loop`
+3. Each stage: done (observed) or unverified
+4. Next command: `/plan-loop`
 
 See `docs/DATA_LAYOUT.md`.
 
@@ -52,7 +65,7 @@ See `docs/DATA_LAYOUT.md`.
 ```bash
 loop setup
 loop setup --use-cwd --name qeautoai
-loop setup --memory-mode local --workspace H:/POC/QEAutoAI --name qeautoai
+loop --workspace H:/POC/QEAutoAI setup --memory-mode local --name qeautoai
 loop setup --interactive
 ```
 
@@ -75,7 +88,7 @@ loop setup --use-cwd --name qeautoai
 Local with explicit path:
 
 ```bash
-loop setup --memory-mode local --workspace H:/POC/QEAutoAI --name qeautoai
+loop --workspace H:/POC/QEAutoAI setup --memory-mode local --name qeautoai
 ```
 
 Interactive:
@@ -111,7 +124,7 @@ on an existing workspace, real content is protected unless `--overwrite` is pass
 | Mode | Location | Setup |
 |------|----------|--------|
 | **Global** (default) | `~/.loop-engineer/data/` | `loop setup` - no extra flags |
-| **Local** | `<product-folder>/.loop-engineer/` | `loop setup --use-cwd` or `loop setup --memory-mode local --workspace H:/POC/QEAutoAI` |
+| **Local** | `<product-folder>/.loop-engineer/` | `loop setup --use-cwd` or `loop --workspace H:/POC/QEAutoAI setup --memory-mode local` |
 
 **Auto-detection:** After local setup, when you return to that folder and run `/plan-loop` or `/loop-engine`, loop data is detected automatically. No need to pass flags again.
 

@@ -2,7 +2,7 @@
 name: agentic-engineering
 description: "Run engineering work that agents carry end to end: eval-first execution, decomposition, and cost-aware model routing."
 metadata:
-  origin: Loop Engineer
+  origin: "Loop Engineer; adapted from pstack figure-it-out and the multi-phase-plan playbook (MIT, Lauren Tan)"
 user-invocable: false
 ---
 
@@ -22,13 +22,22 @@ Inherits `docs/SKILL_CONTRACT.md`.
 2. Decompose work into agent-sized units.
 3. Route model tiers by task complexity.
 4. Measure with evals and regression checks.
+5. Sequence the riskiest unknown first: the unit most likely to change the plan runs
+   before the units that build on it.
+
+A change of one or two files with an obvious approach skips this ceremony: plan it with
+`skills/implementation-planner/SKILL.md`, build it, test it.
 
 ## Eval-First Loop
 
 1. Define capability eval and regression eval.
-2. Run baseline and capture failure signatures.
+2. Before any work unit, one task builds the harness and captures the baseline from the
+   pre-change state, with its failure signatures, so every check reads old against new.
 3. Execute implementation.
 4. Re-run evals and compare deltas.
+
+A measured goal (a score, a latency, a cost) runs each unit as a keep-or-revert
+experiment: `docs/shared/keep-or-revert-loop.md`.
 
 ## Task Decomposition
 
@@ -43,7 +52,7 @@ Apply the 15-minute unit rule:
 - Sonnet: implementation and refactors
 - Opus: architecture, root-cause analysis, multi-file invariants
 
-## Session Strategy
+### Session strategy
 
 - Continue session for closely-coupled units.
 - Start fresh session after major phase transitions.

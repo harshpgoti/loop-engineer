@@ -44,8 +44,8 @@ compiled tasks, a go/no-go, and `plan/ULTRAPLAN_STATUS.md` showing what remains.
 ### Script
 
 ```bash
-loop plan-loop scale --write
-loop plan-loop modules "Agent A" "Portal B" --types agent product
+loop plan-loop scale -- --write
+loop plan-loop modules -- "Agent A" "Portal B" --types agent product
 loop plan-loop decompose
 loop plan-loop ultraplan next
 loop plan-loop ultraplan status

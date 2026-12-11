@@ -57,6 +57,12 @@ Run `loop research "<query>"`. Never ask the user something you could look up.
 Do not block the whole round on it: a lookup in flight is an unsettled prerequisite, so only
 the questions downstream of it wait. Ask the rest of the frontier now.
 
+A fork an experiment can settle is not the user's question either: which layout reads
+better, whether a library handles the case, whether the model can do the task. Send it to
+spike mode in `skills/arena/SKILL.md` and bring back what you observed, with a
+recommendation. Ask the user only what no experiment settles: preference and product
+direction.
+
 ## Sharpen the words as you go
 
 When the user uses a term that clashes with `CONTEXT.md`, say so in the round: "your glossary
@@ -313,6 +319,10 @@ deferred with a recorded default - not forgotten.
 Every row of the tech-stack table is named or deferred with a stated default, and the
 datastore row reads the same in `## Tech Stack` and in **Deployment & Infrastructure**.
 
+Before writing `plan/GRILL_ANSWERS.md`, read the full answer set back to the user in one
+message - every answer, including the defaults they accepted - and wait for them to confirm
+it. An answer set the user never saw is not confirmed.
+
 Do not act on the plan until the user confirms you have reached a shared understanding.
 
 ## Continue automatically
@@ -323,3 +333,5 @@ council; it is the next thing to execute, not a suggestion.
 
 Stop early only if grilling surfaced a question that genuinely changes product direction and
 only the user can settle it. See `docs/CONTINUATION.md`.
+
+Adapted from pstack/skills/poteto-mode/playbooks/prototype.md and pstack/skills/sharpen/SKILL.md (pstack, MIT), with one idea from gbrain/skills/soul-audit/SKILL.md (gbrain, MIT); see THIRD_PARTY_NOTICES.md.

@@ -1,6 +1,8 @@
 ---
 name: diagnose-loop
 description: "Build a feedback loop that goes red on the bug, then hypothesise against it: debug this, it throws, it is flaky, it got slower."
+metadata:
+  origin: "Loop Engineer; adapted from pstack benny reproduce-and-fix-issues, the bug-fix and runtime-forensics playbooks, principle-fix-root-causes and principle-attack-the-premise (MIT, Lauren Tan) and gbrain measure-before-you-fix (MIT, Garry Tan)"
 ---
 
 # Diagnose Loop
@@ -27,13 +29,6 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 ```text
 SESSION-START -> BUILD A RED LOOP -> REPRODUCE -> MINIMISE -> HYPOTHESISE -> INSTRUMENT -> FIX + REGRESSION TEST -> CLEAN UP -> SESSION-END
 ```
-
-### Rules
-
-- Redact every secret before showing a command, its output, or a captured artifact.
-- Performance work measures a baseline first, then bisects. Logs are the wrong tool there.
-- The regression test goes red on the bug before the fix lands
-  (`skills/tdd/SKILL.md`). A test never seen failing is evidence of nothing.
 
 ### Redact first
 
@@ -72,6 +67,9 @@ Run the loop and watch it go red. Confirm it produces the symptom *reported*, no
 different failure nearby - the wrong bug gets the wrong fix - that it repeats, and capture
 the exact symptom so later phases can check the fix addresses it.
 
+Reports and unattended fixes clear `skills/diagnose-loop/repro-and-verify.md` first: the
+repro bar, the ownership gate, and verify-existing-fix mode for `skills/issue-triage/SKILL.md`.
+
 Then shrink: cut inputs, callers, config, data and steps one at a time, re-running after
 each. Done when every remaining element is load-bearing - removing any one turns the loop
 green. The minimal repro shrinks Phase 3's hypothesis space and becomes Phase 5's
@@ -99,7 +97,9 @@ timing harness, a profiler, a query plan - then bisect. Measure first, fix secon
 
 ### Phase 5 - Fix, with a regression test
 
-Write the regression test **before** the fix, if there is a correct seam for it.
+Write the regression test **before** the fix, if there is a correct seam for it. The fix
+follows `skills/diagnose-loop/fix-discipline.md`: when a guard is a fix, every site,
+failed premises, refuted hypotheses, and measuring slow alerts first.
 
 A correct seam exercises the bug where it actually occurs. A single-caller unit test for a
 bug that needs two callers interacting gives false confidence.

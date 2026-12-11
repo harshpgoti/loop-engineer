@@ -1,6 +1,8 @@
 ---
 name: codebase-design
 description: "Vocabulary for deep modules - module, interface, depth, seam, adapter - for placing a seam or judging whether a module earns its keep."
+metadata:
+  origin: "Loop Engineer; adapted from pstack principle-boundary-discipline (MIT, Lauren Tan)"
 user-invocable: false
 ---
 
@@ -69,6 +71,11 @@ behind it?
 - **One adapter is a hypothetical seam. Two adapters is a real one.** Do not introduce a
   seam until something actually varies across it - typically production plus test.
 - **Fewer seams is better.** Each one is a contract somebody has to hold in their head.
+- **Parse at the seam, trust inside.** Data entering the system - CLI args, config, env,
+  network payloads, database rows, third-party responses - is parsed once, at the seam,
+  into domain types. Inside, no re-validation and no defensive null check on what the
+  types already guarantee. Domain logic lives in pure functions; the shell that calls
+  them stays thin.
 
 ## Designing for testability
 

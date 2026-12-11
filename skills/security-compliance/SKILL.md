@@ -1,6 +1,8 @@
 ---
 name: security-compliance
 description: "Review work for security, privacy, sensitive data, tenant isolation, audit logs, secrets, prompt injection and approval boundaries."
+metadata:
+  origin: "Loop Engineer; adapted from gbrain company-brainify, publish, mcp-access, voice-persona-mars and webhook-transforms (MIT, Garry Tan)"
 ---
 
 # Security Compliance
@@ -20,15 +22,14 @@ Inherits `docs/SKILL_CONTRACT.md`.
   `scripts/assurance_findings.py` format
 
 A `fail` outcome is a launch blocker; a `warn` is recorded but does
-not block; an `error` outcome (the scan could not establish a
-trustworthy result) never becomes a pass.
+not block.
 
 ## Failure modes
 
 ### Common false positives
 
-Skip these unless the codebase or stage of work shows otherwise. Each is a pattern the
-LLM reviewer will reach for; in this product, it is almost always wrong.
+Skip these unless the codebase shows otherwise; each is a reviewer reflex that is usually
+wrong here.
 
 - "Hardcoded secret" on a value that is a SHA-256 fingerprint, a UUID-shaped test
   identifier, or a public-facing webhook path (e.g., `hooks.example.com/...` with no
@@ -83,18 +84,20 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 READ GATES.yml + DOUBTS.md -> ESTABLISH scope and policy threshold -> RUN deterministic checks (secrets, permissions, hooks, MCP, tenant scope) -> EMIT structured findings
 ```
 
-1. Read `GATES.yml`, `DOUBTS.md`, and relevant docs.
-2. Establish scan scope, policy threshold, baseline, trusted roots, and excluded generated/vendor paths before scanning.
-3. Run deterministic checks first: secrets, permissions, hooks, MCP/tool configuration,
+1. Establish scan scope, policy threshold, baseline, trusted roots, and excluded generated/vendor paths before scanning.
+2. Run deterministic checks first: secrets, permissions, hooks, MCP/tool configuration,
    instruction injection, unsafe execution, dependency exposure, tenant scope, and sensitive-data flows.
-4. Emit structured findings using `docs/SKILL_CONTRACT.md`: stable rule ID and fingerprint,
+3. Emit structured findings using `docs/SKILL_CONTRACT.md`: stable rule ID and fingerprint,
    severity, confidence, location, evidence, remediation, and provenance.
    Use `scripts/assurance_findings.py` for baseline deltas, policy verdicts, and SARIF.
-5. Deduplicate by fingerprint. Mark baseline findings as unchanged/new/resolved; never erase
+4. Deduplicate by fingerprint. Mark baseline findings as unchanged/new/resolved; never erase
    an issue because it was known. Exceptions require owner, rationale, scope, and expiry.
-6. Verify high-severity findings independently and fail closed when required evidence or
+5. Verify high-severity findings independently and fail closed when required evidence or
    scanner provenance is missing.
-7. Mark counsel-needed issues in `DOUBTS.md` and update compliance evidence and memory.
+6. Mark counsel-needed issues in `DOUBTS.md` and update compliance evidence and memory.
+
+Before open-sourcing a repo or sharing docs outside the team (investors, vendors), run
+`skills/security-compliance/pre-publish.md`.
 
 ### Hard Rules
 
@@ -102,6 +105,9 @@ READ GATES.yml + DOUBTS.md -> ESTABLISH scope and policy threshold -> RUN determ
 - No sensitive data in logs, fixtures, screenshots, or third-party prompts.
 - All tenant data is server-scoped by `org_id`.
 - High-risk external actions require human approval in v1.
+- Scope is not authority: a token's scope says what it can do, not what the user approved.
+  Never retry with a broader scope.
+- Only ids cross a URL; content, tokens and personal data never go in a path or query string.
 
 ### Review Areas
 
@@ -113,6 +119,7 @@ READ GATES.yml + DOUBTS.md -> ESTABLISH scope and policy threshold -> RUN determ
 - IDOR and tenant isolation
 - Prompt injection
 - Workflow authorization
+- Webhook receivers: authenticate before parsing (`skills/api-design/SKILL.md`)
 - Incident response
 - Network device configuration (SSH versions, SNMP, AAA, NTP, plaintext protocols) via `skills/network-config-reviewer/SKILL.md` when the product includes managed network infrastructure
 

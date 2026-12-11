@@ -69,7 +69,7 @@ class CommitConstraints(unittest.TestCase):
         git(ws, "commit", "-q", "-m", "init")
         (ws / "app.py").write_text("KEY = 'AKIAABCDEFGHIJKLMNOP'\n", encoding="utf-8")
         with mock.patch.dict(os.environ, {"LOOP_NO_GH": "1"}):
-            code = dev.cmd_commit(ws, message="feat(app): add key")
+            code = dev.cmd_commit(ws, message="feat(app): add key", paths=["app.py"])
         self.assertEqual(1, code)
         log = subprocess.run(["git", "-C", str(ws), "log", "--oneline"], capture_output=True, text=True).stdout
         self.assertEqual(1, len(log.strip().splitlines()))

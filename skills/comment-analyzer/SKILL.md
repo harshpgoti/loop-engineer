@@ -1,6 +1,8 @@
 ---
 name: comment-analyzer
 description: "Classify each comment as Inaccurate, Stale, Incomplete, or Low-value. Read-only. Use for 'check the comments', in code review, or as a periodic doc-quality signal."
+metadata:
+  origin: "Loop Engineer; adapted from pstack no-comments and comment-sicko (MIT, Lauren Tan)"
 ---
 
 # Comment Analyzer
@@ -70,10 +72,6 @@ The skill is read-only; rollback is N/A. The chain halts when:
 
 `code-reviewer` - reads the diff for Spec/Standards smells; `code-simplifier` - edits the code based on the report; `living-docs-governance` - the doc-side equivalent; the comment-analyzer is the in-code equivalent; `documentation-reviewer` (role) - the role that owns this discipline.
 
-### Related agents
-
-- `documentation-reviewer` is the role that owns this discipline.
-
 ## Required Reads
 
 1. `AGENTS.md`
@@ -97,23 +95,48 @@ WALK the source files -> CLASSIFY each comment into 4 buckets -> EMIT a Markdown
 A comment that is in any of the first three buckets is a finding. A
 comment in the fourth bucket is a suggestion, not a finding.
 
+### Never flagged
+
+These kinds stay, whatever bucket they would otherwise fall in:
+
+- Legal and license headers.
+- A behaviour forced by something we cannot change - an external
+  dependency, platform, vendor or protocol - ideally with a link. A
+  surprise in our own code does not qualify: it is a refactor target.
+- Formatter and lint pragmas whose rule is style-only or known to
+  misfire, such as `prettier-ignore`.
+- Doc comments that define a public API contract.
+- Issue, ticket or RFC links explaining a constraint the code cannot
+  express.
+
+When it is unclear whether a comment qualifies, it does not.
+
+### Suppressions and workarounds
+
+- **Suppressions** (`eslint-disable`, `@ts-ignore`, `@ts-expect-error`,
+  `# noqa`, `# type: ignore`, `//nolint`): look up the rule each one
+  silences. When that rule guards correctness or safety, the suppression
+  is a finding naming the rule and the code it hides.
+- **Workaround comments** ("hack", "temporary", "fine for now", a long
+  justification) in our own code are refactor targets, not doc fixes:
+  name the symbol and the reshape (rename, extract, a type) that makes
+  the comment unnecessary, for `code-simplifier`. Never suggest a
+  shorter wording of the same excuse.
+- **Constraint comments** ("do not remove", "talk to X before
+  changing"): check the claim against the code and its history first.
+  One that holds is offered as its cheapest check - a type, assertion,
+  test or lint - for `code-simplifier` to encode and report.
+
 ### 1. Walk the surface
 
 The chain walks all `.py` / `.ts` / `.go` / `.java` / `.rs` / `.md`
-files in the active workspace (configurable). The skill does not
-modify the files; it reads them.
+files in the active workspace (configurable).
 
 ### 2. Classify each comment
 
-For each comment, the chain decides:
-
-- Is the comment **Inaccurate**? (does not match code) — finding.
-- Is the comment **Stale**? (was true, no longer) — finding.
-- Is the comment **Incomplete**? (true but partial) — finding.
-- Is the comment **Low-value**? (true but trivial) — suggestion.
-
-The classification is heuristic: the chain reads the surrounding
-code, compares it to the comment, and records the bucket.
+For each comment outside the keep-list, the chain reads the
+surrounding code, compares it to the comment, and records the bucket,
+or `Suppression` / `Workaround` for the two kinds above.
 
 ### 3. Emit the report
 
@@ -137,10 +160,10 @@ list with file, line, comment snippet, bucket, and suggestion.
   same output. The chain is not asked to be clever.
 - The findings cite the file and line; the maintainer verifies
   before editing.
-- The report is read-only; the chain does not modify the code.
+- The report is read-only and plain, with no persona; the chain does
+  not modify the code.
 
 ## Continuation
 
-The chain produces a report; the maintainer acts on the Inaccurate, Stale,
-and Incomplete findings. The Low-value findings are suggestions, not
-findings.
+The chain produces a report; the maintainer acts on the findings and
+decides on the suggestions.

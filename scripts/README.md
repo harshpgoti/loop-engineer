@@ -1,6 +1,6 @@
 # scripts/
 
-132 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
+136 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
 
 | Script | Purpose |
 |---|---|
@@ -59,6 +59,7 @@
 | `hook_protect_tests.py` | Pre-tool hook: during a build task, do not rewrite an existing test to get green |
 | `hook_stop_gate.py` | Stop hook: a build turn does not end on unverified source changes |
 | `hook_trace.py` | Hook: one trace span per tool call, and per turn end with token usage. Never blocks |
+| `hook_unattended_guard.py` | Pre-tool hook: in an unattended run, nothing irreversible leaves the machine |
 | `import_agent_development_skills.py` | Import and adapt the approved agent-development skill pack |
 | `import_scanner.py` | Scan a folder of another tool's arbitrary data/memory files and route each |
 | `init_product.py` | Initialize product-specific planning files from templates |
@@ -98,6 +99,8 @@
 | `roles_list.py` | List the Loop Engineer chain's roles with class, model, skills, and handoffs |
 | `runtime_update.py` | Recoverably update the globally installed Loop runtime checkout |
 | `safeguard_hook.py` | Pre-tool hook: block what a deterministic check can prove; report the rest |
+| `scheduled_run.py` | `loop run <job>`: start one scheduled job with nobody watching, on a leash, and deliver it itself |
+| `schedules.py` | The schedule spec: which jobs `loop run` may start unattended, when, and on what leash |
 | `scope_absorb.py` | Fold a sub-product's own `.loop-engineer/` workspace into the main product as a scope |
 | `scope_cli.py` | `loop scope ...` - the runtime every scope-aware command calls |
 | `scope_layout.py` | One layout for every sub-product, checked rather than assumed |
@@ -127,6 +130,7 @@
 | `team_init.py` | Team mode: commit a path-free bootstrap so teammates get Loop automatically |
 | `trace_log.py` | A per-workspace trace: one span per tool call, phase, and verification |
 | `ultraplan_harness.py` | Platform-scale ultraplan harness: decompose, init deep step packs, track status |
+| `unattended.py` | Unattended mode: one answer to "is anybody watching this run?" |
 | `upgrade_loop_engineer.py` | Safely copy Loop Engineering OS tool files into a product workspace |
 | `validate_outputs.py` | Validate product-loop outputs after /plan-loop or /develop-product |
 | `validate_template.py` | Validate the Loop Engineering OS template before publishing |

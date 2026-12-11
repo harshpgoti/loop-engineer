@@ -170,11 +170,12 @@ def _empty_modifiers() -> dict[str, Any]:
     return {
         "ship_requested": False, "ship_words": [], "conditional_deploy": False, "prelaunch": False,
         "no_tail": False, "light": False, "planless": False, "commit_requested": False,
-        "env_hint": "", "security_relevant": False, "skipped": {}, "ignored": [], "vetoed": [],
+        "env_hint": "", "security_relevant": False, "skipped": {}, "ignored": [], "vetoed": [], "until": "",
     }
 
 
 ALWAYS_RUNS = " always runs"  # the ignored-skip note for a never_skip stage the chain has
+UNATTENDED_NEVER = "automation"  # the intent an unattended run never routes to: a run never schedules runs
 
 
 def _negations(low: str, data: dict[str, Any], mods: dict[str, Any],
@@ -221,6 +222,16 @@ def _negations(low: str, data: dict[str, Any], mods: dict[str, Any],
             else:
                 mods["skipped"].setdefault(stage, f"user: {said}")
             spans.append((match.start(), end))
+    quiet = neg.get("mask_only") or []
+    if quiet:
+        # 'triage these issues but don't fix anything', "don't put it on autopilot", 'never turn off
+        # automation': the negated words are blanked, so neither a score, a direct phrase nor an
+        # unless word reads them. Nothing is skipped or recorded: these are not stages.
+        negators = _alternation([*neg["words"], *ship_negators])
+        masked_only = re.compile(rf"(?<![\w-])(?:{negators})\s+(?:[\w']+\s+){{0,{gap}}}?(?:{_alternation(quiet)})(?![\w-])")
+        for match in masked_only.finditer(low):
+            if not any(start < match.end() and match.start() < end for start, end in spans):
+                spans.append(match.span())
     return sorted(spans)
 
 
@@ -406,7 +417,44 @@ def modifiers(text: str, data: dict[str, Any]) -> tuple[dict[str, Any], str]:
         or (bool(commit.get("implied_by_ship")) and mods["ship_requested"])
     )
     mods["security_relevant"] = security_relevant(low, data)
+    until = _until_span(low, data)
+    mods["until"] = _until_text(low, until)
+    if until is not None:
+        spans.append(until)  # the predicate scores nothing: 'until there are no errors' is no bug
     return mods, _mask(unnegated, spans)
+
+
+def _until_span(low: str, data: dict[str, Any]) -> tuple[int, int] | None:
+    """The first until pattern's match, with any 'and no errors' that joins it (until.joined)."""
+    vocab = data["modifiers"].get("until") or {}
+    for pattern in vocab.get("patterns", []):
+        found = re.search(pattern, low)
+        if found:
+            start, end = found.span()
+            joined = [re.compile(p) for p in vocab.get("joined", [])]
+            more = True
+            while more:
+                more = False
+                for join in joined:
+                    nxt = join.match(low, end)
+                    if nxt and nxt.end() > end:
+                        end, more = nxt.end(), True
+            return start, end
+    return None
+
+
+def _until_text(low: str, span: tuple[int, int] | None) -> str:
+    return re.sub(r"^until\s+", "", low[span[0]:span[1]]).strip()[:SHOWN_TEXT] if span else ""
+
+
+def _until(low: str, data: dict[str, Any]) -> str:
+    """The done predicate the request names ('until it passes', 'until p95 < 200ms'), or ''.
+
+    The chain spec's `## Done when` takes it (see manifest_block); it scores nothing, so
+    modifiers() blanks its span before scoring. 'until monday' and 'until the worker gets
+    oom-killed' name no predicate.
+    """
+    return _until_text(low, _until_span(low, data))
 
 
 def _request_ship(mods: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
@@ -460,6 +508,18 @@ def named_skills(text: str, data: dict[str, Any], names: Iterable[str]) -> tuple
         if skill not in ordered:
             ordered.append(skill)
     return ordered, masked
+
+
+def _named_except(masked: str, passed: list[tuple[int, int]], data: dict[str, Any],
+                  names: Iterable[str]) -> tuple[list[str], str]:
+    """named_skills, except that a direct phrase passed on to scoring names no skill: 'the fact check
+    button crashes on save' is a bug report, not a request for the fact-check skill. The phrase
+    itself still scores."""
+    if not passed:
+        return named_skills(masked, data, names)
+    hidden = _mask(masked, passed)
+    named, blanked = named_skills(hidden, data, names)
+    return named, "".join(" " if b == " " and h != " " else m for m, h, b in zip(masked, hidden, blanked))
 
 
 def _strip_orchestrator(text: str, data: dict[str, Any], names: frozenset[str]) -> str:
@@ -549,8 +609,9 @@ def score(masked: str, data: dict[str, Any]) -> list[dict[str, Any]]:
     """Every recipe with a trigger hit, best first. Spec rule 8.
 
     A trigger with a space scores 2 and any other 1; a recipe's except phrases are
-    blanked for that recipe only ('fix a typo' is not a bug). Ties go to the recipe
-    listed first in the manifest.
+    blanked for that recipe only ('fix a typo' is not a bug). A held trigger counts
+    only while its group holds (_group_holds). Ties go to the recipe listed first in
+    the manifest.
     """
     ranked = []
     for index, recipe in enumerate(data["recipes"]):
@@ -558,11 +619,90 @@ def score(masked: str, data: dict[str, Any]) -> list[dict[str, Any]]:
         if recipe.get("except"):
             text = _mask(text, [m.span() for m in _bounded(recipe["except"]).finditer(text.lower())])
         matched = _hits(recipe["triggers"], text)
+        for group in recipe.get("held") or []:
+            held = set(matched) & set(group.get("triggers") or [])
+            if held and not _group_holds(group, text, data):
+                matched = [trigger for trigger in matched if trigger not in held]
         points = sum(2 if " " in trigger else 1 for trigger in matched)
         if points:
             ranked.append({"intent": recipe["intent"], "score": points, "matched": matched, "index": index})
     ranked.sort(key=lambda item: (-item["score"], item["index"]))
     return ranked
+
+
+def _group_holds(group: dict[str, Any], text: str, data: dict[str, Any]) -> bool:
+    """A held trigger group counts only with one of its `needs` words outside the trigger (with
+    `needs_after_work`, only after a work verb), none of its `unless` words, and, when `questions`
+    is false, not in a question.
+
+    'every night' schedules a run only when the request names something a run does ('run the
+    tests every night'); 'send a digest email to users every week' is product work, 'the tests
+    fail every night' is a bug, and 'why does the build fail every night?' is a question.
+    """
+    needs = group.get("needs") or []
+    triggers = _bounded(group.get("triggers") or [])
+    if needs and group.get("needs_after_work"):
+        # 'add a "schedule a nightly" option to the export dialog' is product work: a setup phrase after a
+        # work verb needs a run's object too ('create a nightly run of the evals').
+        first = triggers.search(text)
+        if first is None or not _bounded(data.get("work_verbs", [])).search(text, 0, first.start()):
+            needs = []
+    if needs and not _names_object(data, needs, _mask(text, [m.span() for m in triggers.finditer(text)])):
+        return False  # the trigger's own words ('schedule a run') hold nothing
+    if _hits(group.get("unless") or [], text):
+        return False
+    return group.get("questions", True) or not _question(text, data)
+
+
+def _names_object(data: dict[str, Any], needs: Any, text: str) -> bool:
+    """One of `needs` in the text: its own word list, or the name of a shared list such as
+    loop_objects (words, plus patterns like 'review the open prs')."""
+    if isinstance(needs, str):
+        shared = data.get(needs) or {}
+        return bool(_hits(list(shared.get("words") or []), text)) or any(
+            re.search(pattern, text) for pattern in shared.get("patterns") or [])
+    return bool(_hits(list(needs or []), text))
+
+
+def _recurrence(data: dict[str, Any], masked: str) -> dict[str, set[str]]:
+    """{intent: recurrence phrases heard}: the triggers of each recipe's recurrence groups in the text."""
+    heard: dict[str, set[str]] = {}
+    for recipe in data.get("recipes", []):
+        for group in recipe.get("held") or []:
+            found = _hits(group.get("triggers") or [], masked) if group.get("recurrence") else []
+            if found:
+                heard.setdefault(recipe["intent"], set()).update(found)
+    return heard
+
+
+def _recurring(data: dict[str, Any], low: str, masked: str, ranked: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The ranked recipe a held recurrence phrase sets up, when it outranks single work; else None.
+
+    'every night review the code' and 'every night fix ci' name a Loop object, so their
+    recurrence group holds and the recipe with recurrence_wins (automation) wins over the
+    code-review or fix-bug that scores higher. A group that does not hold left its phrase out
+    of `matched` ('add a feature that emails users every morning' stays a feature), and a
+    negated schedule word keeps the plain ranking ("don't schedule it, just review the code
+    every night"). An unattended run has no automation in `ranked`.
+    """
+    heard = _recurrence(data, masked)
+    for item in ranked:
+        wins = _recipe_by_intent(data, item["intent"]).get("recurrence_wins")
+        if not isinstance(wins, dict) or not set(item["matched"]) & heard.get(item["intent"], set()):
+            continue
+        return None if _negated(low, data, list(wins.get("unless_negated") or [])) else item
+    return None
+
+
+def _negated(low: str, data: dict[str, Any], words: list[str]) -> bool:
+    """One of `words` within negation.max_gap_words after a negator ("don't schedule it", 'never automate')."""
+    if not words:
+        return False
+    neg = data["modifiers"]["negation"]
+    negators = _alternation([*neg["words"], *data["modifiers"]["ship"].get("negated_by", [])])
+    gap = int(neg.get("max_gap_words", 2))
+    return bool(re.search(rf"(?<![\w-])(?:{negators})\s+(?:[\w']+\s+){{0,{gap}}}?(?:{_alternation(words)})(?![\w-])",
+                          low))
 
 
 # ---------------------------------------------------------------------------- workspace facts
@@ -595,6 +735,19 @@ class _Facts:
     @property
     def source_tree(self) -> bool:
         return self._get("source_tree", _source_tree)
+
+    @property
+    def unattended(self) -> bool:
+        if "unattended" not in self._cache:
+            self._cache["unattended"] = _unattended(self.workspace)
+        return self._cache["unattended"]
+
+
+def _unattended(workspace: Path | None) -> bool:
+    """Nobody is watching (scripts/unattended.py): the runner's env flag, or the workspace session says so."""
+    import unattended
+
+    return unattended.is_unattended(workspace)
 
 
 def _plan_initialized(workspace: Path) -> bool:
@@ -753,21 +906,21 @@ SHIP_TAIL_ADDED = "ship asked mid-chain"
 
 
 def _resume(kind: str, text: str, previous: dict[str, Any], mods: dict[str, Any], rule: int,
-            data: dict[str, Any]) -> dict[str, Any]:
+            data: dict[str, Any], *, unattended: bool = False) -> dict[str, Any]:
     """Keep the active chain as stored. Ship words ship it, adding the deploy tail if it has none.
 
     Nothing is re-routed: the definition was frozen when the chain started, so an edit
     to chains.json never changes a running chain. 'ship it' on a chain that changes code
     but has no deploy appends deploy-prep and deploy (CR-03), keeping the chain and its
     evidence. A chain that only reviews, writes docs, decides or answers ships nothing,
-    and neither does one whose deploy the user declined.
+    and neither does one whose deploy the user declined, nor an unattended run.
     """
     defs = _previous_defs(previous)
     stages = [d["stage"] for d in defs]
     kept = {**_empty_modifiers(), **dict(previous.get("modifiers") or {})}
     declined = "deploy" in dict(previous.get("skipped") or {})
     tail: list[str] = []
-    if mods.get("ship_requested") and "deploy" not in stages and _ships(previous, data):
+    if mods.get("ship_requested") and "deploy" not in stages and _ships(previous, data) and not unattended:
         tail = [name for name in ("deploy-prep", "deploy") if name not in stages]
         defs += [{"stage": name, "when": "ship-requested", "inserted": SHIP_TAIL_ADDED} for name in tail]
         stages += tail
@@ -858,12 +1011,17 @@ def _recipe_defs(data: dict[str, Any], recipe: dict[str, Any], mods: dict[str, A
     return defs
 
 
-def _force(data: dict[str, Any], defs: list[dict[str, Any]], skills: list[str]) -> dict[str, str]:
-    """A named non-anchor skill joins the first stage that lists it, else the first stage."""
+def _force(data: dict[str, Any], defs: list[dict[str, Any]], skills: list[str],
+           unattended: bool = False) -> dict[str, str]:
+    """A named non-anchor skill joins the first stage that lists it, else the first stage.
+
+    In an unattended run a forced deploy joins only a stage that lists it: on any other stage
+    it would park that stage for a person, and a review must run (F-O).
+    """
     placed: dict[str, str] = {}
     for skill in skills:
         listing = (d for d in defs if d["stage"] in data["stages"] and _lists(data, d, skill))
-        target = next(listing, defs[0] if defs else None)
+        target = next(listing, None if unattended and skill == "deploy" else defs[0] if defs else None)
         if target is None:
             continue
         target.setdefault("forced", []).append(skill)
@@ -918,6 +1076,13 @@ def _finish(data: dict[str, Any], result: dict[str, Any], defs: list[dict[str, A
         mods["ship_requested"] = False
         mods["commit_requested"] = "commit" not in mods.get("vetoed", []) and bool(
             _bounded(data["modifiers"]["commit"]["words"]).search(str(result.get("text") or "").lower()))
+        if _recipe_by_intent(data, str(result.get("intent") or "")).get("ships") is False:
+            # F-J: 'triage and fix the open bugs, then ship it to prod' - issue-triage never deploys, and
+            # the route record says so in modifiers.ignored. The manifest says it once, on its Request
+            # line ('ship asked - ... run /deploy after'), so it stays off the printed Ignored line.
+            words = ", ".join(str(word) for word in mods.get("ship_words") or []) or "ship"
+            note = f"{words}: {result.get('label') or result.get('intent')} has no deploy stage, run /deploy after"
+            mods["ignored"] = [*(mods.get("ignored") or []), note]
         result["modifiers"] = mods
     result["ignored"] = _not_in_chain(result.get("ignored") or [], defs)
     bootstrap, inserted = _empty_product(data, defs, result["intent"], mods, facts, result["decision_only"])
@@ -970,7 +1135,7 @@ def _route(text: str | None, workspace: Path | None, previous: dict[str, Any] | 
     mods, masked = modifiers(normalized, data)
     if _is_continuation(low, data, mods):
         if previous:
-            return _resume("continue", normalized, previous, mods, rule=3, data=data)
+            return _resume("continue", normalized, previous, mods, rule=3, data=data, unattended=facts.unattended)
         if not mods["ship_words"]:
             # Nothing to continue: like empty text, today's /loop-engine routing applies.
             return _result("continue", normalized, mods, rule=3)
@@ -978,7 +1143,7 @@ def _route(text: str | None, workspace: Path | None, previous: dict[str, Any] | 
     elif previous and _ship_only(low, data, mods) and _ships(previous, data):
         # A bare 'ship it' mid-chain ships that chain, so its review is never dropped by a
         # swap to the deploy recipe. A chain that cannot ship routes as before.
-        return _resume("continue", normalized, previous, mods, rule=3, data=data)
+        return _resume("continue", normalized, previous, mods, rule=3, data=data, unattended=facts.unattended)
 
     mode = _mode(mods, facts)
     asked = _question(low, data)
@@ -988,19 +1153,42 @@ def _route(text: str | None, workspace: Path | None, previous: dict[str, Any] | 
         # shipping; they request nothing, so they neither ship nor commit.
         mods = _unship(mods, low, data)
     base = {"mode": mode, "question": question}
+    recipes = {r["intent"]: r for r in data["recipes"]}
+
+    pinned = _job_recipe(workspace, data) if facts.unattended else ""
+    if pinned:
+        # F-K: a scheduled run works its job's recipe, whatever the request's words score.
+        return _recipe_route(data, recipes[pinned], normalized, mods, facts, base, masked, matched=[pinned], rule=7,
+                             ranked=score(masked, data))
 
     piped = pipeline(normalized, data, arrows=arrows)
     if piped:
         return _pipeline_route(data, piped, normalized, mods, facts, base)
 
+    passed: list[tuple[int, int]] = []  # direct phrases passed on: they name no skill either
     for target in data.get("direct", []):
         if target.get("when") == "plan-initialized" and not facts.plan_initialized:
             continue
+        if facts.unattended and target.get("intent") == UNATTENDED_NEVER:
+            continue  # a run never schedules runs, nor turns them off
+        spans = [m.span() for m in _bounded(target.get("phrases", [])).finditer(masked)]
+        spans += [m.span() for p in target.get("patterns", []) for m in re.finditer(p, masked)]
         matched = _hits(target.get("phrases", []), masked)
         matched += [p for p in target.get("patterns", []) if re.search(p, masked)]
+        first = min((start for start, _ in spans), default=None)
+        if matched and target.get("needs") and not _names_object(data, target["needs"], _mask(masked, spans)):
+            # 'overnight, run the evals' sets up a job; 'overnight, refactor the parser' names no run's object.
+            passed += spans
+            continue
+        if matched and (_hits(target.get("unless", []), masked)
+                        # 'the triage screen crashes when nurses triage new reports' is a bug report
+                        or (first is not None and _hits(target.get("unless_before", []), masked[:first]))
+                        # 'how should we triage new bugs?' asks; 'is this a duplicate issue?' is the request
+                        or (question and target.get("skip_questions") and not _starts_sentence(masked, spans))):
+            # 'triage these reports and fix the ones that reproduce' asks for more than triage
+            passed += spans
+            continue
         if matched and target.get("yields_to_work"):
-            spans = [m.span() for m in _bounded(target.get("phrases", [])).finditer(masked)]
-            first = min((start for start, _ in spans), default=None)
             if first is not None and _bounded(data.get("work_verbs", [])).search(masked, 0, first):
                 # 'add a search bar and run the tests': the tests are a stage of that work.
                 masked = _mask(masked, spans)
@@ -1008,10 +1196,9 @@ def _route(text: str | None, workspace: Path | None, previous: dict[str, Any] | 
         if matched:
             defs = [{"stage": stage, "when": "always"} for stage in target["stages"]]
             result = _result("direct", normalized, mods, intent=target.get("intent", target["name"]),
-                             label=target["name"], matched=matched, reply=target.get("reply", ""), rule=6, **base)
+                             label=target.get("label") or target["name"], direct=target["name"], matched=matched,
+                             reply=target.get("reply", ""), rule=6, **base)
             return _finish(data, result, defs, facts)
-
-    recipes = {r["intent"]: r for r in data["recipes"]}
     typed = re.sub(r"[\W_]+", " ", low).strip()
     exact = next((r for r in data["recipes"] if typed in (r["intent"], r["intent"].replace("-", " "))), None)
     if exact is not None:
@@ -1019,22 +1206,22 @@ def _route(text: str | None, workspace: Path | None, previous: dict[str, Any] | 
         return _recipe_route(data, exact, normalized, mods, facts, base, masked, matched=[exact["intent"]], rule=7,
                              ranked=score(masked, data))
 
-    named, masked = named_skills(masked, data, names)
+    named, masked = _named_except(masked, passed, data, names)
     if "deploy" in named:
         mods = _request_ship(mods, data)  # typing /deploy is the plainest ship request there is
     ranked = score(masked, data)
+    if facts.unattended:
+        ranked = [item for item in ranked if item["intent"] != UNATTENDED_NEVER]
     if named:
-        anchors = data.get("anchors", {})
-        anchor = next((skill for skill in named if skill in anchors), None)
-        if anchor:
-            return _recipe_route(data, recipes[anchors[anchor]], normalized, mods, facts, base, masked,
-                                 matched=[anchor], named=named, forced=[s for s in named if s != anchor], rule=7,
-                                 ranked=ranked)
-        if ranked and _takes_named(data, recipes[ranked[0]["intent"]], ranked[0], named):
-            best = ranked[0]
-            return _recipe_route(data, recipes[best["intent"]], normalized, mods, facts, base, masked,
-                                 matched=best["matched"], named=named, forced=list(named), rule=7, ranked=ranked)
-        return _named_route(data, named, normalized, mods, facts, base)
+        # 'every morning /blast-radius the main branch': the named chain runs now. A recurrence phrase
+        # alone does not make a schedule of it; the Request line shows the recipe as also matched.
+        recurring = {} if facts.unattended else _recurrence(data, masked)
+        ranked = [item for item in ranked if not set(item["matched"]) <= recurring.get(item["intent"], set())]
+        routed = _named_branch(data, recipes, named, normalized, mods, facts, base, masked, ranked)
+        also = next((intent for intent in recurring if intent != routed.get("intent")), "")
+        if also and not routed.get("ambiguous_with"):
+            routed["ambiguous_with"] = also
+        return routed
 
     if not question and _ship_led(low, mods, data):
         # 'deploy the api to staging': a deploy of what exists, not a build of the api.
@@ -1049,7 +1236,7 @@ def _route(text: str | None, workspace: Path | None, previous: dict[str, Any] | 
                                  matched=matched, rule=9, ranked=ranked)
 
     if ranked:
-        best = _work_first(data, recipes, masked, ranked) or ranked[0]
+        best = _recurring(data, low, masked, ranked) or _work_first(data, recipes, masked, ranked) or ranked[0]
         return _recipe_route(data, recipes[best["intent"]], normalized, mods, facts, base, masked,
                              matched=best["matched"], rule=8, ranked=ranked)
 
@@ -1060,6 +1247,68 @@ def _route(text: str | None, workspace: Path | None, previous: dict[str, Any] | 
 
     menu, recommended = _menu(data, low, mode)
     return _result("menu", normalized, mods, menu=menu, recommended=recommended, rule=10, **base)
+
+
+def _named_branch(data: dict[str, Any], recipes: dict[str, dict[str, Any]], named: list[str], normalized: str,
+                  mods: dict[str, Any], facts: _Facts, base: dict[str, Any], masked: str,
+                  ranked: list[dict[str, Any]]) -> dict[str, Any]:
+    """Rule 7: an anchor picks its recipe, a real recipe match takes the named skills, else they are the chain."""
+    anchors = data.get("anchors", {})
+    anchor = next((skill for skill in named if skill in anchors), None)
+    if anchor:
+        return _recipe_route(data, recipes[anchors[anchor]], normalized, mods, facts, base, masked,
+                             matched=[anchor], named=named, forced=[s for s in named if s != anchor], rule=7,
+                             ranked=ranked)
+    if ranked and _takes_named(data, recipes[ranked[0]["intent"]], ranked[0], named):
+        best = ranked[0]
+        return _recipe_route(data, recipes[best["intent"]], normalized, mods, facts, base, masked,
+                             matched=best["matched"], named=named, forced=list(named), rule=7, ranked=ranked)
+    return _named_route(data, named, normalized, mods, facts, base)
+
+
+def _starts_sentence(text: str, spans: Iterable[tuple[int, int]]) -> bool:
+    """A match that opens the request or a sentence of it ('... hallucinating? check the claims')."""
+    return any(re.fullmatch(r"(?:.*[.?!:;])?\W*", text[:start], re.S) for start, _ in spans)
+
+
+def _job_recipe(workspace: Path | None, data: dict[str, Any]) -> str:
+    """F-K: the recipe of the scheduled job this unattended run works, or ''.
+
+    The run's session meta names it when the runner wrote it there; else the job's entry
+    in plan/SCHEDULES.json, read in the run's worktree and then in the main workspace. A
+    recipe the manifest does not know, or automation, pins nothing.
+    """
+    if workspace is None:
+        return ""
+    try:
+        import unattended
+
+        context = unattended.run_context(workspace)
+        run = unattended._meta(workspace).get("run")
+    except Exception as _degraded_exc:  # noqa: BLE001 - no run context: the request routes as typed
+        _degraded_note("chain_router._job_recipe", _degraded_exc)
+        return ""
+    recipe = str(run.get("recipe") or "") if isinstance(run, dict) else ""
+    job = str(context.get("job") or "")
+    if not recipe and job:
+        try:
+            import schedules
+            from scheduled_run import home_workspace
+
+            places = [Path(workspace).resolve(), home_workspace(workspace)]
+        except Exception as _degraded_exc:  # noqa: BLE001 - the worktree's own spec still counts
+            _degraded_note("chain_router._job_recipe", _degraded_exc)
+            return ""
+        for place in dict.fromkeys(places):
+            try:
+                found = schedules.find_job(schedules.read_spec(place), job)
+            except Exception:  # noqa: BLE001 - a missing or unreadable spec names no job here
+                found = None
+            if found and found.get("recipe"):
+                recipe = str(found["recipe"])
+                break
+    known = {str(r.get("intent")) for r in data.get("recipes", [])}
+    return recipe if recipe in known and recipe != UNATTENDED_NEVER else ""
 
 
 def _question(low: str, data: dict[str, Any]) -> str:
@@ -1172,10 +1421,25 @@ def _work_first(data: dict[str, Any], recipes: dict[str, dict[str, Any]], masked
 
 def _fallback(data: dict[str, Any], low: str, mods: dict[str, Any], facts: _Facts,
               masked: str = "") -> tuple[str, list[str]] | None:
-    """Rule 10 before the menu: ship words deploy, prelaunch words prepare, an empty folder plans an idea.
+    """Rule 10 before the menu: a held trigger with nothing to hold it names its own recipe ('send a
+    digest email to users every week' builds a feature), ship words deploy, prelaunch words prepare,
+    an empty folder plans an idea.
 
     The idea is read from the masked text, so a refused or deferred ship ('deploy mat karo') is no idea.
+    A held trigger names its recipe only when the rest of the request still asks for something: a bare
+    'every night' or 'hi every morning' gets the menu. A request that names only a done predicate
+    ("don't stop until the tests pass") works toward it in until.else's recipe.
     """
+    text = masked or low
+    for recipe in data.get("recipes", []):
+        for group in recipe.get("held") or []:
+            found = _hits(group.get("triggers") or [], text) if group.get("else") else []
+            if found and not _hits(group.get("unless") or [], text) \
+                    and _idea(_mask(text, [m.span() for m in _bounded(found).finditer(text)]), data):
+                return str(group["else"]), found
+    otherwise = (data["modifiers"].get("until") or {}).get("else") or {}
+    if mods.get("until") and otherwise.get("recipe") and not _hits(otherwise.get("unless") or [], mods["until"]):
+        return str(otherwise["recipe"]), [f"until {mods['until']}"]
     if mods.get("ship_words"):
         return "deploy", list(mods["ship_words"])
     if mods.get("prelaunch"):
@@ -1205,7 +1469,7 @@ def _recipe_route(data: dict[str, Any], recipe: dict[str, Any], text: str, mods:
     if decision_only:
         defs = defs[:1]
     research_words = _hits(_recipe_by_intent(data, "research").get("triggers", []), masked) if base["question"] else []
-    placed = _force(data, defs, list(forced or []))
+    placed = _force(data, defs, list(forced or []), unattended=facts.unattended)
     result = _result("recipe", text, mods, intent=recipe["intent"], label=recipe["intent"], matched=list(matched),
                      named=list(named or []), forced=list(forced or []), forced_stages=placed,
                      decision_only=decision_only, reply=recipe.get("reply", ""), rule=rule,
@@ -1238,9 +1502,10 @@ def _named_route(data: dict[str, Any], named: list[str], text: str, mods: dict[s
     cap = int(data.get("max_stage_skills", 3))
     defs = [{"stage": chain.get("stage", "named"), "when": "always", "skills": named[:cap]}]
     defs += [dict(item) for item in chain.get("then", [])]
-    if mods.get("ship_requested") and "deploy" not in named:
+    if mods.get("ship_requested") and "deploy" not in named and not facts.unattended:
         # '/cicd-release ship it to prod': the ship goes through deploy-prep and the deploy
-        # stage's single approval ask, never through the named skill alone.
+        # stage's single approval ask, never through the named skill alone. Nobody is there
+        # to answer that ask in an unattended run, so its ship words add nothing.
         defs += [{"stage": "deploy-prep", "when": "ship-requested"}, {"stage": "deploy", "when": "ship-requested"}]
     result = _result("named", text, mods, intent="named", label="named: " + ", ".join(named[:cap]),
                      matched=list(named), named=list(named), reply=chain.get("reply", ""), rule=7, **base)
@@ -1282,8 +1547,8 @@ def _pipeline_route(data: dict[str, Any], piped: dict[str, Any], text: str, mods
 
 INTENTS = (
     "security-review", "performance", "fix-bug", "refactor", "add-tests", "code-review", "docs", "frontend",
-    "data-ml", "agent-product", "ops-reliability", "deploy", "release-prep", "build-feature", "plan-product",
-    "research", "onboarding", "loop-meta", "workspace-admin",
+    "data-ml", "agent-product", "ops-reliability", "deploy", "release-prep", "build-feature", "automation",
+    "issue-triage", "plan-product", "research", "onboarding", "loop-meta", "workspace-admin",
 )
 PREDICATES = frozenset({
     "always", "plan-mode", "plan-free", "plan-mode-uncovered", "plan-initialized", "no-source-tree",
@@ -1296,7 +1561,7 @@ PREDICATES = frozenset({
 EXITS = frozenset({
     "build-ready", "decision-recorded", "reconciled", "red-then-changed", "source-changed", "tests-changed",
     "evidence", "evals-current", "verified", "review-verdict", "security-verdict", "release-ready", "deployed",
-    "evidence-or-change", "noted",
+    "evidence-or-change", "noted", "schedule-ready",
 })
 STATES = ("done", "current", "pending", "skipped", "not-offered", "blocked")
 SESSION_KEY = "chain"
@@ -1722,6 +1987,15 @@ class _Ctx:
         return dict(self.chain.get("modifiers") or {})
 
     @property
+    def unattended(self) -> bool:
+        return self.memo("unattended", lambda: _unattended(self.ws))
+
+    @property
+    def stop_at(self) -> str:
+        """The run's stop_at (run.stop_at in .loop/session.json); attended, it is never read."""
+        return self.memo("stop_at", lambda: _stop_at(self.ws) if self.unattended else "")
+
+    @property
     def text(self) -> str:
         return str(self.chain.get("text") or "")
 
@@ -2037,27 +2311,31 @@ def stage_skills(stage: dict[str, Any], ctx: _Ctx) -> tuple[list[str], list[str]
     listed order whose predicate holds. At most max_stage_skills load; the rest are
     'also available'. A specialist an earlier stage already loads (ctx.used) is not
     picked again. The default (skill-list, status) loads only when nothing else does.
-    A CONSENT_REQUIRED pick asks before its stage runs, whatever the schema says.
+    A CONSENT_REQUIRED pick asks before its stage runs, whatever the schema says; an
+    unattended run never picks one, since nobody is there to consent (spend, paid models).
     """
+    try:
+        from agent_skill_router import CONSENT_REQUIRED
+    except Exception as _degraded_exc:  # noqa: BLE001 - the consent skills are known
+        _degraded_note("chain_router.stage_skills", _degraded_exc)
+        CONSENT_REQUIRED = {"agent-payment-x402", "arena", "council-multi-model"}
+    barred = set(CONSENT_REQUIRED) if ctx.unattended else set()
+    if ctx.unattended and stage.get("exit") != "deployed":
+        barred.add("deploy")  # a chain frozen attended keeps its forced deploy off a stage that must run (F-O)
     cap = ctx.limit("max_stage_skills", 3)
     chosen: list[str] = []
     for skill in [*stage.get("primary", []), *stage.get("forced", [])]:
-        if skill not in chosen:
+        if skill not in chosen and skill not in barred:
             chosen.append(skill)
     for item in stage.get("specialists", []):
         skill = item["skill"]
-        if skill in chosen or skill in ctx.used:
+        if skill in chosen or skill in ctx.used or skill in barred:
             continue
         if holds(item.get("when"), ctx, item):
             chosen.append(skill)
     if not chosen and stage.get("default"):
         chosen.append(str(stage["default"]))
     picks, overflow = chosen[:cap], chosen[cap:]
-    try:
-        from agent_skill_router import CONSENT_REQUIRED
-    except Exception as _degraded_exc:  # noqa: BLE001 - the two consent skills are known
-        _degraded_note("chain_router.stage_skills", _degraded_exc)
-        CONSENT_REQUIRED = {"agent-payment-x402", "council-multi-model"}
     approval = stage.get("approval") is True or any(skill in CONSENT_REQUIRED for skill in picks)
     return picks, overflow, approval
 
@@ -2099,7 +2377,9 @@ def recipe_hash(chain: dict[str, Any], data: dict[str, Any]) -> str:
         source["recipe"] = _recipe_by_intent(data, str(chain.get("intent") or ""))
         source["tail_rules"] = data.get("tail_rules")
     elif kind == "direct":
-        source["direct"] = next((t for t in data.get("direct", []) if t.get("name") == chain.get("label")), {})
+        # By the target's own name (two targets may share a label); a chain from before names it by label.
+        name = chain.get("direct") or chain.get("label")
+        source["direct"] = next((t for t in data.get("direct", []) if t.get("name") == name), {})
     elif kind == "pipeline":
         source["pipeline"] = [data.get("pipeline"), data.get("stage_aliases")]
     elif kind == "named":
@@ -2109,13 +2389,21 @@ def recipe_hash(chain: dict[str, Any], data: dict[str, Any]) -> str:
 
 
 def _vocabulary(data: dict[str, Any]) -> set[str]:
-    """Every word the router itself reacts to. What is left of a request is its subject."""
+    """Every word the router itself reacts to. What is left of a request is its subject.
+
+    subject_words are words a route phrase carries that still name what a request is about
+    ('build the reports page', 'build the compare page'), so they stay subject. The until
+    predicate and the negation's mask_only words route nothing of their own, so their words
+    stay subject too: a word is a router word only through a trigger, phrase or modifier.
+    """
     from skill_triggers import _words
 
+    modifiers = {k: v for k, v in data.get("modifiers", {}).items() if k not in ("security_relevant", "until")}
+    if isinstance(modifiers.get("negation"), dict):
+        modifiers["negation"] = {k: v for k, v in modifiers["negation"].items() if k != "mask_only"}
     sources: list[Any] = [data.get("continuation", []), data.get("continuation_fillers", []),
                           data.get("stage_aliases", {}), [r.get("triggers", []) for r in data.get("recipes", [])],
-                          [t.get("phrases", []) for t in data.get("direct", [])],
-                          {k: v for k, v in data.get("modifiers", {}).items() if k != "security_relevant"}]
+                          [t.get("phrases", []) for t in data.get("direct", [])], modifiers]
     words: set[str] = set()
     pending: list[Any] = list(sources)
     while pending:
@@ -2127,7 +2415,7 @@ def _vocabulary(data: dict[str, Any]) -> set[str]:
             pending.extend(value.values())
         elif isinstance(value, list):
             pending.extend(value)
-    return words
+    return words - {str(word).lower() for word in data.get("subject_words") or []}
 
 
 def _focus_tasks(workspace: Path | None, text: str, data: dict[str, Any], tasks: list[dict[str, Any]]) -> list[str]:
@@ -2215,6 +2503,8 @@ def plan_chain(workspace: Path | str | None, routed: dict[str, Any], *, data: di
     }
     if command:
         chain["command"] = str(command)
+    if routed.get("kind") == "direct" and routed.get("direct"):
+        chain["direct"] = str(routed["direct"])
     chain["recipe_hash"] = recipe_hash(chain, data)
     return chain
 
@@ -2613,12 +2903,35 @@ def _x_noted(stage: dict[str, Any], ctx: _Ctx, explain: bool) -> dict[str, Any]:
     return _row_done(ctx, stage["stage"], f"report, then `loop verify stage {stage['stage']}`")
 
 
+def _x_schedule_ready(stage: dict[str, Any], ctx: _Ctx, explain: bool) -> dict[str, Any]:
+    """`loop schedule check` passes and a job of plan/SCHEDULES.json has a dry-run report since the chain start.
+
+    The automate stage sets a schedule up and turns nothing on: the dry run is its evidence.
+    """
+    if ctx.ws is None:
+        return _open("a workspace with plan/SCHEDULES.json")
+    try:
+        import schedules
+
+        spec = schedules.read_spec(ctx.ws)
+        problems = schedules.check(spec, ctx.data)
+    except Exception as exc:  # noqa: BLE001 - a missing or unreadable spec is not ready
+        return _open(f"`loop schedule check` passes ({exc})")
+    if problems:
+        return _open(f"`loop schedule check`: {len(problems)} problem(s) - {problems[0]}")
+    for job in spec.get("jobs") or []:
+        report = schedules.dry_run_report(ctx.ws, str(job.get("id") or "")) if isinstance(job, dict) else None
+        if report is not None and (ctx.start is None or (_mtime(report) or 0) >= ctx.start):
+            return _done(f"schedule check green; dry run {report.relative_to(ctx.ws).as_posix()}")
+    return _open("a dry run since the chain start: `loop run <job> --dry-run`")
+
+
 _EXIT_FUNCS: dict[str, Callable[[dict[str, Any], _Ctx, bool], dict[str, Any]]] = {
     "build-ready": _x_build_ready, "decision-recorded": _x_decision, "reconciled": _x_reconciled,
     "red-then-changed": _x_red, "source-changed": _x_source, "tests-changed": _x_tests_changed,
     "evidence": _x_evidence, "evals-current": _x_evals, "verified": _x_verified, "review-verdict": _x_review,
     "security-verdict": _x_security, "release-ready": _x_release, "deployed": _x_deployed,
-    "evidence-or-change": _x_change, "noted": _x_noted,
+    "evidence-or-change": _x_change, "noted": _x_noted, "schedule-ready": _x_schedule_ready,
 }
 
 
@@ -2697,10 +3010,56 @@ SHIP_TAIL = ("security", "deploy-prep", "deploy")
 CHANGED_BEFORE_DEPLOY = "the source changed: test and review run before deploy"
 UNREVIEWED_BEFORE_DEPLOY = "no Approve covers this source: review runs before deploy"
 REVIEW_BEFORE_SHIP = ("deploy", "release-prep")  # the recipes that ship what exists, with no review stage
+UNATTENDED_SKIP = "unattended run: parked for a person"
+STOP_AT_SKIP = "stop_at {stage}: a person carries on from here"  # a run's stage after its job's stop_at
+
+
+def _stop_at(workspace: Path | None) -> str:
+    """The job's last stage, as the runner wrote it into the run's session meta (run.stop_at), or ''."""
+    if workspace is None:
+        return ""
+    import unattended
+
+    run = unattended._meta(workspace).get("run")
+    stop = run.get("stop_at") if isinstance(run, dict) else None
+    return stop.strip() if isinstance(stop, str) else ""
+
+
+def _stop_skip(ctx: _Ctx) -> str:
+    """The skip reason of the stages after the run's stop_at, or '' (attended, or no stop_at)."""
+    return STOP_AT_SKIP.format(stage=ctx.stop_at) if ctx.stop_at else ""
 
 
 def _offered(stage: dict[str, Any] | None, ctx: _Ctx) -> bool:
     return stage is not None and (bool(stage.get("forced")) or holds(stage.get("when"), ctx))
+
+
+def _needs_person(stage: dict[str, Any]) -> bool:
+    """A stage only a person can let run: it always asks (approval true), it deploys, or it sets
+    up a schedule (a run never schedules runs; only a person turns a job on)."""
+    loads = [*(stage.get("primary") or []), *(stage.get("forced") or [])]
+    return (stage.get("approval") is True or stage.get("exit") in ("deployed", "schedule-ready")
+            or "deploy" in loads)
+
+
+def _skipped(ctx: _Ctx, stages: list[dict[str, Any]]) -> dict[str, str]:
+    """Stage -> why it is skipped: the user's skips (never implement, test or review), then, while
+    nobody is watching, every stage after the job's stop_at in the chain's stage order (STOP_AT_SKIP,
+    whatever the stage is) and every stage that needs a person. One answer for status, verify and the
+    block. A stop_at that is not a stage of this chain ends nothing; the stages that need a person
+    are still skipped."""
+    never = set(ctx.data.get("never_skip") or [])
+    skipped = {name: str(why) for name, why in dict(ctx.chain.get("skipped") or {}).items() if name not in never}
+    if ctx.unattended:
+        names = [stage["stage"] for stage in stages]
+        if ctx.stop_at in names:
+            for name in names[names.index(ctx.stop_at) + 1:]:
+                skipped[name] = _stop_skip(ctx)
+        for stage in stages:
+            # A never_skip stage runs even with a forced deploy on it; stage_skills leaves the deploy out (F-O).
+            if _needs_person(stage) and stage["stage"] not in never:
+                skipped.setdefault(stage["stage"], UNATTENDED_SKIP)
+    return skipped
 
 
 def _review_before_ship(ctx: _Ctx, stages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -2716,7 +3075,7 @@ def _review_before_ship(ctx: _Ctx, stages: list[dict[str, Any]]) -> list[dict[st
         return stages
     if "review" in names or "review" not in ctx.data.get("stages", {}):
         return stages
-    skipped = dict(ctx.chain.get("skipped") or {})
+    skipped = _skipped(ctx, stages)
     shipping = [s for s in stages if s["stage"] in ("deploy-prep", "deploy") and s["stage"] not in skipped]
     if not any(_offered(s, ctx) for s in shipping):
         return stages
@@ -2743,7 +3102,7 @@ def _stages_now(ctx: _Ctx) -> list[dict[str, Any]]:
     stages = _frozen(chain, data)
     names = [s["stage"] for s in stages]
     deploy = next((s for s in stages if s["stage"] == "deploy"), None)
-    if deploy is None or "deploy" in dict(chain.get("skipped") or {}) or not ctx.moved:
+    if deploy is None or "deploy" in _skipped(ctx, stages) or not ctx.moved:
         return _review_before_ship(ctx, stages)
     before_deploy = names[:names.index("deploy")]
     missing = [name for name in data.get("required_after_change", [])
@@ -2762,7 +3121,9 @@ def status(workspace: Path | str | None, chain: dict[str, Any], *, data: dict[st
     """Every stage's state, derived now from evidence. Nothing about a stage is stored.
 
     States: done (with an evidence id), current (the first unsatisfied offered stage),
-    pending, skipped (by the user), not-offered (its gate is false now - re-evaluated
+    pending, skipped (by the user, or in an unattended run every stage after the job's
+    stop_at, STOP_AT_SKIP, and every stage that needs a person, UNATTENDED_SKIP),
+    not-offered (its gate is false now - re-evaluated
     every call, so a provider added later makes deploy appear) and blocked (a Block
     verdict, or a stage that failed more than max_rounds times: Stop Condition 5). A source change
     re-opens the fingerprint-bound stages by itself: their evidence names an older
@@ -2775,10 +3136,9 @@ def status(workspace: Path | str | None, chain: dict[str, Any], *, data: dict[st
 def _status(ctx: _Ctx) -> dict[str, Any]:
     """status() on a context the caller keeps, so verify_stage and manifest_block read each fact once."""
     data, chain = ctx.data, ctx.chain
-    never = set(data.get("never_skip") or [])
-    skipped = dict(chain.get("skipped") or {})
     max_rounds = ctx.limit("max_rounds", 2)
     stages = _stages_now(ctx)
+    skipped = _skipped(ctx, stages)
     names = [s["stage"] for s in stages]
     stop = _stopped(ctx, names, max_rounds)
     items: list[dict[str, Any]] = []
@@ -2794,8 +3154,8 @@ def _status(ctx: _Ctx) -> dict[str, Any]:
         if stage.get("inserted"):
             item["inserted"] = stage["inserted"]
         items.append(item)
-        if name in skipped and name not in never:
-            item.update(state="skipped", reason=str(skipped[name]))
+        if name in skipped:
+            item.update(state="skipped", reason=skipped[name])
             continue
         if not stage.get("forced") and not holds(when, ctx):
             result = _exit(stage, ctx, explain=False)
@@ -2987,23 +3347,130 @@ def _created_since(created: str, start: float | None) -> bool:
     return value is not None and value >= start
 
 
+def _prod_unnamed(ctx: _Ctx, env: str) -> str:
+    """Why a deploy to prod cannot close here, or ''. Prod is never proposed by elimination."""
+    from build_phase import _is_prod, _normalize_env
+
+    named = _normalize_env(str(ctx.chain.get("env_hint") or ctx.mods.get("env_hint") or ""))
+    if not _is_prod(env) or _is_prod(named):
+        return ""
+    return (f"prod was not named in this chain (env {named or 'none named'}) - when the user asks for prod, "
+            "start a session with words that name it (\"continue and deploy to prod\"), then verify again")
+
+
+def _deploy_binding(ctx: _Ctx, env: str) -> str:
+    """SAF-06: one approval covers one chain, one environment and one source; a source edit needs a new one."""
+    from pending_writes import action_binding
+
+    return action_binding(str(ctx.chain.get("id") or ""), env, ctx.fingerprint)
+
+
+def _park_deploy(ctx: _Ctx, env: str, binding: str) -> dict[str, Any]:
+    """The proposed deploy action for this chain, environment and source; an open one is reused, never queued twice."""
+    import unattended
+    from pending_writes import stage_action
+
+    verified = ctx.verification
+    tested = verified.get("record") if verified.get("verified") else None
+    return stage_action(ctx.ws, action="deploy", subject=env, binding=binding,
+                        command=f"loop verify stage deploy --env {env}",
+                        reason=f"chain {ctx.chain.get('id')} deploys source {_short(ctx.fingerprint)} to {env}",
+                        evidence=[str(tested["id"])] if tested else [], run_id=unattended.run_id(ctx.ws))
+
+
+def _deploy_approval(ctx: _Ctx, env: str) -> tuple[dict[str, Any] | None, str]:
+    """(the person's approval for this deploy, '') or (None, the not-yet reason naming the id to approve).
+
+    A done record for the same binding counts too: that deploy already ran under its
+    approval, so verifying the same source again stays idempotent.
+    """
+    import pending_writes
+
+    binding = _deploy_binding(ctx, env)
+    found = pending_writes.approved_action(ctx.ws, action="deploy", subject=env, binding=binding)
+    if found is None:
+        found = next((r for r in pending_writes.list_actions(ctx.ws, status="done")
+                      if (r.get("action"), r.get("subject"), r.get("binding")) == ("deploy", env, binding)), None)
+    if found is not None:
+        return found, ""
+    record = _park_deploy(ctx, env, binding)
+    return None, (f"deploy to {env} needs the user's approval: ask them, then `loop pending approve {record['id']}`; "
+                  "it holds for this source only")
+
+
+def _complete_deploy(ctx: _Ctx, approved: dict[str, Any], evidence_id: str) -> None:
+    """Close the approval the deploy used, so it cannot cover another. The ledger row already holds the evidence."""
+    from pending_writes import PendingError, complete_action
+
+    try:
+        complete_action(ctx.ws, str(approved["id"]), evidence=evidence_id)
+    except PendingError as _degraded_exc:
+        _degraded_note("chain_router._complete_deploy", _degraded_exc)
+
+
+def _refuse_unattended(ctx: _Ctx, stage: str, env: str, current: str | None = None) -> dict[str, Any]:
+    """A stage that needs a person, asked for while nobody is watching: refused, and no ledger row.
+
+    A deploy is handed to a person as a note, never as a deploy approval. A run's chain, and
+    usually its worktree, is not the one a person verifies in, so an approval bound to the
+    run's chain could never be used (SAF-06), and a deploy record would supersede the
+    person's own open proposal for that environment. The note (action 'other') names the
+    run's branch and the command that, run attended, parks the approval to give. Nothing is
+    parked while an earlier stage is open or there is no deploy target.
+    """
+    import unattended
+    from build_phase import _normalize_env
+    from pending_writes import action_binding, stage_action
+
+    if stage != "deploy" or not env.strip():
+        return _refused(f"{stage}: {UNATTENDED_SKIP} - nothing was recorded")
+    env = _normalize_env(env)
+    nothing = f"deploy to {env} is refused in an unattended run, and nothing was parked"
+    unnamed = _prod_unnamed(ctx, env)
+    if unnamed:
+        return _refused(f"{nothing}: {unnamed}")
+    if current is not None:
+        return _refused(f"{nothing}: {current} comes first")
+    if _deploy_target(ctx.ws, env) is None:
+        return _refused(f"{nothing}: no deploy target for {env} in DEPLOYMENT_PLAN.md or the cloud inventory")
+    context = unattended.run_context(ctx.ws)
+    run = context.get("id", "")
+    branch = f"loop/auto/{context['job']}/{context['slot']}" if context.get("job") and context.get("slot") else ""
+    where = f"merge or check out {branch}, then " if branch else ""
+    command = f"loop verify stage deploy --env {env}"
+    tested = ctx.verification.get("record") if ctx.verification.get("verified") else None
+    record = stage_action(
+        ctx.ws, action="other", subject=f"deploy {env}",
+        binding=action_binding("deploy", str(ctx.chain.get("id") or ""), env, ctx.fingerprint),
+        command=command,
+        reason=(f"run {run or 'unattended'} reached deploy to {env} for source {_short(ctx.fingerprint)}: {where}run "
+                f"`{command}` in an attended session and approve the deploy id it gives; this note approves nothing"),
+        evidence=[str(tested["id"])] if tested else [], run_id=run)
+    return _refused(f"deploy to {env} is refused in an unattended run{f' (run {run})' if run else ''}: left for a "
+                    f"person as {record['id']} - {where}they run `{command}` attended, which asks for the approval")
+
+
 def _verify_deploy(ctx: _Ctx, stage: dict[str, Any], env: str, evidence: str) -> dict[str, Any]:
     """A new environment needs live inventory rows created in this chain; an update deploy needs evidence.
 
     Prod closes only in a chain whose words named it: prod is never proposed by
-    elimination, so a prod deploy nobody asked for must not read as done.
+    elimination, so a prod deploy nobody asked for must not read as done. SAF-06: the
+    user's yes is a recorded approval (`loop pending approve <id>`) bound to this chain,
+    environment and source, checked before any evidence, and used up by the deploy.
     """
-    from build_phase import _is_prod, _normalize_env
+    from build_phase import _normalize_env
 
     env = _normalize_env(env)
-    named = _normalize_env(str(ctx.chain.get("env_hint") or ctx.mods.get("env_hint") or ""))
-    if _is_prod(env) and not _is_prod(named):
-        return _not_yet(f"prod was not named in this chain (env {named or 'none named'}) - when the user asks for prod, "
-                        "start a session with words that name it (\"continue and deploy to prod\"), then verify again")
+    unnamed = _prod_unnamed(ctx, env)
+    if unnamed:
+        return _not_yet(unnamed)
     target = _deploy_target(ctx.ws, env)
     if target is None:
         return _not_yet("the provider is undecided - deployment-plan asks first (Stop Condition 1)")
     provider = str(target.get("provider") or "")
+    approved, waiting = _deploy_approval(ctx, env)
+    if approved is None:
+        return _not_yet(waiting)
     sha = ""
     if env in set(ctx.chain.get("start_envs") or []):
         if not evidence:
@@ -3033,6 +3500,7 @@ def _verify_deploy(ctx: _Ctx, stage: dict[str, Any], env: str, evidence: str) ->
             proof, sha = f"re-deploy to {env}: evidence {evidence}", _sha256(path)
     row = _write_row(ctx, stage, exit_code=0, summary=proof, env=env, evidence=evidence if sha else "", sha256=sha)
     _deployment_event(ctx, env, str(row["id"]))
+    _complete_deploy(ctx, approved, str(row["id"]))
     return _result_of(True, False, str(row["id"]), proof)
 
 
@@ -3065,9 +3533,12 @@ def verify_stage(workspace: Path | str, stage: str, *, env: str = "", evidence: 
     {ok, blocked, evidence_id, reason}. There is no verdict flag: the stage closes on
     its evidence or not at all. Refused (blocked): no chain, an unknown, skipped or
     unoffered stage, deploy without --env, a waiver for any stage but test, a waiver
-    over a failed run for this source without override_red (the user's words). Not yet:
-    an earlier stage is open, or the evidence is missing. A Block verdict is recorded
-    too, because fix rounds are counted from these rows.
+    over a failed run for this source without override_red (the user's words), and in
+    an unattended run any stage that needs a person (a deploy is parked for one). Not
+    yet: an earlier stage is open, the evidence is missing, a deploy has no recorded
+    approval, or, in an unattended run, the stage comes after the job's stop_at (nothing is
+    recorded or parked: a person carries on from there). A Block verdict is recorded too,
+    because fix rounds are counted from these rows.
     """
     ws = Path(workspace)
     data = data if data is not None else load(root)
@@ -3094,6 +3565,10 @@ def verify_stage(workspace: Path | str, stage: str, *, env: str = "", evidence: 
         if ctx.mode != "plan" or not (set(data.get("code_stages", [])) | {"test"}) & set(names):
             return not_a_stage
         item = {"stage": stage, "state": "current", "reason": ""}
+    if item["state"] == "skipped" and item["reason"] and item["reason"] == _stop_skip(ctx):
+        return _not_yet(item["reason"])  # the run ends at its job's stop_at: nothing is recorded or parked
+    if item["state"] == "skipped" and item["reason"] == UNATTENDED_SKIP:
+        return _refuse_unattended(ctx, stage, env, state["current"])
     if item["state"] == "skipped":
         return _refused(f"{stage} was skipped by the user ({item['reason']})")
     if item["state"] == "not-offered":
@@ -3290,7 +3765,12 @@ def manifest_block(workspace: Path | str | None, result: dict[str, Any] | None, 
     lines.append("")
     if current is not None and current["reason"]:
         lines.append(f"- Closes when: {current['reason']}")
-    deploys = any(item["stage"] == "deploy" for item in state["stages"])
+    until = str(ctx.mods.get("until") or "")
+    if until:
+        lines.append(f"- Done when: {_cell(until)} (the request's own predicate) - write it under "
+                     f"`## Done when` in {CHAIN_SPEC}; the chain is not done before it holds.")
+    run_skips = {UNATTENDED_SKIP, _stop_skip(ctx)} - {""}
+    deploys = any(item["stage"] == "deploy" and item["reason"] not in run_skips for item in state["stages"])
     if deploys and not state["complete"]:
         # DOC-23: a finished chain proposes no next environment.
         lines.append(_deploy_line(ctx))
@@ -3670,8 +4150,21 @@ def _rule_replies(data: dict[str, Any], root: Path) -> list[str]:
     return [f"recipe {r.get('intent')} has an empty reply" for r in data.get("recipes", []) if not str(r.get("reply") or "").strip()]
 
 
+def _rule_deploys_ask(data: dict[str, Any], root: Path) -> list[str]:
+    """Any other stage that deploys must ask too, so an unattended run parks it. Rule 4 holds deploy itself."""
+    library = data.get("stages", {})
+    stages = [(f"stage {name}", resolve_stage(data, {"stage": name})) for name in library if name != "deploy"]
+    stages += [(f"recipe {r.get('intent')} stage {e.get('stage')}", resolve_stage(data, e))
+               for r in data.get("recipes", []) for e in r.get("stages", [])
+               if e.get("stage") in library and e.get("stage") != "deploy" and ("approval" in e or "primary" in e)]
+    return [f"rule 13: {where} deploys (exit deployed or the deploy skill), so it must declare approval true"
+            for where, stage in stages
+            if (stage.get("exit") == "deployed" or "deploy" in stage.get("primary", [])) and stage.get("approval") is not True]
+
+
 _RULES = (_rule_reachability, _rule_intents, _rule_build_feature, _rule_deploy, _rule_never_skip, _rule_stage_size,
-          _rule_vocabulary, _rule_triggers, _rule_signals, _rule_consent, _rule_drift, _rule_selectable, _rule_replies)
+          _rule_vocabulary, _rule_triggers, _rule_signals, _rule_consent, _rule_drift, _rule_selectable, _rule_replies,
+          _rule_deploys_ask)
 
 
 def check(root: Path = ROOT) -> list[str]:

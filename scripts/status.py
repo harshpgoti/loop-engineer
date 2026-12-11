@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Write a quick STATUS.md snapshot for the active product workspace."""
+"""Write a quick STATUS.md snapshot for the active product workspace.
+
+When scheduled runs exist, an Overnight section names the runs since the last morning
+brief (or the last 24 hours): done, waiting on you, failed, lost, breakers tripped, cost.
+A workspace that never had a run gets the same file as before, byte for byte.
+"""
 
 from __future__ import annotations
 
 import argparse
-from datetime import date
+import os
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
@@ -99,6 +105,144 @@ def _hierarchy(workspace: Path) -> dict:
         return {"lines": [], "blockers": []}
 
 
+BRIEF_JOB = "morning-brief"
+OVERNIGHT_ANCHOR = "## Human Blockers"
+
+
+def _when(value: object) -> datetime | None:
+    try:
+        moment = datetime.fromisoformat(str(value or ""))
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def _window(rows: list[dict], now: datetime) -> tuple[datetime, str, str]:
+    """Since the start of the last morning brief that finished (and which run that was), or the last 24 hours.
+    A brief that failed, stopped short or was parked told the person nothing, so it does not move the window."""
+    briefs = [(_when(row.get("started_at")), str(row.get("run_id"))) for row in rows
+              if row.get("job") == BRIEF_JOB and row.get("state") == "ended" and row.get("exit") == 0]
+    briefs = [brief for brief in briefs if brief[0] is not None]
+    if briefs:
+        since, brief = max(briefs)
+        return since, f"the last brief ({since:%Y-%m-%d %H:%MZ})", brief
+    return now - timedelta(hours=24), "the last 24 hours", ""
+
+
+def _since(row: dict, since: datetime, now: datetime) -> bool:
+    """Ended at or after `since`, or, still open, started then: a run the last brief saw running is told again."""
+    return (_when(row.get("ended_at")) or _when(row.get("started_at")) or now) >= since
+
+
+def _brief_status(rows: list[dict]) -> str:
+    """The STATUS.md the newest finished brief wrote, kept in its run folder (its worktree is not where a person
+    looks), or ''."""
+    briefs = sorted((row for row in rows if row.get("job") == BRIEF_JOB and row.get("state") == "ended"
+                     and row.get("exit") == 0 and row.get("report")),
+                    key=lambda row: str(row.get("started_at") or ""), reverse=True)
+    for row in briefs:
+        kept = Path(str(row["report"])).with_name("STATUS.md")
+        if kept.is_file():
+            return str(kept)
+    return ""
+
+
+def _refused_ids(rows: list[dict], limit: int = 8) -> str:
+    names = [f"`{row.get('run_id')}`: {row.get('reason') or 'refused'}" for row in rows[:limit]]
+    more = f" and {len(rows) - limit} more" if len(rows) > limit else ""
+    return f" ({', '.join(names)}{more})" if names else ""
+
+
+def _ids(rows: list[dict], limit: int = 8) -> str:
+    names = [f"`{row.get('run_id')}`" for row in rows[:limit]]
+    more = f" and {len(rows) - limit} more" if len(rows) > limit else ""
+    return f" ({', '.join(names)}{more})" if names else ""
+
+
+def _waiting(home: Path, recent: list[dict]) -> list[str]:
+    """Parked actions still proposed and doubts the runs opened. An action approved or closed since is gone."""
+    from pending_writes import list_actions, run_ids as parked_by
+
+    records = {record["id"]: record for record in list_actions(home)}
+    run_ids = {str(row.get("run_id")) for row in recent}
+    lines: list[str] = []
+    for row in recent:
+        for item in row.get("parked") or []:
+            record = records.get(item.get("id"))
+            if item.get("kind") == "action" and record is not None:
+                continue
+            lines.append(str(item.get("line") or item.get("id")))
+    for record in sorted(records.values(), key=lambda r: str(r.get("created_at", ""))):
+        if record.get("status") == "proposed" and parked_by(record) & run_ids:
+            lines.append(f"action {record['id']} {record.get('action')} {record.get('subject')}: "
+                         f"`loop pending approve {record['id']}`")
+    return lines
+
+
+def _tripped(home: Path) -> list[str]:
+    import schedules
+
+    try:
+        jobs = [job for job in schedules.load(home).get("jobs") or [] if isinstance(job, dict)]
+    except (OSError, ValueError):
+        jobs = [{"id": path.parent.name} for path in sorted((home / schedules.RUNS).glob("*/state.json"))]
+    return [str(job.get("id")) for job in jobs if schedules.breaker_state(home, job).get("tripped")]
+
+
+def overnight_lines(workspace: Path, now: datetime | None = None) -> list[str]:
+    """The Overnight section, or [] when the workspace never had a scheduled run. Inside a run's worktree it
+    reads the main workspace, so the morning brief sees last night's runs."""
+    import scheduled_run
+
+    home = scheduled_run.home_workspace(workspace)
+    now = now or datetime.now(timezone.utc)
+    current = os.environ.get("LOOP_RUN_ID", "")
+    rows = [row for row in scheduled_run.runs_summary(home, now=now)
+            if not row.get("dry_run") and row.get("run_id") != current]
+    if not rows:
+        return []
+    since, label, brief = _window(rows, now)
+    recent = [row for row in rows if row.get("run_id") != brief and _since(row, since, now)]
+    ended = [row for row in recent if row.get("state") == "ended"]
+    done = [row for row in ended if row.get("exit") == 0]
+    parked = [row for row in ended if row.get("exit") == 2 and row.get("parked")]
+    failed = [row for row in ended if row not in done and row not in parked]
+    lost = [row for row in recent if row.get("state") == "lost"]
+    running = [row for row in recent if row.get("state") == "running"]
+    refused = [row for row in recent if row.get("state") == "refused"]
+    brief_status = _brief_status(rows)
+    waiting = _waiting(home, recent)
+    tripped = _tripped(home)
+    cost = sum(float(row.get("usd") or 0) for row in ended if isinstance(row.get("usd"), (int, float)))
+    return [
+        "## Overnight", "",
+        f"Scheduled runs since {label}: {len(recent)}.", "",
+        f"- Done: {len(done)}{_ids(done)}",
+        f"- Waiting on you: {len(waiting)}{_ids(parked)}",
+        *(f"  - {line}" for line in waiting),
+        f"- Failed: {len(failed)}{_ids(failed)}",
+        f"- Lost (started, never reported): {len(lost)}{_ids(lost)}",
+        f"- Refused: {len(refused)}{_refused_ids(refused)}",
+        *([f"- Still running: {len(running)}{_ids(running)}"] if running else []),
+        f"- Breaker tripped: {', '.join(tripped) if tripped else 'none'}",
+        f"- Cost: {cost:.2f} USD",
+        *([f"- The last brief's STATUS.md: {brief_status}"] if brief_status else []),
+    ]
+
+
+def _with_overnight(text: str, workspace: Path) -> str:
+    try:
+        lines = overnight_lines(workspace)
+    except Exception as _degraded_exc:  # noqa: BLE001 - the rest of the snapshot still renders
+        _degraded_note("status.overnight", _degraded_exc)
+        return text
+    if not lines:
+        return text
+    block = "\n".join(lines) + "\n\n"
+    index = text.find(OVERNIGHT_ANCHOR)
+    return text[:index] + block + text[index:] if index >= 0 else text.rstrip("\n") + "\n\n" + block
+
+
 def summarize(workspace: Path) -> str:
     config = load_config()
     current_name = config.get("current")
@@ -134,7 +278,7 @@ def summarize(workspace: Path) -> str:
     human_blockers.extend(hierarchy["blockers"])
 
     template = load_template("status.template.md")
-    return render(
+    return _with_overnight(render(
         template,
         {
             "UPDATED_DATE": date.today().isoformat(),
@@ -152,7 +296,7 @@ def summarize(workspace: Path) -> str:
             "HANDOFF_EXCERPT": handoff or "_No HANDOFF.md yet._",
             "SOURCE_FILES": bullet([f"`{item}`" for item in STATE_FILES]),
         },
-    )
+    ), workspace)
 
 
 def main() -> int:
