@@ -53,7 +53,8 @@ class _Attended(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.ws = Path(self.tmp.name) / "ws"
+        # resolved, as the code resolves it: a runner's temp folder can be an 8.3 short name (RUNNER~1)
+        self.ws = Path(self.tmp.name).resolve() / "ws"
         self.ws.mkdir()
 
     def stage(self, **overrides: object) -> dict:
