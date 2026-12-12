@@ -13,13 +13,13 @@ from pathlib import Path
 from workspace_utils import ROOT, bullet, load_config, load_template, render_template as render, resolve_workspace
 
 
+# The routers are skills: `commands/` was folded into `skills/` (scripts/merge_commands_into_skills.py), so a
+# fresh install has no commands/ folder to check.
 REQUIRED_TOOL_PATHS = [
     "AGENTS.md",
-    "commands/plan-loop.md",
-    "commands/develop-product.md",
-    "commands/loop-engine.md",
     "skills/plan-loop/SKILL.md",
     "skills/develop-product/SKILL.md",
+    "skills/loop-engine/SKILL.md",
     "scripts/validate_template.py",
     "scripts/validate_outputs.py",
     "scripts/workspace_registry.py",
