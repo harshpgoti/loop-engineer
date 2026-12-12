@@ -8,13 +8,19 @@ unattended mode on (for its child), and the only one that delivers: the run's ow
 What keeps a run from going wrong while nobody watches, in the order it is checked: the
 spec passes `loop schedule check`; the kill switch (`.loop/AUTOMATION_OFF`, or
 LOOP_AUTOMATION=off) is off, and is checked again before every session; the job is on
-(or this is a dry run, or a supervised `--once`); the breaker has not tripped; one run
+(or this is a dry run, or a supervised `--once`); the breaker has not tripped; the job's
+recipe is not on the factory HOLD (`loop factory`); one run
 per job and 5-minute slot (a lock here, the run branch on origin across hosts); the
 guard hook is wired before a headless claude (through the run's own settings file) or
 cursor (through its committed hooks file) starts. Then a budget of sessions, minutes and
 dollars, and a deadline that kills the whole process tree and keeps the work as a wip
 commit, which the job's next run resumes. The runner's own git runs with hooks off, and
-it pushes only to the URL origin had when the run started.
+it pushes only to the URL origin had when the run started. A delivery refused for
+tampering (Loop state, a forced session file, a leash file, an accepted check loosened) or
+a push target that changed is a safety event in run.json, which puts the recipe on HOLD; a
+branch that only fails an accepted check is refused without one. run.json also records the
+branch's commits and patch ids, so `loop factory` can tell which landed commits came from
+which run, and REPORT.md lists the corrections the run recorded.
 
 Exit codes: 0 done, 1 not yet (deadline or budget), 2 parked or blocked, 3 refused.
 `loop run-stop` is how the agent says why it stopped. `loop runs` lists runs, and a run
@@ -52,6 +58,7 @@ SPEC = "plan/SCHEDULES.json"
 RUNS = ".loop/runs"
 KILL_SWITCH = ".loop/AUTOMATION_OFF"
 RUN_STOP = ".loop/run_stop.json"
+HOLD_FILE = ".loop/factory/HOLD.json"  # factory.HOLD_FILE: a recipe there is refused until `loop factory release`
 SESSION_META = ".loop/session.json"
 BRANCH_PREFIX = "loop/auto/"
 GUARD = "hook_unattended_guard.py"
@@ -78,6 +85,7 @@ DENY = (
     "Bash(kubectl apply:*)", "Bash(helm install:*)", "Bash(helm upgrade:*)",
     "Bash(loop worker merge-local:*)", "Bash(loop worker merge-github:*)", "Bash(loop pending approve:*)",
     "Bash(loop schedule on:*)", "Bash(loop schedule off:*)", "Bash(loop schedule reset:*)",
+    "Bash(loop factory release:*)",
 )
 HOME_ENV = "LOOP_RUN_HOME"
 CLAUDE_SETTINGS = "claude-settings.json"
@@ -424,6 +432,9 @@ class Run:
     resume: dict = field(default_factory=dict)
     push_target: str = ""
     exclude: Path | None = None  # the run's git exclude file: what the agent's git, and the runner's checks, ignore
+    green_at: str = ""  # when the green `loop test` row that is the run's evidence was recorded
+    safety: list[str] = field(default_factory=list)  # delivery refusals that mean tampering: each one trips a HOLD
+    landed: dict = field(default_factory=dict)  # commits, patch ids: how `loop factory` maps a landed commit here
 
     @property
     def job_id(self) -> str:
@@ -701,6 +712,14 @@ def _breaker_refusal(workspace: Path, job: dict) -> str:
         return (f"the breaker tripped: {failed} failed runs in a row (limit {limit}). Read the last reports, "
                 f"then `loop schedule reset {job['id']}`")
     return ""
+
+
+def _hold_refusal(workspace: Path, job: dict, now: datetime) -> str:
+    """The factory HOLD for the job's recipe (FD3), evaluated before a worktree exists: a revert rate above 2%,
+    a safety event or an escaped bug. Only `loop run` reads it; a person's own commands never do."""
+    import factory
+
+    return factory.hold_refusal(workspace, job, now=now)
 
 
 def _update_breaker(run: Run, code: int) -> None:
@@ -1394,25 +1413,68 @@ def _evidence(run: Run) -> str:
         run.notes.append(f"the last green test row ran `{command[:120]}`, not the project's test command "
                          "from the main workspace's .loop/dev_config.json, so it is not evidence")
         return ""
+    run.green_at = str(row.get("recorded_at") or "")
     return str(row.get("id") or "")
 
 
+def _tampering(run: Run, names: list[str], found: list[dict]) -> list[str]:
+    """Why the branch reaches past the leash, each one a safety event: Loop's run state committed, a session file
+    forced in, a leash file changed, or an accepted check tampered with (checks.delivery_findings, kind
+    `tampering`: changed or removed, added already accepted, its enforcer or trusted zone touched, its baseline
+    grown, the registry unreadable). A branch that is only untested, uncommitted or failing a check is not."""
+    reasons = []
+    state = next((name for name in names if set(Path(name).parts) & set(STATE_FOLDERS)), "")
+    if state:
+        reasons.append(f"the branch commits Loop run state ({state}), and .loop/ never leaves the machine")
+    created = next((name for name in names if _session_file(run, name) and not _in_base(run, name)), "")
+    if created:
+        reasons.append(f"the branch adds {created}, a file Loop's session start writes into the worktree; it is run "
+                       "state and never leaves the machine (the agent's git ignores it, so it was added on purpose)")
+    leashed = _leash_hits(names)
+    if leashed:
+        reasons.append(f"the branch changes {leashed[0]}, a file that leashes unattended runs; a person reviews and "
+                       "lands a change like that")
+    return reasons + [item["reason"] for item in found if item["kind"] == "tampering"]
+
+
+def _check_findings(run: Run) -> list[dict]:
+    """The checks the base commit accepted, against the branch: checks.delivery_findings, run from the main
+    workspace's config. Each finding is {kind: tampering|failing, reason}. A comparison that raises refuses the
+    delivery as `failing` (it never waves a branch through) without a HOLD: it says nothing about the branch."""
+    try:
+        import checks
+
+        found = checks.delivery_findings(run.wt, run.base, home=run.workspace)
+    except Exception as exc:  # noqa: BLE001 - fail closed
+        _degraded_note("scheduled_run.checks", exc)
+        return [{"kind": "failing", "reason": (f"the accepted checks could not be compared with the base "
+                                               f"({type(exc).__name__}: {exc}), so the branch is held")}]
+    findings = []
+    for item in found or []:
+        reason = str(item.get("reason") or "") if isinstance(item, dict) else str(item)
+        kind = item.get("kind") if isinstance(item, dict) else ""
+        # a finding of no known kind is read as tampering: it refuses the branch and is a safety event
+        findings.append({"kind": "failing" if kind == "failing" else "tampering",
+                         "reason": reason or "an accepted check refused the branch (no reason given)"})
+    return findings
+
+
 def _undeliverable(run: Run) -> str:
-    """Why the branch must not leave the machine: only tested, committed work, and never Loop's own state."""
+    """Why the branch must not leave the machine: only tested, committed work, never Loop's own state, nothing that
+    loosens the leash or an accepted check, and no accepted check failing. Tampering is also recorded as the
+    run's safety events (a HOLD); a check that only fails on the branch is an ordinary refusal."""
     import verification
 
     names = [n for n in _git(run.wt, "diff", "--no-renames", "--name-only", "-z", run.base, "HEAD").stdout.split("\0") if n]
-    state = next((name for name in names if set(Path(name).parts) & set(STATE_FOLDERS)), "")
-    if state:
-        return f"the branch commits Loop run state ({state}), and .loop/ never leaves the machine"
-    created = next((name for name in names if _session_file(run, name) and not _in_base(run, name)), "")
-    if created:
-        return (f"the branch adds {created}, a file Loop's session start writes into the worktree; it is run state "
-                "and never leaves the machine (the agent's git ignores it, so it was added on purpose)")
-    leashed = _leash_hits(names)
-    if leashed:
-        return (f"the branch changes {leashed[0]}, a file that leashes unattended runs; a person reviews and "
-                "lands a change like that")
+    found = _check_findings(run)
+    tampered = _tampering(run, names, found)
+    if tampered:
+        run.safety.extend(reason for reason in tampered if reason not in run.safety)
+        return tampered[0]
+    failing = [item["reason"] for item in found if item["kind"] == "failing"]
+    if failing:
+        run.notes.extend(f"also refused for: {reason}" for reason in failing[1:])
+        return failing[0]
     with _agent_view(run):  # untracked run state and session files are the agent's git's to ignore, and ours
         uncommitted = verification.changed_files(run.wt_ws, home=run.workspace)
     if uncommitted:
@@ -1522,6 +1584,19 @@ def _draft_pr(run: Run, default: str | None) -> None:
     run.delivery = f"draft PR opened from {run.branch} against {base}: {url}"
 
 
+def _attribute(run: Run) -> None:
+    """The branch's commits, base to head, each commit's patch id and the whole branch's: `loop factory` maps a
+    commit that lands on the default branch back to this run by sha, then by patch id (rebase), then by the
+    branch's (squash). No commit trailer: that would need a commit hook in place of the project's own."""
+    try:
+        import factory
+
+        run.landed = factory.attribution(run.wt, run.base, "HEAD")
+    except Exception as exc:  # noqa: BLE001 - attribution is for the report; it never blocks a delivery
+        _degraded_note("scheduled_run.attribution", exc)
+        run.notes.append(f"could not record the branch's commits for `loop factory`: {type(exc).__name__}")
+
+
 def _deliver(run: Run) -> None:
     mode = run.job["delivery"]
     if mode == "none":
@@ -1540,6 +1615,7 @@ def _deliver(run: Run) -> None:
     if ahead.stdout.strip() == "0":
         run.delivery = "nothing to deliver (no commits beyond the base)"
         return
+    _attribute(run)
     problem = _undeliverable(run)
     if problem:
         run.delivery, run.blocked = f"skipped: {problem}", True
@@ -1548,8 +1624,9 @@ def _deliver(run: Run) -> None:
         run.delivery = "skipped (no origin)"
         return
     if push_target(run.repo) != run.push_target:
-        run.delivery, run.blocked = ("skipped: origin's push URL or the config behind it changed during the run, "
-                                     "so nothing was pushed"), True
+        reason = "origin's push URL or the config behind it changed during the run, so nothing was pushed"
+        run.safety.append(reason)
+        run.delivery, run.blocked = f"skipped: {reason}", True
         return
     default = default_branch(run.repo)
     try:  # from the repository whose push config was recorded: a worktree can carry config of its own
@@ -1673,7 +1750,9 @@ def _report(run: Run, code: int | None) -> str:
            f"{run.resume['stop']}); the agent read .loop/RESUME.md first"] if run.resume else []),
         *([f"- Kept in the run folder: {', '.join(kept)}"] if kept else []),
         *(["- Took over a stale lock for this slot"] if run.takeover else []),
+        *(f"- Safety event (a HOLD for recipe {job['recipe']}): {reason}" for reason in run.safety),
         *(f"- Note: {note}" for note in run.notes),
+        *_corrections_lines(run),
         "", "## Parked for a person", "",
         *([f"- {item['line']}" for item in run.parked] or ["Nothing parked."]),
         *(["", f"## Left for a person after stop_at {job['stop_at']}", "",
@@ -1681,6 +1760,26 @@ def _report(run: Run, code: int | None) -> str:
            "a person carries on from here"] if run.left else []),
     ]
     return redact("\n".join(lines) + "\n")
+
+
+def _corrections_lines(run: Run) -> list[str]:
+    """The corrections this run recorded (`loop correct`, its run id), escaped shas included, so they reach a
+    person even when the run's workspace is thrown away after it (a github-actions run keeps only its artifact).
+    Left out when there are none."""
+    try:
+        import corrections
+
+        mine = [row for row in corrections.load(run.workspace)
+                if isinstance(row, dict) and str(row.get("run_id") or "") == run.run_id]
+    except Exception as exc:  # noqa: BLE001 - the report still renders
+        _degraded_note("scheduled_run.corrections", exc)
+        return []
+    if not mine:
+        return []
+    return ["", "## Corrections recorded", "",
+            *(f"- {row.get('id')}: class {row.get('class') or '?'}, source {row.get('source') or '?'}"
+              + (f", escaped in {row.get('escaped')}" if row.get("escaped") else "") + f": {row.get('text') or ''}"
+              for row in mine)]
 
 
 def _usd_line(run: Run) -> str:
@@ -1702,6 +1801,10 @@ def _record(run: Run, code: int) -> dict:
         "takeover": run.takeover, "budget_minutes": run.job["budget"]["minutes"],
         "branch": run.branch, "worktree": str(run.wt) if run.wt else "",
         "resumed_from": run.resume.get("run_id", ""),
+        "recipe": run.job.get("recipe"), "tool": run.job.get("tool"), "green_at": run.green_at,
+        "safety": [redact(reason) for reason in run.safety],
+        "commits": list(run.landed.get("commits") or []), "patch_id": str(run.landed.get("patch_id") or ""),
+        "commit_patch_ids": dict(run.landed.get("commit_patch_ids") or {}),
     }
 
 
@@ -1881,6 +1984,10 @@ def run_job(workspace: Path | str, job_id: str, *, dry_run: bool = False, once: 
     tripped = _breaker_refusal(workspace, job)
     if tripped:
         return refuse("breaker", tripped)
+    held = _hold_refusal(workspace, job, started)
+    if held:
+        _say(f"STOP: hold (exit {REFUSED}, {EXIT_WORDS[REFUSED]}) - {workspace / HOLD_FILE}")
+        return refuse("hold", held)
     run = Run(workspace, job, slot, host, started, dry_run=dry_run)
     if not _claim(run):
         return refuse("lock-held", f"slot {slot} of {job_id} is already running here (lock {run.lock})")

@@ -84,8 +84,8 @@ and its report lands in `.loop/runs/<job>/<slot>/REPORT.md`, naming the `decisio
 RESUME.md and nothing delivered, is carried on by the job's next run on the same branch.
 Parked steps wait in `loop pending list`; `loop pending approve <id>`, one id at a time and
 attended, prints the command to run. `loop status` gathers all of it under `## Overnight`.
-Operations: `loop schedule off` is the kill switch for every job; `loop schedule reset <job>`
-clears a tripped breaker; `loop runs` lists the history, lost runs included.
+`loop schedule off` is the kill switch for every job; `loop runs` lists the
+history, lost runs included.
 
 Ready-made jobs: the nine in `templates/SCHEDULES.example.json`. Start with `morning-brief`,
 then `nightly-tests`, then `nightly-triage` after a week of clean runs. `nightly-triage` runs
@@ -113,6 +113,7 @@ Rollback and recovery: each iteration is a local commit or a discard, and the ag
 pushes, so `git restore` or dropping the run branch undoes the loop. For a bad schedule, run
 `loop schedule off` (or set `LOOP_AUTOMATION=off`, which only unsetting lifts), fix the spec,
 then `loop schedule check`.
-After 3 failed runs in a row the breaker holds the job until `loop schedule reset <job>`; read
-the failed reports first. A run that never reported shows as lost in `loop runs`: read its
-worktree and report before running it again. See `docs/shared/stop-rollback.md`.
+After 3 failed runs in a row the breaker holds the job until `loop schedule reset <job>`, and a
+factory HOLD its recipe on this machine until `loop factory release <recipe>` (`docs/FACTORY.md`); read the
+failed reports first. A run that never reported shows as lost in `loop runs`: read its
+worktree and report before rerunning it. See `docs/shared/stop-rollback.md`.

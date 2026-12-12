@@ -26,8 +26,12 @@ READ .loop/dev_config.json -> RUN `loop check` -> VALIDATE the message against t
 ```
 
 `loop check` runs the executable constraints first - credential values, unscoped tenant
-queries, diffs over the task's cap, source with no covering test. A `high` finding stops
-the commit; the script enforces it, so it holds in every harness.
+queries, diffs over the task's cap, source with no covering test, and a new violation of an
+accepted check in `plan/CHECKS.json`. A `high` finding stops the commit; the script
+enforces it, so it holds in every harness. A check git HEAD accepts stays in force until a
+commit changes it: dropping or loosening it in the working tree is `high` too, unless a
+person approved that change. A `medium` finding names a baseline still to commit with the
+registry, and the command that does it.
 
 ### Script
 

@@ -21,6 +21,13 @@ command the runner's DENY families hold back fails the check. A job may also set
 `branch_from` (the ref its run branch is cut from; default HEAD) and `pr_base` (the draft
 PR's base; default origin's default branch); both must be git ref names.
 
+A job may set `factory: true` when it is the factory's own upkeep (checks, evals, sweeps)
+rather than product work. Anti-goal 7 keeps those to at most 20% of the scheduled minutes:
+`loop schedule check` warns, without failing, when the enabled factory jobs' minutes a
+week (fires a week times budget minutes) pass 20% of all enabled jobs' minutes a week. It
+also notes each enabled github-actions job: the factory HOLD covers runs on this machine,
+and a github-actions run keeps its evidence in its artifact (delivery checks still refuse).
+
 The template's `until-target` job is meant for one-shot use: `loop run until-target --once`.
 """
 
@@ -47,7 +54,7 @@ RUNS = ".loop/runs"
 TOP_KEYS = ("version", "defaults", "jobs")
 DEFAULT_KEYS = ("timezone", "tool", "budget", "delivery", "notify", "breaker", "allow")
 JOB_REQUIRED = ("id", "enabled", "request", "recipe", "schedule", "host", "done_when", "stop_at")
-JOB_KEYS = JOB_REQUIRED + DEFAULT_KEYS + ("inputs", "branch_from", "pr_base")
+JOB_KEYS = JOB_REQUIRED + DEFAULT_KEYS + ("inputs", "branch_from", "pr_base", "factory")
 BUDGET_RANGES = {"minutes": (1, 720), "sessions": (1, 20), "usd": (0, 100)}
 BREAKER_KEYS = ("max_failed_in_a_row",)
 NESTED = ("budget", "breaker")
@@ -61,8 +68,9 @@ KEYS_HELP = ("Keys: defaults and each job may set timezone, tool, budget {minute
              "passed as --allowedTools, e.g. \"Bash(git status:*)\"; a job's list adds to the defaults'; never a "
              "bare Bash or PowerShell, nor a rule that could match a DENY family). A job also sets id, enabled, "
              "request, recipe, schedule, host, done_when, stop_at and inputs, and may set branch_from (the ref "
-             "its run branch is cut from, default HEAD) and pr_base (the draft PR's base, default origin's "
-             "default branch).")
+             "its run branch is cut from, default HEAD), pr_base (the draft PR's base, default origin's "
+             "default branch) and factory (true for the factory's own upkeep - checks, evals, sweeps - which "
+             "`loop schedule check` warns about past 20% of the enabled jobs' minutes a week).")
 
 HOSTS = ("github-actions", "cron", "systemd", "launchd", "windows", "claude-loop", "claude-cloud", "codex")
 TOOLS = ("claude", "codex", "cursor")
@@ -82,6 +90,8 @@ PS_DAYS = ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Sa
 FIELDS = (("minute", 0, 59, {}), ("hour", 0, 23, {}), ("day of month", 1, 31, {}),
           ("month", 1, 12, MONTHS), ("day of week", 0, 7, WEEKDAYS))
 NEVER_DAYS = 366 * 8 + 2  # a Feb 29 schedule fires within 8 years, even across 2100
+FACTORY_SHARE = (1, 5)  # anti-goal 7: factory jobs get at most a fifth of the enabled jobs' minutes a week
+YEAR_WEEKS = 52  # fires a week are counted over 52 weeks, so a monthly job counts at its true rate
 WINDOWS_MAX_TRIGGERS = 48
 LAUNCHD_MAX_ENTRIES = 500
 
@@ -445,8 +455,8 @@ def _check_job(job: dict, index: int, chains: dict, seen: set[str], now: datetim
     elif job_id in seen:
         problems.append(f"{where}: id {job_id} is used by two jobs")
     seen.add(job_id if isinstance(job_id, str) else "")
-    if "enabled" in job and not isinstance(job["enabled"], bool):
-        problems.append(f"{where}: enabled must be true or false")
+    problems += [f"{where}: {key} must be true or false" for key in ("enabled", "factory")
+                 if key in job and not isinstance(job[key], bool)]
     problems += _check_text(job, "request", where) + _check_text(job, "done_when", where)
     if "host" in job and job["host"] not in HOSTS:
         problems.append(f"{where}: host {job['host']!r} is not one of {', '.join(HOSTS)}")
@@ -666,6 +676,55 @@ def delivery_warnings(spec: dict) -> list[str]:
         return []
     return [f"warning: {', '.join(jobs)} push loop/auto/ branches from github-actions: every workflow triggered by "
             "push must exclude loop/auto/** (branches-ignore) or hold no secrets outside protected environments"]
+
+
+GHA_HOLD = ("the HOLD covers runs on this machine; a github-actions run keeps its evidence in its artifact, though "
+            "delivery checks still refuse it")
+
+
+def hold_notes(spec: dict) -> list[str]:
+    """One line per enabled github-actions job: the factory HOLD reads run records, corrections and HOLD.json on
+    this machine, and a github-actions run's checkout is thrown away (its REPORT.md, with the corrections it
+    recorded, stays in the run's artifact). Not a check failure, and kept apart from the warnings."""
+    return [f"note: {job.get('id')} runs on github-actions: {GHA_HOLD}" for job in spec.get("jobs") or []
+            if isinstance(job, dict) and job.get("enabled") is True and job.get("host") == "github-actions"]
+
+
+def _year_minutes(job: dict, start: date) -> int:
+    """The job's budget minutes over 52 weeks from `start`: the days its cron matches (a count its timezone does
+    not change), times its fires a day, times its budget minutes. Whole numbers, so the 20% line is exact."""
+    rule = parse_cron(job.get("schedule"))
+    zone(job.get("timezone", "UTC"))  # an unreadable timezone is left out, as its own rule reports it
+    minutes = (job.get("budget") or {}).get("minutes")
+    if not _is_int(minutes):
+        raise ScheduleError("budget minutes is not a whole number")
+    days = sum(_day_matches(rule, start + timedelta(days=offset)) for offset in range(YEAR_WEEKS * 7))
+    return days * len(rule.hours) * len(rule.minutes) * minutes
+
+
+def factory_warnings(spec: dict, now: datetime | None = None) -> list[str]:
+    """Anti-goal 7, product work first: a warning when the enabled `factory: true` jobs take more than 20% of all
+    enabled jobs' minutes a week (fires a week times budget minutes). Not a check failure: the person decides."""
+    start = _utc(now or _now()).date()
+    total = factory = 0
+    names = []
+    for job in expand(spec).get("jobs") or []:  # a job's budget may come from defaults or BUILTIN
+        if not isinstance(job, dict) or job.get("enabled") is not True:
+            continue
+        try:
+            minutes = _year_minutes(job, start)
+        except (ScheduleError, TypeError, ValueError, AttributeError):
+            continue  # an unreadable schedule or budget is reported by its own rule
+        total += minutes
+        if job.get("factory") is True:
+            factory += minutes
+            names.append(str(job.get("id")))
+    share, whole = FACTORY_SHARE
+    if not total or factory * whole <= total * share:
+        return []
+    return [(f"warning: factory jobs ({', '.join(names)}) take {factory / total:.0%} of the enabled jobs' minutes a "
+             f"week ({factory / YEAR_WEEKS:.0f} of {total / YEAR_WEEKS:.0f}), past the {share / whole:.0%} that keeps "
+             "product work first: run them less often, give them a smaller budget, or schedule more product work")]
 
 
 def _render_github(job: dict, crons: list[str], notes: list[str], workspace: Path, now: datetime) -> str:
@@ -1037,9 +1096,11 @@ def _cmd_check(workspace: Path, args: argparse.Namespace) -> int:
         problems = check(spec)
     except ScheduleError as exc:
         spec, problems = {}, [str(exc)]
-    warnings = delivery_warnings(spec) if isinstance(spec, dict) else []
+    warnings = delivery_warnings(spec) + factory_warnings(spec) if isinstance(spec, dict) else []
+    notes = hold_notes(spec) if isinstance(spec, dict) else []
     if args.json:
-        _say(json.dumps({"ok": not problems, "spec": SPEC, "problems": problems, "warnings": warnings}, indent=2))
+        _say(json.dumps({"ok": not problems, "spec": SPEC, "problems": problems, "warnings": warnings,
+                         "notes": notes}, indent=2))
         return 2 if problems else 0
     if problems:
         _say(f"schedule check: {len(problems)} problem(s) in {SPEC}")
@@ -1048,7 +1109,7 @@ def _cmd_check(workspace: Path, args: argparse.Namespace) -> int:
     else:
         jobs = spec.get("jobs", [])
         _say(f"schedule check: ok ({len(jobs)} jobs, {sum(j.get('enabled') is True for j in jobs)} enabled)")
-    for warning in warnings:
+    for warning in warnings + notes:
         _say(warning)
     return 2 if problems else 0
 

@@ -3,7 +3,9 @@
 
 When scheduled runs exist, an Overnight section names the runs since the last morning
 brief (or the last 24 hours): done, waiting on you, failed, lost, breakers tripped, cost.
-A workspace that never had a run gets the same file as before, byte for byte.
+A Factory section follows it, product first: Loop changes merged in the last 7 days, reverts,
+HOLDs, checks waiting for acceptance and correction classes seen twice with no check.
+A workspace with neither gets the same file as before, byte for byte.
 """
 
 from __future__ import annotations
@@ -230,15 +232,28 @@ def overnight_lines(workspace: Path, now: datetime | None = None) -> list[str]:
     ]
 
 
-def _with_overnight(text: str, workspace: Path) -> str:
+def factory_lines(workspace: Path, now: datetime | None = None) -> list[str]:
+    """The Factory section (`loop factory` in short), or [] when there is nothing to show."""
+    import factory
+
+    return factory.brief_lines(workspace, now=now)
+
+
+def _section(name: str, make, workspace: Path) -> list[str]:
     try:
-        lines = overnight_lines(workspace)
+        return make(workspace)
     except Exception as _degraded_exc:  # noqa: BLE001 - the rest of the snapshot still renders
-        _degraded_note("status.overnight", _degraded_exc)
+        _degraded_note(f"status.{name}", _degraded_exc)
+        return []
+
+
+def _with_overnight(text: str, workspace: Path) -> str:
+    """The Overnight section, then the Factory section, before Human Blockers; each left out when empty."""
+    blocks = [lines for lines in (_section("overnight", overnight_lines, workspace),
+                                  _section("factory", factory_lines, workspace)) if lines]
+    if not blocks:
         return text
-    if not lines:
-        return text
-    block = "\n".join(lines) + "\n\n"
+    block = "".join("\n".join(lines) + "\n\n" for lines in blocks)
     index = text.find(OVERNIGHT_ANCHOR)
     return text[:index] + block + text[index:] if index >= 0 else text.rstrip("\n") + "\n\n" + block
 

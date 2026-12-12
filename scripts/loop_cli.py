@@ -201,7 +201,15 @@ def cmd_pending(args: argparse.Namespace) -> int:
         for item in items:
             if item["kind"] == "action":
                 print(f"action {item['id']} {item.get('action')} {item.get('subject')} [{item['status']}, expires {item.get('expires_at')}]")
-                print(f"  command: {item.get('command', '')}")
+                if item.get("action") == "check-accept":
+                    print(f"  accepts: check {item.get('subject')} in plan/CHECKS.json - approving is the whole step, "
+                          "and it then blocks `loop check`")
+                    for value in item.get("evidence") or []:
+                        parts = str(value).split(":", 3)
+                        if parts[0] == "baseline" and len(parts) == 4 and parts[1].isdigit():
+                            print(f"  baseline: {parts[1]} existing site(s) excepted ({parts[3]})")
+                else:
+                    print(f"  command: {item.get('command', '')}")
                 print(f"  reason: {item.get('reason', '')}")
                 if item.get("run_id"):
                     print(f"  parked by run: {item['run_id']}")
@@ -273,6 +281,39 @@ def _pending_park(workspace: Path, args: argparse.Namespace) -> int:
     print(f"parked {record['id']} ({record['action']} {record['subject']}); nothing ran")
     print(f"  approve: {prefix} pending approve {record['id']}")
     return 0
+
+
+CORRECTION_SOURCES = ("cli", "review", "revise-plan", "triage")
+
+
+def cmd_correct(args: argparse.Namespace) -> int:
+    """`loop correct`: one line in .loop/corrections.jsonl; allowed unattended (the record takes the run id)."""
+    sys.path.insert(0, str(SCRIPTS))
+    import corrections
+    from workspace_utils import console_utf8, resolve_workspace
+
+    console_utf8()
+    return corrections.cli(resolve_workspace(args.workspace), args)
+
+
+def cmd_checks(args: argparse.Namespace) -> int:
+    """`loop checks`: the registered checks in plan/CHECKS.json (scripts/checks.py)."""
+    sys.path.insert(0, str(SCRIPTS))
+    import checks
+    from workspace_utils import console_utf8, resolve_workspace
+
+    console_utf8()
+    return checks.cli(resolve_workspace(args.workspace), args)
+
+
+def cmd_factory(args: argparse.Namespace) -> int:
+    """`loop factory report | hold | release <recipe>`: factory.cli reads factory_cmd, weeks, json and recipe."""
+    sys.path.insert(0, str(SCRIPTS))
+    import factory
+    from workspace_utils import console_utf8, resolve_workspace
+
+    console_utf8()
+    return int(factory.cli(resolve_workspace(args.workspace), args))
 
 
 def cmd_skills(args: argparse.Namespace) -> int:
@@ -1078,6 +1119,55 @@ def build_parser() -> argparse.ArgumentParser:
     dedupe = pending_sub.add_parser("dedupe", help="Drop queued writes proposing identical content.")
     dedupe.add_argument("--dry-run", action="store_true", help="Show what would be dropped.")
     dedupe.set_defaults(func=cmd_pending)
+
+    correct = sub.add_parser("correct", help="Record a correction; a class seen twice with no check prompts one.")
+    correct.add_argument("text", help="What went wrong, in one line.")
+    correct.add_argument("--class", dest="klass", required=True, help="The mistake's class, a slug (e.g. raw-sql).")
+    correct.add_argument("--evidence", nargs="+", action="extend", default=[],
+                         help="What shows it: a sha, a ledger id, a transcript.")
+    correct.add_argument("--escaped", default="", help="The commit that let a bug reach a person (triage).")
+    correct.add_argument("--source", choices=CORRECTION_SOURCES, default="cli")
+    correct.add_argument("--workspace", default=argparse.SUPPRESS)
+    correct.set_defaults(func=cmd_correct)
+
+    checks_p = sub.add_parser("checks", help="Registered checks in plan/CHECKS.json: list, run, prove, propose, baseline.")
+    checks_sub = checks_p.add_subparsers(dest="checks_cmd", required=True)
+    obj = checks_sub.add_parser("list", help="Each check, its status, baseline size and hash state.")
+    obj.add_argument("--workspace", default=argparse.SUPPRESS)
+    obj.set_defaults(func=cmd_checks)
+    obj = checks_sub.add_parser("run", help="Run every registered check (exit 1 when an accepted one blocks).")
+    obj.add_argument("--json", action="store_true")
+    obj.add_argument("--workspace", default=argparse.SUPPRESS)
+    obj.set_defaults(func=cmd_checks)
+    obj = checks_sub.add_parser("prove", help="Prove a check in a temp worktree and record a check-proof ledger row.")
+    obj.add_argument("id")
+    obj.add_argument("--revert", required=True, help="The commit that held the mistake: the check must fail there.")
+    obj.add_argument("--fresh", action="append", default=[],
+                     help="A patch with the same mistake somewhere new: must fail. At least one is required.")
+    obj.add_argument("--ok", action="append", default=[], help="A patch with correct new code: must pass.")
+    obj.add_argument("--workspace", default=argparse.SUPPRESS)
+    obj.set_defaults(func=cmd_checks)
+    for name, helptext in (("propose", "Park a check-accept action bound to the check's hash and its proof's baseline "
+                                       "(needs a passing proof)."),
+                           ("baseline", "Write the check's current keys to its baseline (proposed, or a subset).")):
+        obj = checks_sub.add_parser(name, help=helptext)
+        obj.add_argument("id")
+        obj.add_argument("--workspace", default=argparse.SUPPRESS)
+        obj.set_defaults(func=cmd_checks)
+
+    factory_p = sub.add_parser("factory", help="Factory metrics and the HOLD: report, hold, release <recipe>.")
+    factory_sub = factory_p.add_subparsers(dest="factory_cmd", required=True)
+    for name, helptext in (("report", "Product changes first: merged, reverts, escaped bugs, checks, cost, waits."),
+                           ("hold", "Evaluate the HOLD triggers for every recipe and show what is held.")):
+        obj = factory_sub.add_parser(name, help=helptext)
+        obj.add_argument("--weeks", type=int, default=4, help="The window, in weeks (default 4).")
+        obj.add_argument("--json", action="store_true")
+        obj.add_argument("--workspace", default=argparse.SUPPRESS)
+        obj.set_defaults(func=cmd_factory, recipe=None)
+    obj = factory_sub.add_parser("release", help="Clear a recipe's HOLD; refused unattended.")
+    obj.add_argument("recipe")
+    obj.add_argument("--workspace", default=argparse.SUPPRESS)
+    obj.set_defaults(func=cmd_factory, weeks=4, json=False)
 
     skills = sub.add_parser("skills", help="List, resolve, or install skills for coding agents.")
     skills_sub = skills.add_subparsers(dest="skills_cmd", required=True)

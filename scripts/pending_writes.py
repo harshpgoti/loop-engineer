@@ -11,6 +11,10 @@ to judge:
 - an irreversible step (deploy, worker merge, push) parked as an action record in
   `.loop/pending/actions/`. A person approves each one by id; the approval is bound to
   what it covers (`action_binding`), so a moved head or a changed source voids it.
+- a registered check waiting to be accepted (`check-accept`, staged by `loop checks propose`
+  and bound to the check's hash and its proof's baseline). Here the approval is the whole step:
+  it marks the check accepted in plan/CHECKS.json, and is refused if the check moved since the
+  proposal or its baseline holds a key the proof did not run with.
   Inside a scheduled run's worktree the records live in the main workspace the runner
   named (LOOP_RUN_HOME), so `loop pending list` there shows what the run parked.
 
@@ -166,7 +170,10 @@ def stage_file_write(
 
 # Parked actions: proposed -> approved -> done, or rejected; an open one lapses to expired.
 ACTION_TTL_DAYS = 7
-ACTION_NAMES = ("deploy", "worker-merge", "push", "pr-ready", "comment", "ticket-create", "ticket-close", "other")
+ACTION_NAMES = ("deploy", "worker-merge", "push", "pr-ready", "comment", "ticket-create", "ticket-close", "other",
+                "check-accept")
+# Actions whose approval is the step itself: approving runs it at once and closes the record (no command to run).
+SELF_APPLYING = ("check-accept",)
 OPEN_ACTION_STATES = ("proposed", "approved")
 _ACTION_ID = re.compile(r"^act-[0-9a-f]{12}$")
 
@@ -317,8 +324,9 @@ def stage_action(
     return record
 
 
-# Steps where only the newest proposal for a target can be right: an older one names a stale head or source.
-SUPERSEDES = ("deploy", "worker-merge")
+# Steps where only the newest proposal for a target can be right: an older one names a stale head or source
+# (or, for check-accept, a check hash that no longer holds).
+SUPERSEDES = ("deploy", "worker-merge", "check-accept")
 
 
 def _supersede(workspace: Path | str, record: dict, now: datetime) -> None:
@@ -369,9 +377,25 @@ def approve_action(workspace: Path | str, action_id: str) -> dict:
         raise PendingError(f"{action_id} expired at {record.get('expires_at')}: run the step again to park a fresh one")
     if status != "proposed":
         raise PendingError(f"{action_id} is {status or 'unreadable'}: only a proposed action can be approved")
+    if record.get("action") in SELF_APPLYING:
+        return _apply_self(workspace, record, now)
     record.update(status="approved", approved_at=now.isoformat())
     _write_action(workspace, record)
     return record
+
+
+def _apply_self(workspace: Path | str, record: dict, now: datetime) -> dict:
+    """A check-accept approval accepts the check in the same step, so the person runs one command. Refused,
+    with nothing changed, when the check's hash moved since the proposal (checks.accept says why)."""
+    import checks
+
+    try:
+        check = checks.accept(workspace, record)
+    except checks.CheckError as exc:
+        raise PendingError(f"{record['id']} refused: {exc}") from exc
+    record.update(status="approved", approved_at=now.isoformat())
+    _write_action(workspace, record)
+    return complete_action(workspace, record["id"], evidence=f"accepted at hash {check.get('accepted_hash', '')}")
 
 
 def approved_action(workspace: Path | str, *, action: str, subject: str, binding: str) -> dict | None:
@@ -490,6 +514,16 @@ def approve_pending(
         if kind not in (None, "action"):
             return []
         record = approve_action(workspace, write_id)
+        if record.get("action") == "check-accept":
+            import checks
+
+            try:
+                check = checks.find(checks.load(workspace), str(record["subject"]))
+            except checks.CheckError:
+                check = None
+            return [f"accepted check {record['subject']} ({record['id']}): plan/CHECKS.json marks it accepted, and "
+                    "`loop check` now blocks on it - commit the registry and the baseline together, from the "
+                    f"workspace: {checks.commit_line(str(record['subject']), check)}"]
         return [f"approved action {record['id']} ({record['action']} {record['subject']}) - now run: {record['command']}"]
 
     results: list[str] = []

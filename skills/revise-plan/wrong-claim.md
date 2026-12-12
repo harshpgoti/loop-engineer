@@ -58,7 +58,21 @@ seed signal, one verbatim example and the session id. It becomes a standing rule
 through the curator's gate (three or more sessions, then a person's approval). Never
 write a standing rule from one hallucination.
 
-## 6. Report
+## 6. Record the correction
+
+Every wrong claim, a hallucination included, is one line in the correction log:
+
+```bash
+loop correct "<the wrong claim, in one line>" --class <slug> --source revise-plan --evidence <path:line>
+```
+
+Name the class for the kind of mistake, not the topic (`stale-decision`, `cross-scope-fact`),
+and reuse a class already in `.loop/corrections.jsonl` when it fits. Leave out `--evidence`
+when no store held the claim. When the class has been seen twice and no check covers it, the
+command says so: hand it to `skills/hookify-rules/enforcement-ladder.md`, which turns it into
+a check where a command can catch it (`docs/FACTORY.md`).
+
+## 7. Report
 
 ```text
 Error: <the wrong claim, quoted>
@@ -66,6 +80,7 @@ Root cause: <MEMORY | CONTEXT-FILE | PLAN | STALE | CROSS-SCOPE | HALLUCINATION>
 Source: <path:line, or "no source - built from <partial signal>">
 Fixed: <what changed, where>
 Propagation: <other copies fixed, or "none found">
+Recorded: <the C- id loop correct printed>
 ```
 
 Adapted from gbrain skills/correction-pipeline/SKILL.md (gbrain, MIT); see THIRD_PARTY_NOTICES.md.

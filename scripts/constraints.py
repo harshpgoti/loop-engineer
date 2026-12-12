@@ -12,6 +12,7 @@ that can be decided from the working tree are decided here:
 | #7 tenant isolation | a configured query pattern in configured paths must carry the tenant key nearby |
 | #9 minimal diffs | the active task's `max_files` / `max_loc`, and duplicate work on other branches |
 | #10 verified | changed source with no changed or impacted test; no green run for the current source |
+| registered checks | each check in `plan/CHECKS.json` (scripts/checks.py): accepted ones block, proposed ones report |
 
 Tenant scoping is product-specific, so it runs only when configured:
 
@@ -82,6 +83,16 @@ def check(workspace: Path) -> list[dict]:
                     findings.append(_finding("AGENTS#7-tenant-scope", "high", f"{rel}:{index + 1}",
                                              f"query without `{required}` within three lines",
                                              f"Scope the query by `{required}` on the server, and test the cross-tenant case."))
+
+    try:
+        import checks
+
+        findings.extend(checks.findings(workspace))
+    except Exception as _degraded_exc:  # noqa: BLE001 - a crash here is a bug, reported, never a silent pass
+        _degraded_note("constraints.check", _degraded_exc)
+        findings.append(_finding("checks-registry", "medium", "plan/CHECKS.json",
+                                 f"the registered checks could not run: {type(_degraded_exc).__name__}: {_degraded_exc}",
+                                 "Run `loop checks run` to see why."))
 
     try:
         import feature_converge

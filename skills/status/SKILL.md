@@ -25,6 +25,7 @@ In central-tool setup, read command/skill files from `loop-engineer/`, but read 
 8. `HANDOFF.md`
 9. `plan/PROD-GAP.md`
 10. The `## Overnight` section `loop status` renders, when scheduled runs exist
+11. The `## Factory` section `loop status` renders, when it has something to show
 
 ## Loop
 
@@ -62,6 +63,7 @@ python scripts/detect_workspace.py
 - open human blockers
 - next recommended command
 - the Overnight section, when the workspace has scheduled runs
+- the Factory section, when `loop status` renders one
 
 ## Overnight
 
@@ -92,6 +94,26 @@ Never cut items to hit a word count, and never invent a number. Never run a muta
 look fresh: name the command the user can run instead. The scheduled `morning-brief` job follows
 the same rules and asks nothing.
 
+## Factory
+
+`loop status` renders `## Factory` after Overnight and before Human Blockers, and leaves it
+out when it has nothing to show. Read it; never hand-write it. Product changes come first:
+Loop changes merged in the last 7 days per recipe, reverts made in the last 7 days, recipes on
+HOLD with their `loop factory release <recipe>` line, checks waiting for acceptance with their
+`loop pending approve <id>` line, and correction classes seen twice with no check. It reads
+`.loop/factory/HOLD.json` and never evaluates the HOLD. Then refine, without changing a count:
+
+1. **A HOLD:** its reasons and evidence from `.loop/factory/HOLD.json`. While it stands, `loop run`
+   refuses that recipe's jobs on this machine (exit 3). Releasing is the user's call, attended:
+   name `loop factory release <recipe>`, never run it. "Every recipe counts as held" means the
+   evidence could not be read: name the cause the line gives; a release cannot lift it.
+2. **A check waiting:** its rule and command from `plan/CHECKS.json`, its proof and the existing
+   sites its baseline excepts from `loop pending list`, and what approving it blocks from then on.
+3. **A class with no check:** point at `skills/hookify-rules/enforcement-ladder.md`.
+
+`loop factory report` has the full numbers, but it evaluates the HOLD and can write one, so a
+snapshot names it instead of running it. What each line means: `docs/FACTORY.md`.
+
 ## Continuation
 
 **Read-only - deliberately does not cascade.** Reporting state and recommending the
@@ -108,6 +130,7 @@ Return:
 4. Open human blockers
 5. Next recommended command
 6. Overnight: done, waiting on you, failed, lost, breaker tripped, cost, and what was skipped
+7. Factory: merged, reverted, held, checks waiting for acceptance, classes with no check
 
 ### Write
 
@@ -116,7 +139,8 @@ Return:
 
 ### Closeout
 
-Tell the user the next command, any human blockers, and the Overnight items waiting on them.
+Tell the user the next command, any human blockers, and the Overnight and Factory items waiting
+on them.
 
 `/status` is a fixed snapshot, not a Q&A. If the user wants detail - "why did we decide X?",
 "how does Y work?", "what's built vs pending?" - point them at `/ask-loop`

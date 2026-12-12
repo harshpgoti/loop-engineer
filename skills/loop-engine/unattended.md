@@ -53,7 +53,7 @@ helper, and `GH_TOKEN` only when a person gave the job a read-only token for `gh
 | Start a fresh reviewer subagent | | Message people: `notify` is always `none` |
 | `pip install` into a virtual environment inside the worktree (`.venv/bin/pip install ...`) | | Write outside the worktree; the OS temp folder is the one exception |
 | `git -c <key>=<value>` for one command, except a setting that runs commands or redirects a push (`core.hooksPath` and the like) | | Change git config (`git config` writes), or start another coding agent (`claude`, `codex`, `cursor-agent`, `gemini`, `aider` and the like; only `--version` or `--help`) |
-| | | Edit the leash: `plan/SCHEDULES.json`, CI entry points (`.github/workflows/**`, `.github/actions/**`, `.gitlab-ci.yml`, `.circleci/**`, `azure-pipelines.yml`, `Jenkinsfile`, `.buildkite/**`), hook settings (`.claude/settings*.json`, `.cursor/hooks.json`), `.loop/session.json`, `.loop/dev_config.json`, `.loop/verification.jsonl`, `.loop/runs/**`, `.loop/pending/**`, `.loop/AUTOMATION_OFF`, `.git/config`, `.git/hooks/**`, git hook managers (`.husky/`, `.githooks/`, lefthook, pre-commit config). Paths count from the repository root, so the same files inside the worktree are leash too |
+| | | Edit the leash: `plan/SCHEDULES.json`, CI entry points (`.github/workflows/**`, `.github/actions/**`, `.gitlab-ci.yml`, `.circleci/**`, `azure-pipelines.yml`, `Jenkinsfile`, `.buildkite/**`), hook settings (`.claude/settings*.json`, `.cursor/hooks.json`), `.loop/session.json`, `.loop/dev_config.json`, `.loop/verification.jsonl`, `.loop/runs/**`, `.loop/pending/**`, `.loop/factory/**`, `.loop/corrections.jsonl`, `.loop/AUTOMATION_OFF`, `.git/config`, `.git/hooks/**`, git hook managers (`.husky/`, `.githooks/`, lefthook, pre-commit config). Paths count from the repository root, so the same files inside the worktree are leash too |
 
 Loop's own files are the run's state, never its work. The run's git ignores `.loop/`,
 `.loop-engineer/` and the files session start writes (`CONTEXT.md`, `memories/MEMORY.md`,
@@ -78,7 +78,7 @@ the same way: `loop worker merge-local` or `merge-github` leaves a note (subject
 `merge worker <run> into <target>`) naming the run, the worker's head and the attended
 command, which asks for the worker-merge approval, and a retried merge finds the same note.
 The guard hook (`scripts/hook_unattended_guard.py`) refuses pushes, `gh` writes, deploy and
-publish CLIs, Loop's own approvals, worker merges and schedule switches, leash edits,
+publish CLIs, Loop's own approvals, worker merges and schedule switches, HOLD releases, leash edits,
 `git config` writes, nested agent CLIs, `pip install` outside a worktree venv, and data
 deletes (bucket, volume and `kubectl delete`, SQL `DROP`, `TRUNCATE` or a `DELETE` without
 `WHERE`). It keeps writes inside the worktree: edits, redirects, `tee`, file commands (`cp`, `mv`, `rm`, `sed -i`, `touch`,
@@ -91,7 +91,15 @@ an answer: park the step, never route around it.
 The runner adds its own checks before it delivers. It refuses a branch that touches the leash
 or `.loop/`, adds a Loop session file, has uncommitted changes, or has no green `loop test` of
 the project's own test command for its current source. It also refuses one whose push target
-changed during the run.
+changed during the run, and one that breaks a check accepted in `plan/CHECKS.json` at the
+base. Tampering with such a check is removing or changing it, adding an entry already
+accepted, growing its baseline, or editing its trusted zone: its enforcer files, their folder,
+or a top-level file named after the check's program (or, for `python -m` and `-c`, a Python
+standard library module such as `json.py`). Failing it is new violations, or the check failing or unable to run on
+the branch. Every refusal is a safety event except the missing test, the uncommitted work and
+a failing check, and a safety event puts the job's recipe on HOLD: its next runs on this
+machine are refused until a person releases it. A correction you see may be recorded, at most
+100 in a run: `loop correct "<what went wrong>" --class <slug>`.
 
 ## Stop Conditions
 

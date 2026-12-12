@@ -46,6 +46,11 @@ needs it). A `.gitignore` that already ignores `.loop/` is left as it is.
 - `branch_from` (optional) is the ref the run branch is cut from, default `HEAD`; `pr_base`
   (optional) is the draft PR's base, default origin's default branch. Both must be refs the
   repository already has: the runner does not fetch.
+- `factory` (optional, `true` or `false`) marks the factory's own upkeep (checks, evals,
+  sweeps) rather than product work. The template's `drift-sweep` sets it.
+  `loop schedule check` warns, without failing, when the enabled factory jobs take more than
+  20% of all enabled jobs' minutes a week (cron fires a week times budget minutes): product
+  work comes first.
 - `loop schedule check` fails closed on an unknown key, a bad value, or two enabled jobs in one
   5-minute slot.
 
@@ -53,6 +58,21 @@ The template's defaults: delivery `branch` (the runner pushes `loop/auto/<job>/<
 PR is opt-in per job; nothing is ever merged), `notify` `none`, and 60 minutes, 4 sessions and
 $5 per run, one total across relaunches. With no `delivery` anywhere, it is `none`. Three
 failed runs in a row trip the breaker until `loop schedule reset <job>`.
+
+A recipe can also be on the factory HOLD: over the last 4 weeks its merged changes were
+reverted more than 2% of the time, one of its runs had a safety event, or a bug that escaped
+traces to one of its runs. `loop run` checks the job's recipe right after the breaker,
+before a worktree exists, dry runs and `--once` included. A held recipe is refused (exit 3,
+`STOP: hold`, reason `hold`) until a person runs `loop factory release <recipe>`, which is
+refused unattended. When run records carry commits but the default branch cannot be traced
+(no `origin/HEAD`, `init.defaultBranch`, `main` or `master` ref, or a git call that fails),
+every recipe counts as held, naming the cause. The HOLD never touches an attended command.
+
+The HOLD covers runs on this machine. A github-actions run's checkout is thrown away, so its
+safety events and the corrections it records stay in its artifact (`REPORT.md` lists them
+under `## Corrections recorded`), and a recipe held here is not refused there; delivery
+checks still refuse its branch. `loop schedule check` prints a note, not a warning, for each
+enabled github-actions job. Triggers, evidence and release: `docs/FACTORY.md`.
 
 A job that delivers (`branch` or `draft-pr`) needs `test.command` in the main workspace's
 `.loop/dev_config.json`. The runner delivers only committed work with a green `loop test` of
@@ -85,6 +105,18 @@ Loop's own files stay out of the branch. The agent's git reads a per-run exclude
 `skills/README.md`). So `git add -A` never stages them, and they never count as uncommitted
 work. A branch that commits anything under `.loop/`, or force-adds one of those files, is not
 delivered. A file the product already tracks stays the product's.
+
+Nor is a branch that breaks a check accepted in the base commit's `plan/CHECKS.json`. Each
+reason is one of two kinds. Tampering: the branch removes or changes the entry, adds an entry
+already marked accepted, grows its baseline, or changes the check's trusted zone (its enforcer
+files, their folder, a top-level file that can stand in for the command's program, or one
+for a Python standard library module when the command runs `python -m` or `-c`). Failing: new violations of it, or the check failing or
+unable to run on the branch. The base's command runs in a scratch worktree of the branch's
+committed HEAD, with secrets removed and no relative `PATH` entry. Tampering is a safety
+event, as are the `.loop/`, session-file and leash refusals and a push target that changed
+during the run. `REPORT.md` lists it, `run.json` records it under `safety`, and it puts the
+job's recipe on HOLD. A branch refused only for a missing green test, uncommitted work or a
+failing check is not a safety event.
 
 The same exclude file hides what `loop worker` keeps in its workspace, so a worker the agent
 spawns inside the run leaves the worktree clean and the branch still delivers:
@@ -193,7 +225,14 @@ What a run may do: `skills/loop-engine/unattended.md`.
   another.
 - `loop status` renders an `## Overnight` section in `STATUS.md`: done, waiting on you,
   failed, lost, refused, still running, breakers tripped and cost, since the last morning
-  brief.
+  brief. A `## Factory` section follows when it has something to show: Loop changes merged,
+  reverts, HOLDs, checks waiting for acceptance and correction classes with no check.
+- `loop factory report` shows what the runs did to the product over 4 weeks (`--weeks N`):
+  merged changes per recipe, reverts within 14 days, escaped bugs and USD per merged change
+  first (`at least X` when a run's cost went unreported), then checks, time to green,
+  approval waits and runs by stop reason. At delivery the runner records the branch's
+  commits and patch ids in `run.json`, which is how a landed commit, rebased or squashed,
+  maps back to its run.
 - A run stopped by its deadline or budget, that delivered nothing and left a `RESUME.md`, is
   carried on by the job's next run on the same branch (`Resumed: from slot ...` in its
   report).

@@ -54,7 +54,8 @@ or does the gate need to move?
 
 **Standards axis.** Whatever `CONTEXT.md` and `DECISIONS.md` document comes first - **a
 documented repo standard always wins**, and suppresses any baseline flag it contradicts.
-Skip anything tooling already enforces. Then the harness rules that need no repo
+Skip anything tooling already enforces, accepted checks in `plan/CHECKS.json` included
+(`loop check` runs them). Then the harness rules that need no repo
 documentation: tests exist, are meaningful, and clear the `tdd` bar (#10); secrets and
 sensitive data protected (#6); tenant queries server-scoped and tested (#7); minimal
 diff, no drive-by refactors (#9); idempotent workflows, audited transitions (#8).
@@ -104,7 +105,8 @@ After those lines, the file's last line is the single verdict - Approve, Warning
 Block, per `docs/shared/approval-criteria.md` - the word alone (`Verdict: Approve` is
 fine), outside the code fence; `Approve with comments` is no verdict and closes nothing.
 The worse axis decides it: a gate the chain acts on, not a merge or re-ranking of the
-axes above it.
+axes above it. On Block, record each finding's mistake:
+`loop correct "<mistake>" --class <slug> --source review`.
 
 ## Failure modes
 

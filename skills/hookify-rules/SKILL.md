@@ -21,6 +21,7 @@ recurring because the rule stops the agent before the mistake.
 - A hook event exists that would have caught the mistake.
 - The mistake is preventable by a static rule (not a learned
   behaviour that requires context).
+- `loop correct` printed `class <slug> seen <n> times and no check covers it`.
 
 ### When not to use
 
@@ -110,6 +111,13 @@ hookify-rules candidate.
 
 First pick the level in `skills/hookify-rules/enforcement-ladder.md`: architecture,
 types or a lint beat a rule file. A repo-wide sweep for mistake classes starts there.
+
+An enforcer a command can run (a lint, a rule script, an import-boundary rule, a test)
+goes in `plan/CHECKS.json`, the rule-to-enforcer table as data. Prove it on the commit
+that held the mistake and on the same mistake made somewhere new, with
+`loop checks prove <id> --revert <sha> --fresh <patch>`, then park it with
+`loop checks propose <id>`. A person accepts it with `loop pending approve <act>`; from
+then on `loop check` blocks every new site (`docs/FACTORY.md`).
 
 A rule has four fields:
 

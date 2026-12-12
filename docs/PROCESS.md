@@ -90,6 +90,8 @@ and gates. They report and name the next command; they do not cascade.
 | Phase routing from state, not model judgement | `scripts/plan_phase.py`, `scripts/build_phase.py` |
 | Verification ledger and the done gate | `scripts/verification.py` (`loop test`, `loop verify done`) |
 | Executable constraints | `scripts/constraints.py` (`loop check`) |
+| A correction seen twice becomes a proven check a person accepts | `scripts/corrections.py`, `scripts/checks.py` (`loop correct`, `loop checks`), `docs/FACTORY.md` |
+| What Loop's own changes did, and the HOLD on a recipe | `scripts/factory.py` (`loop factory`) |
 | Clarification from the plan and the diff | `scripts/plan_check.py` |
 | Hard enforcement where verified | `scripts/install_hooks.py` (Claude Code, Cursor) |
 | Degraded runtime steps surfaced | `scripts/degraded.py` -> `## Degraded` in the manifest |

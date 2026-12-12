@@ -96,7 +96,10 @@ them again in order. A stage that fails (a Block or a red run) on more than 2 so
 Stop Condition 5: stop with the findings and what each round tried
 (`docs/shared/stop-rollback.md`). It holds until the user answers; `loop skills chain
 --clear` or a new request starts over. The report lists every Block finding and its fix.
-Outside a chain, Block halts for the user.
+At the review stage, record each Block finding's mistake once, whether it is in
+`plan/CODE_REVIEW.md` or in a review provider's `plan/REVIEW.md`:
+`loop correct "<mistake>" --class <slug> --source review`. A fresh code reviewer records its
+own; record a provider's yourself. Outside a chain, Block halts for the user.
 
 ## Deploy
 

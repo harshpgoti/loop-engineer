@@ -573,7 +573,10 @@ loop test                      # run the configured tests and record the result 
 loop tests impacted            # the tests that cover the files you changed
 loop verify done <task>        # close a task, citing the green run (or --waiver "<why>")
 loop plan-check --plan <file>  # what an implementation plan names that the spec never does
-loop check                     # executable constraints on the working tree
+loop check                     # executable constraints on the working tree, accepted checks included
+loop correct "<what>" --class <slug>  # record a correction; a class seen twice prompts a check
+loop checks prove <id> --revert <sha> --fresh <patch> # prove a check in plan/CHECKS.json on the commit that held the mistake
+loop checks propose <id>       # park it for a person: loop pending approve <act> accepts it
 loop mutation                  # mutation score for the task's tests, when a mutator is configured
 loop skills find "<need>"      # the skill for a need, core or library
 loop hooks install             # hard enforcement hooks where the format is verified (Claude Code, Cursor)
@@ -602,6 +605,12 @@ For runs with no session open (nightly tests, issue triage, a morning brief), us
 `/continuous-agent-loop`: jobs live in `plan/SCHEDULES.json`, every run enters through
 `loop run <job>` under a budget, a breaker and a guard hook, and anything irreversible is
 parked for your approval (`loop pending list`). Details: [`docs/LOOP_SCHEDULE.md`](docs/LOOP_SCHEDULE.md).
+
+What those runs did to the product, and how Loop gets stricter each time you correct it:
+`loop factory report` counts merged changes, reverts within 14 days, escaped bugs and cost per
+merged change, and a recipe whose changes get reverted, that tampers with its leash or that
+lets a bug escape goes on HOLD until you release it. A mistake seen twice becomes a check you
+accept once. Details: [`docs/FACTORY.md`](docs/FACTORY.md).
 
 ## Cross-Tool Adapters
 

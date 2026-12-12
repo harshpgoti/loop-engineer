@@ -1,6 +1,6 @@
 # scripts/
 
-136 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
+139 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
 
 | Script | Purpose |
 |---|---|
@@ -17,11 +17,13 @@
 | `chain_bench.py` | Chain benchmark: measure the chain's own behaviour over time |
 | `chain_catalog.py` | Chain catalog: a single command that emits the full chain surface as one |
 | `chain_router.py` | Work chains for /loop-engine: the user's words become an ordered chain of stages |
+| `checks.py` | Registered checks: `plan/CHECKS.json`, the rule-to-enforcer table as data (F1, the correction ratchet) |
 | `cloud_inventory.py` | What this product has actually created in a cloud account, and why |
 | `codehealth.py` | Code-health snapshot for the active workspace |
 | `command_audit.py` | Audit the chain's commands against `docs/CONTEXT_FILE_STANDARD.md` |
 | `constraints.py` | Executable constraints: the non-negotiables a machine can check, checked on the diff |
 | `contracts.py` | Cross-scope interfaces: one provider, many consumers, checked deterministically |
+| `corrections.py` | Corrections: each time a person (or a review) says "that was wrong", one line in `.loop/corrections.jsonl` |
 | `dashboard.py` | Build a self-contained HTML dashboard from a YAML spec |
 | `degraded.py` | Loud failures: a runtime step that fell back on an exception says so |
 | `dependency_ledger.py` | What a sub-product has *declared* about the modules it depends on |
@@ -41,6 +43,7 @@
 | `execution_schemas.py` | Dependency-free deterministic validators for durable execution records |
 | `execution_supervisor.py` | Persistent local supervisor lifecycle for durable queued worker dispatch |
 | `external_review.py` | Run review or council on the second provider `loop.config.yml` names - actually run it |
+| `factory.py` | `loop factory report`, `hold` and `release <recipe>`: what Loop's own changes did to the product, and the HOLD |
 | `feature_converge.py` | Compare active feature spec/plan/tasks against TASKS.yml and repo signals |
 | `feature_paths.py` | Feature spec paths and active-feature resolution |
 | `fix_mojibake.py` | Repair double-encoded text (mojibake) in place |

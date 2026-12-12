@@ -18,6 +18,7 @@ from unittest import mock
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 
+import factory  # noqa: E402
 import install_hooks  # noqa: E402
 import pending_writes  # noqa: E402
 import scheduled_run as sr  # noqa: E402
@@ -239,6 +240,10 @@ class RunnersOwnGit(_Wired):
                 self.assertEqual(self.run_job(offset), sr.PARKED)
                 self.assertIn("origin's push URL or the config behind it changed", self.report(offset))
                 self.assertFalse(self.record(offset)["delivered"])
+                # a changed push target is a safety event, which holds the recipe until a person releases it
+                self.assertIn("origin's push URL or the config behind it changed during the run, so nothing was "
+                              "pushed", self.record(offset)["safety"])
+                self.assertEqual(factory.release(self.ws, "fix-bug")[0], 0)
                 git(self.ws, "config", "--unset", "remote.origin.pushurl", check=False)
                 git(self.ws, "config", "--remove-section", f"url.{other.as_posix()}", check=False)
         self.assertEqual(self.remote_branches(), {"main"})

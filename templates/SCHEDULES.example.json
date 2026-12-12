@@ -40,6 +40,7 @@
       "stop_at": "review",
       "budget": {"minutes": 90, "usd": 8},
       "delivery": "branch",
+      "allow": ["Bash(loop correct:*)"],
       "inputs": {}
     },
     {
@@ -53,7 +54,7 @@
       "stop_at": "review",
       "budget": {"minutes": 90, "usd": 8},
       "delivery": "draft-pr",
-      "allow": ["Bash(gh issue list:*)", "Bash(gh issue view:*)"],
+      "allow": ["Bash(gh issue list:*)", "Bash(gh issue view:*)", "Bash(loop correct:*)"],
       "inputs": {"labels": ["loop-auto"], "max_items": 5}
     },
     {
@@ -67,6 +68,7 @@
       "stop_at": "review",
       "budget": {"minutes": 90, "usd": 8},
       "delivery": "draft-pr",
+      "allow": ["Bash(loop correct:*)"],
       "inputs": {}
     },
     {
@@ -80,7 +82,7 @@
       "stop_at": "review",
       "budget": {"minutes": 25, "sessions": 1, "usd": 2},
       "delivery": "branch",
-      "allow": ["Bash(gh pr list:*)", "Bash(gh pr checks:*)", "Bash(gh run view:*)"],
+      "allow": ["Bash(gh pr list:*)", "Bash(gh pr checks:*)", "Bash(gh run view:*)", "Bash(loop correct:*)"],
       "inputs": {}
     },
     {
@@ -94,6 +96,7 @@
       "stop_at": "review",
       "budget": {"minutes": 120, "sessions": 6, "usd": 15},
       "delivery": "branch",
+      "allow": ["Bash(loop correct:*)"],
       "inputs": {"max_tasks": 3}
     },
     {
@@ -107,6 +110,8 @@
       "stop_at": "review",
       "budget": {"minutes": 60, "usd": 5},
       "delivery": "draft-pr",
+      "allow": ["Bash(loop correct:*)"],
+      "factory": true,
       "inputs": {}
     },
     {
@@ -120,6 +125,7 @@
       "stop_at": "review",
       "budget": {"minutes": 120, "sessions": 6, "usd": 10},
       "delivery": "branch",
+      "allow": ["Bash(loop correct:*)"],
       "inputs": {"check": "", "target": "", "one_shot": "loop run until-target --once"}
     },
     {

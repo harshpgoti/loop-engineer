@@ -56,7 +56,7 @@ LEASH = re.compile(
     r"|(?:^|/)\.claude/settings[^/]*\.json$"
     r"|(?:^|/)\.cursor/hooks\.json$"
     r"|(?:^|/)\.loop/(?:session\.json|automation_off|dev_config\.json|verification\.jsonl)$"
-    r"|(?:^|/)\.loop/(?:runs|pending)(?:/|$)"
+    r"|(?:^|/)\.loop/(?:runs|pending|factory)(?:/|$)|(?:^|/)\.loop/corrections\.jsonl$"
     r"|(?:^|/)\.git/(?:config|config\.worktree|worktrees/[^/]+/config\.worktree)$"
     r"|(?:^|/)\.git/hooks(?:/|$)"
     r"|(?:^|/)\.gitconfig$|(?:^|/)\.config/git/config$"
@@ -70,7 +70,7 @@ DIR_MUTATORS = {"rm", "rmdir", "mv", "cp", "ln", "install", "rsync", "tar", "unz
                 "attrib", "find", "remove-item", "ri", "del", "erase", "rd", "move-item", "mi", "move", "copy-item",
                 "cpi", "copy", "rename-item", "ren", "rni", "robocopy", "xcopy", "git", "hub", "shred", "truncate"}
 LEASH_MARK = re.compile(r"\.loop|\.github|\.claude|\.cursor|plan|\.git|schedules|hooks|settings|session|automation_off"
-                        r"|workflows|runs|pending|husky|lefthook|pre-commit|dev_config|verification"
+                        r"|workflows|runs|pending|husky|lefthook|pre-commit|dev_config|verification|factory|corrections"
                         r"|circleci|buildkite|gitlab-ci|azure-pipelines|jenkinsfile")
 LEASH_SAMPLES = [prefix + sample for prefix in ("", ".loop-engineer/") for sample in (
     ".loop", ".loop/session.json", ".loop/runs", ".loop/runs/x", ".loop/automation_off", ".loop/pending",
@@ -78,9 +78,13 @@ LEASH_SAMPLES = [prefix + sample for prefix in ("", ".loop-engineer/") for sampl
     ".claude/settings.local.json", ".cursor", ".cursor/hooks.json", "plan", "plan/schedules.json", ".git",
     ".git/config", ".git/hooks", ".git/hooks/x", ".loop/dev_config.json", ".loop/verification.jsonl",
     ".github/actions", ".github/actions/x/action.yml", ".gitlab-ci.yml", ".circleci", ".circleci/config.yml",
-    "azure-pipelines.yml", "jenkinsfile", ".buildkite", ".buildkite/pipeline.yml")]
+    "azure-pipelines.yml", "jenkinsfile", ".buildkite", ".buildkite/pipeline.yml",
+    # the factory's HOLD record and the corrections log: inline code in a run could otherwise lift a HOLD or
+    # erase an escaped-bug record
+    ".loop/factory", ".loop/factory/hold.json", ".loop/factory/released.json", ".loop/corrections.jsonl")]
 LEASH_NAMES = {"session.json", "schedules.json", "hooks.json", "automation_off", "runs", "pending", "workflows",
-               "dev_config.json", "verification.jsonl", ".gitlab-ci.yml", "azure-pipelines.yml", "jenkinsfile"}
+               "dev_config.json", "verification.jsonl", ".gitlab-ci.yml", "azure-pipelines.yml", "jenkinsfile",
+               "factory", "corrections.jsonl"}
 GUARD_CODE = ("hook_unattended_guard.py", "_unattended_guard_rules.py", "hook_io.py", "unattended.py",
               "safeguard_hook.py", "workspace_utils.py", "install_hooks.py")
 GLOB = re.compile(r"[*?]|\[[^\]]*\]")
@@ -114,11 +118,16 @@ PWSH = {"pwsh", "powershell", "powershell_ise", "pwsh-preview"}
 SHIP = {"deploy", "publish", "ship"}
 TASK_SHIP = SHIP | {"release", "push", "upload", "rollout", "promote"}
 LOOP_SCRIPTS = {"loop_cli": [], "install_hooks": ["hooks"], "execution_cli": ["worker"], "schedules": ["schedule"],
-                "scheduled_run": []}
+                "scheduled_run": [], "factory": ["factory"]}
+# Loop's own modules driven from inline code. Common words (schedules, factory, checks, corrections) count only as
+# an import, so `print(data['checks'])` still runs.
+COMMON_MODULES = r"(?:scripts\.)?(?:schedules|factory|checks|corrections)\b"
 LOOP_MODULES = re.compile(r"\b(?:scheduled_run|execution_cli|install_hooks|pending_writes|loop_cli)\b"
-                          r"|\b(?:import|from)\s+(?:scripts\.)?schedules\b")
+                          r"|\bfrom\s+" + COMMON_MODULES + r"|\bimport\s+(?:[\w.]+\s*,\s*)*" + COMMON_MODULES
+                          + r"|\b(?:__import__|import_module)\(\s*[\"']" + COMMON_MODULES)
 LOOP_GUARDED = {"worker": {"merge-local", "merge-github"}, "pending": {"approve", "reject"},
-                "schedule": {"on", "off", "reset", "enable", "disable", "init"}, "hooks": {"install", "uninstall"}}
+                "schedule": {"on", "off", "reset", "enable", "disable", "init"}, "hooks": {"install", "uninstall"},
+                "factory": {"release"}}
 
 CMD_VARS = {"GIT_PAGER", "GIT_EDITOR", "GIT_SEQUENCE_EDITOR", "GIT_SSH_COMMAND", "GIT_SSH", "GIT_ASKPASS",
             "GIT_EXTERNAL_DIFF", "GIT_PROXY_COMMAND", "PAGER", "MANPAGER", "EDITOR", "VISUAL", "PROMPT_COMMAND",
