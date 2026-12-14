@@ -159,6 +159,23 @@ loads every skill from `skills/`, and runs one session-start hook.
 | Codex | `.codex-plugin/plugin.json` | `.agents/plugins/marketplace.json` | `codex plugin marketplace add harshpgoti/loop-engineer`, then `codex plugin add loop-engineer@loop-engineer` (or Plugins in the app) |
 | Cursor | `.cursor-plugin/plugin.json` | `.cursor-plugin/marketplace.json` | A team marketplace imported from the repository URL (Teams and Enterprise), or a clone in `~/.cursor/plugins/local/loop-engineer` |
 | Grok Build | the Cursor manifest (desktop); Claude Code plugins (CLI) | either file above | Desktop: like Cursor. CLI: reads the marketplaces and plugins added in Claude Code, with no step of its own |
+| claude.ai account (chat, Projects, Cowork, and Claude Code everywhere you sign in) | `.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | Customize > Plugins > Add > Add marketplace, enter `harshpgoti/loop-engineer`, turn on Sync automatically, then install `loop-engineer` |
+
+**Account or command line.** A plugin installed with `claude plugin install` (or
+from the desktop app's Code tab) lives only in `~/.claude` on that computer, and
+the desktop app shows it as installed locally: Claude Code sessions there load
+it, but chat, Projects and Cowork never see it. A plugin added from claude.ai
+(Customize > Plugins) is saved to the account: chat, Projects and Cowork use it,
+and Claude Code loads it as `loop-engineer@synced` wherever you sign in. Keep one
+of the two. A synced plugin with the same name as a local one is not loaded.
+
+What each surface runs from the plugin:
+
+| Surface | Skills | Session-start hook | `loop` commands |
+|---|---|---|---|
+| Claude Code (terminal, desktop Code tab) | yes | yes | yes, on this computer's files |
+| Cowork | yes | yes | in the folders you give the session, when it has Python 3.10 or newer (not yet tested) |
+| Chat and Projects | yes | no (chat ignores hooks) | no: chat has no product workspace, so use the skills there for planning talk, and the Code tab or Cowork for work that writes files |
 
 What the plugin carries besides the skills:
 
@@ -168,8 +185,9 @@ What the plugin carries besides the skills:
   Codex and the Grok CLI read `hooks/hooks.json`; Cursor and Grok Build read
   `hooks/hooks-cursor.json`. With no Python the hook prints nothing and the
   session goes on.
-- `bin/loop` runs this copy's CLI. Claude Code puts a plugin's `bin/` on the Bash
-  tool's PATH; on other hosts the hook names the full command instead.
+- No `bin/` folder: claude.ai and Cowork refuse to install a plugin that has one.
+  The hook names the full command instead (`loop` if it is on PATH, otherwise
+  this copy's `scripts/loop_cli.py` run by the session's Python).
 - Global data stays in `~/.loop-engineer/data`, as with the installer.
 
 A plugin host replaces its copy on every update, so Loop never updates a copy
@@ -181,7 +199,8 @@ claude` removes the routers from Claude Code only.
 
 **Releasing:** hosts keep users on a version until it changes. Bump `version` in
 all three `plugin.json` files together (`scripts/test_plugin_manifests.py` checks
-they match), then push.
+they match, and that claude.ai can still install the plugin: no `bin/`, valid
+skill names, descriptions without `<tags>`), then push.
 
 ## 2. Removed: per-tool command wrappers
 

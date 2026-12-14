@@ -3,4 +3,3 @@ install.sh text eol=lf
 loop text eol=lf
 *.sh text eol=lf
 hooks/run-hook.cmd text eol=lf
-bin/loop text eol=lf

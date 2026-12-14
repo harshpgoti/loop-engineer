@@ -1,8 +1,8 @@
 """The plugin packages: Claude Code, Codex, Cursor and Grok Build install this repository as one plugin.
 
 Checks the manifests agree with each other and with the files they name, that the session-start hook prints the
-shape each host reads, that the launchers stay runnable by sh (LF line endings), and that Loop never updates a
-plugin host's copy of itself or points routers at it.
+shape each host reads, that the launcher stays runnable by sh (LF line endings), that claude.ai can install the
+plugin on an account, and that Loop never updates a plugin host's copy of itself or points routers at it.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -109,15 +110,41 @@ class HookTests(unittest.TestCase):
         self.assertEqual(self.mod.payload(text, {"CLAUDE_PLUGIN_ROOT": "x"}),
                          {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})
 
-    def test_launchers_keep_lf_line_endings_for_sh(self):
-        for rel in ("hooks/run-hook.cmd", "bin/loop"):
-            raw = (ROOT / rel).read_bytes()
-            self.assertNotIn(b"\r", raw, f"{rel} needs LF line endings or sh cannot run it")
-        self.assertTrue((ROOT / "hooks/run-hook.cmd").read_bytes().startswith(b": << 'CMDBLOCK'\n"))
-        self.assertTrue((ROOT / "bin/loop").read_bytes().startswith(b"#!/usr/bin/env sh\n"))
-        attrs = (ROOT / ".gitattributes").read_text(encoding="utf-8")
-        for rel in ("hooks/run-hook.cmd", "bin/loop"):
-            self.assertIn(f"{rel} text eol=lf", attrs)
+    def test_launcher_keeps_lf_line_endings_for_sh(self):
+        raw = (ROOT / "hooks/run-hook.cmd").read_bytes()
+        self.assertNotIn(b"\r", raw, "hooks/run-hook.cmd needs LF line endings or sh cannot run it")
+        self.assertTrue(raw.startswith(b": << 'CMDBLOCK'\n"))
+        self.assertIn("hooks/run-hook.cmd text eol=lf", (ROOT / ".gitattributes").read_text(encoding="utf-8"))
+
+
+class AccountInstallTests(unittest.TestCase):
+    """claude.ai (chat, Projects, Cowork) installs the plugin on an account only if it passes these rules."""
+
+    def test_no_top_level_bin_folder(self):
+        # claude.ai and Cowork refuse a plugin with a top-level bin/ outright; the hook names the command instead.
+        self.assertFalse((ROOT / "bin").exists(), "a top-level bin/ stops claude.ai and Cowork installing the plugin")
+
+    def test_every_skill_has_an_account_safe_name_and_description(self):
+        problems = []
+        for skill in sorted((ROOT / "skills").glob("*/SKILL.md")):
+            text = skill.read_text(encoding="utf-8").replace("\r\n", "\n")
+            front = re.match(r"---\n(.*?)\n---\n", text, re.S)
+            if not front:
+                problems.append(f"{skill.parent.name}: no frontmatter")
+                continue
+            name = re.search(r"^name:\s*(.+)$", front.group(1), re.M)
+            desc = re.search(r"^description:\s*(.+)$", front.group(1), re.M)
+            name = name.group(1).strip().strip("\"'") if name else ""
+            desc = desc.group(1).strip().strip("\"'") if desc else ""
+            if not re.fullmatch(r"[a-z0-9-]{1,64}", name) or name != skill.parent.name:
+                problems.append(f"{skill.parent.name}: name {name!r}")
+            if re.search(r"claude|anthropic", name):
+                problems.append(f"{skill.parent.name}: reserved word in name")
+            if not desc or len(desc) > 1024:
+                problems.append(f"{skill.parent.name}: description is {len(desc)} characters")
+            if re.search(r"<[^<>]*>", desc):
+                problems.append(f"{skill.parent.name}: tag in description")
+        self.assertEqual(problems, [])
 
 
 class PluginCopyTests(unittest.TestCase):

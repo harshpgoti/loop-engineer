@@ -119,6 +119,8 @@ claude plugin install loop-engineer --marketplace harshpgoti/loop-engineer
 
 **Cursor and Grok Build:** import `https://github.com/harshpgoti/loop-engineer` as a plugin marketplace. The Grok CLI picks up the Claude Code plugin by itself.
 
+**claude.ai (chat, Projects, Cowork):** Customize > Plugins > Add > Add marketplace, enter `harshpgoti/loop-engineer`, turn on Sync automatically, then install `loop-engineer`. This puts it on your account, so Claude Code gets it too wherever you sign in. A command-line install stays on one computer and never reaches chat or Projects.
+
 Details and what the plugin adds: [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md#plugins-claude-code-codex-cursor-and-grok-build).
 
 ### Manual central-tool setup

@@ -1,7 +1,7 @@
 {
   "name": "loop-engineer",
   "displayName": "Loop Engineer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Loop Engineering OS: describe the work and Loop plans, builds, tests, reviews and releases it through skill chains, with memory, proof bundles and approval gates.",
   "author": {
     "name": "Harsh Goti",
