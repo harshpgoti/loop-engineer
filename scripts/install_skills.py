@@ -954,6 +954,41 @@ def cmd_list(hosts: list[str], scope: str, project_root: Path) -> int:
     return 0
 
 
+REMOVED_FILE = "routers_removed.json"
+
+
+def _removed_path() -> Path:
+    from loop_home import data_home
+
+    return data_home() / REMOVED_FILE
+
+
+def removed_hosts() -> set[str]:
+    """Agents whose user-scope routers the person removed with `loop skills uninstall`.
+
+    An install that names no agent (auto-update, `loop update`, an upgrade, `loop setup`) leaves these out, so a
+    removal sticks - for example when the Loop plugin gives that agent the skills instead. Naming the agent again
+    (`loop skills install --host <agent>`) adds its routers back and forgets the removal.
+    """
+    try:
+        data = json.loads(_removed_path().read_text(encoding="utf-8"))
+        return {h for h in data.get("hosts", []) if h in HOSTS}
+    except (OSError, ValueError, AttributeError):
+        return set()
+
+
+def _write_removed(hosts: set[str]) -> None:
+    path = _removed_path()
+    try:
+        if hosts:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"hosts": sorted(hosts)}, indent=2) + "\n", encoding="utf-8")
+        elif path.exists():
+            path.unlink()
+    except OSError as exc:
+        _degraded_note("install_skills.routers_removed", exc)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -981,10 +1016,22 @@ def main() -> int:
     if args.list:
         return cmd_list(hosts, scope, project_root)
     if args.uninstall:
-        return cmd_uninstall(hosts, scope, project_root, dry_run=args.dry_run)
-    return cmd_install(
+        code = cmd_uninstall(hosts, scope, project_root, dry_run=args.dry_run)
+        if scope == "user" and not args.dry_run:
+            _write_removed(removed_hosts() | set(hosts))
+        return code
+    removed = removed_hosts() if scope == "user" and not args.hosts else set()
+    skipped = [h for h in hosts if h in removed]
+    if skipped:
+        hosts = [h for h in hosts if h not in removed]
+        print(f"Skipped {', '.join(skipped)}: routers removed with `loop skills uninstall`. "
+              f"Add them back with `loop skills install --host {skipped[0]}`.")
+    code = cmd_install(
         hosts, scope, project_root, dry_run=args.dry_run, keep_legacy=args.keep_legacy_commands
     , from_here=args.from_here)
+    if code == 0 and scope == "user" and args.hosts and not args.dry_run:
+        _write_removed(removed_hosts() - set(hosts))
+    return code
 
 
 if __name__ == "__main__":

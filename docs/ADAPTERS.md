@@ -52,6 +52,7 @@ loop skills install --project  # project scope, under the current repo
 loop skills install --detected-only   # only agents already present
 loop skills installed          # show what Loop installed, per agent
 loop skills uninstall          # remove only Loop-owned routers, everywhere
+loop skills uninstall --host claude   # one agent; updates leave it out from then on
 ```
 
 Loop tracks ownership per destination (`.loop-engineer-manifest.json` + a marker

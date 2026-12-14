@@ -82,7 +82,13 @@ loop skills install --detected-only   # only agents already present (+ universal
 loop skills install --host codex --host cursor   # limit to specific agents
 loop skills installed            # show what Loop installed, per agent
 loop skills uninstall            # remove only Loop-owned routers, everywhere
+loop skills uninstall --host claude   # one agent; updates leave it out from then on
 ```
+
+A removal sticks: updates, upgrades and `loop setup` reinstall routers only for
+agents you have not removed them from (recorded in
+`~/.loop-engineer/data/routers_removed.json`). `loop skills install --host <agent>`
+adds them back.
 
 Ownership is tracked per destination in `.loop-engineer-manifest.json` plus a
 `loop-engineer:generated` marker inside each router — install, update, and
@@ -195,7 +201,8 @@ under `plugins/cache/` or `plugins/marketplaces/` itself (auto-update skips it)
 and never points routers at it (`loop skills install` and `loop setup` skip the
 router step there). Use either the plugin or the installer's routers in one
 agent, not both, or each command is listed twice; `loop skills uninstall --host
-claude` removes the routers from Claude Code only.
+claude` removes the routers from Claude Code only, and later updates do not put
+them back.
 
 **Releasing:** hosts keep users on a version until it changes. Bump `version` in
 all three `plugin.json` files together (`scripts/test_plugin_manifests.py` checks
