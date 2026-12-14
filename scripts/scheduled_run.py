@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -1300,11 +1301,18 @@ def _cost(stdout: str) -> float:
 
 
 def _session(run: Run, deadline: float) -> tuple[bool, float]:
+    from runtime_storage import scratch_env
+
+    with scratch_env(run.workspace) as scratch:
+        return _session_process(run, deadline, scratch)
+
+
+def _session_process(run: Run, deadline: float, scratch: dict[str, str]) -> tuple[bool, float]:
     """One headless session; its output reaches disk only redacted."""
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
     _set_budget(run.argv, float(run.job["budget"]["usd"]) - run.usd)
     job = _Job()
-    proc = subprocess.Popen(run.argv, cwd=run.wt_ws, env=_child_env(run),
+    proc = subprocess.Popen(run.argv, cwd=run.wt_ws, env={**_child_env(run), **scratch},
                             stdin=subprocess.PIPE if run.stdin else subprocess.DEVNULL,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
                             errors="replace", creationflags=flags, start_new_session=os.name != "nt")
@@ -1813,11 +1821,114 @@ def _started_payload(run: Run) -> dict:
             "dry_run": run.dry_run, "budget_minutes": run.job["budget"]["minutes"], "started_at": _iso(run.started)}
 
 
+def _checkout_state(run: Run, wt: Path, branch: str, original: dict[Path, bytes]) -> str:
+    """Fingerprint only a registered, clean checkout with known disposable state.
+
+    Git's default status hides ignored files. Inventory *all* untracked paths
+    before asking Git to release a checkout, including ignored local notes.
+    """
+    from workspace_gc import local_path
+
+    if not local_path(run.workspace, wt / ".git") or not (wt / ".git").is_file():
+        return ""
+    listed = _quiet_git(run, run.repo, "worktree", "list", "--porcelain", "-z")
+    expected = "worktree " + wt.as_posix()
+    entries = [entry.split("\0") for entry in listed.stdout.split("\0\0")]
+    entry = next((e for e in entries if e[0] == expected), None)
+    if (listed.returncode or not entry or len(entry) != 3 or entry[2] != "branch refs/heads/" + branch
+            or not branch.startswith(BRANCH_PREFIX + run.job_id + "/")):
+        return ""
+    if (_quiet_git(run, wt, "diff", "--cached", "--quiet", "HEAD", "--").returncode
+            or _quiet_git(run, wt, "diff", "--quiet", "--").returncode):
+        return ""
+    tracked = _quiet_git(run, wt, "ls-files", "-v", "-z")
+    if tracked.returncode or any(line and not line.startswith("H ") for line in tracked.stdout.split("\0")):
+        return ""
+    other = _quiet_git(run, wt, "ls-files", "--others", "-z")
+    if other.returncode:
+        return ""
+    allowed = {SESSION_META, RUN_STOP, ".loop/events.jsonl", ".loop/trace.jsonl", ".loop/verification.jsonl",
+               ".loop/graph-history.json", ".loop/fog.json", ".loop/decisions.tsv", ".loop/RESUME.md",
+               "memories/MEMORY.md",
+               "plan/SESSION_MANIFEST.md", "plan/BUILD_CONTEXT.md",
+               *(RUN_BRIEF + "/" + name for name, _ in BRIEF_SOURCES)}
+    prefix = "" if run.rel == "." else run.rel + "/"
+    digest = hashlib.sha256(entry[1].encode())
+    for name in sorted(filter(None, other.stdout.split("\0"))):
+        if not name.startswith(prefix) or name[len(prefix):] not in allowed:
+            return ""
+        path = wt / name
+        if not local_path(run.workspace, path) or not path.is_file() or path.stat().st_size > 2_000_000:
+            return ""
+        original[path] = path.read_bytes()
+        digest.update(name.encode() + b"\0" + hashlib.sha256(original[path]).digest())
+    marker = json.loads(original.get(wt / run.rel / SESSION_META, b"{}"))
+    identity = {"id": f"{run.job_id}-{wt.parent.name}", "job": run.job_id, "slot": wt.parent.name}
+    if (not marker.get("ended_at") or marker.get("mode")
+            or any(marker.get("run", {}).get(k) != v for k, v in identity.items())):
+        return ""
+    return digest.hexdigest()
+
+
+def _release_previous(run: Run) -> None:
+    """Keep the latest successful checkout. Old releases without fingerprints stay intact."""
+    from workspace_gc import archive_originals, local_path
+
+    job = run.run_dir.parent
+    for folder in sorted(job.iterdir(), reverse=True):
+        if folder.name >= run.slot or not re.fullmatch(r"\d{8}T\d{4}Z", folder.name):
+            continue
+        record = folder / "run.json"
+        if not local_path(run.workspace, record):
+            continue
+        data = _read_json(record)
+        if not data or data.get("exit") != DONE or data.get("stop") != "terminus":
+            continue
+        wt = folder / "wt"
+        stamp = data.get("checkout_digest")
+        if (not stamp or data.get("dry_run") or data.get("parked") or data.get("run_id") != f"{run.job_id}-{folder.name}"
+                or data.get("worktree") != str(wt) or data.get("job") != run.job_id
+                or data.get("slot") != folder.name or (job / (folder.name + ".lock")).exists()):
+            return
+        originals = {}
+        branch = str(data.get("branch") or "")
+        if _checkout_state(run, wt, branch, originals) != stamp:
+            return
+        archive = archive_originals(run.workspace, "run-state", originals) if originals else None
+        if _checkout_state(run, wt, branch, {}) != stamp:
+            return
+        # Git enforces locks, remaining untracked changes and submodule protection.
+        removed = _quiet_git(run, run.repo, "-c", f"core.excludesFile={run.exclude.as_posix()}",
+                             "worktree", "remove", str(wt))
+        if removed.returncode:
+            run.notes.append(f"Git retained the checkout for {folder.name}.")
+            return
+        data.update(worktree="", released_by=run.run_id)
+        if archive:
+            data["state_archive"] = archive.relative_to(run.workspace).as_posix()
+        _write_json(record, data)
+        run.notes.append(f"Released clean checkout {folder.name}. Its branch and report remain available.")
+        return
+
+
 def _finish(run: Run, code: int) -> None:
     run.ended = _now()
+    record = _record(run, code)
+    if code == DONE and run.wt and run.exclude and not run.dry_run:
+        try:
+            stamp = _checkout_state(run, run.wt, run.branch, {})
+            if stamp:
+                record["checkout_digest"] = stamp
+        except Exception as exc:  # housekeeping must never suppress the run report
+            run.notes.append(f"Checkout retention skipped ({type(exc).__name__}).")
+    _write_json(run.run_dir / "run.json", record)
+    if code == DONE and run.wt and run.exclude and not run.dry_run:
+        try:
+            _release_previous(run)
+        except Exception as exc:
+            run.notes.append(f"Previous checkout retained or release incomplete ({type(exc).__name__}).")
     if not run.dry_run:
         _write_text(run.run_dir / "REPORT.md", _report(run, code))
-    _write_json(run.run_dir / "run.json", _record(run, code))
     if run.parked:
         payload = {"run_id": run.run_id, "job": run.job_id, "slot": run.slot, "count": len(run.parked),
                    "ids": [item["id"] for item in run.parked]}

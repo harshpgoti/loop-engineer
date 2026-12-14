@@ -13,7 +13,7 @@ builder, and close the task.
 1. `plan/BUILD_CONTEXT.md`
 2. `skills/feature-converge/SKILL.md`
 3. `skills/code-reviewer/SKILL.md`
-4. Active feature: `spec.md`, `feature-plan.md`, `tasks.md`
+4. The active feature's Spec, Plan and Tasks sections
 5. `skills/docs/SKILL.md` - when the change alters what the docs say
 
 ## Process

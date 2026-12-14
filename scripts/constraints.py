@@ -53,12 +53,16 @@ def _text(path: Path) -> str:
 
 def check(workspace: Path) -> list[dict]:
     import verification
+    from runtime_storage import GUIDANCE, storage_check
     from safeguard_hook import SECRET_VALUES
 
     root = verification.code_root(workspace)
     changed = verification.changed_files(workspace)
     top = verification._git_top(root) or root
     findings: list[dict] = []
+    storage = storage_check(workspace)
+    if storage:
+        findings.append(_finding("runtime-storage", "high", ".loop", storage, GUIDANCE))
 
     for rel in changed:
         text = _text(top / rel)

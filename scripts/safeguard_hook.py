@@ -29,6 +29,10 @@ from __future__ import annotations
 import json
 import re
 import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parent))  # also loaded with python -I -S
+from runtime_storage import write_block  # noqa: E402
 
 # Credential *values*, not credential *words*.
 SECRET_VALUES = (
@@ -58,7 +62,7 @@ def blocking_reason(tool_name: str, tool_input: dict) -> str | None:
     for command in DESTRUCTIVE:
         if command in raw.lower():
             return f"harmful destructive command ({command!r})"
-    return None
+    return write_block(tool_name, tool_input)
 
 
 def advisories(tool_name: str, tool_input: dict) -> list[str]:

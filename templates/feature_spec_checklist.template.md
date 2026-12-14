@@ -3,7 +3,7 @@
 **Feature:** {{FEATURE_ID}}  
 **Updated:** {{DATE}}
 
-Quality gate before locking `feature-plan.md`. Run `/spec-checklist`.
+Quality gate before locking the Plan section. Run `/spec-checklist`.
 
 ## Completeness
 
@@ -15,7 +15,7 @@ Quality gate before locking `feature-plan.md`. Run `/spec-checklist`.
 - [ ] Error and empty states specified for each user-facing step
 - [ ] Acceptance criteria testable
 - [ ] Non-functional requirements listed
-- [ ] Open questions in spec or clarifications.md
+- [ ] Open questions recorded in Spec or Clarifications
 
 ## Consistency
 

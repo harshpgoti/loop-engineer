@@ -122,6 +122,182 @@ class _ChainSessionCase(unittest.TestCase):
         return lines.index(heading)
 
 
+class LeanSessions(_ChainSessionCase):
+    def test_routine_skill_keeps_one_manifest_memory_and_two_runtime_files(self):
+        from session_lifecycle import session_end
+        import trace_log
+
+        ws = self.workspace("src")
+        first = self.start(ws, BUG)
+        self.assertIn("CHAIN: fix-bug", first)
+        session_end(ws, command="/loop-engine", summary="Examined checkout")
+        self.assertEqual({MANIFEST, Path("memories/MEMORY.md")},
+                         {p.relative_to(ws) for p in ws.rglob("*.md")})
+        self.assertEqual({"session.json", "events.jsonl"},
+                         {p.name for p in (ws / ".loop").iterdir()})
+        self.assertIn("loop.session.end", trace_log.summary(ws)["spans"])
+        self.assertIn("Examined checkout", self.start(ws, "continue"))
+
+    def test_identical_start_leaves_manifest_untouched(self):
+        ws = self.workspace("empty")
+        first = self.start(ws, "", "/ask-loop")
+        path = ws / MANIFEST
+        os.utime(path, (1000000000, 1000000000))
+        before = path.stat().st_mtime_ns
+        self.assertEqual(first, self.start(ws, "", "/ask-loop"))
+        self.assertEqual(before, path.stat().st_mtime_ns)
+
+    def test_shape_marker_retires_only_after_version_is_saved(self):
+        from records import SHAPE_MARKER, SHAPE_VERSION
+        ws = self.workspace("src")
+        marker = ws / SHAPE_MARKER
+        marker.parent.mkdir()
+        payload = {"version": SHAPE_VERSION, "on": "2026-05-01"}
+        marker.write_text(json.dumps(payload), encoding="utf-8")
+        self.start(ws, BUG)
+        self.assertFalse(marker.exists())
+        self.assertEqual(SHAPE_VERSION, self.meta(ws)["record_shape"])
+        for other in (dict(payload, notes="keep"), dict(payload, version=SHAPE_VERSION + 1)):
+            marker.write_text(json.dumps(other), encoding="utf-8")
+            self.start(ws, BUG)
+            self.assertEqual(other, json.loads(marker.read_bytes()))
+
+    def test_recall_only_points_to_matches_and_avoids_repeating_last_summary(self):
+        from session_lifecycle import session_end, session_start
+        ws = self.workspace("src")
+        self.start(ws, BUG)
+        session_end(ws, summary="Checkout supports vouchers")
+        self.start(ws, BUG)
+        session_end(ws, summary="Search indexes tags")
+        for query, show_match in (("vouchers", True), ("unrelated", False), ("indexes", False)):
+            session_start(ws, command="/ask-loop", text=query)
+            manifest = (ws / MANIFEST).read_text(encoding="utf-8")
+            self.assertEqual(show_match, "## Recall" in manifest)
+            self.assertNotIn("Session ended", manifest)
+            self.assertNotIn("Ended `None`", manifest)
+            self.assertEqual(1, manifest.count("Search indexes tags"))
+            self.assertNotIn("## Language", manifest)
+
+    def test_long_summaries_have_distinct_lookup_links_even_when_prefixes_match(self):
+        from session_lifecycle import session_end, session_start
+        ws = self.workspace("src")
+        ids = []
+        for suffix in ("vendors", "clients"):
+            self.start(ws, BUG)
+            session_end(ws, summary="Checkout " * 60 + suffix)
+            ids.append(self.meta(ws)["last_session_id"])
+        session_start(ws, command="/ask-loop", text="checkout")
+        manifest = (ws / MANIFEST).read_text(encoding="utf-8")
+        self.assertNotEqual(*ids)
+        for event_id in ids:
+            self.assertEqual(1, manifest.count(f"loop session --id {event_id}"))
+
+    def test_build_slice_only_for_builds_and_current_before_skill_selection(self):
+        ws = self.workspace("src")
+        tasks = ws / "TASKS.yml"
+        tasks.write_text("tasks:\n  - id: TASK-001\n    title: Create a database migration\n", encoding="utf-8")
+        context = ws / "plan" / "BUILD_CONTEXT.md"
+        self.start(ws, "", "/ask-loop")
+        self.assertFalse(context.exists())
+        self.assertIn("data-engineering", self.start(ws, "", "/develop-product"))
+        os.utime(context, (1000000000, 1000000000))
+        before = context.stat().st_mtime_ns
+        self.start(ws, "", "/develop-product")
+        self.assertEqual(before, context.stat().st_mtime_ns)
+        tasks.write_text("tasks:\n  - id: TASK-002\n    title: Improve sidebar text\n", encoding="utf-8")
+        manifest = self.start(ws, "", "/develop-product")
+        self.assertNotIn("data-engineering", manifest)
+        self.assertNotIn("no longer match", manifest)
+        self.assertIn("TASK-002", context.read_text(encoding="utf-8"))
+        self.start(ws, BUG)
+        self.assertFalse(context.exists())
+        self.assertFalse((ws / ".loop" / "graph.json").exists())
+
+    def test_simple_idea_needs_no_platform_status_or_duplicate_idea(self):
+        ws = self.workspace("empty")
+        self.start(ws, IDEA)
+        self.assertFalse((ws / "plan" / "ULTRAPLAN_STATUS.md").exists())
+        self.assertEqual([Path("plan/IDEA.md")], [p.relative_to(ws) for p in ws.rglob("*.md")
+                                                   if IDEA in p.read_text(encoding="utf-8")])
+
+    def test_first_idea_honors_existing_scale_and_notes(self):
+        ws = self.workspace("empty")
+        (ws / "plan").mkdir()
+        scale = ws / "plan/PLAN_SCALE.md"
+        original = b"# Plan Scale\n\n**Scale:** `platform`\n\n- manual override: platform\nKeep the two owners.\n"
+        scale.write_bytes(original)
+        manifest = self.start(ws, IDEA, "/plan-loop")
+        self.assertEqual(original, scale.read_bytes())
+        self.assertIn("platform", manifest.split("## Plan bootstrap")[1])
+        self.assertTrue((ws / "plan/IDEA.md").is_file())
+
+    def test_status_refresh_keeps_notes_and_does_not_accumulate_backups(self):
+        from zipfile import ZipFile
+        from ultraplan_harness import decompose_from_list
+
+        ws = self.workspace("empty")
+        decompose_from_list(ws, ["Core"])
+        path = ws / "plan/ULTRAPLAN_STATUS.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("## Next step", "Offline only.\n## Next step"),
+                        encoding="utf-8")
+        edited = path.read_bytes()
+        self.start(ws, "", "/plan-loop")
+        self.start(ws, "", "/plan-loop")
+        archives = list((ws / ".loop/backups").rglob("*.zip"))
+        self.assertEqual(1, len(archives))
+        with ZipFile(archives[0]) as backup:
+            self.assertEqual(edited, backup.read("plan/ULTRAPLAN_STATUS.md"))
+        decompose_from_list(ws, ["Core", "Support"])
+        self.assertIn("Support", path.read_text(encoding="utf-8"))
+        self.assertEqual(archives, list((ws / ".loop/backups").rglob("*.zip")))
+
+    def test_fog_ignores_foreign_state_and_removes_an_empty_ledger(self):
+        import fog
+
+        ws = self.workspace("empty")
+        (ws / ".loop").mkdir()
+        path = ws / ".loop/fog.json"
+        path.write_bytes(b'{"notes": "keep"}')
+        fog.record(ws)
+        self.assertEqual(b'{"notes": "keep"}', path.read_bytes())
+        path.write_bytes(b'{}')
+        fog.record(ws)
+        self.assertFalse(path.exists())
+
+    def test_edited_task_slice_never_supplies_a_stale_skill(self):
+        ws = self.workspace("src")
+        tasks = ws / "TASKS.yml"
+        tasks.write_text("tasks:\n  - id: TASK-001\n    title: Fix sidebar text\n", encoding="utf-8")
+        self.start(ws, "", "/develop-product")
+        path = ws / "plan/BUILD_CONTEXT.md"
+        annotated = path.read_text(encoding="utf-8").replace("Fix sidebar text", "database migration")
+        path.write_text(annotated, encoding="utf-8")
+        tasks.write_text("tasks:\n  - id: TASK-002\n    title: Fix footer text\n", encoding="utf-8")
+        manifest = self.start(ws, "", "/develop-product")
+        self.assertEqual(annotated, path.read_text(encoding="utf-8"))
+        self.assertNotIn("data-engineering", manifest)
+        self.assertIn("TASK-002", manifest)
+        self.assertIn("TASKS.yml", manifest)
+
+    def test_preserve_annotated_idea_and_date_like_edits_to_a_build_slice(self):
+        ws = self.workspace("src")
+        self.start(ws, IDEA, "/plan-loop")
+        idea = ws / "plan/IDEA.md"
+        with idea.open("a", encoding="utf-8") as notes:
+            notes.write("Must run offline.\n")
+        before = idea.read_bytes()
+        self.start(ws, IDEA, "/plan-loop")
+        self.assertEqual(before, idea.read_bytes())
+        (ws / "TASKS.yml").write_text("tasks:\n  - id: TASK-001\n    title: Fix text\n", encoding="utf-8")
+        self.start(ws, "", "/develop-product")
+        path = ws / "plan/BUILD_CONTEXT.md"
+        with path.open("a", encoding="utf-8") as body:
+            body.write("Updated: stay in read-only mode.\n")
+        before = path.read_bytes()
+        self.start(ws, "", "/ask-loop")
+        self.assertEqual(before, path.read_bytes())
+
+
 class ChainManifest(_ChainSessionCase):
     def test_empty_text_writes_no_chain_and_keeps_the_build_phase(self) -> None:
         ws = self.workspace("planned")
@@ -183,7 +359,8 @@ class ChainManifest(_ChainSessionCase):
         self.assertNotIn("## Chain", manifest)
         self.assertNotIn("chain", self.meta(ws))
         # The plan-loop family is unchanged: its text is always the product idea.
-        self.assertTrue((ws / "plan" / "PLAN_BOOTSTRAP.md").exists())
+        self.assertIn("## Plan bootstrap", manifest)
+        self.assertIn(BUG, (ws / "plan/IDEA.md").read_text(encoding="utf-8"))
 
 
 class ChainOnDemand(_ChainSessionCase):
@@ -230,7 +407,8 @@ class ChainBootstrap(_ChainSessionCase):
     def test_an_idea_in_an_empty_folder_bootstraps_the_plan(self) -> None:
         ws = self.workspace("empty")
         manifest = self.start(ws, IDEA)
-        self.assertTrue((ws / "plan" / "PLAN_BOOTSTRAP.md").exists())
+        self.assertFalse((ws / "plan" / "PLAN_BOOTSTRAP.md").exists())
+        self.assertIn(IDEA, (ws / "plan/IDEA.md").read_text(encoding="utf-8"))
         self.assertLess(self.heading_at(manifest, "## Chain"), self.heading_at(manifest, "## Plan bootstrap"))
         self.assertEqual(self.meta(ws)["chain"]["intent"], "plan-product")
 
@@ -239,7 +417,8 @@ class ChainBootstrap(_ChainSessionCase):
         with mock.patch("chain_router.session_chain", side_effect=RuntimeError("chains.json unreadable")):
             manifest = self.start(ws, BUG)
         # Today's guard: /loop-engine text on an uninitialized plan bootstraps it.
-        self.assertTrue((ws / "plan" / "PLAN_BOOTSTRAP.md").exists())
+        self.assertIn("## Plan bootstrap", manifest)
+        self.assertIn(BUG, (ws / "plan/IDEA.md").read_text(encoding="utf-8"))
         self.assertNotIn("## Chain", manifest)
         self.assertIn("## Build phase", manifest)
         self.assertIn("`session_lifecycle.session_start.chain` - RuntimeError: chains.json unreadable", manifest)

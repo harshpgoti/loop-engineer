@@ -1,7 +1,7 @@
 # Local config (never commit)
 loop.local.yml
-.claude/settings.local.json
-
+.claude/
+/.cursor/
 # Legacy local workspace registry, new installs use ~/.loop-engineer/data/registry/
 .loop-workspaces.json
 

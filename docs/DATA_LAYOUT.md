@@ -11,10 +11,9 @@ Works the same on Windows, macOS, and Linux.
 my-product/                   # <-- run the agent here; this folder IS the workspace
 ├── src/                      # your product code
 ├── plan/                     # main_plan.md + step plans
-├── memories/                 # MEMORY.md, USER.md, SOUL.md
-├── skills/                   # product-specific procedural skills
-├── .loop/                    # session.json, events.jsonl (session history), pending/, active-feature.json
-├── .ai/                      # SESSION_LOG.md
+├── memories/                 # MEMORY.md and any custom USER.md or SOUL.md
+├── skills/                   # when the product has its own skills
+├── .loop/                    # session.json, events.jsonl and runtime records as needed
 ├── DOUBTS.md, TASKS.yml, GATES.yml, DECISIONS.md, EVIDENCE_LOG.md, HANDOFF.md
 └── ...
 ```
@@ -78,10 +77,10 @@ except the three known Loop-Engineer-generated files under `docs/`.
 
 1. `plan/SESSION_MANIFEST.md` (after `loop session-start`) - core reads first,
    on-demand reads on their triggers, inline `## Recall` + `## Last session`
-2. `memories/SOUL.md`
-3. `memories/USER.md`
+2. `memories/SOUL.md` when present
+3. `memories/USER.md` when present
 4. `memories/MEMORY.md`
-5. `CONTEXT.md`
+5. `CONTEXT.md` when present
 6. `plan/main_plan.md`, `HANDOFF.md`, active feature `spec.md` / `tasks.md` (when set)
 7. `plan/products/<slug>/` for the active sub-product
 8. Auto-selected skills are named in the manifest's `## Auto-selected` block -

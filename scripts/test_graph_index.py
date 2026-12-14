@@ -179,6 +179,14 @@ class Structure(Sandbox):
         self.assertEqual("plan/products/evidence-bank/architecture.md", graph["nodes"]["ADR-12-01"]["source"])
         self.assertIn(["ADR-12-01", "cites", "E-001"], graph["edges"])
 
+    def test_merged_step_keeps_architecture_references(self):
+        path = self.ws / "plan/steps/06-claims.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# Step\n\n## Architecture\n\n#### ADR-06-05 - Ingest\n\nBased on E-001.\n", encoding="utf-8")
+        graph = self.graph()
+        self.assertEqual("plan/steps/06-claims.md", graph["nodes"]["ADR-06-05"]["source"])
+        self.assertIn(["ADR-06-05", "cites", "E-001"], graph["edges"])
+
     def test_build_is_deterministic(self) -> None:
         self.assertEqual(self.graph(), self.graph())
 

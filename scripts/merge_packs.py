@@ -31,10 +31,13 @@ that is the one thing every file in a pack really did repeat.
 from __future__ import annotations
 
 import argparse
+import os
 import re
-import shutil
-from datetime import datetime, timezone
+import tempfile
 from pathlib import Path
+
+from workspace_gc import archive_originals
+from workspace_gc import local_path as _local
 
 # Pack order is reading order: what it is, what it must do, how it is built, then the
 # things you check before calling it done.
@@ -57,6 +60,8 @@ SCOPE_ORDER = (
 # The merged scope document keeps the overview's filename: it was already the index
 # pointing at every sibling, so every existing `overview.md` reference still resolves.
 SCOPE_TARGET = "overview.md"
+SCOPE_STATE = {"TASKS.yml", "GATES.yml", "HANDOFF.md", "DOUBTS.md", "CURRENT_STATE.md",
+               "scope.json", "features", "steps"}
 
 SECTION_TITLE = {
     "authz": "Authorization",
@@ -81,8 +86,8 @@ SECTION_TITLE = {
 
 BACKUP_DIR = ".loop/backups/packs"
 
-_H1 = re.compile(r"(?m)^#\s+(?P<title>.+?)\s*$")
-_UPDATED = re.compile(r"\*\*Updated:\*\*\s*[0-9-]+")
+_H1 = re.compile(r"(?m)^#[ \t]+(?P<title>.+?)[ \t]*$")
+_UPDATED = re.compile(r"(?m)^\*\*Updated:\*\*[ \t]*\d{4}-\d{2}-\d{2}[ \t]*$")
 _FIRST_H2 = re.compile(r"(?m)^##\s")
 
 
@@ -93,7 +98,10 @@ def _split_head(text: str) -> tuple[str, str, str]:
     content, not a shared header - only the `**Updated:**` stamp inside it repeats.
     """
     title = ""
-    m = _H1.search(text)
+    # A title can replace only the first line. Anything before a later heading
+    # (for example YAML frontmatter or an approval constraint) stays intact.
+    text = text.lstrip("\n")
+    m = _H1.match(text)
     start = 0
     if m:
         title = m.group("title").strip()
@@ -123,36 +131,32 @@ def merge_pack(folder: Path, order: tuple[str, ...]) -> tuple[str, list[str]] | 
     if len(present) + len(extra) < 1:
         return None
 
-    titles, stamps, sections, used = [], [], [], []
-    for name, path in present + [(p.stem, p) for p in extra]:
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        title, preamble, body = _split_head(text)
-        titles.append(title)
-        # The preamble is this file's lead paragraph, not a copy of a shared header:
-        # `acceptance` names the gate, `architecture` names the ADRs, `data-model`
-        # says what step 01 owns. Only the `**Updated:**` stamp is genuinely common.
-        # An earlier version kept the longest preamble and dropped the rest, which
-        # lost 130 paragraphs. Each one now opens its own section.
-        stamp = _UPDATED.search(preamble)
+    return _render_pack(folder, present + [(p.stem, p) for p in extra], "Pack")
+
+
+def _render_pack(folder: Path, files: list[tuple[str, Path]], label: str) -> tuple[str, list[str]]:
+    """Lift only a shared date and headings already carried by the merged document."""
+    records = [(name, *_split_head(path.read_text(encoding="utf-8"))) for name, path in files]
+    lead = records[0][1] or folder.name
+    stamps = {match.group() if (match := _UPDATED.search(preamble)) else "" for _, _, preamble, _ in records}
+    stamp = stamps.pop() if len(stamps) == 1 else ""
+    sections, used = [], []
+    for name, title, preamble, body in records:
         if stamp:
-            stamps.append(stamp.group(0))
-            preamble = _UPDATED.sub("", preamble).lstrip(" ·-—\n").strip()
+            preamble = _UPDATED.sub("", preamble, count=1).strip()
         heading = SECTION_TITLE.get(name, name.replace("-", " ").capitalize())
-        parts = [x for x in (preamble, _demote(body).strip()) if x]
+        repeated = {lead.casefold(), heading.casefold(), name}
+        subtitle = f"### {title}" if title and title.casefold() not in repeated else ""
+        parts = [x for x in (subtitle, preamble, _demote(body).strip()) if x]
         sections.append(f"## {heading}\n\n" + "\n\n".join(parts) + "\n")
         used.append(name)
 
-    meta = max(stamps, key=len) if stamps else ""
-    # The pack title, minus the per-file qualifier ("Overview - Step 02: X" -> "Step 02: X")
-    lead = titles[0] if titles else folder.name
-    lead = re.sub(r"^[A-Za-z ]+[-—]\s*", "", lead).strip() or folder.name
-
     doc = [f"# {lead}", ""]
-    if meta:
-        doc += [meta, ""]
+    if stamp:
+        doc += [stamp, ""]
     doc += [
-        f"_Pack merged into one document: {', '.join(used)}. "
-        "Sections below are the former files, whole and in order._",
+        (f"_{label} merged into one document: {', '.join(used)}. "
+         "Sections below are the former files, whole and in order._"),
         "",
     ]
     doc += sections
@@ -160,10 +164,27 @@ def merge_pack(folder: Path, order: tuple[str, ...]) -> tuple[str, list[str]] | 
 
 
 def find_packs(workspace: Path) -> list[tuple[Path, tuple[str, ...]]]:
+    """Only direct plan and scope packs, never archives or arbitrary nested trees."""
+    from feature_paths import active_feature_meta_path, read_active_feature
+
+    pointer = active_feature_meta_path(workspace)
+    active = read_active_feature(workspace) if _local(workspace, pointer) else None
     packs = []
-    for parent, order in (("steps", STEP_ORDER), ("features", FEATURE_ORDER)):
-        for folder in sorted(workspace.glob(f"plan/**/{parent}/[0-9]*")):
-            if folder.is_dir():
+    plan = workspace / "plan"
+    roots = [plan, *sorted((plan / "products").glob("*"))]
+    for root in roots:
+        if not _local(workspace, root) or not root.is_dir():
+            continue
+        for parent, order in (("steps", STEP_ORDER), ("features", FEATURE_ORDER)):
+            if not _local(workspace, root / parent):
+                continue
+            for folder in sorted((root / parent).glob("[0-9]*")):
+                if not _local(workspace, folder) or not folder.is_dir():
+                    continue
+                # An unreadable pointer leaves the active feature unknown.
+                if (parent == "features" and pointer.exists()
+                        and (not active or folder.resolve() == Path(active["abs_path"]).resolve())):
+                    continue
                 packs.append((folder, order))
     return packs
 
@@ -172,7 +193,7 @@ def find_scope_packs(workspace: Path) -> list[Path]:
     """Scope roots holding two or more aspect files."""
     out = []
     for folder in sorted((workspace / "plan" / "products").glob("*")):
-        if not folder.is_dir():
+        if not _local(workspace, folder) or not folder.is_dir():
             continue
         if sum(1 for n in SCOPE_ORDER if (folder / f"{n}.md").is_file()) >= 2:
             out.append(folder)
@@ -189,31 +210,7 @@ def merge_scope(folder: Path) -> tuple[str, list[str]] | None:
     if len(present) < 2:
         return None
 
-    titles, stamps, sections, used = [], [], [], []
-    for name, path in present:
-        title, preamble, body = _split_head(path.read_text(encoding="utf-8", errors="ignore"))
-        titles.append(title)
-        stamp = _UPDATED.search(preamble)
-        if stamp:
-            stamps.append(stamp.group(0))
-            preamble = _UPDATED.sub("", preamble).lstrip(" \u00b7-\u2014\n").strip()
-        heading = SECTION_TITLE.get(name, name.replace("-", " ").capitalize())
-        parts = [x for x in (preamble, _demote(body).strip()) if x]
-        sections.append("## " + heading + "\n\n" + "\n\n".join(parts) + "\n")
-        used.append(name)
-
-    meta = max(stamps, key=len) if stamps else ""
-    lead = re.sub(r"^[A-Za-z ]+[-\u2014]\s*", "", titles[0] if titles else "").strip() or folder.name
-    doc = ["# " + lead, ""]
-    if meta:
-        doc += [meta, ""]
-    doc += [
-        "_Scope pack merged into one document: " + ", ".join(used) + ". "
-        "Sections below are the former files, whole and in order._",
-        "",
-    ]
-    doc += sections
-    return "\n".join(doc).rstrip() + "\n", used
+    return _render_pack(folder, present, "Scope pack")
 
 
 # A scope root also carried `step_<NN>_<slug>.md` next to `steps/<NN>-<slug>.md`: a
@@ -253,6 +250,10 @@ def fold_step_stubs(workspace: Path, *, apply: bool = True) -> list[dict]:
         if not _STUB.search(stub.name):
             continue
         target = _target_for(stub)
+        if not _local(workspace, stub) or not _local(workspace, target) or not stub.is_file():
+            continue
+        if target.is_file() and FOLD_MARK in target.read_text(encoding="utf-8"):
+            continue
         text = stub.read_text(encoding="utf-8", errors="ignore")
         _, brief, body = _split_head(text)
         brief = "\n\n".join(x for x in (brief.strip(), body.strip()) if x)
@@ -290,12 +291,12 @@ def fold_sections(workspace: Path, *, apply: bool = True) -> list[dict]:
     out = []
     for parent in sorted(workspace.glob("plan/*.md")):
         folder = parent.with_suffix("")
-        if not folder.is_dir():
+        if not _local(workspace, parent) or not _local(workspace, folder) or not folder.is_dir():
             continue
         parts = []
         for f in sorted(folder.glob("*.md")):
             m = _SECTION_FILE.match(f.stem)
-            if m:
+            if m and _local(workspace, f) and f.is_file():
                 parts.append((m.group("num"), f))
         # Fold only when the folder is nothing but numbered sections; anything else
         # in there means it is a real subtree, not a split document.
@@ -328,60 +329,129 @@ def fold_sections(workspace: Path, *, apply: bool = True) -> list[dict]:
         if not apply:
             continue
         parent.write_text("\n".join(merged).rstrip() + "\n", encoding="utf-8")
-        shutil.rmtree(folder)
+        for _, source in parts:
+            source.unlink()
+        folder.rmdir()
     return out
 
 
-def merge_all(workspace: Path, *, apply: bool = True) -> list[dict]:
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    results = []
+def _require_match(workspace: Path, path: Path, expected: bytes) -> None:
+    if not _local(workspace, path) or path.read_bytes() != expected:
+        raise OSError(f"Pack file changed during migration: {path.name}")
 
-    for folder in find_scope_packs(workspace):
-        merged = merge_scope(folder)
+
+def _publish(workspace: Path, target: Path, doc: str, moved: list[Path], originals: dict[Path, bytes]) -> None:
+    """Publish a complete document before removing any source, without clobbering new files."""
+    payload = doc.encode("utf-8")
+    staged = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as temp:
+            staged = target.parent / Path(temp.name).name
+            temp.write(payload)
+            temp.flush()
+            os.fsync(temp.fileno())
+        _require_match(workspace, staged, payload)
+        for source in moved:
+            _require_match(workspace, source, originals[source])
+        if target in moved:
+            os.replace(staged, target)
+        elif os.name == "nt":
+            os.rename(staged, target)  # Windows rename refuses an existing destination
+        else:
+            os.link(staged, target)  # exclusive creation, even if a concurrent writer won
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+    _require_match(workspace, target, payload)
+    for source in moved:
+        if source != target:
+            _require_match(workspace, source, originals[source])
+            source.unlink()
+
+
+def merge_all(workspace: Path, *, apply: bool = True, explicit: bool = False) -> list[dict]:
+    """Auto-fold only unambiguous packs. Loose stubs and split docs need explicit review."""
+    if not _local(workspace, workspace / "plan") or not _local(workspace, workspace / BACKUP_DIR):
+        return []
+    results = []
+    originals: dict[Path, bytes] = {}
+    changes = []
+    packs = [(folder, SCOPE_ORDER) for folder in find_scope_packs(workspace)] + find_packs(workspace)
+    for folder, order in packs:
+        scope = order == SCOPE_ORDER
+        target = folder / SCOPE_TARGET if scope else folder.with_suffix(".md")
+        entries = list(folder.iterdir())
+        if not _local(workspace, target) or any(not _local(workspace, p) for p in entries):
+            continue
+        names = {f"{name}.md" for name in order}
+        paths = [p for p in entries if p.name in names and p.is_file()]
+        if scope:
+            if not explicit and any(p.name not in names | SCOPE_STATE for p in entries):
+                continue
+            if target.exists() and (target not in paths or b"_Scope pack merged into one document:" in target.read_bytes()):
+                continue
+        else:
+            number = r"[0-9]{2}" if order == STEP_ORDER else r"[0-9]{3}"
+            if target.exists() or not re.fullmatch(number + r"-[a-z0-9]+(?:-[a-z0-9]+)*", folder.name):
+                continue
+            if explicit:
+                paths = [p for p in entries if p.is_file() and p.suffix == ".md" and p.name != target.name]
+            if len(paths) != len(entries) or (not explicit and len(paths) < 2):
+                continue
+        if not explicit and (folder / f"{order[0]}.md") not in paths:
+            continue
+        source_bytes = {p: p.read_bytes() for p in paths}
+        try:
+            texts = [data.decode("utf-8").replace("\r\n", "\n") for data in source_bytes.values()]
+            if any("\x00" in text for text in texts):
+                continue
+            if not explicit and any(text.lstrip().startswith(("---", "+++"))
+                                    or (match := _H1.search(text)) and text[:match.start()].strip()
+                                    for text in texts):
+                continue
+        except UnicodeDecodeError:
+            continue
+        originals.update(source_bytes)
+        if folder.parent == workspace / "plan" / "steps":
+            index = workspace / "plan" / ("step_" + target.name.replace("-", "_", 1))
+            if _local(workspace, index) and index.is_file():
+                originals[index] = index.read_bytes()
+        merged = merge_scope(folder) if scope else merge_pack(folder, order)
         if not merged:
             continue
         doc, used = merged
         moved = [folder / f"{n}.md" for n in used]
+        changes.append((target, doc, moved, None if scope else folder))
         results.append({
             "pack": str(folder.relative_to(workspace)).replace("\\", "/"),
-            "target": str((folder / SCOPE_TARGET).relative_to(workspace)).replace("\\", "/"),
+            "target": target.relative_to(workspace).as_posix(),
             "files": len(moved),
-            "before": sum(p.stat().st_size for p in moved),
-            "after": len(doc),
+            "before": sum(len(originals[p]) for p in moved),
+            "after": len(doc.encode("utf-8")),
             "sections": used,
         })
-        if apply:
-            dest = workspace / BACKUP_DIR / stamp / folder.relative_to(workspace)
-            dest.mkdir(parents=True, exist_ok=True)
-            for f in moved:
-                shutil.copy2(f, dest / f.name)
-            for f in moved:
-                f.unlink()
-            (folder / SCOPE_TARGET).write_text(doc, encoding="utf-8")
+    if explicit:
+        for stub in fold_step_stubs(workspace, apply=False):
+            for path in (workspace / stub["stub"], workspace / stub["target"]):
+                if path.is_file():
+                    originals[path] = path.read_bytes()
+        for section in fold_sections(workspace, apply=False):
+            parent = workspace / section["parent"]
+            originals[parent] = parent.read_bytes()
+            originals.update((p, p.read_bytes()) for p in parent.with_suffix("").glob("*.md"))
+    if apply and originals:
+        archive_originals(workspace, "packs", originals)
+        for target, doc, moved, folder in changes:
+            _publish(workspace, target, doc, moved, originals)
+            if folder:
+                folder.rmdir()
+                if folder.parent == workspace / "plan" / "steps":
+                    from ultraplan_harness import repoint_step_index
 
-    for folder, order in find_packs(workspace):
-        merged = merge_pack(folder, order)
-        if not merged:
-            continue
-        doc, used = merged
-        target = folder.parent / f"{folder.name}.md"
-        before = sum(p.stat().st_size for p in folder.glob("*.md"))
-        results.append({
-            "pack": str(folder.relative_to(workspace)).replace("\\", "/"),
-            "target": str(target.relative_to(workspace)).replace("\\", "/"),
-            "files": len(list(folder.glob("*.md"))),
-            "before": before,
-            "after": len(doc),
-            "sections": used,
-        })
-        if not apply:
-            continue
-        dest = workspace / BACKUP_DIR / stamp / folder.relative_to(workspace)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(folder, dest, dirs_exist_ok=True)
-        target.write_text(doc, encoding="utf-8")
-        shutil.rmtree(folder)
+                    repoint_step_index(workspace, target)
 
+    if not explicit:
+        return results
     # Stubs fold last: their targets have to be documents before there is a head to
     # fold into. Sections fold with them - same shape, one level up.
     for f in fold_step_stubs(workspace, apply=apply):
@@ -409,7 +479,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     workspace = resolve_workspace(args.workspace)
-    results = merge_all(workspace, apply=args.apply and not args.dry_run)
+    results = merge_all(workspace, apply=args.apply and not args.dry_run, explicit=True)
     if not results:
         print("no packs to merge")
         return 0

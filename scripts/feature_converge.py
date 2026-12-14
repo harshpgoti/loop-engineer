@@ -228,7 +228,7 @@ def converge(workspace: Path) -> tuple[Path | None, list[str]]:
     # from there, or from the legacy folder on a workspace that has not migrated.
     # Checking sections rather than files also stops an empty scaffold file from
     # reading as present, which is how a blank `research.md` used to report "(ok)".
-    from feature_paths import feature_sections
+    from feature_paths import feature_sections, merged_feature
 
     part = feature_sections(feat)
     gaps: list[str] = []
@@ -267,6 +267,8 @@ def converge(workspace: Path) -> tuple[Path | None, list[str]]:
         pass
     report_path = artifacts["converge"]
     findings = gaps + suggestions
+    if merged_feature(feat):
+        return None, findings
     if gaps:
         report_path.write_text(
             render_report(workspace, feature, artifacts, gaps, suggestions),

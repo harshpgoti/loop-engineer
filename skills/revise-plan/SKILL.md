@@ -53,7 +53,7 @@ The whole plan surface, always - no progressive disclosure.
 1. `plan/main_plan.md`
 2. Every `plan/step_*.md`
 3. If platform scale: `plan/PRODUCT_MAP.md`, `plan/ULTRAPLAN_STATUS.md`, root-owned `plan/steps/*/`, and every scope-owned `plan/products/*/` pack plus its `steps/` and `features/`
-4. `.loop/active-feature.json` -> active feature's `spec.md`, `clarifications.md`, `feature-plan.md`, `tasks.md`
+4. `.loop/active-feature.json` -> active feature's Spec section, the Clarifications section, the Plan section, the Tasks section
 5. `DECISIONS.md`, `DOUBTS.md`, `EVIDENCE_LOG.md`
 6. `TASKS.yml`, `GATES.yml`
 7. `DEPLOYMENT_PLAN.md`, `CURRENT_STATE.md`, `HANDOFF.md`
@@ -87,7 +87,7 @@ READ FULL PLAN CONTEXT -> ASSIMILATE PARENT CONTEXT/FINDINGS
 3. **If the area was locked and the user approved (step 6):** make the plan-level edit
    only - never product code. Write the rework into `TASKS.yml` with `blocked_by` on the
    now-stale build and `acceptance` describing what reconciles it, mirrored into the
-   feature's `tasks.md` when feature-scoped. Walk the invalidated `GATES.yml` entry back
+   feature's Tasks section when feature-scoped. Walk the invalidated `GATES.yml` entry back
    to `blocked` with a one-line `note:` - never leave a stale "passed" gate beside a plan
    it no longer matches.
 4. Log the revision in `DECISIONS.md` under `## Revision Log`: date, what changed, why in

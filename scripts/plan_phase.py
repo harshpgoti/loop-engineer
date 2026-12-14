@@ -13,6 +13,7 @@ Phases, in loop order:
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
@@ -69,12 +70,9 @@ def _is_initialized(workspace: Path) -> bool:
 
 def _is_platform(workspace: Path) -> bool:
     try:
-        from plan_paths import SCALE_PLATFORM, scale_file
+        from plan_paths import SCALE_PLATFORM, recorded_scale
 
-        path = scale_file(workspace)
-        if not path.exists():
-            return False
-        return SCALE_PLATFORM in path.read_text(encoding="utf-8", errors="ignore").lower()
+        return recorded_scale(workspace) == SCALE_PLATFORM
     except Exception as _degraded_exc:
         _degraded_note("plan_phase._is_platform", _degraded_exc)
         return False
@@ -145,10 +143,11 @@ def _checklist_ready(feature: dict | None) -> bool:
     abs_path = feature.get("abs_path")
     if not abs_path:
         return False
-    checklist = Path(abs_path) / "spec-checklist.md"
-    if not checklist.exists():
-        return False
-    text = checklist.read_text(encoding="utf-8", errors="ignore").lower()
+    from pack_doc import FEATURE_SECTIONS, read_section
+
+    text = read_section(Path(abs_path), *FEATURE_SECTIONS["checklist"]).lower()
+    # The template contains both outcomes. An unchecked alternative is not a vote.
+    text = re.sub(r"(?m)^[ \t]*(?:[-*+] *)?\[ \].*$", "", text)
     if "needs clarify" in text:
         return False
     return "ready for feature-plan" in text or "ready for feature plan" in text

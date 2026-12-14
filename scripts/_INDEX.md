@@ -1,6 +1,6 @@
 # scripts/
 
-139 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
+140 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
 
 | Script | Purpose |
 |---|---|
@@ -83,7 +83,7 @@
 | `migrate_legacy_layout.py` | One-time migration: move an existing flat Loop Engineer layout into the new |
 | `migrate_workspace.py` | Apply safe product-workspace migrations as Loop Engineering OS evolves |
 | `mutation.py` | Mutation score for the tests a task relies on |
-| `new_feature.py` | Create a numbered feature spec folder and set it as active |
+| `new_feature.py` | Create one numbered feature document and set it as active |
 | `pack_doc.py` | A step or feature as one document with named sections |
 | `pending_writes.py` | Queue for writes that need a human decision |
 | `plan_check.py` | Mid-build clarification: what an implementation plan names that the spec and task never do |
@@ -100,6 +100,7 @@
 | `release_check.py` | Run a focused pre-production release readiness check |
 | `research_search.py` | Search public research-paper sources: arXiv, Research Square, PubMed, SSRN |
 | `roles_list.py` | List the Loop Engineer chain's roles with class, model, skills, and handoffs |
+| `runtime_storage.py` | Keep transient execution output separate from durable Loop state |
 | `runtime_update.py` | Recoverably update the globally installed Loop runtime checkout |
 | `safeguard_hook.py` | Pre-tool hook: block what a deterministic check can prove; report the rest |
 | `scheduled_run.py` | `loop run <job>`: start one scheduled job with nobody watching, on a leash, and deliver it itself |

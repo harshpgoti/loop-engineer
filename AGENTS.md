@@ -64,7 +64,7 @@ between tools (`docs/SESSION_LIFECYCLE.md`). Three channels raise questions in-s
 | Product state, never in the app | the workspace: `memories/`, `plan/`, `TASKS.yml`, `.loop/` |
 | Canonical skills, one per command | `skills/<name>/SKILL.md` - the `description` is the trigger, the body the procedure |
 | When a skill loads | `manifests/skill_triggers.json`. Core skills are listed every session; the rest load when the manifest names them or `loop skills find "<need>"` returns them. None is removed |
-| Roles and mutation authority | `manifests/agents.json` - session start selects the minimum into `plan/AUTO_AGENTS.md` |
+| Roles and mutation authority | `manifests/agents.json` - selections in `plan/SESSION_MANIFEST.md` |
 | Hard enforcement (optional) | `loop hooks install` wires hooks where the format is verified; every harness gets the runtime gates |
 | Optional integrations | `tools/registry.md`. Being listed is not a reason to add one |
 

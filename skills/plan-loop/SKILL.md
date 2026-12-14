@@ -16,10 +16,10 @@ load the next. Never read all of `phases/` up front, and never stop after one ph
 
 1. `AGENTS.md`
 2. `plan/SESSION_MANIFEST.md` - the `PHASE:` line, the skills it names, `## Auto-selected`
-3. `plan/PLAN_BOOTSTRAP.md` when present - scale and ultraplan route from the idea
-4. `memories/MEMORY.md`, `plan/main_plan.md`, `HANDOFF.md`
-5. The phase file for the current `PHASE:`, and only the skills the manifest lists for it
-6. On demand: `DECISIONS.md` or `EVIDENCE_LOG.md` when checking or recording one;
+   and `## Plan bootstrap` when starting from an idea
+3. `memories/MEMORY.md`, `plan/main_plan.md`, `HANDOFF.md`
+4. The phase file for the current `PHASE:`, and only the skills the manifest lists for it
+5. On demand: `DECISIONS.md` or `EVIDENCE_LOG.md` when checking or recording one;
    `skills/scope/SKILL.md` when `plan/products/` exists
 
 ## Loop
@@ -44,7 +44,7 @@ SESSION-START -> [PHASE -> phase file -> recompute]* -> TERMINUS -> SESSION-END
 | council | a recorded decision has two or more live options | `phases/council.md` |
 | ultraplan | platform scale with an incomplete step | `phases/ultraplan.md` |
 | spec-clarify | no feature spec yet (`loop feature new`), or it has open questions | `phases/spec-clarify.md` |
-| spec-checklist | before locking `feature-plan.md` | `phases/spec-checklist.md` |
+| spec-checklist | before locking the Plan section | `phases/spec-checklist.md` |
 | task-compiler | checklist Ready and no blocking doubt | `phases/task-compiler.md` |
 
 5. Load a skill the manifest's `## Auto-selected` block names (agent, domain, frontend)

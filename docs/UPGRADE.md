@@ -118,9 +118,9 @@ The six planning-phase skills - `ultraplan`, `product-grill`, `product-council`,
 `spec-clarify`, `spec-checklist`, `task-compiler` - are no longer standalone
 top-level skills. They now live as phase files under
 `skills/plan-loop/phases/*.md`, loaded on demand by the `skills/plan-loop/SKILL.md`
-orchestrator (progressive disclosure). The harness emits a `PHASE:` line in
-`plan/PLAN_BOOTSTRAP.md` / `plan/SESSION_MANIFEST.md` (see `scripts/plan_phase.py`)
-so the agent loads only the active phase.
+orchestrator (progressive disclosure). Read the `PHASE:` line and any `## Plan bootstrap`
+section in `plan/SESSION_MANIFEST.md`. Only the explicit compatibility command
+`loop plan-loop "<idea>"` writes `plan/PLAN_BOOTSTRAP.md`.
 
 - The `/spec-clarify` and `/spec-checklist` commands are unchanged; `/ultraplan-loop`
   was renamed to **`/ultraplan-loop`**. `product-grill`, `product-council`, and

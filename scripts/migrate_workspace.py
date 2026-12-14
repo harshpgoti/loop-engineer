@@ -36,26 +36,9 @@ def apply_workspace_v8(
 ) -> list[str]:
     """Bring any workspace at versions 0-7 to the current canonical layout."""
     results: list[str] = []
-    for rel, source in (
-        ("plan/PROD-GAP.md", "templates/prod_gap.template.md"),
-        ("RELEASE_CHECK.md", "templates/release_check.template.md"),
-        ("STATUS.md", "templates/status.template.md"),
-        ("DOCTOR.md", "templates/doctor.template.md"),
-        ("SYNC_REPORT.md", "templates/sync_loop_state.template.md"),
-        ("DEPLOYMENT_PLAN.md", "templates/deployment_plan.template.md"),
-    ):
-        created = seed(workspace, rel, source)
-        if created:
-            results.append(created)
-
     from memory_paths import ensure_memory_layout
 
-    results.extend(f"{key}: {value}" for key, value in ensure_memory_layout(workspace).items())
-
-    pending = workspace / ".loop" / "pending"
-    (pending / "memory").mkdir(parents=True, exist_ok=True)
-    (pending / "skills").mkdir(parents=True, exist_ok=True)
-    results.append("pending write dirs: ensured")
+    results.extend(f"{key}: {value}" for key, value in ensure_memory_layout(workspace, minimal=True).items())
 
     main_src = workspace / "main_plan.md"
     main_dest = workspace / "plan" / "main_plan.md"

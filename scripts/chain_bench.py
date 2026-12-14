@@ -101,9 +101,9 @@ def _collect_plan_metrics(workspace: Path) -> dict[str, Any]:
         metrics["step_files"] = len(list(plan.glob("step_*.md")))
         features = plan / "features"
         if features.exists():
-            metrics["feature_specs"] = sum(
-                1 for f in features.glob("*/spec.md")
-            )
+            from feature_paths import list_features
+
+            metrics["feature_specs"] = sum(item["has_spec"] for item in list_features(workspace))
     docts = workspace / "DOUBTS.md"
     if docts.exists():
         with docts.open(encoding="utf-8") as f:

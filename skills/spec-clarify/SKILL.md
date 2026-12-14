@@ -11,7 +11,7 @@ Structured clarification for the active feature spec.
 ## Required Reads
 
 1. `skills/plan-loop/phases/spec-clarify.md`
-2. Active feature `spec.md`, `clarifications.md`
+2. Active feature’s Spec section, the Clarifications section
 3. `DOUBTS.md`, `DECISIONS.md`
 
 ### Wired From
@@ -35,13 +35,13 @@ automatically into `spec-checklist` → `resolve-doubts` (if open doubts) →
 - Sensitive/regulated data before `G-SENSITIVE-DATA` passes.
 ## Output
 
-Updated `clarifications.md` and resolved open questions in `spec.md`, plus the
+Updated the Clarifications section and resolved open questions in the Spec section, plus the
 downstream results (checklist verdict, doubts cleared, tasks compiled) - or the
 Stop Condition that halted the cascade and what it needs.
 
 ## Loop
 
-1. READ the active feature's `spec.md`
+1. READ the active feature's Spec section
 2. RUN each clarifier from `phases/spec-clarify.md`
 3. WRITE the answers into the spec
 4. EMIT a `## Clarifications` block in the spec

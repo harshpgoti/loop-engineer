@@ -37,6 +37,18 @@ class Prune(unittest.TestCase):
         gc.prune_backups(self.ws)
         self.assertEqual(8, len(list((self.root / "budget").iterdir())))
 
+    def test_only_exact_repeat_memory_backups_are_deduplicated(self):
+        older = self._entry("memories", "MEMORY-20260101T120000Z.md", 2)
+        newest = self._entry("memories", "MEMORY-20260102T120000Z.md", 1)
+        unique = self._entry("memories", "MEMORY-20260103T120000Z.md", 0, 101)
+        personal = self._entry("memories", "other.md", 3)
+        gc.prune_backups(self.ws, apply=False)
+        self.assertTrue(older.exists())
+        gc.prune_backups(self.ws)
+        self.assertFalse(older.exists())
+        self.assertTrue(all(p.exists() for p in (newest, unique, personal)))
+        self.assertFalse(gc.prune_backups(self.ws)["removed"])
+
     def test_the_newest_few_survive_any_age(self):
         """The most recent undo must always be reachable."""
         for i in range(6):

@@ -22,10 +22,10 @@ fresh session. See `docs/CONTINUATION.md`.
 
 ## Output
 
-One fully detailed pack under its canonical owner (`plan/products/<slug>/` for a
-sub-product, otherwise `plan/steps/NN-slug/`), with sub-product steps/features nested
-inside that scope, a ready feature spec,
-compiled tasks, a go/no-go, and `plan/ULTRAPLAN_STATUS.md` showing what remains.
+One complete step pack, a ready feature spec, compiled tasks and a go/no-go.
+Root steps use `plan/steps/NN-slug.md`. Sub-products own their steps and features
+under `plan/products/<slug>/`. For a platform with a map, `plan/ULTRAPLAN_STATUS.md`
+shows what remains.
 
 ## Required Reads
 
@@ -38,15 +38,23 @@ compiled tasks, a go/no-go, and `plan/ULTRAPLAN_STATUS.md` showing what remains.
 
 1. READ the current product step from `plan/PRODUCT_MAP.md`
 2. RUN the ultraplan harness on that step
-3. WRITE the per-step plan, sub-product, and feature structure
+3. EDIT the pack at the path labeled `Folder:`, which can be a single Markdown file
 4. EMIT the next plan to run
 
 ### Script
 
+For a new map only, these examples show how to detect scale and define modules.
+Skip them if session start already created the map.
+
 ```bash
 loop plan-loop scale -- --write
 loop plan-loop modules -- "Agent A" "Portal B" --types agent product
-loop plan-loop decompose
+```
+
+Run `loop plan-loop decompose` when a new map needs packs. Select the next step
+and refresh the tracker after editing its pack.
+
+```bash
 loop plan-loop ultraplan next
 loop plan-loop ultraplan status
 ```

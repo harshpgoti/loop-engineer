@@ -10,8 +10,8 @@ somewhere new.
 | Product name, one-liner, target user, buyer, problem, constraints, sensitive-data posture, preferred stack | `plan/main_plan.md` -> Product section |
 | Cloud/LLM/deployment choice | `plan/main_plan.md` -> Deployment & Infrastructure, and `DEPLOYMENT_PLAN.md` if already drafted |
 | Scope/requirement for one product step | the matching `plan/step_XX_<slug>.md` |
-| Requirement or acceptance criterion for the active buildable feature | active feature `spec.md` (+ `clarifications.md` if it was previously an open question) |
-| Feature task breakdown | active feature `tasks.md`, synced into `TASKS.yml` |
+| Requirement or acceptance criterion for the active buildable feature | active feature’s Spec section (+ the Clarifications section if it was previously an open question) |
+| Feature task breakdown | active feature’s Tasks section, synced into `TASKS.yml` |
 | Architecture, data model, integration, or build/buy choice | the owning step file's architecture section, plus a `DECISIONS.md` entry |
 | Platform-scale module/agent detail | `plan/PRODUCT_MAP.md` plus its canonical owner: `plan/products/<slug>/` for a sub-product, otherwise `plan/steps/NN-slug/` |
 | Reversal of a prior committed decision | `DECISIONS.md` (mark prior entry superseded) + wherever that decision is materialized |

@@ -15,7 +15,7 @@ decisions), and interactive (drives to green).
 ## Required Reads
 
 root and `plan/products/*/DOUBTS.md`, `DECISIONS.md`, `EVIDENCE_LOG.md`, `GATES.yml`, `TASKS.yml`,
-`plan/main_plan.md`, active feature `spec.md` / `clarifications.md`,
+`plan/main_plan.md`, active feature’s Spec section / the Clarifications section,
 `plan/PROD-GAP.md` when present. See `skills/plan-loop/phases/resolve-doubts.md`.
 
 ### Wired From

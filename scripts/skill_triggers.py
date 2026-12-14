@@ -106,13 +106,9 @@ def find(query: str, *, limit: int = 5, root: Path = ROOT) -> list[dict]:
 
 
 def _workspace_text(workspace: Path, extra: str) -> str:
-    chunks = [extra or ""]
-    build = workspace / "plan" / "BUILD_CONTEXT.md"
-    if build.is_file():
-        text = build.read_text(encoding="utf-8", errors="ignore")
-        # The active task only - the constraints block below it quotes every blocking
-        # doubt, and matching on those would load skills for other work.
-        chunks.append(text.split("## Constraints", 1)[0][:6000])
+    from task_context import routing_text
+
+    chunks = [extra or "", routing_text(workspace)]
     try:
         from feature_paths import read_active_feature
 

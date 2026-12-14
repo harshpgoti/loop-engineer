@@ -12,7 +12,7 @@ the tests that prove it.
 
 1. `plan/BUILD_CONTEXT.md` - the active task, its dependencies, its gate, and the
    doubts that block it
-2. Active feature: `spec.md`, `feature-plan.md`, `tasks.md`
+2. The active feature's Spec, Plan and Tasks sections
 3. `skills/implementation-planner/SKILL.md`, and `skills/codebase-design/SKILL.md`
    when the change places a seam or shapes an interface
 4. `skills/tdd/SKILL.md` - the bar a test has to clear

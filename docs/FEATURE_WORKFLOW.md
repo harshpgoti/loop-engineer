@@ -8,53 +8,47 @@ internal implementation references for coding agents and maintainers.
 ## When to use
 
 - **`/plan-loop`:** After a step plan exists, create the active feature spec.
-- **`/develop-product`:** Implement from active feature `tasks.md`.
+- **`/develop-product`:** Implement from active feature’s Tasks section.
 - **Closeout:** Drift check via `/feature-converge` (auto on `loop session-end` for develop-product).
 
 ## Layout
 
-```text
-plan/features/001-auth-login/
-  spec.md              # requirements, scope, acceptance
-  clarifications.md    # answered open questions
-  spec-checklist.md    # quality gate
-  feature-plan.md      # technical plan (not product strategy)
-  tasks.md             # human task list with [P] and files:
-  research.md          # spikes and evidence
-  converge-report.md   # drift report (script-generated)
-  contracts/           # API/event contracts
-.loop/active-feature.json
-```
+New features use one document at `plan/features/001-auth-login.md` with
+`## Spec` and `## Tasks` sections. Add `## Clarifications`, `## Spec checklist`,
+`## Plan` and `## Research` when needed. Keep the active pointer in
+`.loop/active-feature.json`. Older folders remain readable. A merged document
+takes precedence over a sibling folder, which may hold contracts.
+Report drift inline and record outstanding work in `TASKS.yml`.
 
 ## Commands
 
 | Command | Script |
 |---------|--------|
 | `/feature-new` | `loop feature new "<title>" --step plan/step_XX.md` |
-| `/spec-clarify` | agent skill - updates `clarifications.md` |
+| `/spec-clarify` | agent skill - updates the Clarifications section |
 | `/spec-checklist` | agent skill - validates spec before feature-plan |
 | `/feature-converge` | `loop feature converge` |
 
 ## Flow
 
 ```text
-/plan-loop → step plan → /feature-new → spec.md
-     → /spec-clarify → /spec-checklist → feature-plan.md
-     → task-compiler → tasks.md + TASKS.yml
+/plan-loop → step plan → /feature-new → Spec
+     → /spec-clarify → /spec-checklist → Plan
+     → task-compiler → Tasks + TASKS.yml
 /develop-product → implement tasks → /feature-converge → session-end
 ```
 
 ## No duplication
 
-| File | Role |
+| Source | Role |
 |------|------|
 | `plan/main_plan.md` | Product strategy |
 | `plan/step_XX.md` | Module/phase plan |
-| `spec.md` | One buildable feature slice |
-| `tasks.md` | Human-readable tasks for the feature |
-| `TASKS.yml` | Machine sync - same task ids as `tasks.md` |
+| the Spec section | One buildable feature slice |
+| the Tasks section | Human-readable tasks for the feature |
+| `TASKS.yml` | Machine sync - same task ids as the Tasks section |
 
-Do not copy entire step plans into `spec.md`. Link and summarize.
+Do not copy entire step plans into the Spec section. Link and summarize.
 
 ## Session wiring
 

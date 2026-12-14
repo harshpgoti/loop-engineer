@@ -591,7 +591,9 @@ def render_phase_block(workspace: Path, *, heading: str = "## Build phase") -> s
         "- Router: `skills/develop-product/SKILL.md`",
     ]
     if result["task"]:
-        lines.append(f"- Active task: `{result['task']}` - detail in `plan/BUILD_CONTEXT.md`")
+        from task_context import generated_context
+        source = "`plan/BUILD_CONTEXT.md`" if generated_context(workspace) else "`TASKS.yml`, `GATES.yml` and `DOUBTS.md`"
+        lines.append(f"- Active task: `{result['task']}` - detail in {source}")
     state = result.get("verification") or _verification(workspace, result["task"])
     lines.append(
         f"- Verification: {'green' if state.get('verified') else 'NOT verified'} - {state.get('reason', '')}. "

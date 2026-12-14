@@ -314,9 +314,11 @@ class TestWorkspaceMigration(unittest.TestCase):
         (self.tmp / "plan").mkdir()
         (self.tmp / "plan" / "main_plan.md").write_text("# Plan", encoding="utf-8")
         results = self.apply(self.tmp, self._seed)
-        self.assertIn("pending write dirs: ensured", results)
+        self.assertTrue((self.tmp / "memories/MEMORY.md").exists())
+        self.assertEqual(["MEMORY.md: exists"], self.apply(self.tmp, self._seed))
+        self.assertTrue(results)
 
-    def test_cumulative_migration_requests_every_current_scaffold(self) -> None:
+    def test_migration_does_not_install_blank_reports(self) -> None:
         requested = []
 
         def record_seed(ws, rel, src):
@@ -324,19 +326,8 @@ class TestWorkspaceMigration(unittest.TestCase):
             return None
 
         self.apply(self.tmp, record_seed)
-        self.assertEqual(
-            {
-                                "plan/PROD-GAP.md",
-                "RELEASE_CHECK.md",
-                "STATUS.md",
-                "DOCTOR.md",
-                "SYNC_REPORT.md",
-                "DEPLOYMENT_PLAN.md",
-            },
-            {rel for rel, _source in requested},
-        )
-        self.assertTrue((self.tmp / ".loop" / "pending" / "memory").is_dir())
-        self.assertTrue((self.tmp / ".loop" / "pending" / "skills").is_dir())
+        self.assertEqual([], requested)
+        self.assertFalse((self.tmp / ".loop" / "pending").exists())
 
 
 
@@ -408,17 +399,53 @@ class TestWorkspaceHygiene(unittest.TestCase):
     """Session lifecycle must shrink workspace mess, not just add to it."""
 
     def test_start_retires_folded_generated_files(self) -> None:
-        from session_lifecycle import RETIRED_GENERATED, session_start
+        from session_lifecycle import session_start
+        from zipfile import ZipFile
 
         with tempfile.TemporaryDirectory() as tmp:
             ws = Path(tmp)
             (ws / "plan").mkdir()
-            for rel in RETIRED_GENERATED:
-                (ws / rel).write_text("stale", encoding="utf-8")
+            reports = {
+                "plan/SESSION_RECALL.md": "# Session Recall\n\n**Updated:** 2026-01-01\nAuto-generated from `state.db` at loop start.\n",
+                "plan/SESSION_CLOSEOUT.md": "# Session Closeout\n\n**Generated:** 2026-01-01\nAlways-on memory closeout from `loop session-end`.\n## Next agent\n",
+                "plan/MEMORY_REVIEW.md": "# Memory Review\n\n**Updated:** 2026-01-01\n**Workspace:** example\n## Usage\n## Curator Actions\n",
+                "COMPACT.md": "# Compact Context\n\n**Updated:** 2026-01-01\n## Product State\n## What Happened\n",
+            }
+            for rel, body in reports.items():
+                (ws / rel).write_bytes(body.encode())
             result = session_start(ws, command="/plan-loop", tool="test", text="")
-            for rel in RETIRED_GENERATED:
-                self.assertFalse((ws / rel).exists(), rel)
+            session_start(ws, command="/ask-loop", skip_recall=True)
+            archive, = (ws / ".loop" / "backups").rglob("*.zip")
+            with ZipFile(archive) as backup:
+                for rel, body in reports.items():
+                    self.assertFalse((ws / rel).exists(), rel)
+                    self.assertEqual(body.encode(), backup.read(rel))
             self.assertTrue(any("retired" in a for a in result["maintenance"]))
+
+    def test_previous_setup_loses_only_untouched_starters_even_on_repeated_start(self):
+        from session_lifecycle import session_start
+        from memory_paths import ensure_memory_layout
+        from workspace_utils import ROOT
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            ensure_memory_layout(ws)
+            (ws / "COMPACT.md").write_text("# Compact Context\nMy notes", encoding="utf-8")
+            (ws / "memories" / "USER.md").write_text("# My preferences", encoding="utf-8")
+            (ws / "plan").mkdir()
+            (ws / "plan" / "AUTO_SKILLS.md").write_text("human choice", encoding="utf-8")
+            (ws / "plan" / "AUTO_CUSTOM.md").write_text("private notes", encoding="utf-8")
+            shutil.copyfile(ROOT / "templates/status.template.md", ws / "STATUS.md")
+            shutil.copyfile(ROOT / "templates/doctor.template.md", ws / "DOCTOR.md")
+            with (ws / "DOCTOR.md").open("a", encoding="utf-8") as report:
+                report.write("Checked manually")
+            for _ in range(2):
+                session_start(ws, command="/ask-loop", skip_recall=True)
+                for path in ("COMPACT.md", "DOCTOR.md", "memories/USER.md", "plan/AUTO_SKILLS.md", "plan/AUTO_CUSTOM.md"):
+                    self.assertTrue((ws / path).exists(), path)
+                for path in ("memories/SOUL.md", "skills/README.md", "CONTEXT.md", "STATUS.md", ".loop/pending"):
+                    self.assertFalse((ws / path).exists(), path)
+                self.assertNotIn("AUTO_SKILLS.md", (ws / "plan/SESSION_MANIFEST.md").read_text(encoding="utf-8"))
 
     def test_start_prunes_retired_meta_keys(self) -> None:
         import json
@@ -445,7 +472,9 @@ class TestWorkspaceHygiene(unittest.TestCase):
             ws = Path(tmp)
             (ws / "plan").mkdir()
             stale = ws / "plan" / "AUTO_SKILLS.md"
-            stale.write_text("stale", encoding="utf-8")
+            from frontend_skill_router import run_router
+            run_router(ws, extra="scroll animation with parallax", write=True)
+            self.assertTrue(stale.is_file())
             session_start(ws, command="/plan-loop", tool="test", text="")
             self.assertFalse(stale.exists())
 

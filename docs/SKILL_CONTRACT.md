@@ -68,7 +68,14 @@ governs shape.
 
 Every canonical state file has a declared byte ceiling in
 `scripts/state_budget.py`. `loop session-end` enforces it; `loop budget` reports it.
-Three rules govern what a skill may write:
+These rules apply to the orchestrator and every skill it calls.
+
+- **Keep temporary work outside the project.** Reserve `.loop/` for runtime records.
+  Never put ad hoc checkouts, clones, virtual environments, downloads, builds or
+  review reports there. Use `loop scratch -- <command>` for disposable work.
+  It keeps the working directory, sets `LOOP_SCRATCH`, `TEMP`, `TMP` and `TMPDIR`
+  for the command and removes its private temporary directory on exit. Point
+  explicit output paths there from inside the command. Keep plans under `plan/`.
 
 - **Amend, do not append.** A state file describes what is true now. Adding a new
   dated section for work that changes an existing one leaves both, and the reader

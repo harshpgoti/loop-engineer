@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a numbered feature spec folder and set it as active."""
+"""Create one numbered feature document and set it as active."""
 
 from __future__ import annotations
 
@@ -34,10 +34,8 @@ def create_feature(workspace: Path, title: str, feature_id: str | None, step: st
         raise SystemExit("feature id must be three digits, e.g. 001")
     name = feature_dir_name(fid, title)
     feat = features_dir(workspace) / name
-    if feat.exists() and not force:
-        raise SystemExit(f"Feature folder already exists: {feat}. Use --force to refresh templates.")
-    feat.mkdir(parents=True, exist_ok=True)
-    (feat / "contracts").mkdir(exist_ok=True)
+    if (feat.exists() or feat.with_suffix(".md").exists()) and not force:
+        raise SystemExit(f"Feature already exists: {name}. Use --force to refresh templates.")
 
     today = date.today().isoformat()
     values = {
@@ -81,19 +79,11 @@ def create_feature(workspace: Path, title: str, feature_id: str | None, step: st
     rel = feat.relative_to(workspace).as_posix()
     set_active_feature(workspace, rel, title, fid)
 
-    readme = features_dir(workspace) / "README.md"
-    if not readme.exists():
-        readme.write_text(
-            "# Feature specs\n\n"
-            "Each folder is one buildable feature: spec → clarify → feature-plan → tasks → develop.\n\n"
-            "Active feature: `.loop/active-feature.json`\n",
-            encoding="utf-8",
-        )
-    return feat
+    return doc
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Create plan/features/NNN-slug/ and set active.")
+    parser = argparse.ArgumentParser(description="Create plan/features/NNN-slug.md and set active.")
     parser.add_argument("title", nargs="?", default=None, help='Feature title e.g. "auth login"')
     parser.add_argument("--workspace", default=None)
     parser.add_argument("--id", default=None, help="Feature id e.g. 001")

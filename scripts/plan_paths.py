@@ -47,6 +47,17 @@ def scale_file(workspace: Path) -> Path:
     return workspace / PLAN_SCALE_FILE
 
 
+def recorded_scale(workspace: Path) -> str | None:
+    """Read the selected value. The explanatory table names both options."""
+    path = scale_file(workspace)
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").lower().splitlines():
+            label, _, value = line.replace("*", "").replace("`", "").partition(":")
+            if label.strip() == "scale" and value.strip() in (SCALE_CONVENIENT, SCALE_PLATFORM):
+                return value.strip()
+    return None
+
+
 def product_map_file(workspace: Path) -> Path:
     return workspace / PRODUCT_MAP_FILE
 

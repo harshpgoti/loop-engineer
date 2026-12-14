@@ -27,7 +27,6 @@ REQUIRED_TOOL_PATHS = [
 
 PRODUCT_STATE_FILES = [
     "plan/main_plan.md",
-    "memories/MEMORY.md",
     "DOUBTS.md",
     "TASKS.yml",
     "GATES.yml",
@@ -154,19 +153,15 @@ def check_memory_health(workspace: Path, errors: list[str], warnings: list[str],
     from memory_paths import (
         MEMORY_CHAR_LIMIT,
         USER_CHAR_LIMIT,
-        ensure_memory_layout,
         memory_file,
-        soul_file,
         state_db,
         user_file,
     )
     from pending_writes import list_pending
     from skill_resolver import validate_user_skills
 
-    ensure_memory_layout(workspace)
     mem_path = memory_file(workspace)
     user_path = user_file(workspace)
-    soul_path = soul_file(workspace)
 
     if mem_path.exists():
         mem_text = mem_path.read_text(encoding="utf-8", errors="ignore")
@@ -183,11 +178,6 @@ def check_memory_health(workspace: Path, errors: list[str], warnings: list[str],
         usage = usage_report(user_text, USER_CHAR_LIMIT)
         if usage["over"]:
             warnings.append(f"USER profile over limit: {usage['chars']}/{usage['limit']} chars.")
-    else:
-        warnings.append("Missing `memories/USER.md`.")
-
-    if not soul_path.exists():
-        warnings.append("Missing `memories/SOUL.md`.")
 
     drift = detect_drift(workspace)
     for item in drift:

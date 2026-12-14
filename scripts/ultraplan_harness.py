@@ -6,23 +6,22 @@ from __future__ import annotations
 import argparse
 import re
 from datetime import date
+from hashlib import sha256
 from pathlib import Path
 
+import pack_doc
 from plan_paths import (
     SCALE_PLATFORM,
     TEMPLATE_MAP,
     ULTRAPLAN_ARTIFACTS,
     find_step_file,
-    find_step_folder,
     list_step_files,
     parse_step_id,
     product_map_file,
     scale_file,
     slugify,
     step_file_name,
-    step_folder_name,
     step_ultraplan_dir,
-    steps_dir,
     ultraplan_status_file,
 )
 from workspace_utils import load_template, render_template as render, resolve_workspace
@@ -188,31 +187,78 @@ def scope_for_module(workspace: Path, module: dict):
 
 
 def module_plan_dir(workspace: Path, module: dict) -> Path:
-    """Canonical deep-plan folder for a map row.
-
-    A sub-product scope is itself the ultraplan pack. Only root-owned programs and
-    capabilities use the legacy root ``plan/steps/NN-slug`` location.
-    """
+    """Scope folder or root step stem, shared by file and legacy folder readers."""
     scope = scope_for_module(workspace, module)
     if scope is not None:
         return scope.path
     return step_ultraplan_dir(workspace, str(module["id"]), str(module["title"]))
 
 
-def ensure_product_map_template(workspace: Path, product_name: str) -> Path:
-    path = product_map_file(workspace)
-    if path.exists():
-        return path
+def _pack_path(workspace: Path, module: dict) -> Path:
+    root = module_plan_dir(workspace, module)
+    return pack_doc.doc_path(root) if pack_doc.is_merged(root) else root
+
+
+def _folded_scope(folder: Path) -> bool:
+    overview = folder / "overview.md"
+    return overview.is_file() and "_Scope pack merged into one document:" in overview.read_text(encoding="utf-8")
+
+
+def _is_agent(module_type: str) -> bool:
+    return module_type.strip(" *`").lower() == "agent"
+
+
+def _write_report(path: Path, text: str, *, status_workspace: Path | None = None) -> Path:
+    """Keep unchanged reports, and back up edited or legacy status before refreshing."""
+    from workspace_gc import archive_originals, local_path
+
+    if status_workspace and not local_path(status_workspace, path):
+        raise OSError("Cannot refresh a linked status report")
+    if path.is_file():
+        original = path.read_bytes()
+        existing = original.decode("utf-8").replace("\r\n", "\n")
+        if status_workspace:
+            body, marker, digest = existing.rpartition("<!-- loop:status ")
+            generated = marker and digest == f"{sha256(body.encode()).hexdigest()} -->\n"
+            if generated:
+                existing = body
+        dated = re.sub(r"(?m)^\*\*Updated:\*\* \d{4}-\d{2}-\d{2}$",
+                       f"**Updated:** {date.today().isoformat()}", existing, count=1)
+        if dated == text:
+            return path
+        if status_workspace and not generated:
+            archive_originals(status_workspace, "retired", {path: original})
+    if status_workspace:
+        text += f"<!-- loop:status {sha256(text.encode()).hexdigest()} -->\n"
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmpl = load_template("product_map.template.md")
-    path.write_text(
-        render(
-            tmpl,
-            {"PRODUCT_NAME": product_name or "Product", "DATE": date.today().isoformat()},
-        ),
-        encoding="utf-8",
-    )
+    path.write_text(text, encoding="utf-8")
     return path
+
+
+def repoint_step_index(workspace: Path, doc: Path) -> None:
+    """Repair links produced by the old index template, preserving notes and line endings."""
+    if doc.parent != workspace / "plan" / "steps" or not re.fullmatch(r"\d+-[a-z0-9-]+\.md", doc.name):
+        return
+    index = workspace / "plan" / ("step_" + doc.name.replace("-", "_", 1))
+    if not index.is_file() or index.is_symlink() or index.stat().st_nlink != 1:
+        return
+    original = index.read_bytes()
+    if b"Planning (platform ultraplan)." not in original:
+        return
+    rel = doc.relative_to(workspace).as_posix()
+    old = rel.removesuffix(".md")
+    links = {
+        f"Deep planning lives in `{old}/`. This file is the step index only.": f"Edit the sections in `{rel}`.",
+        f"Edit the pack in `{old}/`.": f"Edit the sections in `{rel}`.",
+    }
+    for key, (heading, filename) in pack_doc.STEP_SECTIONS.items():
+        label = "PRD" if key == "prd" else heading
+        links[f"| {label} | `{old}/{filename}` | outline |"] = f"| {label} | `{rel}#{slugify(heading)}` | outline |"
+    updated = original
+    for before, after in links.items():
+        updated = re.sub(rb"(?m)^" + re.escape(before.encode()) + rb"(?=\r?$)", after.encode(), updated)
+    if updated != original:
+        index.write_bytes(updated)
 
 
 def init_ultraplan_folder(workspace: Path, step_id: str, title: str, module_type: str) -> Path:
@@ -222,18 +268,38 @@ def init_ultraplan_folder(workspace: Path, step_id: str, title: str, module_type
         "type": module_type,
     }
     folder = module_plan_dir(workspace, module)
-    scope_owned = scope_for_module(workspace, module) is not None
-    # Step identity is the number, not the title. If a folder for this step already
-    # exists under an older title-slug, rename it to the new slug (preserving its
-    # ultraplan content) instead of creating a duplicate sibling.
-    existing = None if scope_owned else find_step_folder(workspace, step_id)
-    if existing is not None and existing != folder and not folder.exists():
+    if scope_for_module(workspace, module) is None:
+        # A root pack starts in the same shape that session-start migrates it to.
+        # A reworded title still owns the original step number and its contents.
+        doc = pack_doc.doc_path(folder)
+        if doc.is_file():
+            return doc
+        if folder.is_dir():
+            return folder
         folder.parent.mkdir(parents=True, exist_ok=True)
-        existing.rename(folder)
+        index = find_step_file(workspace, step_id)
+        if index is not None and not index.is_symlink():
+            old_slug = index.stem.removeprefix(f"step_{step_id}_")
+            old = folder.parent / f"{step_id}-{old_slug}"
+            previous = pack_doc.doc_path(old)
+            links = index.read_text(encoding="utf-8")
+            if f"`plan/steps/{old.name}" in links:
+                if previous.is_file() and not previous.is_symlink():
+                    return previous.rename(doc)
+                if old.is_dir() and not old.is_symlink():
+                    return old.rename(folder)
+        module_type = module["type"]
+        bodies = {key: "TBD" for key in pack_doc.STEP_SECTIONS if key != "agents" or _is_agent(module_type)}
+        bodies["integrations"] += "\n\n### Internal platform APIs\n\n| Map ID / Step | Contract | Version |\n|---|---|---|"
+        text = pack_doc.render(f"Step {step_id} - {title}", f"**Type:** {module_type}", pack_doc.STEP_SECTIONS, bodies)
+        doc.write_text(text, encoding="utf-8")
+        return doc
+
     folder.mkdir(parents=True, exist_ok=True)
-    if scope_owned:
-        (folder / "steps").mkdir(exist_ok=True)
-        (folder / "features").mkdir(exist_ok=True)
+    (folder / "steps").mkdir(exist_ok=True)
+    (folder / "features").mkdir(exist_ok=True)
+    if _folded_scope(folder):
+        return folder
     values = {
         "STEP_ID": step_id,
         "STEP_TITLE": title,
@@ -252,6 +318,10 @@ def init_ultraplan_folder(workspace: Path, step_id: str, title: str, module_type
 def write_step_index(workspace: Path, step_id: str, title: str, module_type: str, folder: Path) -> Path:
     rel_folder = folder.relative_to(workspace).as_posix()
     step_path = workspace / "plan" / step_file_name(step_id, title)
+    if folder.is_file():
+        target = f"Edit the sections in `{rel_folder}`."
+    else:
+        target = f"Edit the pack in `{rel_folder}/`."
     content = f"""# Step {step_id} - {title}
 
 ## Status
@@ -264,20 +334,7 @@ Planning (platform ultraplan).
 
 ## Purpose
 
-Deep planning lives in `{rel_folder}/`. This file is the step index only.
-
-## Ultraplan pack
-
-| Doc | Path | Status |
-|-----|------|--------|
-| Overview | `{rel_folder}/overview.md` | outline |
-| PRD | `{rel_folder}/prd.md` | outline |
-| Architecture | `{rel_folder}/architecture.md` | outline |
-| Agents | `{rel_folder}/agents.md` | outline |
-| Data model | `{rel_folder}/data-model.md` | outline |
-| Integrations | `{rel_folder}/integrations.md` | outline |
-| Risks | `{rel_folder}/risks.md` | outline |
-| Acceptance | `{rel_folder}/acceptance.md` | outline |
+{target}
 
 ## Next
 
@@ -288,17 +345,21 @@ Then `loop feature new "{title}" --step plan/{step_path.name}`.
 
     # Reuse the existing index for this step number instead of duplicating it.
     existing = find_step_file(workspace, step_id)
-    if existing is not None and existing != step_path:
+    if existing is not None and existing != step_path and not step_path.exists() and not existing.is_symlink():
         # Preserve any edits: rename to the new slug and repoint folder refs + title.
-        text = existing.read_text(encoding="utf-8", errors="ignore")
-        text = re.sub(rf"plan/steps/{re.escape(step_id)}-[a-z0-9-]+", rel_folder, text)
-        text = re.sub(rf"(?m)^# Step {re.escape(step_id)} - .*$", f"# Step {step_id} - {title}", text, count=1)
-        existing.unlink()
-        step_path.write_text(text, encoding="utf-8")
-        return step_path
+        text = existing.read_text(encoding="utf-8")
+        if "Planning (platform ultraplan)." in text:
+            old = existing.stem.removeprefix(f"step_{step_id}_")
+            text = text.replace(f"plan/steps/{step_id}-{old}", rel_folder.removesuffix(".md"))
+            text = text.replace(f"plan/{existing.name}", f"plan/{step_path.name}")
+            text = re.sub(rf"(?m)^# Step {re.escape(step_id)} - .*$", lambda _: f"# Step {step_id} - {title}", text, count=1)
+            step_path.write_text(text, encoding="utf-8")
+            existing.unlink()
 
     if not step_path.exists():
         step_path.write_text(content, encoding="utf-8")
+    elif folder.is_file():
+        repoint_step_index(workspace, folder)
     return step_path
 
 
@@ -320,7 +381,6 @@ def decompose_from_map(workspace: Path, force: bool = False) -> list[dict]:
 
 def decompose_from_list(workspace: Path, modules: list[str], types: list[str] | None = None) -> list[dict]:
     """Create PRODUCT_MAP and decompose from module titles."""
-    ensure_product_map_template(workspace, read_product_name(workspace))
     lines = [
         "# Product Map",
         "",
@@ -336,26 +396,11 @@ def decompose_from_list(workspace: Path, modules: list[str], types: list[str] | 
         mtype = (types[idx - 1] if types and idx - 1 < len(types) else "module")
         lines.append(f"| {sid} | step_{sid} | {mtype} | {title} | | outline |")
     lines.append("")
-    product_map_file(workspace).write_text("\n".join(lines), encoding="utf-8")
+    _write_report(product_map_file(workspace), "\n".join(lines))
     return decompose_from_map(workspace)
 
 
-def read_product_name(workspace: Path) -> str:
-    from memory_paths import main_plan_file
-
-    main = main_plan_file(workspace)
-    if not main.exists():
-        return "Product"
-    for line in main.read_text(encoding="utf-8", errors="ignore").splitlines():
-        if line.strip().startswith("- **Name:**"):
-            return line.split(":", 1)[-1].strip() or "Product"
-    return "Product"
-
-
-def artifact_complete(path: Path) -> bool:
-    if not path.exists():
-        return False
-    text = path.read_text(encoding="utf-8", errors="ignore")
+def _content_complete(text: str) -> bool:
     lower = text.lower()
     if "tbd" in lower:
         return False
@@ -375,12 +420,20 @@ def step_ultraplan_complete(workspace: Path, step_id: str, title: str) -> tuple[
         "title": title,
     }
     folder = module_plan_dir(workspace, module)
+    root = folder / "overview" if _folded_scope(folder) else folder
+    sections = pack_doc.sections(root, pack_doc.STEP_SECTIONS)
+    module_type = module.get("type", "")
+    if not module_type:
+        # A standalone init has no map row. Its pack still records the type.
+        doc = pack_doc.doc_path(root)
+        text = doc.read_text(encoding="utf-8") if doc.is_file() else sections["overview"]
+        match = re.search(r"(?m)^\*\*Type:\*\* (.+)$", text)
+        module_type = match.group(1) if match else ""
     missing: list[str] = []
     for artifact in ULTRAPLAN_ARTIFACTS:
-        if artifact == "agents":
-            continue  # optional unless type is agent
-        path = folder / f"{artifact}.md"
-        if not artifact_complete(path):
+        if artifact == "agents" and not _is_agent(module_type):
+            continue
+        if not _content_complete(sections[artifact.replace("-", "_")]):
             missing.append(artifact)
     return (len(missing) == 0, missing)
 
@@ -397,11 +450,7 @@ def update_ultraplan_status(workspace: Path, modules: list[dict] | None = None) 
                     continue
                 title_match = re.match(r"step_\d{2}_(.+)\.md", step.name)
                 title = (title_match.group(1) if title_match else step.stem).replace("-", " ")
-                folder = steps_dir(workspace) / step_folder_name(sid, title)
-                if not folder.is_dir():
-                    alt = next((d for d in steps_dir(workspace).glob(f"{sid}-*") if d.is_dir()), None)
-                    folder = alt or folder
-                complete, missing = step_ultraplan_complete(workspace, sid, title) if folder.is_dir() else (False, ["folder"])
+                complete, missing = step_ultraplan_complete(workspace, sid, title)
                 modules.append({"id": sid, "title": title, "complete": complete, "missing": missing})
 
     lines = [
@@ -409,7 +458,7 @@ def update_ultraplan_status(workspace: Path, modules: list[dict] | None = None) 
         "",
         f"**Updated:** {date.today().isoformat()}",
         "",
-        "Platform-scale planning progress. Each step needs a full pack at its canonical owner folder.",
+        "Platform-scale planning progress. Each step needs a full pack at its canonical location.",
         "",
         "| Step | Title | Ultraplan | Missing artifacts |",
         "|------|-------|-----------|-------------------|",
@@ -432,10 +481,7 @@ def update_ultraplan_status(workspace: Path, modules: list[dict] | None = None) 
     else:
         lines.append("- All ultraplan packs complete - run task-compiler per step or `/develop-product`.")
     lines.append("")
-    path = ultraplan_status_file(workspace)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines), encoding="utf-8")
-    return path
+    return _write_report(ultraplan_status_file(workspace), "\n".join(lines), status_workspace=workspace)
 
 
 def _target_module(modules: list[dict], target: str) -> dict | None:
@@ -481,9 +527,6 @@ def find_next_incomplete(
             continue
         m = re.match(r"step_\d{2}_(.+)\.md", step.name)
         title = m.group(1).replace("-", " ") if m else step.stem
-        folder = steps_dir(workspace) / step_folder_name(sid, title)
-        if not folder.is_dir():
-            return {"id": sid, "title": title}
         complete, _ = step_ultraplan_complete(workspace, sid, title)
         if not complete:
             return {"id": sid, "title": title}
@@ -505,7 +548,7 @@ def main() -> int:
     parser.add_argument("--workspace", default=None)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    decompose = sub.add_parser("decompose", help="Materialize steps + ultraplan folders from PRODUCT_MAP.md")
+    decompose = sub.add_parser("decompose", help="Materialize steps and packs from PRODUCT_MAP.md")
     decompose.add_argument("--force", action="store_true")
 
     modules_p = sub.add_parser("modules", help="Create PRODUCT_MAP from module list and decompose")
@@ -536,10 +579,9 @@ def main() -> int:
         scale_path = scale_file(workspace)
         from plan_scale import render_scale_report
 
-        scale_path.parent.mkdir(parents=True, exist_ok=True)
-        scale_path.write_text(
+        _write_report(
+            scale_path,
             render_scale_report(workspace, {"scale": SCALE_PLATFORM, "score": 99, "reasons": ["module list bootstrap"], "step_count": len(created), "signals": 0, "bullets": 0}),
-            encoding="utf-8",
         )
         for item in created:
             print(f"{item['id']}\t{item['title']}")
@@ -561,7 +603,7 @@ def main() -> int:
             if args.step:
                 selected = _target_module(parse_product_map(workspace), args.step)
                 if selected and not is_deferred(selected):
-                    folder = module_plan_dir(workspace, selected)
+                    folder = _pack_path(workspace, selected)
                     print(f"Complete: step {selected['id']} - {selected['title']}")
                     print(f"Folder: {folder.relative_to(workspace)}")
                     return 0
@@ -570,7 +612,7 @@ def main() -> int:
             print("All ultraplan packs complete (or no platform steps).")
             return 0
         print(f"Next: step {nxt['id']} - {nxt['title']}")
-        folder = module_plan_dir(workspace, nxt)
+        folder = _pack_path(workspace, _target_module(parse_product_map(workspace), nxt["id"]) or nxt)
         print(f"Folder: {folder.relative_to(workspace)}")
         return 0
 

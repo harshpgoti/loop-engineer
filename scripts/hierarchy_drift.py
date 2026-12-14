@@ -649,7 +649,7 @@ def _declaration_hint(child_name: str) -> str:
     return (
         "Declare it in `plan/INTEGRATIONS.yml` (`status: planned`, or `declined` with a "
         "rationale if this sub-product deliberately does not integrate), or add a row under "
-        "`## Internal platform APIs` in `plan/steps/NN-*/integrations.md`."
+        "`### Internal platform APIs` in the Integrations section of `plan/steps/NN-*.md`."
     )
 
 
@@ -685,7 +685,7 @@ def _dependency_gaps(main_ws: Path, rows: list[dict], child: dict, parent_name: 
                 f"{names} cannot be verified.",
                 f"Parent `{parent_name}` maps this sub-product as depending on {names}, and there is "
                 "nowhere here that records whether it is accounted for. Run `/ultraplan-loop` to "
-                "generate `plan/steps/NN-*/integrations.md`, or add `plan/INTEGRATIONS.yml`.",
+                "generate a step pack with an Integrations section, or add `plan/INTEGRATIONS.yml`.",
             )
         ]
 
@@ -726,22 +726,23 @@ def _dependency_gaps(main_ws: Path, rows: list[dict], child: dict, parent_name: 
 
 def _contract_gaps(main_ws: Path, rows: list[dict], child: dict, parent_name: str) -> list[dict]:
     """Parent wrote a cross-module integration spec the sub-product never picked up."""
-    from plan_paths import find_step_folder
-
     import dependency_ledger as ledger_mod
 
     row = _row_for(rows, child.get("map_id"))
     if not row:
         return []
-    folder = find_step_folder(main_ws, str(row.get("id")))
-    if folder is None:
+    steps = main_ws / "plan" / "steps"
+    source = next((p for p in ledger_mod.step_sources(steps)
+                   if p.relative_to(steps).parts[0].startswith(f"{row['id']}-")), None)
+    if source is None:
         return []
+    location = source.relative_to(steps).as_posix()
 
     # Counterparties come from the parent's declared `## Internal platform APIs`
     # table, not from substring-scanning its prose. Two stacked guesses used to
     # compound here, and this check emits at error level.
     by_id, by_title = ledger_mod.index_rows(rows)
-    declared = ledger_mod.parse_internal_apis(folder / "integrations.md", by_id, by_title)
+    declared = ledger_mod.parse_internal_apis(source, by_id, by_title)
     counterparts = [e for e in declared if e["id"] != str(row.get("id", ""))]
     if not counterparts:
         return []
@@ -755,7 +756,7 @@ def _contract_gaps(main_ws: Path, rows: list[dict], child: dict, parent_name: st
                 LEVEL_INFO,
                 child["name"],
                 "integrations",
-                f"Main `{folder.name}/integrations.md` declares contracts with {joined}, and "
+                f"Main `{location}` declares contracts with {joined}, and "
                 f"`{child['name']}` has no structured integration surface to check against.",
                 f"Parent `{parent_name}` declares integration contracts with {joined}. Record how "
                 f"this sub-product covers them. {_declaration_hint(child['name'])}",
@@ -773,10 +774,10 @@ def _contract_gaps(main_ws: Path, rows: list[dict], child: dict, parent_name: st
             LEVEL_ERROR,
             child["name"],
             "integrations",
-            f"Main `{folder.name}/integrations.md` declares contracts with {joined}, "
+            f"Main `{location}` declares contracts with {joined}, "
             f"but `{child['name']}` declares no integration for them.",
             f"Parent `{parent_name}` declares integration contracts with {joined} in "
-            f"`plan/steps/{folder.name}/integrations.md`. {_declaration_hint(child['name'])}",
+            f"`plan/steps/{location}`. {_declaration_hint(child['name'])}",
         )
     ]
 
@@ -789,7 +790,13 @@ def _parent_updates(main_ws: Path, child: dict, parent_name: str) -> list[dict]:
     work - is invisible to them. This compares the parent against the watermark
     the sub-product recorded at its last session and reports the delta itself.
     """
-    import parent_watermark as wm
+    try:
+        import parent_watermark as wm
+    except ModuleNotFoundError as exc:
+        # Single-workspace releases no longer ship the legacy parent tracker.
+        if exc.name == "parent_watermark":
+            return []
+        raise
 
     child_ws = child["data_dir"]
     previous = wm.read_watermark(child_ws, main_ws)

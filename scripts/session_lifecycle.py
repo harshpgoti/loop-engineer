@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
@@ -17,8 +18,9 @@ from domain_skill_router import run_router as run_domain_router
 from frontend_skill_router import run_router
 from feature_paths import read_active_feature
 from memory_curator import apply_report, propose_updates
-from memory_paths import ensure_memory_layout
+from memory_paths import _is_build_command, ensure_memory_layout, memory_file
 from pending_writes import list_pending
+from runtime_storage import BASELINE, GUIDANCE, storage_check
 from session_recall import build_query, extract_keywords
 from workspace_utils import has_loop_state, normalize_command, resolve_workspace
 
@@ -57,20 +59,24 @@ def write_meta(workspace: Path, data: dict) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def run_recall(workspace: Path, query: str | None = None, limit: int = 5) -> list[dict]:
+def run_recall(workspace: Path, query: str | None = None, limit: int = 3) -> list[dict]:
     """Past sessions for the manifest's Recall section, from the session history files.
 
     Nothing is written: a recall that logged its own query became the top hit of every
     later recall.
     """
-    from session_history import recent, search
+    from session_history import search
 
-    keywords = extract_keywords(workspace)
-    q = query or build_query(keywords)
-    hits = search(workspace, q, limit=limit)
-    if not hits:
-        hits = recent(workspace, limit=limit)
-    return hits
+    if not query:
+        keywords = [] if _plan_needs_bootstrap(workspace) else extract_keywords(workspace)
+        if not keywords:
+            return []
+        query = build_query(keywords)
+    # The last summary already has its own section. Unrelated recent events
+    # remain available through explicit recall, outside the default read path.
+    last_id = read_meta(workspace).get("last_session_id")
+    hits = search(workspace, query, limit=limit + 1)
+    return [hit for hit in hits if hit.get("id") != last_id][:limit]
 
 
 def _retire_state_db(workspace: Path) -> list[str]:
@@ -105,6 +111,8 @@ SOURCE_PATTERNS = (
     "CONTEXT.md",
     "DEPLOYMENT_PLAN.md",
     "memories/*.md",
+    "MEMORY.md",
+    "USER.md",
     "plan/main_plan.md",
     "plan/step_*.md",
     "plan/PLAN_*.md",
@@ -118,21 +126,6 @@ SOURCE_PATTERNS = (
 )
 
 
-# Generated files retired by earlier reforms. The tool no longer writes them
-# (recall/closeout live in the manifest, review in the session.ended event) - but workspaces
-# created by older versions still carry them, and stale copies mislead more
-# than missing files. session-start removes them once and reports it.
-RETIRED_GENERATED = (
-    "plan/SESSION_RECALL.md",
-    "plan/SESSION_CLOSEOUT.md",
-    "plan/MEMORY_REVIEW.md",
-    # A derived summary of nine state files, refreshed only on demand - 7 runs in 642
-    # sessions - so it sat 8.9 days behind its sources while claiming to be current.
-    # The sources cannot go stale: the manifest carries `## Last session`, HANDOFF
-    # carries what the next agent needs.
-    "COMPACT.md",
-)
-
 # session.json keys from retired layouts. meta.update() merges, so without
 # pruning these survive forever beside the keys that replaced them.
 RETIRED_META_KEYS = (
@@ -142,44 +135,6 @@ RETIRED_META_KEYS = (
     "parent_findings_ask",
     "last_closeout",
 )
-
-
-def _retire_generated_files(workspace: Path) -> list[str]:
-    """Delete retired generated files. Only exact-match paths the harness used
-    to write - never user-authored state."""
-    actions: list[str] = []
-    for rel in RETIRED_GENERATED:
-        path = workspace / rel
-        try:
-            if path.is_file():
-                path.unlink()
-                actions.append(f"retired {rel} (folded into the manifest and session history)")
-        except OSError:
-            continue
-    return actions
-
-
-def _sync_auto_files(
-    workspace: Path,
-    picks: list[tuple[list, str]],
-) -> list[str]:
-    """Remove stale AUTO_*.md files with no current picks.
-
-    Routers write AUTO files on match only and never delete on no-match, so a
-    one-off frontend task would advertise motion skills to every future session
-    otherwise. AUTO files are generated views of router output, not hand state.
-    """
-    actions: list[str] = []
-    for current, name in picks:
-        if not current:
-            path = workspace / "plan" / name
-            try:
-                if path.is_file():
-                    path.unlink()
-                    actions.append(f"removed stale {name} (no current signals)")
-            except OSError:
-                continue
-    return actions
 
 
 def _state_fingerprint(workspace: Path) -> float:
@@ -529,6 +484,8 @@ def render_manifest(
     recall: list[dict] | None = None,
     library_skills: list | None = None,
     chain: dict | None = None,
+    bootstrap: dict | None = None,
+    storage: str = "",
 ) -> str:
     auto_agent_skills = auto_agent_skills or []
     auto_domain_skills = auto_domain_skills or []
@@ -536,33 +493,29 @@ def render_manifest(
     lines = [
         "# Session Manifest",
         "",
-        f"**Generated:** {_now()}",
         f"**Workspace:** `{workspace}`",
         *_unattended_lines(workspace),
-        "",
-        "Always-on memory bootstrap. **Every agent must read these files in order** before acting.",
-        "Regenerated by `loop session-start` (any coding agent: Cursor, Claude Code, Codex, OpenCode, Grok, ...).",
-        "",
-        "## Lifecycle",
-        "",
-        "- **Start:** `loop session-start` (or `/session-start`) - you are here",
-        "- **End:** `loop session-end` (or `/session-end`) before stopping",
         "",
     ]
     if command:
         lines.append(f"- **Active command:** `{command}`")
     if tool:
         lines.append(f"- **Tool hint:** `{tool}`")
-    lines.append(f"- **Session recall hits:** {hits}")
+    lines.append(f"- {GUIDANCE}")
+    if storage:
+        lines.append(f"- **Storage check:** {storage}")
     last = read_meta(workspace)
     if last.get("last_summary"):
+        summary = last["last_summary"][:200]
+        if len(last["last_summary"]) > 200 and last.get("last_session_id"):
+            summary += f"… `loop session --id {last['last_session_id']}`"
         lines.extend(
             [
                 "",
                 "## Last session",
                 "",
-                f"- Ended `{last.get('ended_at', 'unknown')}`: {(last.get('last_summary') or '')[:200]}",
-                f"- Pending writes at close: {last.get('last_pending', 0)}",
+                f"- {summary}",
+                *([f"- Pending writes at close: {last['last_pending']}"] if last.get("last_pending") else []),
             ]
         )
     if update_status:
@@ -577,7 +530,8 @@ def render_manifest(
     idx = 2
     from memory_paths import bootstrap_tiers
 
-    core, on_demand = bootstrap_tiers(workspace, command)
+    plan_free_chain = ((chain or {}).get("chain") or {}).get("mode") == "plan-free"
+    core, on_demand = bootstrap_tiers(workspace, None if plan_free_chain else command)
     for path in core:
         if path.name == "SESSION_MANIFEST.md":
             continue
@@ -589,8 +543,8 @@ def render_manifest(
         lines.append(f"{idx}. `{rel}` ({exists})")
         idx += 1
 
-    if on_demand:
-        lines.extend(["", "## On demand (fetch when its trigger fires - not upfront)", ""])
+    if on_demand and not plan_free_chain:
+        lines.extend(["", "## On demand", ""])
         for path, trigger in on_demand:
             try:
                 rel = path.relative_to(workspace).as_posix()
@@ -601,11 +555,13 @@ def render_manifest(
     if recall:
         # Pointers, not prose: an excerpt is a lossy summary the next session may treat as
         # the record. The id fetches the whole entry when a recalled session matters.
-        lines.extend(["", "## Recall (past sessions - fetch one with `loop session --id <id>`; do not re-ask settled decisions)", ""])
+        lines.extend(["", "## Recall", ""])
         for row in recall[:5]:
+            title = row.get("title")
+            label = f"{title} - " if title and title != "Session ended" else ""
             lines.append(
                 f"- `{str(row.get('created_at', '?'))[:10]}` `{row.get('command', '?')}` "
-                f"{row.get('title', 'session')} - `loop session --id {row.get('id', '?')}`"
+                f"{label}`loop session --id {row.get('id', '?')}`"
             )
 
     # One `## Auto` section, not four, and no pointer to a generated file: the
@@ -660,7 +616,8 @@ def render_manifest(
     try:
         from glossary import manifest_block as language_block
 
-        lines.extend(language_block(workspace))
+        if (workspace / "CONTEXT.md").is_file() or not _plan_needs_bootstrap(workspace):
+            lines.extend(language_block(workspace))
     except Exception as _degraded_exc:
         _degraded_note("session_lifecycle.render_manifest", _degraded_exc)
         pass
@@ -688,23 +645,18 @@ def render_manifest(
             if on_demand:
                 lines.extend(["", "## On demand", "", "- " + "; ".join(on_demand)])
 
-    bootstrap = workspace / "plan" / "PLAN_BOOTSTRAP.md"
-    if bootstrap.exists():
-        lines.extend(
-            [
-                "",
-                "## Plan bootstrap",
-                "",
-                f"- Read `{bootstrap.relative_to(workspace).as_posix()}` - auto scale + ultraplan route from user idea.",
-            ]
-        )
+    if bootstrap:
+        lines.extend(["", "## Plan bootstrap", "",
+                      f"- Scale: `{bootstrap['scale']}`. Idea: `plan/IDEA.md`."])
+        if bootstrap["next"]:
+            lines.append(f"- Next step: {bootstrap['next']['id']} - {bootstrap['next']['title']}")
+        elif bootstrap["scale"] == "platform" and not bootstrap["modules"]:
+            lines.append("- Propose missing module rows in `plan/PRODUCT_MAP.md`.")
 
-    # A plan-free chain is the plan for this request: a Plan phase block under it would
-    # send the agent off to grill a plan nobody asked for. A plan-mode chain keeps it.
-    plan_free_chain = chain_active and str(((chain or {}).get("chain") or {}).get("mode") or "") == "plan-free"
-    if not plan_free_chain and (
-        command in ("/plan-loop", "/ultraplan-loop", "/loop-engine", "/spec-clarify", "/spec-checklist")
-        or (workspace / "plan" / "main_plan.md").exists()
+    # A build or a one-off question should not also start a planning interview.
+    if not (chain_active and plan_free_chain) and (
+        _command_bootstraps_plan(command)
+        or command in ("/ultraplan-loop", "/spec-clarify", "/spec-checklist", "/revise-plan")
     ):
         try:
             from plan_phase import render_phase_block
@@ -718,8 +670,6 @@ def render_manifest(
     # 32-item Read First list a build session used to work through. An active chain
     # replaces it: the chain names the stage and its skills, and in plan mode points at
     # the same develop-product phase files, so a second phase block would be a rival.
-    from memory_paths import _is_build_command
-
     if _is_build_command(command) and (workspace / "TASKS.yml").exists() and not chain_active:
         try:
             from build_phase import render_phase_block as render_build_phase
@@ -733,30 +683,26 @@ def render_manifest(
 
     active = read_active_feature(workspace)
     if active:
+        from feature_paths import merged_feature
+
+        doc = merged_feature(Path(active["abs_path"]))
+        location = doc.relative_to(workspace).as_posix() if doc else active.get("path")
         lines.extend(
             [
                 "",
                 "## Active feature",
                 "",
                 f"- **ID:** `{active.get('id')}` - {active.get('title', '')}",
-                f"- **Path:** `{active.get('path')}`",
-                "- Read `spec.md`, `feature-plan.md`, `tasks.md` in that folder during `/develop-product`.",
+                f"- **Path:** `{location}`",
+                ("- Read the Spec, Plan and Tasks sections during `/develop-product`." if doc else
+                 "- Read `spec.md`, `feature-plan.md`, `tasks.md` in that folder during `/develop-product`."),
             ]
         )
 
     lines.extend(_degraded_manifest_lines())
 
-    lines.extend(
-        [
-            "",
-            "## Rules",
-            "",
-            "- Reuse the manifest's ## Recall - do not re-ask settled decisions.",
-            "- Update `HANDOFF.md`, `DOUBTS.md`, `memories/MEMORY.md` before `loop session-end`.",
-            "- Memory curator writes this workspace's memory directly; only agent-authored skill writes wait for `loop pending approve`.",
-            "",
-        ]
-    )
+    memory = memory_file(workspace).relative_to(workspace).as_posix()
+    lines.extend(["", f"Update `HANDOFF.md`, `DOUBTS.md` and `{memory}` before `loop session-end`.", ""])
     return "\n".join(lines)
 
 
@@ -775,27 +721,6 @@ def _auto_maintenance(workspace: Path, state: dict, *, changed: bool) -> list[st
     since the last session-start; a repeat start with no edits costs reads only.
     """
     actions: list[str] = []
-
-    if changed:
-        try:  # was: loop plan-loop ultraplan status
-            from plan_paths import product_map_file
-            from ultraplan_harness import update_ultraplan_status
-
-            if product_map_file(workspace).exists():
-                update_ultraplan_status(workspace)
-                actions.append("ultraplan status refreshed")
-        except Exception as _degraded_exc:
-            _degraded_note("session_lifecycle._auto_maintenance", _degraded_exc)
-            pass
-
-    try:  # the task-scoped slice a build session reads instead of the whole files
-        from task_context import write_context
-
-        if changed and write_context(workspace) is not None:
-            actions.append("build context refreshed for the active task")
-    except Exception as _degraded_exc:
-        _degraded_note("session_lifecycle._auto_maintenance", _degraded_exc)
-        pass
 
     try:  # was: loop pending dedupe
         from pending_writes import dedupe_pending
@@ -825,8 +750,7 @@ def _auto_maintenance(workspace: Path, state: dict, *, changed: bool) -> list[st
             import graph_index
 
             graph = state.get("graph") or graph_index.build(workspace)
-            if graph["nodes"]:
-                graph_index.write(workspace, graph)
+            if graph["nodes"] or graph_index.history_path(workspace).exists():
                 graph_index.record_history(workspace, graph)
                 broken = state.get("dangling", 0)
                 if broken:
@@ -945,65 +869,20 @@ def session_start(
             "hits": 0, "auto_skills": [], "auto_agent_skills": [], "auto_domain_skills": [],
             "auto_agents": [], "manifest": "", "maintenance": [], "fingerprint": 0.0, "changed": False,
         }
-    ensure_memory_layout(workspace)
+    from workspace_gc import local_path, retire_generated
+
+    for name in (MANIFEST, SESSION_META, ".loop/events.jsonl", "memories/MEMORY.md"):
+        if not local_path(workspace, workspace / name):
+            raise ValueError(f"Cannot safely update linked session path: {name}")
+    ensure_memory_layout(workspace, minimal=True)
     update_status = _auto_update()
     prev_meta = read_meta(workspace)
-    fingerprint = _state_fingerprint(workspace)
-    changed = fingerprint != prev_meta.get("fingerprint")
     text = text.strip()
-    retired = _retire_state_db(workspace)
-    hits: list[dict] = []
-    if not skip_recall:
-        hits = run_recall(workspace)
-
-    # Routers detect product signals - but re-running all four on an unchanged
-    # workspace with no new user text just rewrites the same AUTO files. Reuse
-    # the previous picks instead. The role router only runs when domain or
-    # agent skills matched, since roles review that work.
-    auto_names: list[str] = []
-    auto_agent_names: list[str] = []
-    auto_domain_names: list[str] = []
-    auto_agents: list[str] = []
-    stale_auto = any(
-        picks and not (workspace / "plan" / name).is_file()
-        for picks, name in (
-            (prev_meta.get("auto_skills"), "AUTO_SKILLS.md"),
-            (prev_meta.get("auto_agent_skills"), "AUTO_AGENT_SKILLS.md"),
-            (prev_meta.get("auto_domain_skills"), "AUTO_DOMAIN_SKILLS.md"),
-            (prev_meta.get("auto_agents"), "AUTO_AGENTS.md"),  # noqa: E501 - kept: names the router re-runs on
-        )
-    )
-    if text or changed or stale_auto:
-        # write=False: the four AUTO_*.md files carried nothing the manifest did
-        # not already carry. The manifest listed every selected skill by name and
-        # then pointed at a file whose only extra content was the signal words that
-        # matched - debug output for the router, not context for the agent. Four
-        # files and 4.7KB per session to say what four manifest lines say.
-        picks = run_router(workspace, extra=text, write=False)
-        auto_names = [name for name, _ in picks]
-
-        agent_picks = run_agent_router(workspace, extra=text, write=False)
-        auto_agent_names = [name for name, _ in agent_picks]
-
-        domain_picks = run_domain_router(workspace, extra=text, write=False)
-        auto_domain_names = [name for name, _ in domain_picks]
-        if auto_domain_names or auto_agent_names:
-            auto_agents = run_role_router(workspace, command=command or "", text=text, domain_skills=auto_domain_names, write=False)
-    else:
-        auto_names = prev_meta.get("auto_skills") or []
-        auto_agent_names = prev_meta.get("auto_agent_skills") or []
-        auto_domain_names = prev_meta.get("auto_domain_skills") or []
-        auto_agents = prev_meta.get("auto_agents") or []
-
-    try:
-        from skill_triggers import match_workspace as match_library
-
-        library_names = match_library(workspace, extra=text)
-    except Exception:  # noqa: BLE001 - a missing trigger index never blocks a session
-        library_names = []
-
-    state = _collect_state(workspace)
-    maintenance = _auto_maintenance(workspace, state, changed=changed)
+    maintenance = _retire_state_db(workspace)
+    maintenance.extend(retire_generated(workspace))
+    storage = storage_check(workspace, prev_meta, start=True)
+    if storage:
+        maintenance.append(storage)
     # Every safe operation here writes a backup first, and nothing ever removed one:
     # 4.2MB across 63 files, 46% of the workspace, larger than every state file
     # combined. Superseded copies go; the newest few and anything recent stay.
@@ -1041,9 +920,11 @@ def session_start(
     # argument, leave a pointer - applied to what is already on disk. Version-gated, so
     # this is a one-time pass and not a per-session sweep.
     try:
-        from records import normalize_all
+        from records import SHAPE_VERSION, normalize_all
 
-        for report in normalize_all(workspace):
+        reports = [] if prev_meta.get("record_shape") == SHAPE_VERSION else normalize_all(workspace, write_marker=False)
+        prev_meta["record_shape"] = SHAPE_VERSION
+        for report in reports:
             maintenance.append(
                 f"records: {report['file']} {report['before']:,}->{report['after']:,} bytes "
                 f"({len(report['normalized'])} legacy record(s) brought into written shape)"
@@ -1051,20 +932,6 @@ def session_start(
     except Exception as exc:  # noqa: BLE001 - a migration never blocks a session
         maintenance.append(f"records: shape migration skipped ({exc})")
 
-
-    maintenance.extend(retired)
-    maintenance.extend(_retire_generated_files(workspace))
-    maintenance.extend(
-        _sync_auto_files(
-            workspace,
-            [
-                (auto_names, "AUTO_SKILLS.md"),
-                (auto_agent_names, "AUTO_AGENT_SKILLS.md"),
-                (auto_domain_names, "AUTO_DOMAIN_SKILLS.md"),
-                (auto_agents, "AUTO_AGENTS.md"),
-            ],
-        )
-    )
 
     # The orchestrators route the words before the plan guard reads them, and the chain
     # decides whether they are a product idea. "fix: checkout returns 500" in a repo
@@ -1074,36 +941,75 @@ def session_start(
     wants_plan = _command_bootstraps_plan(command)
     if chain_result is not None:
         wants_plan = bool(chain_result.get("bootstrap_plan"))
-    if text.strip() and wants_plan and _plan_needs_bootstrap(workspace):
+    bootstrap = None
+    if text and wants_plan and _plan_needs_bootstrap(workspace):
         try:
             from plan_idea import bootstrap_plan
 
-            bootstrap_plan(workspace, text.strip())
+            bootstrap = bootstrap_plan(workspace, text, report=False)
         except Exception as exc:  # noqa: BLE001 - reported, never fatal to the session
             _degraded_note("session_lifecycle.session_start.bootstrap", exc)
 
+    fingerprint = _state_fingerprint(workspace)
+    changed = fingerprint != prev_meta.get("fingerprint")
+    plan_free = ((chain_result or {}).get("chain") or {}).get("mode") == "plan-free"
+    building = (_is_build_command(command) and not plan_free) or command in ("/diagnose-loop", "/code-reviewer")
+    try:
+        from task_context import sync_context
+
+        action = sync_context(workspace, needed=building)
+        if action:
+            maintenance.append(action)
+    except Exception as exc:
+        _degraded_note("session_lifecycle.session_start.context", exc)
+
+    planning = _command_bootstraps_plan(command) or command in ("/revise-plan", "/ultraplan-loop")
+    if planning and not plan_free and not bootstrap:
+        try:
+            from plan_paths import product_map_file
+            from ultraplan_harness import update_ultraplan_status
+
+            if product_map_file(workspace).exists():
+                update_ultraplan_status(workspace)
+        except Exception as exc:
+            _degraded_note("session_lifecycle.session_start.ultraplan", exc)
+
+    hits = [] if skip_recall else run_recall(workspace, query=text)
+    # Picks derived from a previous request must never leak into an unrelated command.
+    # Compute from live inputs. The routers' --write reports are explicit diagnostics.
+    auto_names = [name for name, _ in run_router(workspace, extra=text, write=False)]
+    auto_agent_names = [name for name, _ in run_agent_router(workspace, extra=text, write=False)]
+    auto_domain_names = [name for name, _ in run_domain_router(workspace, extra=text, write=False)]
+    auto_agents = []
+    if auto_domain_names or auto_agent_names:
+        auto_agents = run_role_router(workspace, command=command or "", text=text, domain_skills=auto_domain_names, write=False)
+
+    try:
+        from skill_triggers import match_workspace as match_library
+
+        library_names = match_library(workspace, extra=text)
+    except Exception as exc:
+        _degraded_note("session_lifecycle.session_start.library", exc)
+        library_names = []
+
+    state = _collect_state(workspace)
+    maintenance.extend(_auto_maintenance(workspace, state, changed=changed))
     manifest_path = workspace / MANIFEST
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(
-        render_manifest(
-            workspace,
-            command=command,
-            tool=tool,
-            hits=len(hits),
-            auto_skills=auto_names,
-            auto_agent_skills=auto_agent_names,
-            auto_domain_skills=auto_domain_names,
-            auto_agents=auto_agents,
-            update_status=update_status,
-            state=state,
-            recall=hits,
-            library_skills=library_names,
-            chain=chain_result,
-        ),
-        encoding="utf-8",
+    manifest_text = render_manifest(
+        workspace, command=command, tool=tool, hits=len(hits), auto_skills=auto_names,
+        auto_agent_skills=auto_agent_names, auto_domain_skills=auto_domain_names,
+        auto_agents=auto_agents, update_status=update_status, state=state, recall=hits,
+        library_skills=library_names, chain=chain_result, bootstrap=bootstrap, storage=storage,
     )
+    if not manifest_path.is_file() or manifest_path.read_text(encoding="utf-8", errors="replace") != manifest_text:
+        manifest_path.write_text(manifest_text, encoding="utf-8")
 
     meta = read_meta(workspace)
+    if "record_shape" in prev_meta:
+        meta["record_shape"] = prev_meta["record_shape"]
+    if BASELINE in prev_meta:
+        meta[BASELINE] = prev_meta[BASELINE]
     for dead in RETIRED_META_KEYS:
         meta.pop(dead, None)
     meta.update(
@@ -1127,31 +1033,26 @@ def session_start(
     if chain_result is not None and chain_result.get("chain"):
         _store_chain(meta, chain_result["chain"])
     write_meta(workspace, meta)
+    if "record_shape" in meta:
+        from records import retire_shape_marker
 
-    try:
-        import re as _re
+        retire_shape_marker(workspace, meta["record_shape"])
 
-        import trace_log
-
-        manifest_text = manifest_path.read_text(encoding="utf-8")
-        found = dict(_re.findall(r"^(PHASE|BUILD PHASE|CHAIN|STAGE): (\S+)", manifest_text, _re.M))
-        trace_log.span(workspace, "loop.session.start", {
-            "gen_ai.operation.name": "invoke_agent",
-            "loop.command": command, "loop.tool": tool,
-            "loop.plan_phase": found.get("PHASE"), "loop.build_phase": found.get("BUILD PHASE"),
-            "loop.chain": found.get("CHAIN"), "loop.stage": found.get("STAGE"),
-            "loop.library_skills": ",".join(name for name, _ in library_names) or None,
-        })
-    except Exception as _degraded_exc:  # noqa: BLE001 - tracing never blocks a session
-        _degraded_note("session_lifecycle.session_start.trace", _degraded_exc)
-
+    found = dict(re.findall(r"^(PHASE|BUILD PHASE|CHAIN|STAGE): (\S+)", manifest_text, re.M))
+    attributes = {
+        "gen_ai.operation.name": "invoke_agent", "loop.command": command, "loop.tool": tool,
+        "loop.plan_phase": found.get("PHASE"), "loop.build_phase": found.get("BUILD PHASE"),
+        "loop.chain": found.get("CHAIN"), "loop.stage": found.get("STAGE"),
+        "loop.library_skills": ",".join(name for name, _ in library_names),
+    }
     try:
         from event_store import append as append_event
 
         append_event(
             workspace, "session.started",
             {"command": command, "tool": tool, "auto_agents": auto_agents,
-             "auto_domain_skills": auto_domain_names},
+             "auto_domain_skills": auto_domain_names,
+             "trace": {"id": meta["started_at"], "attributes": {k: v for k, v in attributes.items() if v}}},
             idempotency_key=f"{meta['started_at']}:start",
         )
     except Exception as exc:  # lifecycle remains usable; doctor can report store damage
@@ -1224,18 +1125,14 @@ def session_end(
     stage: bool = False,
 ) -> dict:
     command = normalize_command(command)
+    seconds = None
+    started = read_meta(workspace).get("started_at")
     try:
-        import trace_log
-
-        started = read_meta(workspace).get("started_at")
-        seconds = None
         if started:
             seconds = round((datetime.now(timezone.utc) - datetime.fromisoformat(started)).total_seconds(), 1)
-        trace_log.span(workspace, "loop.session.end", {"loop.command": command, "loop.duration_s": seconds})
     except Exception as _degraded_exc:  # noqa: BLE001 - tracing never blocks a closeout
         _degraded_note("session_lifecycle.session_end.trace", _degraded_exc)
     closeout = _chain_closeout(workspace)
-    ensure_memory_layout(workspace)
     report = propose_updates(workspace)
     review_line = _review_line(report)
 
@@ -1243,6 +1140,9 @@ def session_end(
     # agent-authored skill writes go through the approval queue, so a
     # closeout no longer leaves work for the user to remember to do.
     actions = apply_report(workspace, report, stage_only=stage)
+    storage = storage_check(workspace)
+    if storage:
+        actions.insert(0, storage)
     if closeout:
         # First, so the ended event's actions[:8] cap can never be what drops it.
         actions.insert(0, closeout["line"])
@@ -1315,9 +1215,11 @@ def session_end(
         try:
             from feature_converge import converge
 
-            report_path, _ = converge(workspace)
+            report_path, findings = converge(workspace)
             if report_path:
                 converge_note = str(report_path.relative_to(workspace))
+            elif findings and read_active_feature(workspace):
+                converge_note = " ".join(findings[:2])[:320]
         except Exception as exc:
             converge_note = f"feature converge skipped: {exc}"
     if converge_note:
@@ -1336,8 +1238,7 @@ def session_end(
             import graph_index
 
             graph = graph_index.build(workspace)
-            if graph["nodes"]:
-                graph_index.write(workspace, graph)
+            if graph["nodes"] or graph_index.history_path(workspace).exists():
                 closed = graph_index.record_history(workspace, graph)
                 graph_index.prune_history(workspace)
                 withdrawn = sum(1 for e in closed["edges"].values() if e.get("closed_at") == _today())
@@ -1376,8 +1277,7 @@ def session_end(
     # manifest renders them inline.
     body = summary.strip() or handoff_excerpt or review_line
 
-    # ended_at is written before the event, so a store error can never leave the Stop
-    # hook holding a session that already closed.
+    # Always persist ended_at, even when the event store cannot return a lookup ID.
     meta = read_meta(workspace)
     meta["ended_at"] = _now()
     meta["last_summary"] = body[:500]
@@ -1390,25 +1290,29 @@ def session_end(
     stored = meta.get("chain")
     if closeout and closeout["complete"] and isinstance(stored, dict) and stored.get("id") == closeout["payload"]["id"]:
         meta["last_chain"] = meta.pop("chain")
-    write_meta(workspace, meta)
-
+    meta.pop("last_session_id", None)
     try:
         from event_store import append as append_event
 
         ended = {"command": command or "session-end", "summary": body[:1500], "review": review_line,
-                 "actions": list(actions[:8]), "pending_writes": pending}
+                 "actions": list(actions[:8]), "pending_writes": pending,
+                 "trace": {"id": started or meta["ended_at"],
+                           "attributes": {"loop.command": command, "loop.duration_s": seconds}}}
         if closeout:
             ended["chain"] = closeout["payload"]
         # A retry of the same closeout dedupes; a second, different closeout in one session is kept.
         digest = hashlib.sha256(body[:1500].encode("utf-8")).hexdigest()[:12]
-        append_event(
+        event = append_event(
             workspace, "session.ended",
             ended,
             idempotency_key=f"{meta.get('started_at') or meta['ended_at']}:end:{digest}",
         )
+        meta["last_session_id"] = event["id"]
     except Exception as exc:  # noqa: BLE001 - the session still closes; the lost record is reported
         _degraded_note("session_lifecycle.session_end", exc)
         actions.append(f"event store skipped: {exc}")
+    finally:
+        write_meta(workspace, meta)
 
     return {
         "pending": pending,

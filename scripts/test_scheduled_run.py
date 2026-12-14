@@ -242,6 +242,36 @@ class _Repo(unittest.TestCase):
 
 
 class ARun(_Repo):
+    def test_success_releases_only_the_previous_clean_checkout_and_keeps_evidence(self):
+        self.assertEqual(self.run_job(), sr.DONE)
+        first = self.run_dir() / "wt"
+        self.assertTrue(first.exists())
+        self.assertEqual(self.run_job(1), sr.DONE)
+        self.assertFalse(first.exists())
+        self.assertTrue((self.run_dir(1) / "wt/.git").exists())
+        self.assertTrue(self.report())
+        self.assertTrue(git(self.ws, "rev-parse", self.branch()))
+        self.assertFalse(self.record()["worktree"])
+        self.assertTrue((self.ws / self.record()["state_archive"]).is_file())
+
+    def test_superseded_checkout_keeps_staged_edits_even_when_disk_matches_head(self):
+        self.assertEqual(self.run_job(), sr.DONE)
+        wt = self.run_dir() / "wt"
+        path = wt / "README.md"
+        original = path.read_bytes()
+        path.write_bytes(b"staged only")
+        git(wt, "add", "README.md")
+        path.write_bytes(original)
+        self.assertEqual(self.run_job(1), sr.DONE)
+        self.assertEqual(git(wt, "show", ":README.md"), "staged only")
+
+    def test_superseded_checkout_keeps_ignored_notes(self):
+        self.assertEqual(self.run_job(), sr.DONE)
+        keep = self.run_dir() / "wt/.loop/private.md"
+        keep.write_bytes(b"local annotations")
+        self.assertEqual(self.run_job(1), sr.DONE)
+        self.assertEqual(keep.read_bytes(), b"local annotations")
+
     def test_prompt_environment_marker_and_records(self) -> None:
         self.assertEqual(self.run_job(), sr.DONE)
         [session] = self.sessions()

@@ -398,6 +398,59 @@ GENERATOR_VERSION = 2
 SOURCES = ("TASKS.yml", "GATES.yml", "DOUBTS.md", "DECISIONS.md")
 
 
+def generated_context(workspace: Path) -> bool:
+    """Check the output itself even when its inputs have since changed."""
+    from hashlib import sha256
+    import freshness
+
+    path = build_context_file(workspace)
+    from workspace_gc import local_path
+
+    if not path.is_file() or not local_path(workspace, path):
+        return False
+    stamp = freshness.read_stamp(path)
+    if not isinstance(stamp, dict) or stamp.get("generator") != "build-context":
+        return False
+    body = freshness.body_of(path.read_text(encoding="utf-8", errors="replace"))
+    return body.startswith("# Build Context\n") and stamp.get("body_sha256") == sha256(body.encode()).hexdigest()
+
+
+def routing_text(workspace: Path) -> str:
+    """Use only the current task. Legacy workspaces may have just an exported slice."""
+    if (workspace / "TASKS.yml").is_file():
+        task = active_task(parse_tasks(workspace))
+        return _task_yaml(task) if task else ""
+    path = build_context_file(workspace)
+    if path.is_file():
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if text.startswith("# Build Context\n"):
+            return text.split("## Constraints", 1)[0][:6000]
+    return ""
+
+
+def sync_context(workspace: Path, *, needed: bool) -> str:
+    """Refresh only the slice that will actually be read. Leave personal edits alone."""
+    import freshness
+
+    path = build_context_file(workspace)
+    from workspace_gc import local_path
+
+    if not local_path(workspace, path):
+        return ""
+    if path.exists() and not generated_context(workspace):
+        return "kept unrecognized or edited plan/BUILD_CONTEXT.md; use the source files"
+    if not needed or not (workspace / "TASKS.yml").is_file():
+        if path.is_file():
+            path.unlink()
+            return "retired unused plan/BUILD_CONTEXT.md"
+        return ""
+    if path.exists() and freshness.check(path, workspace=workspace, version=GENERATOR_VERSION)["fresh"]:
+        if freshness.body_of(path.read_text(encoding="utf-8")) == render(workspace):
+            return ""
+    write_context(workspace)
+    return "build context refreshed for the active task"
+
+
 def write_context(workspace: Path) -> Path | None:
     """Write plan/BUILD_CONTEXT.md. Returns None when there is no TASKS.yml to slice."""
     if not (workspace / "TASKS.yml").is_file():

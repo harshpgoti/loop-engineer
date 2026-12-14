@@ -14,16 +14,20 @@ A thin router. `scripts/build_phase.py` computes the phase from `TASKS.yml`,
 writes a `BUILD PHASE:` line into the manifest. Load that one phase file, finish it,
 recompute, continue.
 
+Keep builds, test output and review notes out of `.loop/`. Use the temporary
+`LOOP_SCRATCH` provided by `loop test` or `loop scratch -- <command>`. Report
+findings inline and amend existing records. Never create ad hoc worktrees there.
+
 ## Required Reads
 
 1. `AGENTS.md`
 2. `plan/SESSION_MANIFEST.md` - `BUILD PHASE:`, verification state, `## Auto-selected`
    (frontend work also reads `plan/AUTO_SKILLS.md`)
-3. `plan/BUILD_CONTEXT.md` - the active task, its gate and its blocking doubts. It
-   replaces reading `TASKS.yml`, `GATES.yml` and `DOUBTS.md` whole; those stay the
-   place to write
+3. Read the active task, its gate and blocking doubts from `plan/BUILD_CONTEXT.md`
+   when the manifest lists it. Otherwise use `TASKS.yml`, `GATES.yml` and `DOUBTS.md`
+   throughout the build phases. Always write changes to those source files.
 4. `memories/MEMORY.md`, `plan/main_plan.md`, `HANDOFF.md`
-5. The active feature's `spec.md`, `feature-plan.md`, `tasks.md` when
+5. The active feature's Spec section, the Plan section, the Tasks section when
    `.loop/active-feature.json` exists
 6. The phase file for the current `BUILD PHASE:`; `skills/scope/SKILL.md` when
    `plan/products/` exists

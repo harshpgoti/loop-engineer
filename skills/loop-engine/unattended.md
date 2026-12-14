@@ -23,6 +23,9 @@ Chat phrases such as "run overnight" never do, and
 nothing a run writes switches the mode off. The job budget is one total across every relaunch.
 When the run ends, the runner removes the mode from the kept worktree's marker.
 
+Use the runner's temporary `LOOP_SCRATCH` for disposable output. It expires
+after each session. Never create additional checkouts or build folders in `.loop/`.
+
 The run works in its own git worktree, `.loop/runs/<job>/<slot>/wt` under the main workspace,
 on the branch `loop/auto/<job>/<slot>`, cut from the job's `branch_from` (default `HEAD`).
 `LOOP_WORKSPACE` names the worktree and `LOOP_RUN_HOME` the main workspace, so

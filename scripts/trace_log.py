@@ -68,18 +68,33 @@ def span(workspace: Path, name: str, attributes: dict | None = None) -> None:
 
 
 def read(workspace: Path, name: str | None = None) -> list[dict]:
+    """Read legacy/tool spans and project lifecycle spans from their existing events."""
+    from event_store import read as events
+
+    rows = []
+    if name in (None, "loop.session.start", "loop.session.end"):
+        for event in events(workspace):
+            payload = event.get("payload")
+            trace = payload.get("trace") if isinstance(payload, dict) else None
+            if (not isinstance(trace, dict) or not isinstance(trace.get("attributes"), dict)
+                    or not isinstance(trace.get("id"), str) or not isinstance(event.get("id"), str)
+                    or not isinstance(event.get("recorded_at"), str)):
+                continue
+            span_name = {"session.started": "loop.session.start", "session.ended": "loop.session.end"}.get(event.get("type"))
+            if span_name and (name is None or name == span_name):
+                rows.append({"name": span_name, "span_id": event["id"][:16], "time": event["recorded_at"],
+                             "trace_id": trace["id"], "attributes": trace["attributes"]})
     path = workspace / TRACE
     if not path.is_file():
-        return []
-    rows = []
+        return rows
     for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
         try:
             row = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if name is None or row.get("name") == name:
+        if isinstance(row, dict) and (name is None or row.get("name") == name):
             rows.append(row)
-    return rows
+    return sorted(rows, key=lambda row: row.get("time", ""))[-MAX_SPANS:]
 
 
 def summary(workspace: Path, trace_id: str | None = None) -> dict:

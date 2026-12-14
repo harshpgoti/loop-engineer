@@ -144,7 +144,14 @@ def parse_internal_apis(path: Path, by_id: dict, by_title: dict) -> list[dict]:
     Also used by `parent_watermark._counterparts`, which had the same substring
     defect one layer up and made the contracts watermark flap.
     """
-    text = _read(path)
+    if path.name == "integrations.md":
+        text = _read(path)
+    else:
+        # Other sections can contain examples with the same heading. Bound the
+        # actual section, so a long overview cannot hide the integration table.
+        from pack_doc import STEP_SECTIONS, read_section
+
+        text = read_section(path.with_suffix(""), *STEP_SECTIONS["integrations"])[:MAX_SOURCE_BYTES]
     if not text.strip():
         return []
 
@@ -179,36 +186,38 @@ def parse_internal_apis(path: Path, by_id: dict, by_title: dict) -> list[dict]:
     return out
 
 
-def _integration_folders(workspace: Path) -> list[Path]:
-    """Every folder that can hold an `integrations.md`.
+def step_sources(steps: Path) -> list[Path]:
+    """Numbered step documents and the integration files in legacy step folders."""
+    return sorted([*steps.glob("[0-9]*-*.md"), *steps.glob("*/integrations.md")], key=lambda p: p.as_posix())
+
+
+def _integration_files(workspace: Path) -> list[Path]:
+    """Every step and scope that can declare integrations.
 
     A sub-product's ultraplan pack lives in its scope folder, not only under
     `plan/steps/`. Scanning the root alone meant a scope that kept its pack where the
     scope model puts it contributed nothing to the ledger - so its declared contracts
     simply were not there to be missing, and `contract-gap` could not fire.
     """
-    folders: list[Path] = []
-    steps = workspace / "plan" / "steps"
-    if steps.is_dir():
-        folders.extend(d for d in steps.iterdir() if d.is_dir())
+    files = step_sources(workspace / "plan" / "steps")
     try:
         from scope_paths import list_scopes
 
         for scope in list_scopes(workspace):
-            folders.append(scope.path)
-            if scope.steps_dir.is_dir():
-                folders.extend(d for d in scope.steps_dir.iterdir() if d.is_dir())
+            files.extend(scope.path / name for name in ("integrations.md", "overview.md")
+                         if (scope.path / name).is_file())
+            files.extend(step_sources(scope.steps_dir))
     except ImportError:  # standalone use without the scope model
         pass
     # Sort on a plain string, not a Path: `Path.__lt__` case-folds on Windows and
     # does not on POSIX, which made the old corpus - and its findings - OS-dependent.
-    return sorted(set(folders), key=lambda d: d.as_posix())
+    return sorted(set(files), key=lambda d: d.as_posix())
 
 
 def _step_integrations(workspace: Path, by_id: dict, by_title: dict) -> list[dict]:
     entries: list[dict] = []
-    for folder in _integration_folders(workspace):
-        entries.extend(parse_internal_apis(folder / "integrations.md", by_id, by_title))
+    for path in _integration_files(workspace):
+        entries.extend(parse_internal_apis(path, by_id, by_title))
     return entries
 
 
@@ -251,10 +260,12 @@ def has_surface(workspace: Path) -> bool:
     """True when this workspace has somewhere to declare an integration at all."""
     if (workspace / LEDGER_FILE).is_file():
         return True
-    steps = workspace / "plan" / "steps"
-    if steps.is_dir() and any((d / "integrations.md").is_file() for d in steps.iterdir() if d.is_dir()):
+    if (workspace / "plan" / "PRODUCT_MAP.md").is_file():
         return True
-    return (workspace / "plan" / "PRODUCT_MAP.md").is_file()
+    from pack_doc import STEP_SECTIONS, has_section
+
+    return any(path.name == "integrations.md" or has_section(path.with_suffix(""), *STEP_SECTIONS["integrations"])
+               for path in _integration_files(workspace))
 
 
 def ledger(workspace: Path, rows: list[dict]) -> dict[str, dict]:

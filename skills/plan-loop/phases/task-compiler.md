@@ -10,7 +10,7 @@ Turn strategy into small, gated engineering tasks.
 
 - `plan/main_plan.md`
 - active `plan/step_*.md`
-- active feature `spec.md`, `feature-plan.md`, `tasks.md` (`.loop/active-feature.json`)
+- active feature’s Spec section, the Plan section, the Tasks section (`.loop/active-feature.json`)
 - `DECISIONS.md`
 - `GATES.yml`
 - `TASKS.yml`
@@ -82,7 +82,7 @@ deprecated per `skills/api-design/SKILL.md` instead.
 - **No placeholders.** No `TBD` or empty acceptance line survives into `TASKS.yml`: resolve
   it from the plan, ask it per `docs/shared/choice-gate.md`, or record a blocking doubt
   (`loop doubts add`) and compile that task once it is answered.
-- Write human-readable tasks to active feature `tasks.md` using `[P]` for parallel-safe items and `files:` paths.
+- Write human-readable tasks to the active feature’s Tasks section using `[P]` for parallel-safe items and `files:` paths.
 - Sync the same task ids into `TASKS.yml` - do not maintain two conflicting lists.
 
 ## Output Files
@@ -90,10 +90,10 @@ deprecated per `skills/api-design/SKILL.md` instead.
 Update or create (touch-only):
 
 - `TASKS.yml`
-- active feature `tasks.md` (when `.loop/active-feature.json` exists)
+- active feature’s Tasks section (when `.loop/active-feature.json` exists)
 - `GATES.yml` (changed gates only)
 - `docs/ACCEPTANCE_CRITERIA.md` and `docs/TEST_PLAN.md` - only when
-  acceptance/tests changed this run (generated views of `tasks.md`/`TASKS.yml`,
+  acceptance/tests changed this run (generated views of the Tasks section/`TASKS.yml`,
   never a second hand-maintained copy)
 - `HANDOFF.md` (3-5 line pointer)
 

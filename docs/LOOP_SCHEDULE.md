@@ -204,6 +204,12 @@ What a run may do: `skills/loop-engine/unattended.md`.
 
 - Exit codes: 0 done, 1 not yet (budget or deadline), 2 parked or blocked, 3 refused.
 - Each run writes `.loop/runs/<job>/<slot>/REPORT.md`, whose first line is `STOP: <reason>`.
+  A successful run keeps its checkout and can release the previous successful
+  checkout for that job. Loop checks the Git registration, branch, run marker,
+  recorded fingerprint, index, tracked changes and all untracked files including
+  ignored files. It backs up recognized local state to a verified ZIP and asks
+  Git to remove the checkout without force. Branches and reports remain.
+  Unfinished, changed, locked and pre-upgrade checkouts stay in place.
   `loop runs` lists them, including lost runs (started, never reported) and refused ones.
 - `REPORT.md` names the notes copied out of the worktree (`decisions.tsv`, `RESUME.md`,
   `STATUS.md`).

@@ -35,11 +35,6 @@ STARTER_FILES = [
     "CURRENT_STATE.md",
     "DECISIONS.md",
     "EVIDENCE_LOG.md",
-    "plan/README.md",
-    ".ai/SESSION_LOG.md",
-    "docs/ACCEPTANCE_CRITERIA.md",
-    "docs/TEST_PLAN.md",
-    "docs/interview_script.md",
 ]
 
 
@@ -193,7 +188,7 @@ def main() -> int:
     workspace.mkdir(parents=True, exist_ok=True)
     register_workspace(args.name, workspace, memory_mode)
 
-    memory_actions = ensure_memory_layout(workspace)
+    memory_actions = ensure_memory_layout(workspace, minimal=not args.source)
 
     created: list[str] = []
     skipped: list[str] = []

@@ -9,7 +9,7 @@ from pathlib import Path
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from plan_extract import extract_modules
-from plan_paths import SCALE_PLATFORM, product_map_file, scale_file
+from plan_paths import SCALE_PLATFORM, product_map_file, recorded_scale, scale_file
 from plan_scale import infer_scale, render_scale_report
 from ultraplan_harness import decompose_from_list, decompose_from_map, find_next_incomplete, update_ultraplan_status
 from workspace_utils import resolve_workspace
@@ -17,6 +17,8 @@ from workspace_utils import resolve_workspace
 
 def write_idea(workspace: Path, text: str) -> Path:
     path = workspace / "plan" / "IDEA.md"
+    if path.is_file() and path.read_text(encoding="utf-8").split("\n", 4)[-1].strip() == text.strip():
+        return path
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         "\n".join(
@@ -53,7 +55,7 @@ def render_bootstrap(
         "",
         "## Idea",
         "",
-        idea.strip()[:2000],
+        "See `plan/IDEA.md` for the original request.",
         "",
         f"## Scale: `{scale}`",
         "",
@@ -64,12 +66,11 @@ def render_bootstrap(
     lines.append("- Wrote `plan/PLAN_SCALE.md`")
     lines.append("- Wrote `plan/IDEA.md`")
     if scale == SCALE_PLATFORM:
-        if modules:
-            lines.append(f"- Extracted {len(modules)} module(s) from idea text")
-            lines.append("- Wrote `plan/PRODUCT_MAP.md` + step stubs + canonical owner folders")
+        if product_map_file(workspace).exists():
+            lines.append("- Read `plan/PRODUCT_MAP.md` for module ownership.")
+            lines.append("- Refreshed `plan/ULTRAPLAN_STATUS.md`")
         else:
             lines.append("- Platform scale but modules not extracted - agent must propose `PRODUCT_MAP.md` rows")
-        lines.append("- Refreshed `plan/ULTRAPLAN_STATUS.md`")
     else:
         lines.append("- Convenient scale - use standard step plan + feature spec (no ultraplan folders yet)")
 
@@ -121,38 +122,45 @@ def render_bootstrap(
     return "\n".join(lines)
 
 
-def bootstrap_plan(workspace: Path, idea: str) -> dict:
+def bootstrap_plan(workspace: Path, idea: str, *, report: bool = True) -> dict:
     idea = idea.strip()
     if not idea:
         raise SystemExit("idea text required")
 
+    # Before the first planning interview finishes, further requests are common.
+    # Never replace an existing idea or manual scale choice with a follow-up.
+    if not report and (workspace / "plan/IDEA.md").exists():
+        return {}
     write_idea(workspace, idea)
-    scale_result = infer_scale(workspace, extra=idea)
-    scale = scale_result["scale"]
-
     scale_path = scale_file(workspace)
-    scale_path.parent.mkdir(parents=True, exist_ok=True)
-    scale_path.write_text(render_scale_report(workspace, scale_result), encoding="utf-8")
+    if not report and scale_path.exists():
+        scale = recorded_scale(workspace) or infer_scale(workspace, extra=idea)["scale"]
+    else:
+        scale_result = infer_scale(workspace, extra=idea)
+        scale = scale_result["scale"]
+        scale_text = render_scale_report(workspace, scale_result)
+        if not scale_path.exists() or scale_path.read_text(encoding="utf-8") != scale_text:
+            scale_path.write_text(scale_text, encoding="utf-8")
 
     modules = extract_modules(idea) if scale == SCALE_PLATFORM else []
     decomposed: list[dict] | None = None
 
-    if scale == SCALE_PLATFORM and len(modules) >= 2:
-        titles = [m[0] for m in modules]
-        types = [m[1] for m in modules]
-        decomposed = decompose_from_list(workspace, titles, types)
-    elif scale == SCALE_PLATFORM and product_map_file(workspace).exists():
+    if scale == SCALE_PLATFORM and product_map_file(workspace).exists():
         try:
             decomposed = decompose_from_map(workspace)
         except SystemExit:
             decomposed = None
-
-    update_ultraplan_status(workspace)
+    elif scale == SCALE_PLATFORM and len(modules) >= 2:
+        titles = [m[0] for m in modules]
+        types = [m[1] for m in modules]
+        decomposed = decompose_from_list(workspace, titles, types)
+    if scale == SCALE_PLATFORM and not decomposed and product_map_file(workspace).exists():
+        update_ultraplan_status(workspace)
     next_step = find_next_incomplete(workspace) if scale == SCALE_PLATFORM else None
 
     bootstrap_path = workspace / "plan" / "PLAN_BOOTSTRAP.md"
-    bootstrap_path.write_text(
-        render_bootstrap(
+    if report:
+        body = render_bootstrap(
             workspace,
             idea=idea,
             scale=scale,
@@ -160,16 +168,16 @@ def bootstrap_plan(workspace: Path, idea: str) -> dict:
             modules=modules,
             decomposed=decomposed,
             next_step=next_step,
-        ),
-        encoding="utf-8",
-    )
+        )
+        if not bootstrap_path.exists() or bootstrap_path.read_text(encoding="utf-8") != body:
+            bootstrap_path.write_text(body, encoding="utf-8")
 
     return {
         "scale": scale,
         "modules": len(modules),
         "decomposed": len(decomposed or []),
         "next": next_step,
-        "bootstrap": str(bootstrap_path),
+        "bootstrap": str(bootstrap_path) if report else None,
     }
 
 

@@ -31,16 +31,51 @@ Produces:
 | `plan/SESSION_MANIFEST.md` | **Read first** - core reads + on-demand triggers, `## Recall`, `## Auto-selected`, `## Last session` |
 | `.loop/session.json` | Session metadata (fingerprints, last summary/review) |
 
-Auto-selected skills are named inline in the manifest's `## Auto-selected` block.
-Session start no longer writes the four `plan/AUTO_*.md` files - the manifest
-already listed every selected skill by name, so they cost four files and ~4.7KB of
-duplicate context per session for the matched signal words alone. `loop auto-skills
---write` (and the agent/domain equivalents) still writes one on request, and a
-stale one with no current signals is swept at the next start.
+The manifest names the skills and phase for this request. When a chain is active,
+its stage names the skills. A build with tasks also gets `plan/BUILD_CONTEXT.md`
+with the active task, its gate and blocking questions. An edited copy stays in place.
+Read the source records when the manifest directs you there. Unchanged views
+keep their modification times.
+
+Automatic recall links up to three past sessions matching the request, or the
+active plan when no request text is supplied. The latest summary appears once.
 
 The session history is the closeout events in `.loop/events.jsonl`, plus rows
 exported from a retired `state.db` to `.loop/sessions-legacy.jsonl` - no session
 files beyond the manifest, and no database. Search it with `loop session -q <words>`.
+
+## Cleanup and recovery
+
+Each skill starts with the same cleanup, including on an upgrade or a repeat
+invocation. A routine session needs just `session.json` and `events.jsonl` under
+`.loop/`. Tool traces, verification, pending approvals and graph history appear
+as needed. A full graph snapshot is available through `loop graph build`.
+
+At first start Loop remembers existing unmanaged names without scanning their
+contents. It checks the top level of `.loop/` and, for nested workspaces, a
+parallel project-root `.loop/`. New unmanaged entries fail `loop check` and
+`loop verify done`, even after restarting. Inspect ownership before moving
+anything. Supported hooks also block common writes before they happen.
+Use `loop scratch -- <command>` for temporary output. Tests and unattended
+sessions already receive a disposable `LOOP_SCRATCH` directory.
+
+- Loop removes unused starter files only when their contents match a known template.
+  It keeps filled-in reports, profiles and project notes. It removes an unneeded
+  build slice only when the generated body still matches its recorded digest.
+- Older session summaries, router reports and generated caches have no reliable
+  edit history. Loop checks the exact path and generator markers, saves the originals
+  under `.loop/backups/retired/` and verifies the ZIP before retiring them.
+  Explicit router reports such as `loop auto-skills --write` remain available
+  for the current task.
+- A saved scale takes precedence during automatic planning. Before replacing
+  an annotated or older platform status report, Loop verifies a recovery ZIP.
+- New root steps use a single document under `plan/steps/`. Eligible legacy
+  packs are combined by section. Their originals go into a verified ZIP under
+  `.loop/backups/packs/`. Active feature folders, mixed folders and conflicting
+  targets remain in place.
+- To recover an older version, open the ZIP in a separate directory and compare
+  the workspace-relative paths. Backups are subject to the workspace retention
+  budget. Identical historical memory backups keep the latest copy.
 
 ## Session end
 
@@ -110,7 +145,7 @@ Adjust paths if `loop` is not on PATH (use full path to `~/.loop-engineer/bin/lo
 After `session-start`, read files in order from `plan/SESSION_MANIFEST.md`:
 
 ```text
-SESSION_MANIFEST (core 7) → SOUL → USER → MEMORY → CONTEXT → main_plan → HANDOFF
+SESSION_MANIFEST → optional SOUL and USER → MEMORY → optional CONTEXT → main_plan and HANDOFF when present
 ```
 
 On demand per the manifest's triggers: DOUBTS, TASKS/GATES or BUILD_CONTEXT,

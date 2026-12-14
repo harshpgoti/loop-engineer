@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -378,12 +379,20 @@ def run_tests(workspace: Path, *, task: str | None = None, coverage: bool = Fals
     root = code_root(workspace)
     task = task or _active_task_id(workspace)
     started = time.monotonic()
+    from runtime_storage import scratch_env
+
+    code, output = 1, ""
     try:
-        proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True,
-                              timeout=timeout, encoding="utf-8", errors="replace")
-        code, output = proc.returncode, (proc.stdout or "") + (proc.stderr or "")
-    except subprocess.TimeoutExpired as exc:
-        code, output = 124, f"timeout after {timeout}s\n{exc.stdout or ''}"
+        with scratch_env(workspace) as scratch:
+            try:
+                proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True,
+                                      timeout=timeout, encoding="utf-8", errors="replace", env={**os.environ, **scratch})
+                code, output = proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+            except subprocess.TimeoutExpired as exc:
+                code, output = 124, f"timeout after {timeout}s\n{exc.stdout or ''}"
+    except OSError as exc:
+        code = code or 1
+        output += f"\nTest execution or scratch directory failed: {exc}\n"
     if echo:
         sys.stdout.write(output)
     return record(workspace, kind="test", command=command, exit_code=code,
@@ -474,6 +483,11 @@ def mark_done(workspace: Path, task_id: str, *, waiver: str = "", override_red: 
     A waiver is refused while the newest run for this source failed, unless
     override_red gives the user's reason to accept the red run; the ledger keeps both.
     """
+    from runtime_storage import storage_check
+
+    storage = storage_check(workspace)
+    if storage:
+        raise VerificationError(storage)
     state = status(workspace, task=task_id)
     if not state["verified"] and not waiver.strip():
         raise VerificationError(

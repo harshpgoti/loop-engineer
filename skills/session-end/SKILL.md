@@ -64,7 +64,7 @@ loop session-end --stage
 2. Curates memory (dedupe, trim, closeout proposals)
 3. Mines the session transcript for corrections, repeated mistakes, and injection attempts (`skills/conversation-analyzer/SKILL.md`), promoting eligible observations to staged records (`skills/learn-curator/SKILL.md`) when `.loop/learning/` has candidates
 4. Records the memory-review line (usage vs limits) in the `session.ended` event + session metadata - no review file
-5. **Writes** `memories/MEMORY.md` for this workspace - no approval step
+5. Backs up and writes the workspace memory only when its content changes.
 6. Runs `feature converge` for mutating planning/development commands when an active feature exists
 7. Rebuilds the reference graph only when the session changed source files (fingerprint-gated)
 8. Records the closeout summary in a `session.ended` event (`.loop/events.jsonl`, searchable with `loop session -q`) + session metadata - the next manifest renders it as `## Last session`

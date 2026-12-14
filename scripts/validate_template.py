@@ -157,6 +157,7 @@ REQUIRED_PATHS = [
     "scripts/import_scanner.py",
     "scripts/frontend_skill_router.py",
     "scripts/session_lifecycle.py",
+    "scripts/runtime_storage.py",
     "scripts/feature_paths.py",
     "scripts/new_feature.py",
     "scripts/feature_converge.py",
@@ -250,13 +251,12 @@ SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".tmp"}
 FEATURE_WIRING = [
     ("AGENTS.md", "/feature-new"),
     ("AGENTS.md", "/feature-converge"),
-    ("skills/plan-loop/SKILL.md", "PLAN_BOOTSTRAP"),
+    ("skills/plan-loop/SKILL.md", "## Plan bootstrap"),
     # The old form asserted the usage line of `commands/plan-loop.md`, which no longer
     # exists. What the assertion was protecting - that the user's idea is the input the
     # command carries into the session - is now expressed by the session-start call.
     ("skills/plan-loop/SKILL.md", '--text "<user product idea>"'),
-    ("skills/loop-engine/SKILL.md", "PLAN_BOOTSTRAP"),
-    ("skills/plan-loop/SKILL.md", "PLAN_BOOTSTRAP"),
+    ("skills/loop-engine/SKILL.md", "## Plan bootstrap"),
     ("skills/plan-loop/SKILL.md", "loop feature new"),
     ("skills/plan-loop/SKILL.md", "loop session-end"),
     ("skills/develop-product/SKILL.md", "feature converge"),
@@ -268,7 +268,7 @@ FEATURE_WIRING = [
     ("skills/loop-engine/SKILL.md", "skills/develop-product/SKILL.md"),
     ("skills/loop-engine/SKILL.md", "feature-converge"),
     ("skills/loop-engine/SKILL.md", "session-start"),
-    ("skills/plan-loop/phases/task-compiler.md", "tasks.md"),
+    ("skills/plan-loop/phases/task-compiler.md", "Tasks section"),
     ("skills/develop-product/SKILL.md", "feature-converge"),
     ("skills/plan-loop/SKILL.md", "spec-clarify"),
     ("AGENTS.md", "docs/CONTINUATION.md"),
@@ -289,7 +289,7 @@ MAIN_LOOP_COMMANDS = ["skills/plan-loop/SKILL.md", "skills/develop-product/SKILL
 
 MAIN_LOOP_FEATURES = [
     "session-start",
-    "PLAN_BOOTSTRAP",
+    "## Plan bootstrap",
     "ultraplan",
     "session-end",
     "SESSION_MANIFEST",

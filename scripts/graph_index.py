@@ -108,6 +108,8 @@ def record_history(workspace: Path, graph: dict, *, today: str | None = None) ->
         entry["closed_as"] = RETRACTED
 
     history["edges"] = log
+    if not log or history == read_history(workspace):
+        return history
     history_path(workspace).parent.mkdir(parents=True, exist_ok=True)
     history_path(workspace).write_text(json.dumps(history, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return history
@@ -355,20 +357,20 @@ def _from_architecture(workspace: Path, nodes: dict, edges: list) -> None:
     folders: list[Path] = []
     root_steps = workspace / "plan" / "steps"
     if root_steps.is_dir():
-        folders.extend(d for d in root_steps.iterdir() if d.is_dir())
+        folders.extend(d for d in root_steps.iterdir() if d.is_dir() or d.suffix == ".md")
     try:
         from scope_paths import list_scopes
 
         for scope in list_scopes(workspace):
             folders.append(scope.path)
             if scope.steps_dir.is_dir():
-                folders.extend(d for d in scope.steps_dir.iterdir() if d.is_dir())
+                folders.extend(d for d in scope.steps_dir.iterdir() if d.is_dir() or d.suffix == ".md")
     except ImportError:
         pass
 
     for folder in sorted(set(folders), key=lambda d: d.as_posix()):
-        for doc in ("architecture.md", "overview.md"):
-            for node_id, body in _sections(_read(folder / doc, 60_000)):
+        for doc in ([folder] if folder.is_file() else [folder / "architecture.md", folder / "overview.md"]):
+            for node_id, body in _sections(_read(doc, 60_000)):
                 if kind_of(node_id) != DECISION or node_id in nodes:
                     continue
                 nodes[node_id] = {
@@ -376,7 +378,7 @@ def _from_architecture(workspace: Path, nodes: dict, edges: list) -> None:
                     "label": (body.splitlines()[0] if body else "").strip(),
                     "status": "recorded",
                     "done": True,
-                    "source": (folder / doc).relative_to(workspace).as_posix(),
+                    "source": doc.relative_to(workspace).as_posix(),
                 }
                 for ref in _refs(body, exclude=node_id):
                     if kind_of(ref) == EVIDENCE:
@@ -512,7 +514,7 @@ def _related_ids(workspace: Path) -> set[str]:
     try:
         from workspace_tree import refresh
 
-        tree = refresh(workspace)
+        tree = refresh(workspace, persist=False)
     except Exception:
         tree = {}
 

@@ -395,7 +395,7 @@ def append_markdown_entries(base: str, entries: list[str]) -> str:
 
 
 def propose_updates(workspace: Path) -> dict:
-    ensure_memory_layout(workspace)
+    ensure_memory_layout(workspace, minimal=True)
     mem_path = memory_file(workspace)
     user_path = user_file(workspace)
     mem_text = mem_path.read_text(encoding="utf-8") if mem_path.exists() else ""
@@ -544,6 +544,7 @@ def apply_report(workspace: Path, report: dict, stage_only: bool = False) -> lis
         return actions
 
     mem_path.parent.mkdir(parents=True, exist_ok=True)
+    mem_rel = mem_path.relative_to(workspace).as_posix()
     memory_output = report["memory_output"]
     closeout = [e for e in report.get("closeout_proposals", []) if _closeout_candidate_ok(e)]
     if closeout:
@@ -567,27 +568,28 @@ def apply_report(workspace: Path, report: dict, stage_only: bool = False) -> lis
             # Hand-written diaries stay over budget rather than lose history:
             # no auto-trim. The review report carries the trim suggestion.
             actions.append(
-                f"note: `memories/MEMORY.md` is {char_count(memory_output)}/{MEMORY_CHAR_LIMIT} chars "
+                f"note: `{mem_rel}` is {char_count(memory_output)}/{MEMORY_CHAR_LIMIT} chars "
                 f"(over budget; trim oldest entries by hand)"
             )
     before = mem_path.read_text(encoding="utf-8") if mem_path.exists() else ""
     errors = validate_memory_output(before, memory_output)
     if errors:
         actions.append("memory write withheld: " + "; ".join(errors))
-        actions.append("left `memories/MEMORY.md` untouched")
+        actions.append(f"left `{mem_rel}` untouched")
         return actions
-    backup_memory_file(mem_path, workspace)
-    mem_path.write_text(memory_output, encoding="utf-8")
-    actions.append(f"updated `{mem_path.relative_to(workspace)}`")
-    if closeout:
-        actions.append(f"appended {len(closeout)} closeout memory entry(ies)")
+    if before != memory_output:
+        backup_memory_file(mem_path, workspace)
+        mem_path.write_text(memory_output, encoding="utf-8")
+        actions.append(f"updated `{mem_rel}`")
+        if closeout:
+            actions.append(f"appended {len(closeout)} closeout memory entry(ies)")
 
     if report["user_dropped"]:
         user_before = user_path.read_text(encoding="utf-8") if user_path.exists() else ""
         user_errors = validate_memory_output(user_before, report["user_output"], header="# User Profile")
         if user_errors:
             actions.append("user write withheld: " + "; ".join(user_errors))
-        else:
+        elif user_before != report["user_output"]:
             backup_memory_file(user_path, workspace)
             user_path.write_text(report["user_output"], encoding="utf-8")
             actions.append(f"updated `{user_path.relative_to(workspace)}`")

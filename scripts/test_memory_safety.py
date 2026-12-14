@@ -4,6 +4,7 @@ Covers: header stacking, heading loss, section-sign injection into plain
 markdown, oldest-kept trimming, boilerplate closeout spam, poisoned staged
 replaces, sync-note spam, and the session-end CLI flag mismatch.
 """
+import os
 import sys
 import tempfile
 import unittest
@@ -59,6 +60,35 @@ def closeout(ws: Path, n: int = 3) -> str:
 
 
 class TemplatePreservation(unittest.TestCase):
+    def test_routine_curation_seeds_only_durable_memory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            propose_updates(ws)
+            self.assertEqual(["memories/MEMORY.md"], [p.relative_to(ws).as_posix() for p in ws.rglob("*.md")])
+            self.assertEqual("# Memory\n", memory_file(ws).read_text(encoding="utf-8"))
+            self.assertFalse((ws / "skills").exists())
+            self.assertFalse((ws / ".loop" / "pending").exists())
+            stage_memory_write(ws, target="memory", action="append", content="Proposed entry", reason="test")
+            self.assertEqual(["Proposed entry"], [item["content"] for item in list_pending(ws)])
+
+    def test_curation_reuses_legacy_memory_in_place(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            (ws / "MEMORY.md").write_text(HAND_MD, encoding="utf-8")
+            self.assertEqual(HAND_MD, closeout(ws))
+            self.assertFalse((ws / "memories").exists())
+
+    def test_doctor_accepts_a_minimal_workspace_without_recreating_templates(self):
+        from doctor import check_memory_health
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            ensure_memory_layout(ws, minimal=True)
+            warnings = []
+            check_memory_health(ws, [], warnings, [])
+            self.assertEqual([memory_file(ws)], list(ws.rglob("*.md")))
+            self.assertFalse(any("USER.md" in m or "SOUL.md" in m for m in warnings), warnings)
+
     def test_template_survives_repeated_closeouts(self):
         ws = make_workspace(
             {
@@ -254,6 +284,20 @@ class PendingSafety(unittest.TestCase):
 
 
 class SyncSafety(unittest.TestCase):
+    def test_drift_check_does_not_require_snapshots_or_write_handoffs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            handoff = ws / "HANDOFF.md"
+            self.assertEqual(([], []), detect_drift(ws))
+            self.assertFalse(handoff.exists())
+            handoff.write_text("# Handoff\n\nNext command: /plan-loop\n", encoding="utf-8")
+            (ws / "MEMORY.md").write_text("# Memory\n\nNext command: /develop-product\n", encoding="utf-8")
+            before = handoff.read_bytes()
+            drift, fixes = detect_drift(ws)
+            self.assertTrue(any("Next command mismatch" in d for d in drift))
+            self.assertEqual([], fixes)
+            self.assertEqual(before, handoff.read_bytes())
+
     def test_sync_never_writes_memory(self):
         self.assertEqual(ensure_memory_timestamp("anything")[1], [])
         ws = make_workspace(
@@ -270,6 +314,24 @@ class SyncSafety(unittest.TestCase):
 
 
 class SessionEndSafety(unittest.TestCase):
+    def test_noop_closeout_leaves_memory_and_backups_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            ensure_memory_layout(ws, minimal=True)
+            diary = memory_file(ws)
+            os.utime(diary, (1_600_000_000, 1_600_000_000))
+            before = diary.stat().st_mtime_ns
+            session_end(ws, command="/ask-loop", summary="No decisions")
+            self.assertEqual(before, diary.stat().st_mtime_ns)
+            self.assertFalse(list((ws / ".loop" / "backups").rglob("MEMORY-*.md")))
+            (ws / "HANDOFF.md").write_text(
+                "- Feed import now skips archived articles and retains their original IDs.\n", encoding="utf-8"
+            )
+            session_end(ws, command="/ask-loop", summary="Captured import change")
+            self.assertIn("Feed import", diary.read_text(encoding="utf-8"))
+            backups = list((ws / ".loop" / "backups").rglob("MEMORY-*.md"))
+            self.assertEqual(["# Memory\n"], [p.read_text(encoding="utf-8") for p in backups])
+
     def test_session_end_preserves_markdown_diary(self):
         ws = make_workspace(
             {

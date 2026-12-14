@@ -936,7 +936,7 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
     from workspace_utils import resolve_workspace
 
     workspace = resolve_workspace(args.workspace)
-    ensure_memory_layout(workspace)
+    ensure_memory_layout(workspace, minimal=True)
     print(f"Using product workspace `{workspace}` (the folder you run in).")
     print()
     print("Session bootstrap read order:")
@@ -1022,6 +1022,13 @@ def build_parser() -> argparse.ArgumentParser:
     bootstrap_p = sub.add_parser("bootstrap", help="Show session bootstrap paths and skill resolution.")
     bootstrap_p.add_argument("--workspace", default=argparse.SUPPRESS)
     bootstrap_p.set_defaults(func=cmd_bootstrap)
+
+    from runtime_storage import run_scratch
+
+    scratch = sub.add_parser("scratch", help="Run a command with a disposable LOOP_SCRATCH directory.")
+    scratch.add_argument("--workspace", default=argparse.SUPPRESS)
+    scratch.add_argument("argv", nargs=argparse.REMAINDER)
+    scratch.set_defaults(func=run_scratch)
 
     auto_skills = sub.add_parser("auto-skills", help="Auto-select frontend design/motion/3D skills and write plan/AUTO_SKILLS.md.")
     auto_skills.add_argument("--text", default="", help="Extra context (e.g. user message).")

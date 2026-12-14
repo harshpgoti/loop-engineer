@@ -16,11 +16,15 @@ ROUTES = {
 
 
 def _workspace_text(workspace: Path, extra: str) -> str:
-    chunks = [extra]
-    for rel in ("plan/main_plan.md", "plan/BUILD_CONTEXT.md", "HANDOFF.md"):
+    from task_context import routing_text
+
+    chunks = [extra, routing_text(workspace)]
+    for rel in ("plan/main_plan.md", "HANDOFF.md"):
         path = workspace / rel
         if path.exists():
-            chunks.append(path.read_text(encoding="utf-8", errors="ignore"))
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            if rel != "plan/main_plan.md" or "UNINITIALIZED" not in text:
+                chunks.append(text)
     return "\n".join(chunks).lower()
 
 

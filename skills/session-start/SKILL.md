@@ -76,13 +76,13 @@ Use `--tool` hint when known: `cursor`, `claude`, `codex`, `opencode`, `grok`, `
 
 1. Ensures memory layout (`memories/`, `.loop/`, etc.) in the folder you run in - that folder is the workspace, no detection; a leftover `state.db` is exported to `.loop/sessions-legacy.jsonl` and moved to `.loop/backups/state-db/` once
 2. Recalls past sessions from the session history -> inline `## Recall` in the manifest (top 5, one line each); the recall itself records nothing
-3. Auto-selects skills only when product signals match, rendered inline in the manifest's `## Auto-selected` block; reuses previous picks when nothing changed and there is no new user text
+3. Routes from live task inputs and lists matching skills in the manifest or the active chain.
 4. Runs each workspace scan once (doubts, freshness, evidence, graph, reconcile, release) and shares the result between maintenance and the manifest
-5. Retires folded generated files (`SESSION_RECALL.md`, `SESSION_CLOSEOUT.md`, `MEMORY_REVIEW.md`, `AUTO_*.md`) left by older versions, and prunes retired metadata keys
-6. Writes **`plan/SESSION_MANIFEST.md`** - core reads first (7 files), everything else on demand with its trigger
+5. Clears untouched optional templates and archives recognized legacy reports in verified ZIPs. See `docs/SESSION_LIFECYCLE.md` for recovery.
+6. Refreshes **`plan/SESSION_MANIFEST.md`** when its content changes. Read the existing files it lists. Leave unused templates absent.
 7. Records nothing in the session history: only closeouts do
 
-Skips rescans and rebuilds when product state is unchanged since the last start (fingerprint-gated) - a repeat start costs a recall query plus a manifest render.
+Keep planning in `plan/`. The runtime manages `.loop/`. Do not copy plans, skill lists or session summaries into extra files there.
 
 **Idempotent:** safe to run multiple times per day; each run refreshes recall and manifest.
 

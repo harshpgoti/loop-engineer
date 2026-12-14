@@ -1,12 +1,12 @@
 ---
 name: feature-new
-description: "Create a numbered feature spec folder and make it the active feature."
+description: "Create a numbered feature document and make it the active feature."
 ---
 
 # feature-new
 
 Inherits `docs/SKILL_CONTRACT.md`.
-Create a numbered feature spec folder and set it as the active feature.
+Create a numbered feature document and set it as the active feature.
 
 ## Required Reads
 
@@ -21,7 +21,7 @@ Create a numbered feature spec folder and set it as the active feature.
 
 ## Continuation
 
-Terminus: **tasks compiled + go/no-go for build.** Creating the folder is the
+Terminus: **tasks compiled + go/no-go for build.** Creating the document is the
 start of the work, not the end - cascade through spec-clarify → spec-checklist →
 resolve-doubts → task-compiler. See `docs/CONTINUATION.md`.
 
@@ -32,22 +32,19 @@ resolve-doubts → task-compiler. See `docs/CONTINUATION.md`.
 - The spec needs product input only the user has - ask the question directly.
 ## Output
 
-- `plan/features/NNN-slug/`
+- `plan/features/NNN-slug.md`
 - `.loop/active-feature.json`
 - Downstream results of the cascade (clarifications, checklist verdict, tasks) -
   or the Stop Condition that halted it
 
 ## Loop
 
-1. READ the step plan the new feature belongs to
-2. CREATE `plan/features/NNN-<slug>/` with `spec.md`, `feature-plan.md`, `tasks.md`
-3. POPULATE the spec from the step plan
-4. WRITE the active-feature pointer `.loop/active-feature.json`
-
-5. Infer title from current step plan or user message.
-6. Run `loop feature new` with `--step` pointing at the related step file.
-7. Fill `spec.md` from PRD / step plan content - do not duplicate entire step plan; link and summarize.
-8. **Continue into `/spec-clarify` yourself** - then `/spec-checklist` → resolve-doubts → task-compiler. Do not stop here and list those as steps for the user.
+1. Read the step plan and infer the title from it or the request.
+2. Run `loop feature new` with the related step file. The command sets the active
+   pointer and creates one document with Spec and Tasks sections.
+3. Fill the Spec section with a summary and a link to the step plan.
+4. Continue through `/spec-clarify`, `/spec-checklist`, resolve-doubts and task-compiler.
+   Add sections to the same document only when they have content.
 
 ### Script
 

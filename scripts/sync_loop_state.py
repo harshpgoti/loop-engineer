@@ -38,19 +38,6 @@ def extract_active_gate(text: str) -> str | None:
     return None
 
 
-def ensure_handoff_pointer(handoff_text: str) -> tuple[str, list[str]]:
-    fixes: list[str] = []
-    updated = handoff_text
-    if "COMPACT.md" not in handoff_text:
-        updated += (
-            "\n"
-            f"## {date.today().isoformat()} - Sync note\n\n"
-            "- Read `COMPACT.md` and `STATUS.md` before continuing.\n"
-        )
-        fixes.append("Appended COMPACT.md pointer to HANDOFF.md.")
-    return updated, fixes
-
-
 def ensure_memory_timestamp(memory_text: str) -> tuple[str, list[str]]:
     """Retired daily MEMORY.md stamp (kept for API compatibility).
 
@@ -65,8 +52,8 @@ def ensure_memory_timestamp(memory_text: str) -> tuple[str, list[str]]:
 
 
 def detect_drift(workspace: Path) -> tuple[list[str], list[str]]:
+    """Check canonical state without creating files or requiring optional reports."""
     drift: list[str] = []
-    fixes: list[str] = []
 
     from memory_paths import memory_file
 
@@ -96,20 +83,7 @@ def detect_drift(workspace: Path) -> tuple[list[str], list[str]]:
     if "status: blocked" in tasks.lower() and handoff_cmd == "/develop-product":
         drift.append("Blocked tasks exist; confirm HANDOFF is routing to the correct unblock work.")
 
-    if not (workspace / "STATUS.md").exists():
-        drift.append("STATUS.md is missing; run `/status` for a quick snapshot.")
-
-    updated_handoff, handoff_fixes = ensure_handoff_pointer(handoff)
-    if handoff_fixes:
-        (workspace / "HANDOFF.md").write_text(updated_handoff, encoding="utf-8")
-        fixes.extend(handoff_fixes)
-
-    updated_memory, memory_fixes = ensure_memory_timestamp(memory)
-    if memory_fixes:
-        memory_file(workspace).write_text(updated_memory, encoding="utf-8")
-        fixes.extend(memory_fixes)
-
-    return drift, fixes
+    return drift, []
 
 
 def main() -> int:

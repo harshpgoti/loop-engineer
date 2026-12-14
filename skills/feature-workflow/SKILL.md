@@ -1,25 +1,22 @@
 ---
 name: feature-workflow
-description: Routes feature spec folders under plan/features - create, clarify, checklist, compile tasks, develop, converge. Wired into /plan-loop and /develop-product.
+description: Routes feature documents under plan/features - create, clarify, checklist, compile tasks, develop, converge. Wired into /plan-loop and /develop-product.
 ---
 
 # Feature Workflow
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-Build one feature at a time with a durable spec folder. This is Loop Engineer's built-in spec-driven path - not a vendored external tool.
+Build one feature at a time in a single document. Use the active path from the
+session manifest. Older folders remain readable. Never recreate a separate file
+for a section already in the document.
 
 ## Output
 
-- Numbered feature folder
-- Active feature pointer
-- No duplicate task sources - `tasks.md` is human view; `TASKS.yml` is machine sync
+- `plan/features/NNN-slug.md` holds the feature scope, plan and human-readable tasks.
+- `.loop/active-feature.json` selects the active feature.
+- `TASKS.yml` tracks the same task IDs and gate status.
 
-- `plan/features/<id>/spec.md` (clarified)
-- `plan/features/<id>/feature-plan.md` (locked)
-- `plan/features/<id>/tasks.md` (compiled)
-- `TASKS.yml` updated
-- Gate status for the feature
 ## Failure modes
 
 ### Stop conditions and rollback
@@ -27,18 +24,14 @@ Build one feature at a time with a durable spec folder. This is Loop Engineer's 
 See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ## Required Reads
 
-1. `AGENTS.md`
-2. `plan/features/<id>/spec.md` (when present)
-3. `.loop/active-feature.json` (when present)
-4. `TASKS.yml`, `GATES.yml`
+1. `AGENTS.md` and `plan/SESSION_MANIFEST.md`
+2. The active feature's Spec section when present
+3. `TASKS.yml`, `GATES.yml`, `plan/main_plan.md` and the related step plan
 
-5. `.loop/active-feature.json`
-6. Active feature `spec.md`
-7. `plan/main_plan.md` and related `plan/step_*.md`
 ## Loop
 
 ```text
-DETECT active feature -> LOAD phase files -> RUN clarify -> RUN checklist -> WRITE feature-plan.md -> COMPILE tasks -> SYNC with TASKS.yml
+DETECT active feature -> LOAD phase files -> RUN clarify -> RUN checklist -> UPDATE Plan section -> COMPILE tasks -> SYNC with TASKS.yml
 ```
 
 ### Command
@@ -60,26 +53,11 @@ loop feature converge
 
 ### Layout
 
-```text
-plan/features/001-slug/
-  spec.md
-  clarifications.md
-  feature-plan.md
-  tasks.md
-  research.md
-  spec-checklist.md
-  converge-report.md
-  contracts/
-.loop/active-feature.json   # pointer to active feature
-```
-
-### Wiring (required)
-
-- **`/plan-loop`:** After step plan, run `loop feature new` (or update active feature `spec.md`).
-- **`task-compiler`:** Write `tasks.md` in active feature; sync ids to `TASKS.yml`.
-- **`/develop-product`:** Read active feature `tasks.md` and `feature-plan.md`.
-- **`session-start`:** Manifest includes active feature artifacts.
-- **`session-end`:** Run `loop feature converge` when implementation changed.
+Use `## Spec` and `## Tasks`. Add `## Clarifications`, `## Spec checklist`,
+`## Plan` and `## Research` as needed. Create a contracts directory only for
+actual contracts. Compile tasks into the Tasks section and sync IDs to `TASKS.yml`.
+During development read the Spec, Plan and Tasks sections. At closeout use
+`loop feature converge` for drift and record actionable work in `TASKS.yml`.
 
 ## Continuation
 

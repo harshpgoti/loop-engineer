@@ -328,6 +328,27 @@ class TestDoctorHierarchyHealth(TreeSandbox):
 
 
 class TestPlanPhase(TreeSandbox):
+    def test_root_contract_checks_read_the_integrations_section_of_a_merged_pack(self) -> None:
+        import dependency_ledger
+
+        self.seed(self.main, **{"plan/PRODUCT_MAP.md": PRODUCT_MAP, "plan/main_plan.md": MAIN_PLAN})
+        child = self.seed(self.main / "portal", **{"plan/main_plan.md": MAIN_PLAN})
+        children = [{"name": "portal", "data_dir": child, "map_id": "02"}]
+        table = "### Internal platform APIs\n\n| ID | Contract |\n|---|---|\n| 01 | Auth |\n"
+        doc = "# Portal\n\n## Requirements\n" + "context " * 1100 + "\n\n## Integrations\n\n"
+        for ws in (child, self.main_ws):
+            (ws / "plan" / "steps").mkdir()
+        entry = child / "plan" / "steps" / "01-auth.md"
+        parent = self.main_ws / "plan" / "steps" / "02-portal.md"
+        parent.write_text(doc + table, encoding="utf-8")
+        entry.write_text(doc + "No APIs yet.\n\n## Risks\n" + table, encoding="utf-8")
+        self.assertTrue(dependency_ledger.has_surface(child))
+        gaps = [f for f in drift.check_children(self.main_ws, children) if f["kind"] == "contract-gap"]
+        self.assertEqual(len(gaps), 1)
+        self.assertIn("02-portal.md", gaps[0]["detail"])
+        entry.write_text(doc + table, encoding="utf-8")
+        self.assertFalse(any(f["kind"] == "contract-gap" for f in drift.check_children(self.main_ws, children)))
+
     def test_no_hierarchy_phase_without_errors(self) -> None:
         from plan_phase import compute_plan_phase
 
@@ -516,6 +537,129 @@ class PlatformPlanningLoop(unittest.TestCase):
     def ready_checklist(self) -> None:
         (self.feature / "spec-checklist.md").write_text(
             "# Checklist\n\nVerdict: **Ready for feature-plan**\n", encoding="utf-8")
+
+    def test_decompose_writes_one_document_per_root_pack_and_preserves_edits(self) -> None:
+        import ultraplan_harness as ultra
+
+        plan = self.ws / "plan"
+        first = ultra.decompose_from_map(self.ws)
+        core = plan / "steps" / "01-core.md"
+        self.assertEqual(sorted((plan / "steps").iterdir()), [core, plan / "steps" / "02-reports.md"])
+        self.assertEqual(self.ws / first[0]["folder"], core)
+        index = (self.ws / first[0]["step"]).read_text(encoding="utf-8")
+        self.assertIn("plan/steps/01-core.md", index)
+        self.assertNotIn("01-core/overview.md", index)
+        text = core.read_text(encoding="utf-8")
+        for heading in ("Overview", "Requirements", "Architecture", "Acceptance"):
+            self.assertIn(f"## {heading}\n", text)
+        self.assertEqual(ultra.find_next_incomplete(self.ws)["id"], "01")
+        edited = text + "\nA decision that must survive.\n"
+        core.write_text(edited, encoding="utf-8")
+        self.assertEqual(ultra.decompose_from_map(self.ws), first)
+        self.assertEqual(core.read_text(encoding="utf-8"), edited)
+        self.assertFalse((plan / "steps" / "01-core").exists())
+
+    def test_custom_notes_with_the_same_step_number_are_not_renamed(self) -> None:
+        import ultraplan_harness as ultra
+
+        notes = self.ws / "plan" / "steps" / "01-notes.md"
+        notes.write_text("My notes", encoding="utf-8")
+        ultra.decompose_from_map(self.ws)
+        self.assertTrue(notes.is_file())
+        self.assertEqual(notes.read_text(encoding="utf-8"), "My notes")
+
+    def test_agents_section_is_required_only_for_agent_steps(self) -> None:
+        import ultraplan_harness as ultra
+
+        rows = ultra.decompose_from_list(self.ws, ["Core", "Reports"], ["agent", "module"])
+        for row in rows:
+            path = self.ws / row["folder"]
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual("## Agents\n" in text, row["id"] == "01")
+            path.write_text(text.replace("TBD", self.BODY).replace("## Agents", "## Notes"), encoding="utf-8")
+        self.assertEqual(ultra.step_ultraplan_complete(self.ws, "01", "Core"), (False, ["agents"]))
+        self.assertEqual(ultra.step_ultraplan_complete(self.ws, "02", "Reports"), (True, []))
+        agent = self.ws / rows[0]["folder"]
+        agent.write_text(agent.read_text(encoding="utf-8") + "\n## Agents\n\n" + self.BODY, encoding="utf-8")
+        self.assertIsNone(ultra.find_next_incomplete(self.ws))
+
+    def test_next_step_and_status_agree_after_legacy_packs_fold(self) -> None:
+        import merge_packs
+        import ultraplan_harness as ultra
+
+        self.pack("01", "Core")
+        self.pack("02", "Reports")
+        self.assertIsNone(ultra.find_next_incomplete(self.ws))
+        original = ultra.decompose_from_map(self.ws)
+        merge_packs.merge_all(self.ws)
+        self.assertIn("plan/steps/01-core.md", (self.ws / original[0]["step"]).read_text(encoding="utf-8"))
+        self.assertIsNone(ultra.find_next_incomplete(self.ws))
+        path = self.ws / "plan" / "steps" / "01-core.md"
+        folded = path.read_bytes()
+        ultra.decompose_from_map(self.ws)
+        self.assertEqual(path.read_bytes(), folded)
+        self.assertFalse(path.with_suffix("").exists())
+        status = ultra.update_ultraplan_status(self.ws)
+        self.assertIn("| 01 | Core | complete | - |", status.read_text(encoding="utf-8"))
+        path.write_text(path.read_text(encoding="utf-8").replace("## Architecture", "## Old design"), encoding="utf-8")
+        self.assertEqual(ultra.step_ultraplan_complete(self.ws, "01", "Core"), (False, ["architecture"]))
+        self.assertEqual(ultra.find_next_incomplete(self.ws)["id"], "01")
+
+    def test_folded_scope_stays_in_its_own_overview_on_reinit(self) -> None:
+        import merge_packs
+        import ultraplan_harness as ultra
+        from plan_paths import ULTRAPLAN_ARTIFACTS
+        from scope_paths import create_scope
+
+        create_scope(self.ws, "core", name="Core", map_id="01", code_dir="services/core")
+        scope = self.ws / "plan" / "products" / "core"
+        for artifact in ULTRAPLAN_ARTIFACTS:
+            (scope / f"{artifact}.md").write_text(f"# {artifact}\n\n{self.BODY}", encoding="utf-8")
+        merge_packs.merge_all(self.ws)
+        self.assertIsNone(ultra.find_next_incomplete(self.ws, target="01"))
+        ultra.init_single_step(self.ws, "01", "Core")
+        self.assertTrue((scope / "overview.md").is_file())
+        self.assertFalse((scope / "prd.md").exists())
+
+    def test_repeated_modules_do_not_touch_unchanged_reports_or_indexes(self) -> None:
+        import ultraplan_harness as ultra
+
+        ultra.decompose_from_list(self.ws, ["Core", "Reports"])
+        plan = self.ws / "plan"
+        for file in plan.rglob("*.md"):
+            os.utime(file, (1000000000, 1000000000))
+        ultra.decompose_from_list(self.ws, ["Core", "Reports"])
+        self.assertEqual([p.name for p in plan.rglob("*.md") if p.stat().st_mtime != 1000000000], [])
+        mapping = plan / "PRODUCT_MAP.md"
+        mapping.write_text(mapping.read_text(encoding="utf-8").replace("Core", "Common"), encoding="utf-8")
+        old = plan / "steps" / "01-core.md"
+        old.write_text("# Core\n\nA hand-written note.\n", encoding="utf-8")
+        entry = ultra.decompose_from_map(self.ws)[0]
+        self.assertFalse(old.exists())
+        self.assertIn("A hand-written note.", (self.ws / entry["folder"]).read_text(encoding="utf-8"))
+        index = (self.ws / entry["step"]).read_text(encoding="utf-8")
+        self.assertIn("`plan/steps/01-common.md`", index)
+
+    def test_legacy_step_index_repoints_only_generated_links(self) -> None:
+        import ultraplan_harness as ultra
+
+        plan = self.ws / "plan"
+        doc = plan / "steps" / "01-core.md"
+        doc.write_text("# Core\n\n## Requirements\n\nProduct details.\n", encoding="utf-8")
+        index = plan / "step_01_core.md"
+        before = (
+            "# Step 01 - Core\n\n## Status\n\nPlanning (platform ultraplan).\n\n"
+            "Deep planning lives in `plan/steps/01-core/`. This file is the step index only.\n"
+            "| PRD | `plan/steps/01-core/prd.md` | outline |\n"
+            "I wrote this about `plan/steps/01-core/prd.md`.\n"
+        )
+        index.write_text(before, encoding="utf-8")
+        ultra.repoint_step_index(self.ws, doc)
+        after = index.read_text(encoding="utf-8")
+        self.assertIn("`plan/steps/01-core.md`", after)
+        self.assertIn("`plan/steps/01-core.md#requirements`", after)
+        self.assertIn("I wrote this about `plan/steps/01-core/prd.md`.", after)
+        self.assertEqual(after.count("01-core/prd.md"), 1)
 
     def test_a_packed_step_with_an_open_spec_goes_to_spec_clarify(self) -> None:
         self.pack("01", "Core")

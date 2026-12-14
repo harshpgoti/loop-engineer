@@ -383,8 +383,8 @@ def stamp_child(child_workspace: Path, parent_folder: Path, *, map_id: str | Non
 # ---------------------------------------------------------------------------
 
 
-def refresh(workspace: Path, max_depth: int = DEFAULT_SCAN_DEPTH) -> dict:
-    """Resolve and persist this workspace's place in the hierarchy. Idempotent."""
+def refresh(workspace: Path, max_depth: int = DEFAULT_SCAN_DEPTH, *, persist: bool = True) -> dict:
+    """Resolve the hierarchy. A read-only scan must not stamp this workspace or its neighbours."""
     folder = product_folder(workspace)
     if folder is None:
         return {
@@ -434,9 +434,10 @@ def refresh(workspace: Path, max_depth: int = DEFAULT_SCAN_DEPTH) -> dict:
         meta["parent"] = parent["path"]
     else:
         meta.pop("parent", None)
-    write_meta(workspace, meta)
+    if persist:
+        write_meta(workspace, meta)
 
-    if role == ROLE_MAIN:
+    if persist and role == ROLE_MAIN:
         for child in children:
             if not child["missing"]:
                 stamp_child(child["data_dir"], folder, map_id=child.get("map_id"))

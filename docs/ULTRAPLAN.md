@@ -23,33 +23,29 @@ loop session-start --command /plan-loop --text "<idea>"  # internal agent runtim
 
 ## What runs automatically
 
-1. **Scale detect** → `plan/PLAN_SCALE.md` (`convenient` vs `platform`)
-2. **Idea capture** → `plan/IDEA.md`
-3. **Route card** → `plan/PLAN_BOOTSTRAP.md` (agent reads this first)
-4. **If platform:** extract modules from idea text → `PRODUCT_MAP.md` → owner folders
-   (`plan/products/<slug>/` for sub-products; `plan/steps/NN-slug/` for root-owned work)
-5. **Ultraplan next step** named in bootstrap - agent fills deep docs **one step per session**
-
-No manual scale, module, or decomposition commands for users.
+1. When a new idea starts a plan, Loop saves the idea in `plan/IDEA.md` and its scale
+   in `plan/PLAN_SCALE.md`. The `## Plan bootstrap` section of `plan/SESSION_MANIFEST.md`
+   shows the scale and next step when available.
+2. For a platform, Loop uses the existing `plan/PRODUCT_MAP.md` or extracts modules
+   from the idea. If the modules are unclear, the agent proposes the map first.
+3. A platform with a map gets a progress report in `plan/ULTRAPLAN_STATUS.md`.
+   The agent completes **one step per session**.
 
 ## Per-step ultraplan pack
 
-| File | Content |
-|------|---------|
-| `overview.md` | Role in platform, metrics |
-| `prd.md` | Requirements, stories, NFRs |
-| `architecture.md` | Components, APIs, ADRs |
-| `agents.md` | Agent loops (type `agent`) |
-| `data-model.md` | Entities, tenant rules |
-| `integrations.md` | External + cross-step APIs |
-| `risks.md` | Risks, compliance |
-| `acceptance.md` | Testable done criteria |
+Each root step has a short index at `plan/step_NN_slug.md` and one document at
+`plan/steps/NN-slug.md`. Its sections cover Overview, Requirements, Architecture,
+Data model, Integrations, Risks, Acceptance and, for agents, Agents.
+
+Each sub-product owns its pack under `plan/products/<slug>/`. When Loop has combined
+that pack, edit the sections in `overview.md`. Older workspaces with separate files
+remain readable. Follow the path returned by `loop plan-loop ultraplan next`.
 
 ## Workflow
 
 ```text
 User: /plan-loop <idea>  OR  /loop-engine <idea>
-  → auto bootstrap (PLAN_BOOTSTRAP.md)
+  → Plan bootstrap in SESSION_MANIFEST.md
   → [platform] ultraplan one step → feature spec → task-compiler
   → [convenient] standard step + feature spec
   → /develop-product

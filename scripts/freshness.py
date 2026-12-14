@@ -121,6 +121,8 @@ def stamp(
         "command": command,
         "derived_from": derived_from,
         "output_hash": sha256(normalize(body).encode("utf-8")).hexdigest()[:16],
+        # Freshness ignores volatile lines. Automatic removal must detect edits there too.
+        "body_sha256": sha256(body.encode("utf-8")).hexdigest(),
     }
     view.write_text(f"{STAMP_START} {json.dumps(record, sort_keys=True)} {STAMP_END}\n\n{body}", encoding="utf-8")
 

@@ -36,7 +36,7 @@ so an unrelated sibling cannot stop the current build.
 2. `DECISIONS.md`, `EVIDENCE_LOG.md`
 3. `GATES.yml` (pre-development gates and their unmet criteria)
 4. `TASKS.yml`, `plan/main_plan.md`, active `plan/step_*.md`
-5. `.loop/active-feature.json` -> active feature `spec.md`, `clarifications.md`
+5. `.loop/active-feature.json` -> active feature’s Spec section, the Clarifications section
 6. `plan/PROD-GAP.md` and the manifest's `## Recall` when present
 
 ## Steps
@@ -60,7 +60,7 @@ so an unrelated sibling cannot stop the current build.
    ```
 
    Then add, from the same pass:
-   - open questions in the active feature `spec.md` / step plans
+   - open questions in the active feature’s Spec section / step plans
    - **blocked pre-development gates** in `GATES.yml` (typically `G-INIT-01`,
      `G-DISCOVERY-01`, `G-DISCOVERY-02`, `G-ARCH-01`, `G-COUNCIL-01`,
      `G-SENSITIVE-DATA`) and the specific criteria not yet met
@@ -71,7 +71,7 @@ so an unrelated sibling cannot stop the current build.
    that, from the entry's own wording. Do not re-derive it by judgement each
    session; if a classification is wrong, fix the field so it stays fixed.
 3. **Reuse, don't re-ask.** If `DECISIONS.md`, resolved `DOUBTS.md`,
-   `clarifications.md`, or the manifest's `## Recall` already answers an item, resolve it
+   the Clarifications section, or the manifest's `## Recall` already answers an item, resolve it
    with that answer and inform the user - do not ask again.
 
    When a decision does not *answer* a question but removes the reason it was asked,
@@ -114,7 +114,7 @@ so an unrelated sibling cannot stop the current build.
    That rewrites the status *and* records the answer beside it, so the count every
    other command reads actually goes down. Then:
    - `DECISIONS.md`: add durable decisions (strategy/architecture/scope)
-   - update the owning `spec.md` / `plan/step_*.md` / `plan/main_plan.md`
+   - update the relevant Spec section, step plan or `plan/main_plan.md`
    - `EVIDENCE_LOG.md`: sourced answers
 6. **Re-check gates.** For any `GATES.yml` gate whose criteria are now met, set
    its `status` to `pass` (or `ready`) with a one-line `note:` of what satisfied

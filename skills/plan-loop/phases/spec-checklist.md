@@ -9,21 +9,21 @@ Quality gate on the active feature spec - completeness, testability, alignment w
 ## Read First
 
 1. `skills/feature-workflow/SKILL.md`
-2. Active feature `spec.md`, `clarifications.md`
+2. Active feature’s Spec section, the Clarifications section
 3. `plan/main_plan.md`, active `plan/step_*.md`
 4. `templates/feature_spec_checklist.template.md`
 
 ## Steps
 
-1. Ensure active feature exists; if `spec-checklist.md` missing, copy from template.
-2. Walk each checklist section; mark pass/fail with brief notes.
+1. Use the template as a guide. Write results into the active feature's Spec checklist section.
+2. Use level-three headings inside the section. Mark pass or fail with brief notes and check exactly one verdict.
 3. Flag duplicates vs step plan or `plan/main_plan.md`.
 4. If **Needs clarify**, stop and go back to the `spec-clarify` phase.
-5. If **Ready for feature-plan**, proceed to `feature-plan.md` and the `task-compiler` phase.
+5. If **Ready for feature-plan**, proceed to the Plan section and the `task-compiler` phase.
 
 ## Output
 
-- Updated `spec-checklist.md` with verdict
+- Updated the Spec checklist section with verdict
 - Blockers list (if not ready)
 
 ## Continue automatically

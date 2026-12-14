@@ -10,6 +10,11 @@ from feature_paths import session_bootstrap_feature_paths
 MEMORY_CHAR_LIMIT = 2200
 USER_CHAR_LIMIT = 1375
 SOUL_CHAR_LIMIT = 1500
+USER_SKILLS_README = (
+    "# User Skills\n\n"
+    "Procedural memory for this product workspace. "
+    "Tool canonical skills remain in `loop-engineer/skills/`.\n"
+)
 
 
 def memories_dir(workspace: Path) -> Path:
@@ -68,13 +73,25 @@ def state_db(workspace: Path) -> Path:
     return workspace / "state.db"
 
 
-def ensure_memory_layout(workspace: Path) -> dict[str, str]:
-    """Create memory layout inside a product workspace."""
+def ensure_memory_layout(workspace: Path, *, minimal: bool = False) -> dict[str, str]:
+    """Seed the full layout for setup/import, or just durable memory for routine sessions."""
+    loop_meta_dir(workspace).mkdir(parents=True, exist_ok=True)
+    if minimal:
+        # Keep a legacy root diary in use until an explicit migration.
+        path = memory_file(workspace)
+        if path.exists():
+            return {"MEMORY.md": "exists"}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with path.open("x", encoding="utf-8") as handle:
+                handle.write("# Memory\n")
+        except FileExistsError:  # Another session seeded it first.
+            return {"MEMORY.md": "exists"}
+        return {"MEMORY.md": "created empty memories/MEMORY.md"}
+
     actions: dict[str, str] = {}
     mem_dir = memories_dir(workspace)
     mem_dir.mkdir(parents=True, exist_ok=True)
-    user_skills_dir(workspace).mkdir(parents=True, exist_ok=True)
-    loop_meta_dir(workspace).mkdir(parents=True, exist_ok=True)
     (loop_meta_dir(workspace) / "pending" / "memory").mkdir(parents=True, exist_ok=True)
     (loop_meta_dir(workspace) / "pending" / "skills").mkdir(parents=True, exist_ok=True)
 
@@ -120,14 +137,10 @@ def ensure_memory_layout(workspace: Path) -> dict[str, str]:
         actions["state.db"] = "retired - exported and moved aside at the next session start"
 
     skills = user_skills_dir(workspace)
+    skills.mkdir(parents=True, exist_ok=True)
     readme = skills / "README.md"
     if not readme.exists():
-        readme.write_text(
-            "# User Skills\n\n"
-            "Procedural memory for this product workspace. "
-            "Tool canonical skills remain in `loop-engineer/skills/`.\n",
-            encoding="utf-8",
-        )
+        readme.write_text(USER_SKILLS_README, encoding="utf-8")
         actions["skills/"] = "created"
     else:
         actions["skills/"] = "exists"
@@ -162,7 +175,9 @@ def session_bootstrap_paths(workspace: Path, command: str | None = None) -> list
     for the active task, and `plan/BUILD_CONTEXT.md` says where to find the rest.
     """
     build_context = workspace / "plan" / "BUILD_CONTEXT.md"
-    slice_mode = _is_build_command(command) and build_context.exists()
+    from task_context import generated_context
+
+    slice_mode = _is_build_command(command) and generated_context(workspace)
 
     ordered = [
         workspace / "plan" / "SESSION_MANIFEST.md",
@@ -175,18 +190,12 @@ def session_bootstrap_paths(workspace: Path, command: str | None = None) -> list
         workspace / "HANDOFF.md",
         workspace / "TASKS.yml",
         workspace / "GATES.yml",
-        workspace / "plan" / "PLAN_BOOTSTRAP.md",
-        workspace / "plan" / "PLAN_SCALE.md",
-        workspace / "plan" / "IDEA.md",
-        workspace / "plan" / "PRODUCT_MAP.md",
-        workspace / "plan" / "ULTRAPLAN_STATUS.md",
     ]
+    if command in ("/plan-loop", "/startup-discovery-loop", "/ultraplan-loop", "/loop-engine", "/all-in-one", "/revise-plan"):
+        ordered.extend(workspace / "plan" / name for name in (
+            "PLAN_SCALE.md", "IDEA.md", "PRODUCT_MAP.md", "ULTRAPLAN_STATUS.md",
+        ))
     ordered.extend(session_bootstrap_feature_paths(workspace, build=slice_mode))
-    ordered.extend(
-        [
-        workspace / "plan" / "AUTO_SKILLS.md",
-        ]
-    )
 
     if slice_mode:
         ordered = [p for p in ordered if p.name not in SLICED_BY_BUILD_CONTEXT]
@@ -214,7 +223,6 @@ ON_DEMAND_TRIGGERS = {
     "DOUBTS.md": "planning or building against open questions (builds use BUILD_CONTEXT.md instead)",
     "TASKS.yml": "planning sessions - builds read the BUILD_CONTEXT.md slice",
     "GATES.yml": "planning sessions, or checking a gate before a build",
-    "PLAN_BOOTSTRAP.md": "idea-entry commands (/plan-loop, /loop-engine with fresh text)",
     "PLAN_SCALE.md": "planning a product whose size is still unknown",
     "IDEA.md": "recovering the original product idea",
     "PRODUCT_MAP.md": "platform-scale planning",
@@ -223,10 +231,6 @@ ON_DEMAND_TRIGGERS = {
     "spec.md": "developing the active feature",
     "feature-plan.md": "developing the active feature",
     "tasks.md": "developing the active feature",
-    "AUTO_SKILLS.md": "only when the manifest's Auto section names frontend skills",
-    "AUTO_AGENT_SKILLS.md": "only when the manifest's Auto section names agent skills",
-    "AUTO_DOMAIN_SKILLS.md": "only when the manifest's Auto section names domain skills",
-    "AUTO_AGENTS.md": "only when the manifest's Auto section names agent roles",
 }
 
 

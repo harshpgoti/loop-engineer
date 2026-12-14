@@ -142,13 +142,19 @@ For data layout and auto-detection, see [`docs/DATA_LAYOUT.md`](docs/DATA_LAYOUT
 
 ## Memory layer
 
-These live in the **workspace** (the folder you run in) - created at setup from [`templates/starter/`](templates/starter/). The tool repo carries no live state files.
+Loop keeps planning documents in `plan/`. A routine skill in a fresh workspace
+creates `plan/SESSION_MANIFEST.md` and `memories/MEMORY.md`. Setup adds the
+main plan and working records. Preferences, context and extra reports appear
+only when supplied or needed. The manifest lists what to read for this task.
+
+The first invocation after an upgrade checks for unused starter templates and
+older generated reports. See [session cleanup and recovery](docs/SESSION_LIFECYCLE.md#cleanup-and-recovery).
 
 | File | Purpose |
 |------|---------|
 | `memories/MEMORY.md` | Human-mind progress: what happened, what is happening, what is next |
-| `memories/USER.md` | User profile and durable preferences |
-| `memories/SOUL.md` | Agent voice/behavior for this product |
+| `memories/USER.md` | Optional user preferences |
+| `memories/SOUL.md` | Optional agent voice and behavior for this product |
 | `DOUBTS.md` | Open user questions and grill points |
 | `CONTEXT.md` | Repo map, conventions, and `## Language` - the product's own words |
 | `plan/main_plan.md` | Full product plan for the current user |

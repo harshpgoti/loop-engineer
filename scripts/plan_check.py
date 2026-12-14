@@ -43,8 +43,10 @@ def _read(path: Path, limit: int = 200_000) -> str:
 
 
 def reference_text(workspace: Path) -> str:
+    from task_context import render, routing_text
+
     chunks = [
-        _read(workspace / "plan" / "BUILD_CONTEXT.md"),
+        render(workspace) if (workspace / "TASKS.yml").is_file() else routing_text(workspace),
         _read(workspace / "CONTEXT.md"),
         _read(workspace / "DECISIONS.md"),
         _read(workspace / "plan" / "main_plan.md"),

@@ -86,7 +86,7 @@ LEASH_NAMES = {"session.json", "schedules.json", "hooks.json", "automation_off",
                "dev_config.json", "verification.jsonl", ".gitlab-ci.yml", "azure-pipelines.yml", "jenkinsfile",
                "factory", "corrections.jsonl"}
 GUARD_CODE = ("hook_unattended_guard.py", "_unattended_guard_rules.py", "hook_io.py", "unattended.py",
-              "safeguard_hook.py", "workspace_utils.py", "install_hooks.py")
+              "safeguard_hook.py", "runtime_storage.py", "workspace_utils.py", "install_hooks.py")
 GLOB = re.compile(r"[*?]|\[[^\]]*\]")
 WRITE_REDIRECTS = {">", ">>", ">|", "&>", "&>>", "<>", ">&"}
 PATCH_HEADER = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$|^\+\+\+ b/(.+)$"

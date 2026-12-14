@@ -130,8 +130,18 @@ def record(workspace: Path, *, today: date | None = None) -> list[Patch]:
     The clock starts the first time a patch is seen, not the first time somebody asks
     about it - otherwise a patch is only ever as old as the last person who looked.
     """
+    from workspace_gc import local_path
+
     patches = parse(workspace)
+    path = ledger_file(workspace)
+    if not local_path(workspace, path):
+        return patches
     ledger = _read_ledger(workspace)
+    if path.is_file() and not ledger and path.read_text(encoding="utf-8").strip() != "{}":
+        return patches
+    if any(not re.fullmatch("[0-9a-f]{12}", key) or not isinstance(row, dict)
+           or set(row) != {"first_seen", "kind", "text"} for key, row in ledger.items()):
+        return patches
     stamp = (today or date.today()).isoformat()
     live = {p.key for p in patches}
 
@@ -148,7 +158,12 @@ def record(workspace: Path, *, today: date | None = None) -> list[Patch]:
         # and each of those has its own record.
         ledger.pop(key)
 
-    path = ledger_file(workspace)
+    if not ledger:
+        # A missing ledger and an empty one carry exactly the same information.
+        path.unlink(missing_ok=True)
+        return patches
+    if ledger == _read_ledger(workspace):
+        return patches
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(ledger, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return patches

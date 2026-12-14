@@ -11,11 +11,11 @@ Validate active feature spec quality before feature-plan and tasks.
 ## Required Reads
 
 1. `skills/plan-loop/phases/spec-checklist.md`
-2. Active feature `spec.md`, `clarifications.md`, `spec-checklist.md`
+2. Active feature’s Spec section, the Clarifications section, the Spec checklist section
 
 ### Wired From
 
-- `/plan-loop` after `/spec-clarify`, before `feature-plan.md` and task-compiler
+- `/plan-loop` after `/spec-clarify`, before the Plan section and task-compiler
 
 ## Continuation
 
@@ -37,12 +37,12 @@ Do not compile tasks while the verdict is Needs clarify. See `docs/CONTINUATION.
 - Repeated clarify↔checklist cycles with no progress - report what is unresolvable.
 ## Output
 
-Updated `spec-checklist.md` with ready/blocked verdict, plus the downstream results
+Updated the Spec checklist section with ready/blocked verdict, plus the downstream results
 (doubts cleared, tasks compiled) - or the Stop Condition and what it needs.
 
 ## Loop
 
-1. READ the active feature's `spec.md`
+1. READ the active feature's Spec section
 2. RUN each checklist item from `phases/spec-checklist.md`
 3. RECORD pass/fail per item
 4. EMIT the pass/fail decision; halt if any HIGH or CRITICAL item fails

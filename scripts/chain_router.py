@@ -2256,8 +2256,8 @@ _PREDICATE_FUNCS: dict[str, Callable[[_Ctx], bool]] = {
     "lint-configured": lambda ctx: bool(_dev_command(ctx.ws, "lint")),
     "format-configured": lambda ctx: bool(_dev_command(ctx.ws, "format")),
     "eval-cases": lambda ctx: _eval_cases(ctx.ws),
-    "agent-product": lambda ctx: ctx.chain.get("intent") == "agent-product" or ctx.file_since("plan/AUTO_AGENT_SKILLS.md", 0.0),
-    "frontend-signals": lambda ctx: ctx.file_since("plan/AUTO_SKILLS.md", 0.0) or ctx._signal({"skill": "frontend-animation"}),
+    "agent-product": lambda ctx: ctx.chain.get("intent") == "agent-product" or ctx._signal({"skill": "agent-builder"}),
+    "frontend-signals": lambda ctx: ctx._signal({"skill": "frontend-animation"}),
     "ship-requested": lambda ctx: bool(ctx.mods.get("ship_requested")),
     "prelaunch": lambda ctx: bool(ctx.mods.get("prelaunch")),
     "commit-requested": lambda ctx: bool(ctx.mods.get("commit_requested")),
@@ -3658,10 +3658,14 @@ def _restart_line(chain: dict[str, Any]) -> list[str]:
     return [f"- New chain: the same words started over - {restarted['from']} {restarted.get('why') or 'was not resumed'}."]
 
 
-def _request_line(chain: dict[str, Any]) -> str:
+def _request_line(chain: dict[str, Any], workspace: Path | None = None) -> str:
     text = str(chain.get("text") or "")
     shown = text if len(text) <= SHOWN_TEXT else text[: SHOWN_TEXT - 3] + "..."
     line = f'- Request: "{shown}"'
+    if workspace and text:
+        idea = workspace / "plan/IDEA.md"
+        if idea.is_file() and idea.read_text(encoding="utf-8", errors="replace").split("\n", 4)[-1].strip() == text:
+            line = "- Request: `plan/IDEA.md`"
     if chain.get("matched"):
         line += " - matched: " + ", ".join(str(m) for m in chain["matched"])
     mods = chain.get("modifiers") or {}
@@ -3756,7 +3760,7 @@ def manifest_block(workspace: Path | str | None, result: dict[str, Any] | None, 
     state = _status(ctx)
     current = next((i for i in state["stages"] if i["stage"] == state["current"]), None)
     lines = ["", "## Chain", "", f"CHAIN: {_chain_name(chain)}",
-             f"STAGE: {state['current'] or 'complete'}", "", _request_line(chain), *_restart_line(chain),
+             f"STAGE: {state['current'] or 'complete'}", "", _request_line(chain, ctx.ws), *_restart_line(chain),
              _mode_line(chain, state), "",
              "| # | Stage | State | Skills | File |", "|---|---|---|---|---|"]
     for number, item in enumerate(state["stages"], 1):

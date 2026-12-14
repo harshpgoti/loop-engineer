@@ -14,6 +14,11 @@ Both branches are routers of their own: this file decides which one runs, not ho
 When the user describes the work, session start routes their words to a work chain
 instead: ordered stages, each closed by recorded evidence, never by saying so.
 
+Apply the write budget to every stage. Update the existing plan or record and
+return one-off findings inline. Never use `.loop/` for extra checkouts, builds,
+downloads, environments or reports. Use `loop scratch -- <command>` for temporary
+output, or the runner's `LOOP_SCRATCH` when unattended.
+
 ## Required Reads
 
 1. `AGENTS.md`
@@ -34,7 +39,7 @@ SESSION-START -> ROUTE -> [chain stage -> exit evidence -> loop skills chain]* -
    every time, with whatever they typed after the command. The router decides whether
    the words start a chain and whether an empty plan is bootstrapped from them. With
    `plan/products/`, run `loop scope resolve --text "<what the user typed>"`; exit `2`
-   means ask.
+   means ask. For a new plan, read `## Plan bootstrap` in the manifest.
 2. Route on the first row that matches, then keep executing:
 
 | State | Go to |
@@ -43,7 +48,7 @@ SESSION-START -> ROUTE -> [chain stage -> exit evidence -> loop skills chain]* -
 | A scope consumes a contract nobody provides | `loop scope check`; settle `plan/contracts/<id>.yml` |
 | A blocking doubt is answerable now | `skills/plan-loop/phases/resolve-doubts.md` |
 | `## Chain` in the manifest | `skills/loop-engine/chain.md` - run the current stage to its exit, then the next |
-| Plan uninitialized (session start writes `plan/PLAN_BOOTSTRAP.md`), or init, evidence or architecture gates blocked | `skills/plan-loop/SKILL.md` |
+| Plan uninitialized, or init, evidence or architecture gates blocked | `skills/plan-loop/SKILL.md` |
 | No feature spec, spec not checklist-ready, or no tasks | `skills/plan-loop/SKILL.md` |
 | `loop plan-reconcile check` reports blockers | reconcile first, then continue |
 | Build gates pass and a task is ready | `skills/develop-product/SKILL.md` |

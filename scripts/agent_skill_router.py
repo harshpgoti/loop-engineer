@@ -106,13 +106,12 @@ def gather_context(workspace: Path, extra: str = "") -> str:
         # No session-history chunk: the closeout rows it read listed the routers' own
         # earlier picks, so every pick re-selected itself in the next session.
     try:
-        from feature_paths import read_active_feature
+        from feature_paths import feature_sections, read_active_feature
 
         active = read_active_feature(workspace)
         if active:
-            feat = Path(active["abs_path"])
-            for name in ("spec.md", "feature-plan.md", "tasks.md"):
-                chunks.append(_read(feat / name))
+            parts = feature_sections(Path(active["abs_path"]))
+            chunks.extend(parts[key][:12000] for key in ("spec", "feature_plan", "tasks"))
     except ImportError:
         pass
     if extra:

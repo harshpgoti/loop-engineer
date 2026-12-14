@@ -358,7 +358,26 @@ def normalize(workspace: Path, kind: str, *, apply: bool = True) -> dict:
     return result
 
 
-def normalize_all(workspace: Path, *, apply: bool = True) -> list[dict]:
+def retire_shape_marker(workspace: Path, version: int) -> None:
+    """Remove the old standalone marker only after session.json holds its version."""
+    import json
+    from workspace_gc import local_path
+
+    marker = workspace / SHAPE_MARKER
+    try:
+        if not local_path(workspace, marker) or not marker.is_file() or marker.stat().st_size > 100:
+            return
+        raw = marker.read_bytes()
+        data = json.loads(raw)
+        if (isinstance(data, dict) and set(data) == {"version", "on"}
+                and data["version"] == version == SHAPE_VERSION
+                and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(data["on"])) and marker.read_bytes() == raw):
+            marker.unlink()
+    except (OSError, ValueError):
+        return
+
+
+def normalize_all(workspace: Path, *, apply: bool = True, write_marker: bool = True) -> list[dict]:
     """Both record files, once per shape version."""
     import json
 
@@ -370,7 +389,7 @@ def normalize_all(workspace: Path, *, apply: bool = True) -> list[dict]:
         except (ValueError, OSError):
             pass
     reports = [r for r in (normalize(workspace, k, apply=apply) for k in ("decision", "evidence")) if r["normalized"]]
-    if apply:
+    if apply and reports and write_marker:
         marker.parent.mkdir(parents=True, exist_ok=True)
         marker.write_text(json.dumps({"version": SHAPE_VERSION, "on": date.today().isoformat()}) + "\n", encoding="utf-8")
     return reports
