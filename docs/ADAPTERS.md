@@ -60,7 +60,8 @@ agent is one row in the `HOSTS` table in `scripts/install_skills.py`.
 
 **<adapter>** needs no plugin: its skills and slash commands are unified, so the
 router Loop installs into `~/.claude/skills` is directly invokable as `/plan-loop`
-and auto-activates by description.
+and auto-activates by description. The optional plugin is described in
+`docs/DISTRIBUTION.md`.
 
 **Auto-update + team mode.** `loop session-start` silently fast-forwards the app
 once/hour (`LOOP_AUTO_UPDATE=pull|check|off`). `loop team-init [required|optional]`

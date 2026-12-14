@@ -1,0 +1,25 @@
+{
+  "name": "loop-engineer",
+  "description": "Loop Engineering OS: skill chains that plan, build, test, review and release software.",
+  "owner": {
+    "name": "Harsh Goti",
+    "url": "https://github.com/harshpgoti"
+  },
+  "plugins": [
+    {
+      "name": "loop-engineer",
+      "source": "./",
+      "description": "Loop Engineering OS: describe the work and Loop plans, builds, tests, reviews and releases it through skill chains, with memory, proof bundles and approval gates.",
+      "category": "development",
+      "homepage": "https://github.com/harshpgoti/loop-engineer",
+      "tags": [
+        "skills",
+        "workflow",
+        "planning",
+        "tdd",
+        "code-review",
+        "automation"
+      ]
+    }
+  ]
+}

@@ -34,6 +34,20 @@ def app_path() -> Path:
     return loop_home() / "app"
 
 
+def is_plugin_copy(root: Path) -> bool:
+    """True when `root` is a copy of Loop that a plugin host owns.
+
+    Claude Code, Codex, Cursor and Grok keep an installed plugin under `<host>/plugins/cache/...`, and Claude
+    Code clones a marketplace under `<host>/plugins/marketplaces/...`. The host replaces that copy on each
+    plugin update, so Loop never updates it in place and never points routers at it.
+    """
+    try:
+        parts = [part.lower() for part in Path(root).expanduser().resolve().parts]
+    except (OSError, RuntimeError):
+        return False
+    return any(a == "plugins" and b in ("cache", "marketplaces") for a, b in zip(parts, parts[1:]))
+
+
 def data_home() -> Path:
     """Directory holding ALL global memory/data - sibling of app/, never mixed with it."""
     return loop_home() / "data"

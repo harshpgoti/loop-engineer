@@ -92,6 +92,11 @@ def maybe_auto_update(app_root: Path, data_home: Path, *, force: bool = False) -
     result: dict = {"mode": mode, "ran": False}
     if mode == "off":
         return result
+    from loop_home import is_plugin_copy
+
+    if is_plugin_copy(app_root):
+        result["skip"] = "plugin copy - its plugin manager updates it"
+        return result
     if not (app_root / ".git").exists():
         result["skip"] = "not a git checkout"
         return result

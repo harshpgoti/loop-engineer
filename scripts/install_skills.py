@@ -794,6 +794,13 @@ def cmd_install(
     from_here: bool = False,
 ) -> int:
     set_app_root(router_app_root(from_here))
+    from loop_home import is_plugin_copy
+
+    if is_plugin_copy(APP_ROOT):
+        # A plugin host replaces this copy on every update; routers pointing here would break. The plugin
+        # already gives that host every skill, so there is nothing to install.
+        print(f"Routers not installed: {APP_ROOT} is a plugin copy, and the plugin already provides the skills.")
+        return 0
     print(f"Routers will point at: {APP_ROOT}")
     _check_aliases()
     names = command_names()

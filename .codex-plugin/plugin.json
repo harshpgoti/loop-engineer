@@ -1,0 +1,41 @@
+{
+  "name": "loop-engineer",
+  "version": "0.1.0",
+  "description": "Loop Engineering OS: describe the work and Loop plans, builds, tests, reviews and releases it through skill chains, with memory, proof bundles and approval gates.",
+  "author": {
+    "name": "Harsh Goti",
+    "url": "https://github.com/harshpgoti"
+  },
+  "homepage": "https://github.com/harshpgoti/loop-engineer",
+  "repository": "https://github.com/harshpgoti/loop-engineer",
+  "keywords": [
+    "loop",
+    "skills",
+    "workflow",
+    "planning",
+    "tdd",
+    "code-review",
+    "automation",
+    "software-factory"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Loop Engineer",
+    "shortDescription": "Plan, build, test, review and release with skill chains",
+    "longDescription": "Describe the work and Loop turns it into a chain of skills: plan, build, test, review, security and release. Each stage runs to its exit, keeps memory between sessions, writes a proof bundle for review, and asks before deploying, spending or deleting.",
+    "developerName": "Harsh Goti",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Plan a new product with me",
+      "Fix this bug and prove it with a test",
+      "What ran overnight?"
+    ],
+    "websiteURL": "https://github.com/harshpgoti/loop-engineer"
+  }
+}

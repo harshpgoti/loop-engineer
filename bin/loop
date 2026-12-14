@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+# The `loop` command for plugin installs. Claude Code puts an enabled plugin's bin/ on the Bash tool's PATH,
+# so `loop` works with no install step. Runs this copy's CLI with the first working Python 3.10+.
+# Global data stays in ~/.loop-engineer/data, never in the plugin folder.
+root=$(cd "$(dirname "$0")/.." && pwd)
+for py in python3 python; do
+  if command -v "$py" >/dev/null 2>&1 && "$py" -c "import sys; sys.exit(sys.version_info < (3, 10))" >/dev/null 2>&1; then
+    exec "$py" "$root/scripts/loop_cli.py" "$@"
+  fi
+done
+echo "loop: Python 3.10 or newer is required" >&2
+exit 1

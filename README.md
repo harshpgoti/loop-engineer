@@ -107,6 +107,20 @@ Then open your agent in `%USERPROFILE%\.loop-engineer\app` (Windows) or `~/.loop
 
 Full install options: [`docs/INSTALL.md`](docs/INSTALL.md).
 
+### Or install as a plugin (no install script)
+
+**Claude Code** (or `/plugin install loop-engineer --marketplace harshpgoti/loop-engineer` inside a session):
+
+```bash
+claude plugin install loop-engineer --marketplace harshpgoti/loop-engineer
+```
+
+**Codex:** `codex plugin marketplace add harshpgoti/loop-engineer`, then `codex plugin add loop-engineer@loop-engineer`.
+
+**Cursor and Grok Build:** import `https://github.com/harshpgoti/loop-engineer` as a plugin marketplace. The Grok CLI picks up the Claude Code plugin by itself.
+
+Details and what the plugin adds: [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md#plugins-claude-code-codex-cursor-and-grok-build).
+
 ### Manual central-tool setup
 
 ```text

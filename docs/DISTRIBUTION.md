@@ -95,7 +95,8 @@ for skills. The routers name their command triggers, so typing `/plan-loop` (or
 describing the task) routes to the right command in the app. In Claude Code,
 skills and slash commands are unified — a router in `~/.claude/skills/` is
 directly invokable as `/plan-loop` *and* auto-activates by description, so no
-separate plugin is needed.
+plugin is needed. A plugin is offered as well, for hosts where it is the simpler
+install - see [Plugins](#plugins-claude-code-codex-cursor-and-grok-build).
 
 ## Core and library skills
 
@@ -146,12 +147,41 @@ the repo, opens any agent, and is walked through installing Loop on first sessio
 nudges. No vendored tool files, no version drift — the committed artifact is an
 instruction, not the runtime. Add `--commit` to stage and commit in one step.
 
-> **Why no Claude Code plugin?** Claude Code's skills and slash commands are
-> unified, so the router Loop already installs into `~/.claude/skills/` gives real
-> `/plan-loop` autocomplete with no extra mechanism. A plugin would bundle a
-> second, self-contained copy of the repo that Claude Code's marketplace updates
-> independently of `~/.loop-engineer/app` — reintroducing the one-copy-per-tool
-> drift the router model exists to avoid. So Loop ships no plugin.
+## Plugins: Claude Code, Codex, Cursor and Grok Build
+
+The repository is also one plugin, `loop-engineer`, for hosts with a plugin
+manager. A plugin needs no install script: the host copies the whole repository,
+loads every skill from `skills/`, and runs one session-start hook.
+
+| Host | Manifest | Marketplace | Install |
+|---|---|---|---|
+| Claude Code | `.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `/plugin marketplace add harshpgoti/loop-engineer`, then `/plugin install loop-engineer@loop-engineer` |
+| Codex | `.codex-plugin/plugin.json` | `.agents/plugins/marketplace.json` | `codex plugin marketplace add harshpgoti/loop-engineer`, then `codex plugin add loop-engineer@loop-engineer` (or Plugins in the app) |
+| Cursor | `.cursor-plugin/plugin.json` | `.cursor-plugin/marketplace.json` | A team marketplace imported from the repository URL (Teams and Enterprise), or a clone in `~/.cursor/plugins/local/loop-engineer` |
+| Grok Build | the Cursor manifest (desktop); Claude Code plugins (CLI) | either file above | Desktop: like Cursor. CLI: reads the marketplaces and plugins added in Claude Code, with no step of its own |
+
+What the plugin carries besides the skills:
+
+- `hooks/session_start.py`, started by `hooks/run-hook.cmd` (one file that both
+  cmd.exe and sh run), tells the agent where the plugin's copy of Loop lives:
+  skills name files relative to it, and `AGENTS.md` is read from it. Claude Code,
+  Codex and the Grok CLI read `hooks/hooks.json`; Cursor and Grok Build read
+  `hooks/hooks-cursor.json`. With no Python the hook prints nothing and the
+  session goes on.
+- `bin/loop` runs this copy's CLI. Claude Code puts a plugin's `bin/` on the Bash
+  tool's PATH; on other hosts the hook names the full command instead.
+- Global data stays in `~/.loop-engineer/data`, as with the installer.
+
+A plugin host replaces its copy on every update, so Loop never updates a copy
+under `plugins/cache/` or `plugins/marketplaces/` itself (auto-update skips it)
+and never points routers at it (`loop skills install` and `loop setup` skip the
+router step there). Use either the plugin or the installer's routers in one
+agent, not both, or each command is listed twice; `loop skills uninstall --host
+claude` removes the routers from Claude Code only.
+
+**Releasing:** hosts keep users on a version until it changes. Bump `version` in
+all three `plugin.json` files together (`scripts/test_plugin_manifests.py` checks
+they match), then push.
 
 ## 2. Removed: per-tool command wrappers
 
