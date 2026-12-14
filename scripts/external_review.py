@@ -78,8 +78,25 @@ def review_prompt(workspace: Path) -> str:
     except Exception as _degraded_exc:  # noqa: BLE001 - review still has the diff
         _degraded_note("external_review.review_prompt", _degraded_exc)
         pass
-    return (f"{REVIEW_INSTRUCTIONS}\n\n## Task\n{task_block or '(no active task found)'}\n\n"
+    return (f"{REVIEW_INSTRUCTIONS}\n\n{_evidence_block(workspace)}\n\n## Task\n{task_block or '(no active task found)'}\n\n"
             f"## CONTEXT.md\n{_read(workspace / 'CONTEXT.md')}\n\n## Diff\n{diff}")[:MAX_PROMPT]
+
+
+def _evidence_block(workspace: Path) -> str:
+    """The evidence bundle for the current source, read first (F2): `loop bundle write` made it, and the
+    review stage counts a verdict only once it exists."""
+    head = "## Evidence bundle (read it first; a missing proof in it is a finding)\n"
+    try:
+        import bundle
+
+        fingerprint = bundle.fingerprint(workspace)
+        path = bundle.bundle_path(workspace, bundle.chain_id(workspace, None, fingerprint))
+        footer = bundle.read_footer(path)
+        if footer and footer["fingerprint"] == fingerprint:
+            return head + _read(path)
+    except Exception as _degraded_exc:  # noqa: BLE001 - review still has the diff
+        _degraded_note("external_review.review_prompt", _degraded_exc)
+    return head + "(none for this source: `loop bundle write` makes it)"
 
 
 def council_prompt(workspace: Path, question: str) -> str:

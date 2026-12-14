@@ -79,8 +79,8 @@ skills made tasks worse ([SkillsBench](https://arxiv.org/abs/2602.12670)).
 
 | Tier | What it is | How it loads |
 |---|---|---|
-| **Core** (38) | Entry points and the skills most runs need | Listed in every harness with its description |
-| **Library** (94) | Everything else, none removed | A phase file names it; the session manifest matches its signals against your words and the active task; or `loop skills find "<need>"` |
+| **Core** (39) | Entry points and the skills most runs need | Listed in every harness with its description |
+| **Library** (93) | Everything else, none removed | A phase file names it; the session manifest matches its signals against your words and the active task; or `loop skills find "<need>"` |
 
 `manifests/skill_triggers.json` holds the split and the signals. Each harness gets the
 cheapest install it supports: Claude Code hides library descriptions and keeps `/name`
@@ -583,6 +583,13 @@ loop check                     # executable constraints on the working tree, acc
 loop correct "<what>" --class <slug>  # record a correction; a class seen twice prompts a check
 loop checks prove <id> --revert <sha> --fresh <patch> # prove a check in plan/CHECKS.json on the commit that held the mistake
 loop checks propose <id>       # park it for a person: loop pending approve <act> accepts it
+loop checks sweep --write      # queue each accepted check's oldest baseline site for the drift-sweep job
+loop features check            # validate plan/FEATURE_MAP.md, the features as a user reaches them
+loop bundle write              # the evidence bundle the fresh review reads first; loop bundle shot adds screenshots
+loop eval skill gate           # no hard rule leaves a skill without a covering case (CI runs it)
+loop eval routing              # Loop's golden routing phrases, scored per recipe
+loop queue list                # the intake queue: agent lane and person lane; only you close or drop an item
+loop explore --url <url>       # seeded walks over the feature map against staging; each failure queues a bug
 loop mutation                  # mutation score for the task's tests, when a mutator is configured
 loop skills find "<need>"      # the skill for a need, core or library
 loop hooks install             # hard enforcement hooks where the format is verified (Claude Code, Cursor)
@@ -616,7 +623,11 @@ What those runs did to the product, and how Loop gets stricter each time you cor
 `loop factory report` counts merged changes, reverts within 14 days, escaped bugs and cost per
 merged change, and a recipe whose changes get reverted, that tampers with its leash or that
 lets a bug escape goes on HOLD until you release it. A mistake seen twice becomes a check you
-accept once. Details: [`docs/FACTORY.md`](docs/FACTORY.md).
+accept once. Scheduled jobs can take their work from one intake queue (`loop queue`), customer
+bugs first, and only you close or drop an item. Review reads an evidence bundle first, and a UI
+change needs a screenshot or your waiver. CI fails a skill edit that drops a hard rule no
+passing case covers, and `loop explore` walks a staging release through your own harness. Details:
+[`docs/FACTORY.md`](docs/FACTORY.md).
 
 ## Cross-Tool Adapters
 
@@ -674,8 +685,9 @@ the phase that needs one reads it.
 | [`code-reviewer`](skills/code-reviewer/SKILL.md) | After code edits | Spec and Standards as separate axes, plus a twelve-smell baseline |
 | [`diagnose-loop`](skills/diagnose-loop/SKILL.md) | A bug the diff does not explain | A feedback loop that goes red before any theory is allowed |
 
-Six more library skills the work chain loads by stage or by the words of the request. None is
-a slash command of its own; to run one directly, write its name with a leading slash inside a
+Six more skills the work chain loads by stage or by the words of the request: app-driver is
+core, the other five are library. None is a slash command of its own; to run one directly,
+write its name with a leading slash inside a
 `/loop-engine` request and the chain runs it as a named chain, then test and review. The
 exception is fact-check, which has its own direct route: it runs only the fact-check stage.
 
@@ -685,7 +697,7 @@ exception is fact-check, which has its own direct route: it runs only the fact-c
 | [`blast-radius`](skills/blast-radius/SKILL.md) | Review, when the request asks what a change could break | What depends on the change beyond its diff, proved by running real code |
 | [`fact-check`](skills/fact-check/SKILL.md) | "fact check the deck", or "verify the claims" during research | Each factual claim graded against primary sources, passed or blocked |
 | [`arena`](skills/arena/SKILL.md) | "prototype both", "best of n" at a design fork; asks consent first | Variants judged on a rubric written before any is built |
-| [`app-driver`](skills/app-driver/SKILL.md) | Test stage, when the request says "drive the app", "user journey" or "e2e harness" | A proven harness that drives user journeys and captures evidence |
+| [`app-driver`](skills/app-driver/SKILL.md) | Core: listed in every harness. The test stage, review's screenshots (`loop bundle shot`) and `loop explore` use its harness | A proven harness that drives user journeys and captures evidence |
 | [`reframe`](skills/reframe/SKILL.md) | Research or a question, on "what is this called", "expert terms" or "sharpen this prompt" | The field's expert terms, neighbouring fields and a sharper prompt, with verified links |
 
 The bar `tdd` adds to "tests required" is mostly about the **tautological test** - where the

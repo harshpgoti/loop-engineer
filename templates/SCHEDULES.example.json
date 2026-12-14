@@ -7,12 +7,13 @@
     "delivery": "branch",
     "notify": "none",
     "breaker": {"max_failed_in_a_row": 3},
+    "parallel": 1,
     "allow": [
       "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git rev-parse:*)",
       "Bash(git ls-files:*)", "Bash(git add:*)", "Bash(git commit:*)",
       "Bash(loop status:*)", "Bash(loop verify:*)", "Bash(loop test:*)", "Bash(loop record:*)",
       "Bash(loop pending list:*)", "Bash(loop pending park:*)", "Bash(loop doubts:*)", "Bash(loop runs:*)",
-      "Bash(loop run-stop:*)"
+      "Bash(loop run-stop:*)", "Bash(loop bundle write:*)", "Bash(loop bundle shot:*)"
     ]
   },
   "jobs": [
@@ -54,8 +55,8 @@
       "stop_at": "review",
       "budget": {"minutes": 90, "usd": 8},
       "delivery": "draft-pr",
-      "allow": ["Bash(gh issue list:*)", "Bash(gh issue view:*)", "Bash(loop correct:*)"],
-      "inputs": {"labels": ["loop-auto"], "max_items": 5}
+      "allow": ["Bash(gh issue list:*)", "Bash(gh issue view:*)", "Bash(loop correct:*)", "Bash(loop queue add:*)"],
+      "inputs": {"labels": ["loop-auto"], "max_items": 5, "customer_label": "customer"}
     },
     {
       "id": "weekly-deps",
@@ -74,7 +75,7 @@
     {
       "id": "keep-pr-green",
       "enabled": false,
-      "request": "keep the open loop/auto pull requests green: report conflicts, diagnose failing checks, and park a re-run of a flaky check for a person (loop pending park --action other) instead of re-running it",
+      "request": "keep the open loop/auto pull requests green: report conflicts, diagnose failing checks, and park a re-run of a flaky check for a person (loop pending park --action other) instead of re-running it; queue each fix that needs more than this run as a maintenance item (loop queue add --kind maintenance --source keep-pr-green --ref <pr>)",
       "recipe": "fix-bug",
       "schedule": "*/30 9-18 * * 1-5",
       "host": "claude-loop",
@@ -82,7 +83,8 @@
       "stop_at": "review",
       "budget": {"minutes": 25, "sessions": 1, "usd": 2},
       "delivery": "branch",
-      "allow": ["Bash(gh pr list:*)", "Bash(gh pr checks:*)", "Bash(gh run view:*)", "Bash(loop correct:*)"],
+      "allow": ["Bash(gh pr list:*)", "Bash(gh pr checks:*)", "Bash(gh run view:*)", "Bash(loop correct:*)",
+                "Bash(loop queue add:*)"],
       "inputs": {}
     },
     {
@@ -102,16 +104,18 @@
     {
       "id": "drift-sweep",
       "enabled": false,
-      "request": "sweep for drift: freshness, plan reconcile, graph, state budget, the schedule audit and docs drift; fix only docs drift",
+      "request": "when the run took a queue item, fix the one site it names (for a check item, shrink its baseline with loop checks baseline <id> after the fix); with or without one, sweep for drift: freshness, plan reconcile, graph, state budget, the schedule audit and docs drift; fix only docs drift",
       "recipe": "docs",
-      "schedule": "0 5 * * 6",
-      "host": "github-actions",
-      "done_when": "the drift list is written, and every docs drift found is fixed or listed with why not",
+      "schedule": "0 20 * * 6",
+      "host": "cron",
+      "done_when": "a queue item's site, when the run took one, is fixed (a check item's key is gone from its baseline), the drift list is written, and every docs drift found is fixed or listed with why not",
       "stop_at": "review",
       "budget": {"minutes": 60, "usd": 5},
       "delivery": "draft-pr",
-      "allow": ["Bash(loop correct:*)"],
+      "allow": ["Bash(loop correct:*)", "Bash(loop checks baseline:*)"],
       "factory": true,
+      "intake": "queue-first",
+      "kinds": ["sweep", "check"],
       "inputs": {}
     },
     {
@@ -119,7 +123,7 @@
       "enabled": false,
       "request": "move the measure from inputs.check to inputs.target with the smallest kept changes; after a plateau change approach once, then park it",
       "recipe": "performance",
-      "schedule": "15 1 * * 0",
+      "schedule": "0 22 * * 0",
       "host": "cron",
       "done_when": "inputs.check reports inputs.target, or one change of approach after a plateau is parked as a dead end",
       "stop_at": "review",
@@ -140,6 +144,20 @@
       "budget": {"minutes": 60, "usd": 5},
       "delivery": "none",
       "inputs": {}
+    },
+    {
+      "id": "explore-staging",
+      "enabled": false,
+      "request": "explore the staging app with loop explore against inputs.url and file what fails",
+      "recipe": "issue-triage",
+      "schedule": "45 3 * * *",
+      "host": "cron",
+      "done_when": "loop explore walked the feature map against inputs.url, and every failure has a repro file, a parked issue draft and a queued bug",
+      "stop_at": "review",
+      "budget": {"minutes": 90, "sessions": 1, "usd": 3},
+      "delivery": "none",
+      "allow": ["Bash(loop explore:*)", "Bash(loop correct:*)"],
+      "inputs": {"url": ""}
     }
   ]
 }

@@ -541,20 +541,24 @@ class Baseline(_Repo):
         self.assertEqual((self.ws / "checks" / "no-eval.baseline").read_text(encoding="utf-8"),
                          'src/app.py: legacy = eval("1 + 1")\n')
 
-    def test_an_accepted_check_takes_only_a_subset_and_only_attended(self) -> None:
+    def test_an_accepted_check_takes_only_a_subset_attended_or_not(self) -> None:
+        # F5: a sweep run fixes one site and shrinks the baseline on its branch, so an unattended subset is
+        # written; growth stays refused for everyone.
         checks.write_baseline(self.ws, "no-eval")
         self.accept_directly("no-eval")
         self.commit("accept no-eval")
         self.write("src/util.py", "x = eval('2')\n")
         with self.assertRaisesRegex(checks.CheckError, "adds 1 key"):
             checks.write_baseline(self.ws, "no-eval")
+        with self.unattended():
+            with self.assertRaisesRegex(checks.CheckError, "adds 1 key"):
+                checks.write_baseline(self.ws, "no-eval")
         self.write("src/util.py", "def helper():\n    return 1\n")
         self.write("src/app.py", "import json\nvalue = int(input())\n")
         with self.unattended():
-            with self.assertRaisesRegex(checks.CheckError, "refused in an unattended run"):
-                checks.write_baseline(self.ws, "no-eval")
-        self.assertEqual(checks.write_baseline(self.ws, "no-eval"), [])
+            self.assertEqual(checks.write_baseline(self.ws, "no-eval"), [])
         self.assertEqual((self.ws / "checks" / "no-eval.baseline").read_text(encoding="utf-8"), "")
+        self.assertEqual(checks.write_baseline(self.ws, "no-eval"), [])
 
     def test_an_exit_mode_check_has_no_baseline(self) -> None:
         self.register(entry("no-forbidden", mode="exit", key_regex="", command=f"{PY} gates/gate.py"))

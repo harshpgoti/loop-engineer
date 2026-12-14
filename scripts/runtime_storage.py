@@ -11,13 +11,13 @@ from contextlib import contextmanager
 from pathlib import Path
 
 # Never recurse through unfamiliar entries. They may contain entire repositories.
-FOLDERS = frozenset("backups pending learning ledger harnesses factory runs run-brief import-review".split())
+FOLDERS = frozenset("backups pending learning ledger harnesses factory runs run-brief import-review evidence explore".split())
 FILES = frozenset("""
 session.json events.jsonl verification.jsonl workspace.json active-feature.json
 active-scope.json archive-recall.json dev_config.json graph.json graph-history.json
 trace.jsonl record-shape.json sessions-legacy.jsonl fog.json contract-locks.json
 AUTOMATION_OFF run_stop.json stop_gate.json corrections.jsonl decisions.tsv
-RESUME.md gates.yml finding-log.json parent-sync.json
+RESUME.md gates.yml finding-log.json parent-sync.json queue.jsonl queue.jsonl.lock
 """.split())
 BASELINE = "legacy_runtime_paths"
 GUIDANCE = "Keep .loop/ for runtime records. Use loop scratch -- <command> for disposable output."

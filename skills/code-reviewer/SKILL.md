@@ -28,6 +28,7 @@ to ask for an independent second review, and how to merge two: `skills/code-revi
 
 | Axis | Source of truth |
 |------|-----------------|
+| both | first, `.loop/evidence/<chain>/BUNDLE.md` (`loop bundle write`), part of the diff |
 | both | the diff or changed files, and the test output |
 | Spec | the active task in `plan/BUILD_CONTEXT.md` - its `acceptance` list **is** the spec |
 | Spec | no task: `plan/CHAIN_SPEC.md` - its acceptance list (plan-free chain) |
@@ -39,7 +40,8 @@ to ask for an independent second review, and how to merge two: `skills/code-revi
 ## Loop
 
 ```text
-READ the diff + the task's acceptance -> READ CONTEXT.md + DECISIONS.md
+READ BUNDLE.md -> READ the diff (hardest where it shows gaps) + the task's acceptance
+  -> READ CONTEXT.md + DECISIONS.md
   -> EMIT Spec findings + Standards findings, kept separate
 ```
 
@@ -51,6 +53,8 @@ because the text says so.
 not there), *scope creep* (behaviour nobody asked for - speculative generality counts),
 *wrong* (looks implemented, does not satisfy). Then: does the change satisfy its gate,
 or does the gate need to move?
+
+A bundle line marked `no proof` or `missing` is a finding.
 
 **Standards axis.** Whatever `CONTEXT.md` and `DECISIONS.md` document comes first - **a
 documented repo standard always wins**, and suppresses any baseline flag it contradicts.
@@ -72,11 +76,9 @@ it when a Standards finding is forming; a run whose findings are all Spec never 
 clears before it ships. Here, "cite it exactly" means **the exact lines in the diff, with surrounding context**.
 
 **A Spec finding at HIGH or above ships with executable evidence**: a failing test, or a
-command whose output shows the criterion unmet. Without one it is reported at LOW. LLM
-reviewers systematically judge correct code non-conformant, and more detailed review
-prompts made that worse; running the proposed fix as a counterexample removed the error
-(arXiv:2603.00539). Try to refute each finding before reporting it - adversarial
-refutation killed 79-83% of candidate defects before disclosure (arXiv:2604.19049).
+command whose output shows the criterion unmet. Without one it is reported at LOW. Try
+to refute each finding before reporting it, and run the proposed fix as a counterexample
+(evidence: `skills/code-reviewer/research.md`).
 
 ## Output
 

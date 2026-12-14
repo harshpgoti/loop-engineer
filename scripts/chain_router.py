@@ -2820,18 +2820,58 @@ def _x_verified(stage: dict[str, Any], ctx: _Ctx, explain: bool) -> dict[str, An
     return _done(evidence)
 
 
+EVIDENCE_UNREADABLE = "run loop bundle write, then the fresh review (the evidence could not be read: {why})"
+
+
+def _evidence_gap(ctx: _Ctx) -> tuple[str, float | None]:
+    """(what review needs before a verdict counts, the bundle's mtime): F2, review reads evidence first.
+
+    A UI change needs visual proof for this source - a `visual` row per touched UI feature
+    of plan/FEATURE_MAP.md, or for the change as a whole without a map - or an attended
+    `visual-waiver` row. Then .loop/evidence/<chain>/BUNDLE.md for this source, written
+    after every shot and waiver taken for it. Unreadable evidence is a gap, never a pass.
+    The diff is the one review reads: the chain's changes plus what differs from its start
+    commit, so work already in the tree at the start (a code-review chain's) counts too.
+    """
+    if ctx.ws is None:
+        return EVIDENCE_UNREADABLE.format(why="no workspace"), None
+    try:
+        import bundle
+        import feature_map
+
+        changes = ctx.memo("review_changes", lambda: feature_map.changed(ctx.ws, chain=ctx.chain, own=ctx.changes))
+        missing = ctx.memo("visual_gap", lambda: bundle.visual_gap(ctx.ws, ctx.fingerprint, changes, ctx.rows))
+        if missing:
+            return f"{bundle.VISUAL_NEEDED} - missing: {', '.join(missing)}", None
+        problem, made = ctx.memo("bundle", lambda: bundle.bundle_problem(ctx.ws, ctx.chain, ctx.fingerprint, ctx.rows))
+    except Exception as _degraded_exc:  # noqa: BLE001 - reported; the stage stays open
+        _degraded_note("chain_router._evidence_gap", _degraded_exc)
+        return EVIDENCE_UNREADABLE.format(why=type(_degraded_exc).__name__), None
+    if problem or made is None:
+        return f"{bundle.BUNDLE_NEEDED} ({problem})", None
+    return "", made
+
+
+def _after_gap(ctx: _Ctx, reason: str) -> str:
+    """`reason`, led by the evidence review still needs, so the first step comes first."""
+    gap = _evidence_gap(ctx)[0] if ctx.ws is not None else ""
+    return f"{gap}; {reason}" if gap else reason
+
+
 def _x_review(stage: dict[str, Any], ctx: _Ctx, explain: bool) -> dict[str, Any]:
-    """A fresh-context verdict newer than the chain start and the latest green run.
+    """A fresh-context verdict newer than the chain start, the latest green run and the evidence bundle.
 
     With a review provider configured the builder's own file does not count: only a
     kind=review, role=review ledger row for the current source does, with plan/REVIEW.md.
+    Either way a verdict short of Block counts only with the evidence _evidence_gap asks
+    for, and only when the verdict file is newer than the bundle (F2).
     """
     provider = ctx.memo("review_provider", lambda: _review_provider(ctx.ws))
     if provider:
         rows = [r for r in ctx.rows if r.get("kind") == "review" and r.get("role") == "review"
                 and r.get("fingerprint") == ctx.fingerprint and ctx.after_start(r)]
         if not rows:
-            return _open(f"run `loop review` (review provider {provider} is configured)")
+            return _open(_after_gap(ctx, f"run `loop review` (review provider {provider} is configured)"))
         row = rows[-1]
         if not row.get("passed"):
             return _open(f"`loop review` {row['id']} exited {row.get('exit_code')} - run it again")
@@ -2840,14 +2880,27 @@ def _x_review(stage: dict[str, Any], ctx: _Ctx, explain: bool) -> dict[str, Any]
             return _blocked(f"{EXTERNAL_REVIEW}: Block - fix the findings", str(row["id"]))
         if verdict is None:
             return _open(f"{EXTERNAL_REVIEW} ends in {VERDICT_LINE} (it has none after {row['id']}) - re-run `loop review`")
+        gap, made = _evidence_gap(ctx)
+        if gap:
+            return _open(gap)
+        if not ((_mtime(ctx.ws / EXTERNAL_REVIEW) or 0.0) > made and (_epoch(row.get("recorded_at")) or 0.0) >= int(made)):
+            return _open(f"{EXTERNAL_REVIEW} ({row['id']}) is older than the evidence bundle - re-run `loop review`, "
+                         "which reads the bundle first")
         return _done(f"{row['id']} ({verdict})")
     if ctx.ws is None or not ctx.file_since(CODE_REVIEW, ctx.fresh_after):
-        return _open(f"a fresh-context review writes {CODE_REVIEW} (newer than the chain start and the latest green run)")
+        return _open(_after_gap(ctx, f"a fresh-context review writes {CODE_REVIEW} "
+                                     "(newer than the chain start and the latest green run)"))
     verdict = _verdict(ctx.ws / CODE_REVIEW)
     if verdict is None:
         return _open(f"{CODE_REVIEW} ends in {VERDICT_LINE}")
     if verdict == "Block":
         return _blocked(f"{CODE_REVIEW}: Block - fix the findings", CODE_REVIEW)
+    gap, made = _evidence_gap(ctx)
+    if gap:
+        return _open(gap)
+    if not (_mtime(ctx.ws / CODE_REVIEW) or 0.0) > made:
+        return _open(f"{CODE_REVIEW} is older than the evidence bundle - the fresh review reads the bundle first, "
+                     "then writes its verdict")
     return _done(f"{CODE_REVIEW}: {verdict}")
 
 
@@ -4325,6 +4378,12 @@ def _verify(ws: Path, args: argparse.Namespace) -> int:
         word = "ok" if result["ok"] else ("blocked" if result["blocked"] else "not yet")
         tail = f" [{result['evidence_id']}]" if result["evidence_id"] else ""
         print(f"{args.stage}: {word}{tail} - {result['reason']}")
+        if args.stage == "deploy" and result["ok"]:
+            import explore  # F6: a closed deploy suggests walking the release (never for prod)
+
+            hint = explore.after_deploy_line(args.env)
+            if hint:
+                print(hint)
     return 0 if result["ok"] else (2 if result["blocked"] else 1)
 
 

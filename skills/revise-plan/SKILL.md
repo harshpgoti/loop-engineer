@@ -87,9 +87,11 @@ READ FULL PLAN CONTEXT -> ASSIMILATE PARENT CONTEXT/FINDINGS
 3. **If the area was locked and the user approved (step 6):** make the plan-level edit
    only - never product code. Write the rework into `TASKS.yml` with `blocked_by` on the
    now-stale build and `acceptance` describing what reconciles it, mirrored into the
-   feature's Tasks section when feature-scoped. Walk the invalidated `GATES.yml` entry back
+   feature's `tasks.md` when feature-scoped. Walk the invalidated `GATES.yml` entry back
    to `blocked` with a one-line `note:` - never leave a stale "passed" gate beside a plan
    it no longer matches.
+
+   One-document features keep `tasks.md` as their Tasks section.
 4. Log the revision in `DECISIONS.md` under `## Revision Log`: date, what changed, why in
    the user's own words, files touched, and whether it reopened a gate or made tasks.
 5. If the fact resolves an open `DOUBTS.md` question, close it with the command so the

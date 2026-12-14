@@ -255,16 +255,19 @@ class Template(unittest.TestCase):
         self.assertEqual(sch.check(_template(), CHAINS, now=NOW), [])
 
     def test_template_passes_with_every_job_enabled(self) -> None:
-        """Staggered, so turning any set of them on never trips the slot rule."""
+        """Staggered, so turning any set of them on never trips the slot rule (explore-staging once a person names
+        its inputs.url: Explore pins that it fails without one)."""
         spec = _template()
         for job in spec["jobs"]:
             job["enabled"] = True
+            if job["id"] == "explore-staging":
+                job["inputs"]["url"] = "https://staging.example.test"
         self.assertEqual(sch.check(spec, CHAINS, now=NOW), [])
 
-    def test_template_ships_the_nine_jobs_all_off(self) -> None:
+    def test_template_ships_the_ten_jobs_all_off(self) -> None:
         jobs = {job["id"]: job for job in _template()["jobs"]}
         self.assertEqual(set(jobs), {"morning-brief", "nightly-tests", "nightly-triage", "weekly-deps", "keep-pr-green",
-                                     "next-tasks", "drift-sweep", "until-target", "security-sweep"})
+                                     "next-tasks", "drift-sweep", "until-target", "security-sweep", "explore-staging"})
         self.assertTrue(all(job["enabled"] is False for job in jobs.values()))
         self.assertEqual((jobs["morning-brief"]["schedule"], jobs["morning-brief"]["recipe"],
                           jobs["morning-brief"]["stop_at"], jobs["morning-brief"]["delivery"]),
@@ -533,7 +536,7 @@ class Cli(unittest.TestCase):
         code, out, _ = self.run_cli("init")
         self.assertEqual(code, 0, out)
         spec = self.spec_on_disk()
-        self.assertEqual(len(spec["jobs"]), 9)
+        self.assertEqual(len(spec["jobs"]), 10)
         self.assertTrue(all(job["enabled"] is False for job in spec["jobs"]))
         self.assertEqual(self.run_cli("check")[0], 0)
         self.write_spec(_spec())

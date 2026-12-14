@@ -39,7 +39,9 @@ SESSION-START -> ROUTE -> [chain stage -> exit evidence -> loop skills chain]* -
    every time, with whatever they typed after the command. The router decides whether
    the words start a chain and whether an empty plan is bootstrapped from them. With
    `plan/products/`, run `loop scope resolve --text "<what the user typed>"`; exit `2`
-   means ask. For a new plan, read `## Plan bootstrap` in the manifest.
+   means ask.
+
+   For a new plan, read `## Plan bootstrap` in the manifest.
 2. Route on the first row that matches, then keep executing:
 
 | State | Go to |

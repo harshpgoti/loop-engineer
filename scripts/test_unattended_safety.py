@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import chain_router as cr  # noqa: E402
 import pending_writes as pw  # noqa: E402
 from test_chain_router import (  # noqa: E402
-    BIG, DEPLOYMENT_PLAN, RELEASABLE, ROOT, SMALL, _item, _ledger, _row, _StateCase, _table_row, _write,
+    BIG, DEPLOYMENT_PLAN, RELEASABLE, ROOT, SMALL, _bundle, _item, _ledger, _row, _StateCase, _table_row, _write,
 )
 
 RUN_ENV = ("LOOP_UNATTENDED", "LOOP_RUN_ID", "LOOP_RUN_JOB", "LOOP_RUN_SLOT")
@@ -237,6 +237,7 @@ class AttendedApproval(_Case):
         # The change brings test and review back in front of deploy; close them for the new source.
         _row(ws, "test", fingerprint=cr._fingerprint(ws))
         self.assertTrue(cr.verify_stage(ws, "test", chain=chain)["ok"])
+        _bundle(ws, chain)
         _write(ws, cr.CODE_REVIEW, "# Review\n\nApprove\n")
         self.assertTrue(cr.verify_stage(ws, "review", chain=chain)["ok"])
         self.assertTrue(cr.verify_stage(ws, "deploy-prep", chain=chain)["ok"])
@@ -255,6 +256,7 @@ class AttendedApproval(_Case):
         _write(ws, "src/app.py", BIG)
         _row(ws, "test", fingerprint=cr._fingerprint(ws))
         self.assertTrue(cr.verify_stage(ws, "test", chain=chain)["ok"])
+        _bundle(ws, chain)
         _write(ws, cr.CODE_REVIEW, "# Review\n\nApprove\n")
         self.assertTrue(cr.verify_stage(ws, "review", chain=chain)["ok"])
         self.assertTrue(cr.verify_stage(ws, "deploy-prep", chain=chain)["ok"])

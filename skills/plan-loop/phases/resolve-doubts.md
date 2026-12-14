@@ -71,8 +71,10 @@ so an unrelated sibling cannot stop the current build.
    that, from the entry's own wording. Do not re-derive it by judgement each
    session; if a classification is wrong, fix the field so it stays fixed.
 3. **Reuse, don't re-ask.** If `DECISIONS.md`, resolved `DOUBTS.md`,
-   the Clarifications section, or the manifest's `## Recall` already answers an item, resolve it
+   `clarifications.md`, or the manifest's `## Recall` already answers an item, resolve it
    with that answer and inform the user - do not ask again.
+
+   A one-document feature (`plan/features/NNN-slug.md`) keeps `spec.md`, `clarifications.md`, `spec-checklist.md` and `tasks.md` as its Spec, Clarifications, Spec checklist and Tasks sections.
 
    When a decision does not *answer* a question but removes the reason it was asked,
    say so on the decision and the doubt stops being raised everywhere:

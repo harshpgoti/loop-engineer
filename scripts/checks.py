@@ -1098,10 +1098,9 @@ def accept(workspace: Path | str, record: dict) -> dict:
 
 
 def write_baseline(workspace: Path | str, check_id: str) -> list[str]:
-    """Write the current keys. Only while proposed, or attended for an accepted check when the new baseline
-    is a subset of the old one (the old: the file now, and git HEAD's when HEAD has it)."""
-    import unattended
-
+    """Write the current keys. Anything while proposed; for an accepted check only a subset of the old baseline
+    (the old: the file now, and git HEAD's when HEAD has it), unattended too: a sweep run fixes a site and shrinks
+    the baseline on its branch, and delivery still refuses a baseline that grew."""
     workspace = Path(workspace)
     registry = load(workspace)
     check = _usable(find(registry, check_id), registry)
@@ -1112,9 +1111,6 @@ def write_baseline(workspace: Path | str, check_id: str) -> list[str]:
         raise CheckError(f"check {check_id} could not run ({result['error']}); no baseline written")
     keys = result["keys"]
     if check.get("status") == "accepted":
-        refused = unattended.refusal(workspace, f"loop checks baseline {check_id} (an accepted check)")
-        if refused:
-            raise CheckError(refused)
         old = Counter(baseline_keys(workspace, check))
         committed = head_baseline(workspace, check)
         if committed is not None:
@@ -1125,6 +1121,59 @@ def write_baseline(workspace: Path | str, check_id: str) -> list[str]:
                              f"{_listed(added)}. Fix them instead: {check['rule']}")
     write_keys(workspace / baseline_rel(check), keys)
     return keys
+
+
+NOT_COMMITTED = 1 << 62  # the age of a baseline key git HEAD does not have: newer than any commit
+
+
+def _key_ages(workspace: Path, check: dict) -> dict[str, int]:
+    """{key: when its line first reached git HEAD's baseline (committer time)}; {} when git cannot say."""
+    blamed = _git(workspace, "blame", "--line-porcelain", "HEAD", "--", baseline_rel(check))
+    if blamed.returncode != 0:
+        return {}
+    ages: dict[str, int] = {}
+    moment = 0
+    for line in blamed.stdout.splitlines():
+        if line.startswith("committer-time "):
+            moment = int(line.split()[1]) if line.split()[1].isdigit() else 0
+        elif line.startswith("\t") and line[1:].strip():
+            key = line[1:].strip()
+            ages[key] = min(ages.get(key, moment), moment)
+    return ages
+
+
+def sweep(workspace: Path | str, *, write: bool = False) -> list[dict]:
+    """One shrink-baseline item per accepted check whose baseline has keys: its oldest key (the earliest line git
+    blame dates in HEAD's baseline; file order for ties and for keys git does not have yet). `write` queues them
+    (kind check, source ratchet, ref `<id>:<sha8 of the key>`); the queue's dedupe by ref keeps one per site."""
+    workspace = Path(workspace)
+    proposals = []
+    for check in load(workspace)["checks"]:
+        if not isinstance(check, dict) or check.get("status") != "accepted" or problems(check):
+            continue
+        keys = baseline_keys(workspace, check)
+        if not keys:
+            continue
+        ages = _key_ages(workspace, check)
+        age, _, key = min((ages.get(key, NOT_COMMITTED), index, key) for index, key in enumerate(keys))
+        cid = check["id"]
+        proposals.append({"title": f"shrink baseline {cid}: fix {key}", "kind": "check", "source": "ratchet",
+                          "ref": f"{cid}:{hashlib.sha256(key.encode('utf-8')).hexdigest()[:8]}", "check": cid,
+                          "key": key, "age": age,
+                          "detail": f"{baseline_rel(check)} key: {key}. Fix that one site, then run "
+                                    f"`loop checks baseline {cid}` to shrink the baseline on the run branch."})
+    proposals.sort(key=lambda item: (item["age"], item["check"]))
+    if write:
+        import intake
+
+        for item in proposals:
+            try:
+                queued, new = intake.add(workspace, item["title"], "check", "ratchet", ref=item["ref"],
+                                         detail=item["detail"])
+            except intake.QueueError as exc:
+                raise CheckError(f"could not queue {item['ref']}: {exc}") from exc
+            item.update(queued=queued["id"], new=new, state=queued["state"])
+    return proposals
 
 
 # ---------------------------------------------------------------------------- delivery
@@ -1453,7 +1502,7 @@ def _describe(workspace: Path, check: dict, top: Path) -> list[str]:
 
 
 def cli(workspace: Path, args) -> int:
-    """`loop checks list | run [--json] | prove <id> | propose <id> | baseline <id>`."""
+    """`loop checks list | run [--json] | prove <id> | propose <id> | baseline <id> | sweep [--write]`."""
     command = args.checks_cmd
     try:
         if command == "list":
@@ -1506,6 +1555,18 @@ def cli(workspace: Path, args) -> int:
         if command == "baseline":
             keys = write_baseline(workspace, args.id)
             print(f"wrote {len(keys)} key(s) to {baseline_rel(find(load(workspace), args.id))}")
+            return 0
+        if command == "sweep":
+            write = getattr(args, "write", False)
+            found = sweep(workspace, write=write)
+            if not found:
+                print("No accepted check has a baseline left to shrink.")
+            for item in found:
+                where = (f"{'queued' if item['new'] else 'already queued'} {item['queued']} ({item['state']})"
+                         if write else "would queue")
+                print(f"{where}: {item['title']} (ref {item['ref']})")
+            if found and not write:
+                print("--write adds them to the queue (`loop queue list`); the drift-sweep job takes them.")
             return 0
     except CheckError as exc:
         print(f"error: {exc}", file=sys.stderr)

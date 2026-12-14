@@ -52,6 +52,20 @@ jobs:
       - name: Command normalization smoke (MSYS path conversion)
         run: |
           python -c "import sys; sys.path.insert(0, 'scripts'); from workspace_utils import normalize_command as n; assert n('C:/Program Files/Git/develop-product') == '/develop-product'; print('ok')"
+      - name: Skill eval gate (keyless)
+        # A SKILL.md edit must not drop a hard rule no passing case covers (scripts/skill_evals.py). The base is the
+        # pull request's base, or the commit this push replaced; the checkout is shallow, so the base is fetched.
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] \
+              && git fetch --no-tags --depth=1 origin "$BASE"; then
+            python scripts/skill_evals.py gate --base "$BASE"
+          elif git fetch --no-tags --deepen=1 origin "$GITHUB_SHA" && git rev-parse --verify --quiet HEAD~1 >/dev/null; then
+            python scripts/skill_evals.py gate --base HEAD~1
+          else
+            echo "skill-eval gate: no base commit to compare with"
+          fi
       - name: Unit tests
         run: python -m unittest discover -s scripts -p "test_*.py"
       - name: Chain bench

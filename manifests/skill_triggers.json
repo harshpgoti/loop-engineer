@@ -2,6 +2,7 @@
   "version": 1,
   "_doc": "Which skills sit in every session's context (core) and when the rest load (library). No skill is removed. See scripts/skill_triggers.py.",
   "core": [
+    "app-driver",
     "architecture-decision-records",
     "ask-loop",
     "code-reviewer",
@@ -54,7 +55,6 @@
     "agentic-engineering": {"signals": ["eval-first", "model routing", "cost-aware routing", "agentic engineer"]},
     "agentic-os": {"signals": ["multi-agent os", "agent kernel", "specialist agents", "agent operating system"]},
     "api-design": {"signals": ["api", "endpoint", "rest", "http status", "pagination", "api versioning", "rate limit"]},
-    "app-driver": {"signals": ["e2e harness", "drive the app", "real ui", "user journey", "verification harness"]},
     "arena": {"signals": ["arena", "best of n", "best-of-n", "prototype both", "throwaway prototype", "compare variants", "design spike"]},
     "automation-audit-ops": {"signals": ["ci workflow", "cron", "scheduled job", "stale automation", "unowned automation"]},
     "autonomous-agent-harness": {"signals": ["autonomous agent", "computer use", "task queue", "scheduled operations"]},

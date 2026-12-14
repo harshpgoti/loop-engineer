@@ -57,9 +57,13 @@ def eval_root(workspace: Path) -> Path | None:
     return None
 
 
-def runs_dir(workspace: Path) -> Path | None:
+def runs_dir(workspace: Path, suite: str = "") -> Path | None:
+    """`runs/`, or `runs/<suite>/` for a named suite scored by its own command (`loop eval routing`,
+    `loop eval skill run`): its records never become the golden suite's "last run"."""
     root = eval_root(workspace)
-    return root / RUNS_DIR if root else None
+    if root is None:
+        return None
+    return root / RUNS_DIR / suite if suite else root / RUNS_DIR
 
 
 # ---------------------------------------------------------------------------
@@ -80,7 +84,7 @@ def discover_cases(workspace: Path) -> dict[str, dict]:
 
     cases: dict[str, dict] = {}
     for path in sorted(root.rglob("*.json")):
-        if RUNS_DIR in path.relative_to(root).parts:
+        if RUNS_DIR in path.relative_to(root).parts or _skill_eval_file(workspace, root, path):
             continue
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -96,6 +100,17 @@ def discover_cases(workspace: Path) -> dict[str, dict]:
                     {"suite": path.name, "category": item.get("category") or item.get("market") or "", "case": item},
                 )
     return cases
+
+
+def _skill_eval_file(workspace: Path, root: Path, path: Path) -> bool:
+    """`evals/skills/<name>/...` at the top of the product beside a `skills/<name>/SKILL.md`: a skill's own eval
+    cases, scored by `loop eval skill` (scripts/skill_evals.py), never golden cases of the product. Only a
+    top-level `evals/` holds those: `agent/evals/skills/<name>/` stays golden cases, whatever `agent/skills/` holds."""
+    product = workspace.parent if workspace.name == ".loop-engineer" else workspace
+    if root not in (product / "evals", workspace / "evals"):
+        return False
+    parts = path.relative_to(root).parts
+    return len(parts) >= 3 and parts[0] == "skills" and (root.parent / "skills" / parts[1] / "SKILL.md").is_file()
 
 
 def suites(workspace: Path) -> dict[str, int]:
@@ -196,15 +211,16 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
-def record_run(workspace: Path, results: dict[str, dict], *, model: str = "", notes: str = "") -> Path | None:
+def record_run(workspace: Path, results: dict[str, dict], *, model: str = "", notes: str = "",
+               suite: str = "") -> Path | None:
     """Persist one scored run.
 
     `results` maps case id -> {"pass": bool, "kind": deterministic|judge|human,
     "why": str}. A failing judged verdict without a `why` is rejected rather than
     stored: an unreviewable verdict is worse than no verdict, because it looks like
-    evidence.
+    evidence. A named `suite` is kept under `runs/<suite>/` (see `runs_dir`).
     """
-    directory = runs_dir(workspace)
+    directory = runs_dir(workspace, suite)
     if directory is None:
         return None
 
@@ -231,6 +247,8 @@ def record_run(workspace: Path, results: dict[str, dict], *, model: str = "", no
         # What the agent looked like when this score was earned.
         "behaviour": behaviour_fingerprint(workspace),
     }
+    if suite:
+        run["suite"] = suite
 
     directory.mkdir(parents=True, exist_ok=True)
     # Two runs in the same instant must be distinguishable *by id*, not just by
@@ -246,12 +264,12 @@ def record_run(workspace: Path, results: dict[str, dict], *, model: str = "", no
         path = directory / f"{stem}-{suffix}.json"
         suffix += 1
     path.write_text(json.dumps(run, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    compact_runs(workspace)
+    compact_runs(workspace, suite=suite)
     return path
 
 
-def runs(workspace: Path) -> list[dict]:
-    directory = runs_dir(workspace)
+def runs(workspace: Path, suite: str = "") -> list[dict]:
+    directory = runs_dir(workspace, suite)
     if directory is None or not directory.is_dir():
         return []
     out = []
@@ -268,14 +286,14 @@ def latest_run(workspace: Path) -> dict | None:
     return found[-1] if found else None
 
 
-def compact_runs(workspace: Path, *, keep: int = KEEP_RUNS) -> int:
+def compact_runs(workspace: Path, *, keep: int = KEEP_RUNS, suite: str = "") -> int:
     """Older runs keep their score and lose per-case detail. Same rule as everywhere.
 
     The score is the trend; the per-case detail is only interesting while it is recent
     enough to act on. Without this, a suite exercised in CI writes an unbounded pile of
     per-case records into the product repo.
     """
-    directory = runs_dir(workspace)
+    directory = runs_dir(workspace, suite)
     if directory is None or not directory.is_dir():
         return 0
     paths = sorted(directory.glob("*.json"))

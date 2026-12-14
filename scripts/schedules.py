@@ -54,7 +54,11 @@ RUNS = ".loop/runs"
 TOP_KEYS = ("version", "defaults", "jobs")
 DEFAULT_KEYS = ("timezone", "tool", "budget", "delivery", "notify", "breaker", "allow")
 JOB_REQUIRED = ("id", "enabled", "request", "recipe", "schedule", "host", "done_when", "stop_at")
-JOB_KEYS = JOB_REQUIRED + DEFAULT_KEYS + ("inputs", "branch_from", "pr_base", "factory")
+JOB_KEYS = JOB_REQUIRED + DEFAULT_KEYS + ("inputs", "branch_from", "pr_base", "factory", "intake", "kinds")
+DEFAULTS_ONLY = ("parallel",)  # workspace-wide settings: never merged into a job
+PARALLEL = (1, 3)  # FD4: runs of this workspace at once, 1 by default; 1 while any recipe is on HOLD
+# A queue job reads .loop/queue.jsonl on the machine that runs it; these hosts start from a fresh checkout.
+AWAY_HOSTS = ("github-actions", "claude-cloud")
 BUDGET_RANGES = {"minutes": (1, 720), "sessions": (1, 20), "usd": (0, 100)}
 BREAKER_KEYS = ("max_failed_in_a_row",)
 NESTED = ("budget", "breaker")
@@ -70,7 +74,12 @@ KEYS_HELP = ("Keys: defaults and each job may set timezone, tool, budget {minute
              "request, recipe, schedule, host, done_when, stop_at and inputs, and may set branch_from (the ref "
              "its run branch is cut from, default HEAD), pr_base (the draft PR's base, default origin's "
              "default branch) and factory (true for the factory's own upkeep - checks, evals, sweeps - which "
-             "`loop schedule check` warns about past 20% of the enabled jobs' minutes a week).")
+             "`loop schedule check` warns about past 20% of the enabled jobs' minutes a week). A job may set intake "
+             "(\"queue\": each run takes the next agent-lane item from `loop queue`, and ends STOP: nothing queued "
+             "when there is none; \"queue-first\": it takes one when one is queued, else runs its request as "
+             "written) and kinds (the item kinds it takes; default by recipe). defaults may set parallel (1-3, "
+             "default 1): how many of this workspace's runs go at once, 1 while any recipe is on HOLD; `loop "
+             "schedule check` warns when the enabled jobs on this machine's hosts overlap past it.")
 
 HOSTS = ("github-actions", "cron", "systemd", "launchd", "windows", "claude-loop", "claude-cloud", "codex")
 TOOLS = ("claude", "codex", "cursor")
@@ -466,7 +475,76 @@ def _check_job(job: dict, index: int, chains: dict, seen: set[str], now: datetim
         problems += _check_recipe(job, chains, where)
     problems += [f"{where}: {key} {job[key]!r} is not a git ref name" for key in ("branch_from", "pr_base")
                  if key in job and not ref_name_ok(job[key])]
-    return problems + _check_settings(job, where) + _check_inputs(job.get("inputs", {}), where)
+    problems += _check_explore(job, where)
+    return problems + _check_settings(job, where) + _check_inputs(job.get("inputs", {}), where) + _check_intake(job, where)
+
+
+def _check_parallel(defaults: dict) -> list[str]:
+    if "parallel" not in defaults:
+        return []
+    value, (lo, hi) = defaults["parallel"], PARALLEL
+    if _is_int(value) and lo <= value <= hi:
+        return []
+    return [f"defaults: parallel must be a whole number from {lo} to {hi} (got {value!r}): how many of this "
+            "workspace's runs go at once"]
+
+
+def _check_intake(job: dict, where: str) -> list[str]:
+    """`"intake": "queue"`: the run claims the next agent-lane item of its kinds (scripts/intake.py), and ends
+    STOP: nothing queued when there is none. `"queue-first"`: it claims one when one is queued, else runs its
+    request as written."""
+    import intake
+
+    if "intake" not in job:
+        return [f'{where}: kinds needs "intake": "queue" or "queue-first"'] if "kinds" in job else []
+    if job["intake"] not in intake.INTAKES:
+        return [f'{where}: intake must be "queue" or "queue-first" (got {job["intake"]!r})']
+
+    problems = []
+    kinds = job.get("kinds")
+    if "kinds" in job and (not isinstance(kinds, list) or not kinds or not all(isinstance(k, str) for k in kinds)):
+        problems.append(f"{where}: kinds must be a non-empty list of {', '.join(intake.AGENT_KINDS)}")
+    elif "kinds" in job and any(kind not in intake.AGENT_KINDS for kind in kinds):
+        bad = ", ".join(sorted({kind for kind in kinds if kind not in intake.AGENT_KINDS}))
+        problems.append(f"{where}: kinds {bad} are not agent-lane kinds ({', '.join(intake.AGENT_KINDS)}): a "
+                        "scheduled run never takes a feature or experience item")
+    elif not intake.job_kinds(job):
+        problems.append(f"{where}: recipe {job.get('recipe')!r} has no default kinds for the queue: set kinds "
+                        f"({', '.join(intake.AGENT_KINDS)})")
+    if job.get("delivery", "none") == "none":
+        problems.append(f"{where}: intake takes an item to deliver it, so delivery must be branch or draft-pr")
+    if job.get("host") in AWAY_HOSTS:
+        problems.append(f"{where}: intake reads .loop/queue.jsonl on this machine, and a {job['host']} run starts "
+                        "from a fresh checkout with an empty queue: use a host on this machine (cron, systemd, "
+                        "launchd, windows, claude-loop)")
+    return problems
+
+
+def _check_explore(job: dict, where: str) -> list[str]:
+    """A job that runs `loop explore` explores the URL a person put in its inputs.url, never one a run finds in an
+    issue or a page: enabled with none fails, and a URL that `loop explore` would refuse fails at once. It runs on
+    this machine, where explore.command is read and its repros, issue drafts and queued bugs stay."""
+    import explore
+
+    if not explore.job_runs_explore(job):
+        return []
+    problems = []
+    if job.get("host") in AWAY_HOSTS:
+        problems.append(f"{where}: runs loop explore, which reads explore.command from .loop/dev_config.json and "
+                        "leaves its repros, issue drafts and queued bugs in .loop/, and a "
+                        f"{job['host']} run starts from a fresh checkout that is thrown away: use a host on this "
+                        "machine (cron, systemd, launchd, windows, claude-loop)")
+    inputs = job.get("inputs") if isinstance(job.get("inputs"), dict) else {}
+    url = inputs.get("url", "")
+    if isinstance(url, str) and not url.strip():
+        if job.get("enabled") is True:
+            problems.append(f"{where}: runs loop explore with an empty inputs.url: name the app's http or https URL "
+                            "(a person names it; a run never takes it from an issue or a page)")
+        return problems
+    problem = explore.url_problem(url)
+    if problem:
+        problems.append(f"{where}: inputs.url {(explore.shown(url) if isinstance(url, str) else url)!r} {problem}")
+    return problems
 
 
 def _plain_weekly(job: dict) -> bool:
@@ -536,7 +614,8 @@ def check(spec: object, chains_data: dict | None = None, *, now: datetime | None
         problems.append(f"spec: version must be 1 (got {version!r})")
     defaults = spec.get("defaults", {})
     if isinstance(defaults, dict):
-        problems += _unknown(defaults, DEFAULT_KEYS, "defaults") + _check_settings(defaults, "defaults")
+        problems += (_unknown(defaults, DEFAULT_KEYS + DEFAULTS_ONLY, "defaults") + _check_settings(defaults, "defaults")
+                     + _check_parallel(defaults))
     else:
         problems.append("spec: defaults must be an object")
     jobs = spec.get("jobs", [])
@@ -725,6 +804,49 @@ def factory_warnings(spec: dict, now: datetime | None = None) -> list[str]:
     return [(f"warning: factory jobs ({', '.join(names)}) take {factory / total:.0%} of the enabled jobs' minutes a "
              f"week ({factory / YEAR_WEEKS:.0f} of {total / YEAR_WEEKS:.0f}), past the {share / whole:.0%} that keeps "
              "product work first: run them less often, give them a smaller budget, or schedule more product work")]
+
+
+DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def parallel_warnings(spec: dict, now: datetime | None = None) -> list[str]:
+    """FD4: a warning when enabled jobs on this machine's hosts can be running at once past `defaults.parallel`:
+    over the coming week, a fire that lands while other jobs' budget windows (fire to fire plus budget minutes)
+    are still open, more of them than the seats allow. The run that finds no free seat ends STOP: busy and waits
+    for its next fire, so a job that keeps landing there never runs. Not a check failure: the person decides."""
+    defaults = spec.get("defaults") if isinstance(spec.get("defaults"), dict) else {}
+    limit = defaults.get("parallel", 1)
+    limit = limit if _is_int(limit) and PARALLEL[0] <= limit <= PARALLEL[1] else 1
+    start = _utc(now or _now()).replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=7)
+    windows = []  # (fire, end of its budget window, job id)
+    for job in expand(spec).get("jobs") or []:
+        if not isinstance(job, dict) or job.get("enabled") is not True or job.get("host") in AWAY_HOSTS:
+            continue  # an away host's run holds no seat on this machine
+        try:
+            rule, tz = parse_cron(job.get("schedule")), zone(job.get("timezone", "UTC"))
+            minutes = (job.get("budget") or {}).get("minutes")
+            if not _is_int(minutes):
+                continue
+            for moment in _fires(rule, tz, start - timedelta(days=1), 9):  # a budget is at most 12 hours
+                if moment >= end:
+                    break
+                if moment + timedelta(minutes=minutes) > start:
+                    windows.append((moment, moment + timedelta(minutes=minutes), str(job.get("id"))))
+        except (ScheduleError, TypeError, ValueError, AttributeError):
+            continue  # an unreadable schedule, timezone or budget is reported by its own rule
+    found: dict[tuple[str, ...], str] = {}
+    for moment, _, job_id in sorted(windows):
+        if moment < start:
+            continue
+        running = sorted({other for began, ends, other in windows if other != job_id and began <= moment < ends})
+        key = tuple(sorted({job_id, *running}))
+        if len(running) + 1 > limit and key not in found:
+            found[key] = (f"warning: {job_id} fires {DAYS[moment.weekday()]} {moment:%H:%M} UTC while "
+                          f"{', '.join(running)} can still be running (inside its budget minutes), more than "
+                          f"defaults.parallel {limit} at once: the run that finds no free seat ends STOP: busy "
+                          "(exit 1) and waits for its next fire; stagger them, or raise parallel")
+    return list(found.values())
 
 
 def _render_github(job: dict, crons: list[str], notes: list[str], workspace: Path, now: datetime) -> str:
@@ -1096,7 +1218,8 @@ def _cmd_check(workspace: Path, args: argparse.Namespace) -> int:
         problems = check(spec)
     except ScheduleError as exc:
         spec, problems = {}, [str(exc)]
-    warnings = delivery_warnings(spec) + factory_warnings(spec) if isinstance(spec, dict) else []
+    warnings = (delivery_warnings(spec) + factory_warnings(spec) + parallel_warnings(spec)
+                if isinstance(spec, dict) else [])
     notes = hold_notes(spec) if isinstance(spec, dict) else []
     if args.json:
         _say(json.dumps({"ok": not problems, "spec": SPEC, "problems": problems, "warnings": warnings,

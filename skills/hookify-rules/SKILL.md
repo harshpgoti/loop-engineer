@@ -117,7 +117,9 @@ goes in `plan/CHECKS.json`, the rule-to-enforcer table as data. Prove it on the 
 that held the mistake and on the same mistake made somewhere new, with
 `loop checks prove <id> --revert <sha> --fresh <patch>`, then park it with
 `loop checks propose <id>`. A person accepts it with `loop pending approve <act>`; from
-then on `loop check` blocks every new site (`docs/FACTORY.md`).
+then on `loop check` blocks every new site (`docs/FACTORY.md`). Its baseline shrinks one
+site at a time: `loop checks sweep --write` queues each accepted check's oldest key for the
+drift-sweep job.
 
 A rule has four fields:
 

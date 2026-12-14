@@ -1,6 +1,6 @@
 # scripts/
 
-140 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
+145 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
 
 | Script | Purpose |
 |---|---|
@@ -13,6 +13,7 @@
 | `automation_audit.py` | Audit every automation the chain runs |
 | `bench_history.py` | Append and diff chain benchmarks over time |
 | `build_phase.py` | Deterministic build-phase router for /develop-product |
+| `bundle.py` | The evidence bundle review reads first: `.loop/evidence/<chain>/BUNDLE.md`, one per source (F2) |
 | `capabilities.py` | Inspect and validate Loop's capability registry and install profiles |
 | `chain_bench.py` | Chain benchmark: measure the chain's own behaviour over time |
 | `chain_catalog.py` | Chain catalog: a single command that emits the full chain surface as one |
@@ -42,9 +43,11 @@
 | `execution_runtime.py` | Durable, worktree-isolated execution runs for compiled Loop tasks |
 | `execution_schemas.py` | Dependency-free deterministic validators for durable execution records |
 | `execution_supervisor.py` | Persistent local supervisor lifecycle for durable queued worker dispatch |
+| `explore.py` | Post-release exploration: seeded random walks over the feature map, driven by the project's own harness (F6) |
 | `external_review.py` | Run review or council on the second provider `loop.config.yml` names - actually run it |
 | `factory.py` | `loop factory report`, `hold` and `release <recipe>`: what Loop's own changes did to the product, and the HOLD |
 | `feature_converge.py` | Compare active feature spec/plan/tasks against TASKS.yml and repo signals |
+| `feature_map.py` | The feature map: `plan/FEATURE_MAP.md`, the product's features as a user reaches them (F2) |
 | `feature_paths.py` | Feature spec paths and active-feature resolution |
 | `fix_mojibake.py` | Repair double-encoded text (mojibake) in place |
 | `fog.py` | What the plan knows it does not know yet |
@@ -68,6 +71,7 @@
 | `init_product.py` | Initialize product-specific planning files from templates |
 | `install_hooks.py` | Wire Loop's hooks into the coding agents whose hook format is verified |
 | `install_skills.py` | Install thin router skills into every coding agent, pointing at the installed app |
+| `intake.py` | The intake queue: one list of work in `.loop/queue.jsonl` that people and scheduled runs take from (`loop queue`) |
 | `iterative_retrieval.py` | Three-round iterative retrieval against a corpus |
 | `learning_candidates.py` | Govern repeated observations without silently rewriting skills or rules |
 | `living_docs_audit.py` | Living-docs drift detection |
@@ -119,6 +123,7 @@
 | `setup_loop_engine.py` | First-time setup for Loop Engineering OS |
 | `setup_options.py` | Shared setup helpers for local vs global product memory layout |
 | `skill_audit.py` | Audit every canonical skill against the shared operating contract |
+| `skill_evals.py` | Skill evals with a no-loss gate: a SKILL.md edit must not lose what the skill did (F4) |
 | `skill_list.py` | List the Loop Engineer chain's skills with class, capability, and reachability |
 | `skill_meta.py` | One answer to "what is a skill, and can a user type it?" |
 | `skill_resolver.py` | Resolve canonical vs user skills with product-workspace priority |

@@ -48,12 +48,13 @@ Adapters for Cursor, Claude Code, Codex, OpenCode, Grok Build, and every other c
 | `blast-radius` | Library: what a change could break beyond its diff; the review stage loads it on signal |
 | `fact-check` | Library: verify each factual claim against primary sources; the `fact-check` route loads it |
 | `arena` | Library: settle a design fork by trying variants; plan-stage specialist, needs consent |
-| `app-driver` | Library: a proven harness that drives the running app through user journeys |
+| `app-driver` | Core: a proven harness that drives the running app through user journeys; review's screenshots (`loop bundle shot`) and `loop explore` use it |
 | `reframe` | Library: a plain description into the field's expert terms and a sharper prompt |
 
-The six marked Library are model-invoked (`user-invocable: false`), so none is a slash
-command: the work chain loads them by stage or signal, and writing one's name with a leading
-slash inside a `/loop-engine` request runs it as a named chain, then test and review.
+These six (app-driver is core, the other five library) are model-invoked
+(`user-invocable: false`), so none is a slash command: the work chain loads them by stage
+or signal, and writing one's name with a leading slash inside a `/loop-engine` request runs
+it as a named chain, then test and review.
 fact-check is the exception: it has its own direct route and runs only the fact-check
 stage.
 

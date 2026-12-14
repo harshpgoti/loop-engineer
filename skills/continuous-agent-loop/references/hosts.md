@@ -5,6 +5,15 @@ switch and the breaker, and delivers the result. `loop schedule render --host <h
 prints one host's setup for one job and installs nothing: a person installs it, or merges the PR
 that adds a workflow. The examples below use the `nightly-tests` job at 03:00 UTC.
 
+## Ready-made jobs
+
+The ten jobs in `templates/SCHEDULES.example.json` ship off. Start with `morning-brief`, then
+`nightly-tests`, then `nightly-triage` after a week of clean runs. `nightly-triage` runs the
+issue-triage recipe (`skills/issue-triage/SKILL.md`), at most 5 items a run, reading issues
+through its `gh` allow rules. With `defaults.parallel` at 1, the jobs on this machine's hosts
+are spaced apart so no two budgets overlap; `loop schedule check` warns when an edit makes
+enabled jobs overlap past the limit, since the later run would end `STOP: busy`.
+
 ## Which host
 
 - **Shared repo: GitHub Actions.** Its guards live on the server.

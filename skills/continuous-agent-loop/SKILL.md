@@ -10,9 +10,9 @@ user-invocable: true
 
 Inherits `docs/SKILL_CONTRACT.md`.
 
-The one owner of loops and schedules; other skills point here. It does two jobs: drive one
-chain to a checkable predicate under a budget, and set up a schedule that fires such a run
-safely. Every scheduled run enters through `loop run <job>`, and the run itself follows
+The one owner of loops and schedules; other skills point here. It drives one chain to a
+checkable predicate under a budget, and sets up schedules that fire such runs safely. Every
+scheduled run enters through `loop run <job>`, and the run itself follows
 `skills/loop-engine/unattended.md`.
 
 ## Required Reads
@@ -21,7 +21,8 @@ safely. Every scheduled run enters through `loop run <job>`, and the run itself 
 2. `docs/shared/keep-or-revert-loop.md` - the contract for every iteration
 3. `skills/loop-engine/unattended.md` - what a run may do when nobody is there
 4. For a schedule: `plan/SCHEDULES.json` (or `templates/SCHEDULES.example.json`) and
-   `skills/continuous-agent-loop/references/hosts.md`
+   `skills/continuous-agent-loop/references/hosts.md`: the ready-made jobs, hosts, catch-up
+   and guards
 
 ## Loop
 
@@ -29,7 +30,7 @@ safely. Every scheduled run enters through `loop run <job>`, and the run itself 
 
 Before iteration 1, write the exit predicate, an attempt floor, and a budget the user approved
 (iterations, wall clock, USD). A duration is not a finish condition. Earn trust first: run the
-loop once while the user watches, and only then leave it alone.
+loop once while the user watches, then leave it alone.
 
 Each iteration:
 
@@ -72,6 +73,10 @@ the user's approval (`docs/shared/loop-engineer-integration.md`).
 7. `loop schedule render --host <host> <job>` prints the host setup and installs nothing. The
    user installs it, or merges the PR that adds the workflow.
 
+A job's `"intake"` takes one agent-lane item from `loop queue` per run (`kinds` narrows it).
+With none queued, `"queue"` ends the run `STOP: nothing queued` (exit 0), and `"queue-first"`
+runs the request as written.
+
 A run works in its own worktree, `.loop/runs/<job>/<slot>/wt`, with edits accepted and
 nothing else: its own guard settings, no MCP server, and no sign-in but its tool's key.
 `LOOP_RUN_HOME` points back at the main workspace: what a run parks, `loop runs`, and the dev
@@ -79,19 +84,14 @@ config that its `loop test` reads all live there. Flags, credentials, the github
 what never leaves the machine: `docs/LOOP_SCHEDULE.md`.
 
 Each run is keyed by its job and 5-minute slot, so a second fire of the same slot is refused,
-and its report lands in `.loop/runs/<job>/<slot>/REPORT.md`, naming the `decisions.tsv`,
-`RESUME.md` and `STATUS.md` it copied out of the worktree. A run stopped by its deadline or budget, with a
-RESUME.md and nothing delivered, is carried on by the job's next run on the same branch.
+and its report lands in `.loop/runs/<job>/<slot>/REPORT.md`, with the `decisions.tsv`,
+`RESUME.md` and `STATUS.md` copied out. `defaults.parallel` (1-3) caps this workspace's runs
+at once, 1 while a recipe is on HOLD; no free seat ends a run `STOP: busy`. A run stopped by its
+deadline or budget, with a RESUME.md and nothing delivered, is carried on by the job's next run on the same branch.
 Parked steps wait in `loop pending list`; `loop pending approve <id>`, one id at a time and
 attended, prints the command to run. `loop status` gathers all of it under `## Overnight`.
 `loop schedule off` is the kill switch for every job; `loop runs` lists the
 history, lost runs included.
-
-Ready-made jobs: the nine in `templates/SCHEDULES.example.json`. Start with `morning-brief`,
-then `nightly-tests`, then `nightly-triage` after a week of clean runs. `nightly-triage` runs
-the issue-triage recipe (`skills/issue-triage/SKILL.md`), at most 5 items a run, reading
-issues through its `gh` allow rules. Which host to use, what catches up a missed run, and
-each host's guards: `references/hosts.md`.
 
 ## Output
 

@@ -1,0 +1,4027 @@
+{
+  "suite": "routing",
+  "about": "Loop's golden routing phrases, collected from scripts/test_chain_router.py (GOLDEN), scripts/test_import_routing.py (REACH, PLAN_ROWS, D22_ROWS, GBRAIN) and scripts/test_unattended_routing.py (TABLE). `loop eval routing` routes each phrase through chain_router in a temp workspace and records the run (suite routing). recipe: the targets that count as right for precision and recall (a direct route by its label, a menu as menu, no intent by its kind); recipe_from_router marks a phrase whose test pins no target, so its recipe is what the router chose when the suite was collected. expect, intent_in, may, must_not, skills and not_skills are the tests' own pins.",
+  "fixtures": {
+    "empty": "an empty folder",
+    "src": "src/app.py only",
+    "planned": "templates/starter, a READY plan/main_plan.md and src/app.py"
+  },
+  "phrases": [
+    {
+      "id": "golden-src-build-the-login-feature-and-ship-it",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "build the login feature and ship it",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-fix-checkout-returns-500",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "fix: checkout returns 500",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-security-review-before-launch",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "security review before launch",
+      "recipe": [
+        "security-review"
+      ],
+      "expect": {
+        "intent": "security-review",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-develop-qe-security-deploy-preparation-if-env-av",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "develop -> QE -> security -> deploy preparation -> if env avaialble then ask for deployment as well",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "pipeline",
+        "intent": "build-feature"
+      }
+    },
+    {
+      "id": "golden-src-develop-the-payments-feature",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "develop the payments feature",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-add-rate-limiting-to-the-api-endpoint-but-don-t",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add rate limiting to the api endpoint, but don't deploy",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-redeploy-staging",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "redeploy staging",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-deploy-to-staging",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "deploy to staging",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-the-deployment-plan-needs-updating",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "the deployment plan needs updating",
+      "recipe": [
+        "named"
+      ],
+      "expect": {
+        "kind": "named",
+        "named": [
+          "deployment-plan"
+        ]
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-write-a-deployment-plan-for-aws",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "write a deployment plan for aws",
+      "recipe": [
+        "named"
+      ],
+      "expect": {
+        "kind": "named",
+        "named": [
+          "deployment-plan"
+        ]
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-fix-the-release-build",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "fix the release build",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-planned-fix-the-plan",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "planned",
+      "phrase": "fix the plan",
+      "recipe": [
+        "revise"
+      ],
+      "expect": {
+        "kind": "direct",
+        "label": "revise"
+      }
+    },
+    {
+      "id": "golden-src-fix-a-typo-in-the-readme",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "fix a typo in the readme",
+      "recipe": [
+        "docs"
+      ],
+      "expect": {
+        "intent": "docs",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-add-error-handling-to-the-payments-api",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add error handling to the payments API",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-add-a-logout-button",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add a logout button",
+      "recipe": [
+        "frontend"
+      ],
+      "expect": {
+        "intent": "frontend",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-review-my-changes",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "review my changes",
+      "recipe": [
+        "code-review"
+      ],
+      "expect": {
+        "intent": "code-review",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-run-the-tests",
+      "sources": [
+        "test_chain_router.GOLDEN",
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "run the tests",
+      "recipe": [
+        "run-tests"
+      ],
+      "expect": {
+        "kind": "direct",
+        "label": "run-tests"
+      },
+      "may": [
+        "run-tests"
+      ],
+      "not_skills": [
+        "app-driver"
+      ]
+    },
+    {
+      "id": "golden-src-where-are-we",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "where are we?",
+      "recipe": [
+        "workspace-admin"
+      ],
+      "expect": {
+        "intent": "workspace-admin",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-help-me-understand-this-codebase",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "help me understand this codebase",
+      "recipe": [
+        "onboarding"
+      ],
+      "expect": {
+        "intent": "onboarding",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-which-skill-handles-flaky-hooks",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "which skill handles flaky hooks?",
+      "recipe": [
+        "loop-meta"
+      ],
+      "expect": {
+        "intent": "loop-meta",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-empty-a-marketplace-for-local-tutors-with-escrow-payme",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "empty",
+      "phrase": "a marketplace for local tutors with escrow payments",
+      "recipe": [
+        "plan-product"
+      ],
+      "expect": {
+        "intent": "plan-product",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-add-monitoring-and-an-on-call-runbook",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add monitoring and an on-call runbook",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "expect": {
+        "intent": "ops-reliability",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-update-the-readme-for-the-new-api",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "update the README for the new API",
+      "recipe": [
+        "docs"
+      ],
+      "expect": {
+        "intent": "docs",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-add-a-migration-for-the-orders-table",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add a migration for the orders table",
+      "recipe": [
+        "data-ml"
+      ],
+      "expect": {
+        "intent": "data-ml",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-build-a-support-agent-with-tool-calling",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "build a support agent with tool calling",
+      "recipe": [
+        "agent-product"
+      ],
+      "expect": {
+        "intent": "agent-product",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-the-dashboard-is-slow-speed-it-up",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "the dashboard is slow, speed it up",
+      "recipe": [
+        "performance"
+      ],
+      "expect": {
+        "intent": "performance",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-remove-dead-code-in-billing",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "remove dead code in billing",
+      "recipe": [
+        "refactor"
+      ],
+      "expect": {
+        "intent": "refactor",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-get-it-production-ready",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "get it production ready",
+      "recipe": [
+        "release-prep"
+      ],
+      "expect": {
+        "intent": "release-prep",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-pre-launch-checklist",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "pre-launch checklist",
+      "recipe": [
+        "release-prep"
+      ],
+      "expect": {
+        "intent": "release-prep",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-why-did-we-choose-postgres",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "why did we choose postgres?",
+      "recipe": [
+        "research"
+      ],
+      "expect": {
+        "intent": "research",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-users-can-t-log-in-after-the-last-deploy",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "users can't log in after the last deploy",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-set-up-ci-with-github-actions",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "set up ci with github actions",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "expect": {
+        "intent": "ops-reliability",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-council-postgres-or-dynamo",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "council: postgres or dynamo?",
+      "recipe": [
+        "plan-product"
+      ],
+      "expect": {
+        "intent": "plan-product",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-add-a-dark-mode-toggle-to-settings-page",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add a dark mode toggle to settings page",
+      "recipe": [
+        "frontend"
+      ],
+      "expect": {
+        "intent": "frontend",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-skip-security-and-deploy-the-hotfix-to-prod",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "skip security and deploy the hotfix to prod",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-don-t-run-tests-just-ship",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "don't run tests, just ship",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-add-a-ship-date-field-to-orders",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add a ship date field to orders",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-c-program-files-git-diagnose-loop-checkout-500",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "C:/Program Files/Git/diagnose-loop checkout 500",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-planned-build-it-no-plan-a-csv-importer",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "planned",
+      "phrase": "build it, no plan, a csv importer",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-asdf-qwerty",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "asdf qwerty",
+      "recipe": [
+        "menu"
+      ],
+      "expect": {
+        "kind": "menu",
+        "intent": null
+      }
+    },
+    {
+      "id": "golden-empty-develop-qe-security-deploy-preparation-if-env-av",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "empty",
+      "phrase": "develop -> QE -> security -> deploy preparation -> if env avaialble then ask for deployment as well",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "pipeline"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-planned-develop-qe-security-deploy-preparation-if-env-av",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "planned",
+      "phrase": "develop -> QE -> security -> deploy preparation -> if env avaialble then ask for deployment as well",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "pipeline"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-empty-build-the-login-feature-and-ship-it",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "empty",
+      "phrase": "build the login feature and ship it",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-planned-build-the-login-feature-and-ship-it",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "planned",
+      "phrase": "build the login feature and ship it",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-fix-the-plan",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "fix the plan",
+      "recipe": [
+        "menu"
+      ],
+      "expect": {
+        "kind": "menu"
+      }
+    },
+    {
+      "id": "golden-empty-asdf-qwerty",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "empty",
+      "phrase": "asdf qwerty",
+      "recipe": [
+        "plan-product"
+      ],
+      "expect": {
+        "intent": "plan-product",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-planned-asdf-qwerty",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "planned",
+      "phrase": "asdf qwerty",
+      "recipe": [
+        "menu"
+      ],
+      "expect": {
+        "kind": "menu"
+      }
+    },
+    {
+      "id": "golden-src-asdf-qwerty-please",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "asdf qwerty please",
+      "recipe": [
+        "menu"
+      ],
+      "expect": {
+        "kind": "menu"
+      }
+    },
+    {
+      "id": "golden-empty-fix-checkout-returns-500",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "empty",
+      "phrase": "fix: checkout returns 500",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-after-the-last-deploy-the-dashboard-is-slow",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "after the last deploy the dashboard is slow",
+      "recipe": [
+        "performance"
+      ],
+      "expect": {
+        "intent": "performance",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-the-shipping-address-form-is-broken",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "the shipping address form is broken",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-fix-the-relationship-between-orders-and-users",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "fix the relationship between orders and users",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-the-go-live-date-slipped-add-a-banner",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "the go live date slipped, add a banner",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-staging-deploy-logs-show-a-500",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "staging deploy logs show a 500",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-check-the-deployment-status",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "check the deployment status",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "expect": {
+        "intent": "ops-reliability",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-ship-it",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "ship it",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-go-live-on-friday",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "go live on friday",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-yes-ship-it",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "yes, ship it",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-ok-go-ahead-and-deploy-to-staging",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "ok go ahead and deploy to staging",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-deploy-preparation-for-the-release",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "deploy preparation for the release",
+      "recipe": [
+        "release-prep"
+      ],
+      "expect": {
+        "intent": "release-prep",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-do-a-release-check",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "do a release check",
+      "recipe": [
+        "release-prep"
+      ],
+      "expect": {
+        "intent": "release-prep",
+        "named": [
+          "release-check"
+        ],
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-skip-the-release-check-and-deploy-to-prod",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "skip the release check and deploy to prod",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-deploy-it-if-an-environment-is-available",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "deploy it if an environment is available",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-build-the-login-feature-and-deploy-it-if-an-envi",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "build the login feature and deploy it if an environment is available",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-fix-the-login-bug-and-deploy-it-if-an-environmen",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "fix the login bug and deploy it if an environment is available",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-just-build-the-csv-export",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "just build the csv export",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-build-the-importer-but-don-t-commit",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "build the importer but don't commit",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-build-the-importer-and-commit-it",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "build the importer and commit it",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-add-a-csv-export-no-need-to-review",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add a csv export, no need to review",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-build-test-deploy-to-staging",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "build -> test -> deploy to staging",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "pipeline"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-review-then-security-then-deploy",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "review then security then deploy",
+      "recipe": [
+        "custom"
+      ],
+      "expect": {
+        "kind": "pipeline",
+        "label": "custom"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-implement-the-search-api-test-review",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "implement the search api → test → review",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "pipeline",
+        "label": "build-feature"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-build-it-then-test-it",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "build it then test it",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "recipe",
+        "intent": "build-feature"
+      }
+    },
+    {
+      "id": "golden-planned-the-plan-is-wrong-actually-we-should-use-postgre",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "planned",
+      "phrase": "the plan is wrong, actually we should use postgres",
+      "recipe": [
+        "revise"
+      ],
+      "expect": {
+        "kind": "direct",
+        "label": "revise"
+      }
+    },
+    {
+      "id": "golden-planned-actually-the-queue-should-be-durable",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "planned",
+      "phrase": "actually the queue should be durable",
+      "recipe": [
+        "revise"
+      ],
+      "expect": {
+        "kind": "direct",
+        "intent": "plan-product",
+        "label": "revise"
+      }
+    },
+    {
+      "id": "golden-src-rerun-the-tests",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "rerun the tests",
+      "recipe": [
+        "run-tests"
+      ],
+      "expect": {
+        "kind": "direct",
+        "label": "run-tests"
+      }
+    },
+    {
+      "id": "golden-src-adr-for-the-queue-choice",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "/adr for the queue choice",
+      "recipe": [
+        "named"
+      ],
+      "expect": {
+        "kind": "named",
+        "named": [
+          "architecture-decision-records"
+        ]
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-loop-engine-fix-checkout-returns-500",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "/loop-engine fix: checkout returns 500",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-all-in-one-review-my-changes",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "/all-in-one review my changes",
+      "recipe": [
+        "code-review"
+      ],
+      "expect": {
+        "intent": "code-review",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-deploy-to-staging-2",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "/deploy to staging",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-status",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "/status",
+      "recipe": [
+        "workspace-admin"
+      ],
+      "expect": {
+        "intent": "workspace-admin",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-explain-the-architecture",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "explain the architecture",
+      "recipe": [
+        "research"
+      ],
+      "expect": {
+        "intent": "research",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-what-does-the-literature-say-about-retrieval-for",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "what does the literature say about retrieval for legal search?",
+      "recipe": [
+        "research"
+      ],
+      "expect": {
+        "intent": "research",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-is-it-ready-to-ship",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "is it ready to ship?",
+      "recipe": [
+        "release-prep"
+      ],
+      "expect": {
+        "intent": "release-prep",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-do-we-have-tests-for-checkout",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "do we have tests for checkout?",
+      "recipe": [
+        "research"
+      ],
+      "expect": {
+        "intent": "research",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-do-the-migration-for-the-orders-table",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "do the migration for the orders table",
+      "recipe": [
+        "data-ml"
+      ],
+      "expect": {
+        "intent": "data-ml",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-when-ready-ship-it",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "when ready, ship it",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-plan-loop-council-postgres-or-dynamo",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "/plan-loop council: postgres or dynamo?",
+      "recipe": [
+        "plan-product"
+      ],
+      "expect": {
+        "intent": "plan-product",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-blank",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "",
+      "recipe": [
+        "empty"
+      ],
+      "expect": {
+        "kind": "empty"
+      }
+    },
+    {
+      "id": "golden-src-loop-engine",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "/loop-engine",
+      "recipe": [
+        "empty"
+      ],
+      "expect": {
+        "kind": "empty"
+      }
+    },
+    {
+      "id": "golden-src-continue",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "continue",
+      "recipe": [
+        "continue"
+      ],
+      "expect": {
+        "kind": "continue",
+        "intent": null
+      }
+    },
+    {
+      "id": "golden-src-don-t-push-to-prod-just-get-the-hotfix-reviewed",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "don't push to prod, just get the hotfix reviewed",
+      "recipe": [
+        "menu"
+      ],
+      "expect": {
+        "kind": "menu"
+      }
+    },
+    {
+      "id": "golden-src-never-deploy-on-fridays-but-fix-the-cache-bug-to",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "never deploy on fridays, but fix the cache bug today",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-deploy-failed-on-staging-last-night",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "deploy failed on staging last night",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-fix-the-bug-in-production-checkout-returns-500",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "fix the bug in production: checkout returns 500",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-deploy-the-api-to-staging",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "deploy the api to staging",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-deploy-the-fix-for-the-login-bug",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "deploy the fix for the login bug",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-how-does-the-ci-pipeline-deploy-to-staging",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "how does the ci pipeline deploy to staging?",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "expect": {
+        "kind": "recipe"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-add-a-search-bar-to-the-header-and-run-the-tests",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add a search bar to the header and run the tests",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-run-the-tests-and-make-a-list-of-what-fails",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "run the tests and make a list of what fails",
+      "recipe": [
+        "run-tests"
+      ],
+      "expect": {
+        "kind": "direct",
+        "label": "run-tests"
+      }
+    },
+    {
+      "id": "golden-src-implement-oauth-login-with-a-security-review",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "implement oauth login with a security review",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "intent": "build-feature",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-add-unit-tests-for-the-new-endpoint",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "add unit tests for the new endpoint",
+      "recipe": [
+        "add-tests"
+      ],
+      "expect": {
+        "intent": "add-tests",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-review-my-changes-and-ship-them",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "review my changes and ship them",
+      "recipe": [
+        "code-review"
+      ],
+      "expect": {
+        "intent": "code-review",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-dev-qe-security-deploy-prep-deploy",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "dev -> QE -> security -> deploy prep -> deploy",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "pipeline"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-build-qa-sec-review-release-prep-deploy",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "build -> QA -> sec review -> release prep -> deploy",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "pipeline"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-implement-deploy-test",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "implement -> deploy -> test",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "pipeline"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-implement-test-review-no-deploy",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "implement -> test -> review -> no deploy",
+      "recipe": [
+        "build-feature"
+      ],
+      "expect": {
+        "kind": "pipeline"
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-fix-the-deployment-plan",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "fix the deployment plan",
+      "recipe": [
+        "named"
+      ],
+      "expect": {
+        "kind": "named",
+        "named": [
+          "deployment-plan"
+        ]
+      },
+      "recipe_from_router": true
+    },
+    {
+      "id": "golden-src-fix-bug",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "fix-bug",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-deploy-prod",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "/deploy prod",
+      "recipe": [
+        "deploy"
+      ],
+      "expect": {
+        "intent": "deploy",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "golden-src-why-does-checkout-return-a-500-fix-it",
+      "sources": [
+        "test_chain_router.GOLDEN"
+      ],
+      "fixture": "src",
+      "phrase": "why does checkout return a 500? fix it",
+      "recipe": [
+        "fix-bug"
+      ],
+      "expect": {
+        "intent": "fix-bug",
+        "kind": "recipe"
+      }
+    },
+    {
+      "id": "reach-src-triage-this-bug-report-from-a-user",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "triage this bug report from a user",
+      "recipe": [
+        "triage"
+      ],
+      "may": [
+        "triage"
+      ],
+      "must_not": [
+        "deploy",
+        "fix-bug"
+      ],
+      "skills": [
+        {
+          "skill": "issue-triage",
+          "stage": "triage"
+        },
+        {
+          "skill": "issue-triage"
+        }
+      ]
+    },
+    {
+      "id": "reach-empty-triage-these-support-tickets",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "empty",
+      "phrase": "triage these support tickets",
+      "recipe": [
+        "triage"
+      ],
+      "skills": [
+        {
+          "skill": "issue-triage",
+          "stage": "triage"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-planned-triage-the-new-bug-reports-and-fix-the-ones-that",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "planned",
+      "phrase": "triage the new bug reports and fix the ones that reproduce",
+      "recipe": [
+        "issue-triage"
+      ],
+      "skills": [
+        {
+          "skill": "issue-triage",
+          "stage": "triage"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-triage-these-failing-tests",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "triage these failing tests",
+      "recipe": [
+        "add-tests",
+        "fix-bug"
+      ],
+      "may": [
+        "add-tests",
+        "fix-bug"
+      ],
+      "must_not": [
+        "triage"
+      ],
+      "not_skills": [
+        "issue-triage"
+      ]
+    },
+    {
+      "id": "reach-src-fix-the-login-bug",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "fix the login bug",
+      "recipe": [
+        "fix-bug"
+      ],
+      "not_skills": [
+        "blast-radius",
+        "competitive-platform-analysis",
+        "hookify-rules",
+        "issue-triage"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-what-could-this-change-break",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "what could this change break",
+      "recipe": [
+        "code-review"
+      ],
+      "may": [
+        "code-review"
+      ],
+      "must_not": [
+        "research"
+      ],
+      "skills": [
+        {
+          "skill": "blast-radius",
+          "stage": "review"
+        },
+        {
+          "skill": "blast-radius"
+        }
+      ]
+    },
+    {
+      "id": "reach-src-what-else-breaks-if-we-change-the-session-store",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "what else breaks if we change the session store",
+      "recipe": [
+        "code-review"
+      ],
+      "skills": [
+        {
+          "skill": "blast-radius",
+          "stage": "review"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-planned-show-the-downstream-impact-of-this-change",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "planned",
+      "phrase": "show the downstream impact of this change",
+      "recipe": [
+        "code-review"
+      ],
+      "skills": [
+        {
+          "skill": "blast-radius",
+          "stage": "review"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-review-my-pr",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "review my pr",
+      "recipe": [
+        "code-review"
+      ],
+      "may": [
+        "code-review"
+      ],
+      "skills": [
+        {
+          "skill": "code-reviewer"
+        }
+      ],
+      "not_skills": [
+        "blast-radius"
+      ]
+    },
+    {
+      "id": "reach-src-fact-check-our-pitch-deck-before-we-send-it",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "fact check our pitch deck before we send it",
+      "recipe": [
+        "fact-check"
+      ],
+      "may": [
+        "fact-check"
+      ],
+      "must_not": [
+        "plan-product"
+      ],
+      "skills": [
+        {
+          "skill": "fact-check",
+          "stage": "fact-check"
+        },
+        {
+          "skill": "fact-check"
+        }
+      ]
+    },
+    {
+      "id": "reach-empty-please-verify-the-facts-in-this-essay",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "empty",
+      "phrase": "please verify the facts in this essay",
+      "recipe": [
+        "fact-check"
+      ],
+      "may": [
+        "fact-check"
+      ],
+      "skills": [
+        {
+          "skill": "fact-check",
+          "stage": "fact-check"
+        }
+      ],
+      "notes": [
+        "fact-check"
+      ]
+    },
+    {
+      "id": "reach-src-write-the-launch-docs-and-check-the-facts",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "write the launch docs and check the facts",
+      "recipe": [
+        "docs"
+      ],
+      "skills": [
+        {
+          "skill": "fact-check",
+          "stage": "docs-write"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-is-this-accurate",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "is this accurate?",
+      "recipe": [
+        "research"
+      ],
+      "may": [
+        "research"
+      ],
+      "must_not": [
+        "fact-check"
+      ],
+      "skills": [
+        {
+          "skill": "ask-loop"
+        }
+      ],
+      "not_skills": [
+        "fact-check"
+      ]
+    },
+    {
+      "id": "reach-src-check-the-tests",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "check the tests",
+      "recipe": [
+        "run-tests"
+      ],
+      "not_skills": [
+        "fact-check"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-throw-it-in-the-arena",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "throw it in the arena",
+      "recipe": [
+        "plan-product"
+      ],
+      "may": [
+        "plan-product"
+      ],
+      "skills": [
+        {
+          "skill": "arena",
+          "stage": "plan"
+        },
+        {
+          "skill": "arena"
+        }
+      ]
+    },
+    {
+      "id": "reach-planned-prototype-both-layouts-and-compare",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "planned",
+      "phrase": "prototype both layouts and compare",
+      "recipe": [
+        "plan-product"
+      ],
+      "skills": [
+        {
+          "skill": "arena",
+          "stage": "plan"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-run-a-best-of-n-on-the-checkout-flow",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "run a best of n on the checkout flow",
+      "recipe": [
+        "plan-product"
+      ],
+      "skills": [
+        {
+          "skill": "arena",
+          "stage": "plan"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-build-a-prototype-of-the-booking-app",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "build a prototype of the booking app",
+      "recipe": [
+        "build-feature"
+      ],
+      "may": [
+        "build-feature"
+      ],
+      "not_skills": [
+        "arena"
+      ]
+    },
+    {
+      "id": "reach-src-there-is-a-latency-spike-on-checkout",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "there is a latency spike on checkout",
+      "recipe": [
+        "ops-reliability",
+        "performance"
+      ],
+      "may": [
+        "ops-reliability",
+        "performance"
+      ],
+      "not_skills": [
+        "arena"
+      ]
+    },
+    {
+      "id": "reach-src-schedule-a-nightly-test-run",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "schedule a nightly test run",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ],
+      "skills": [
+        {
+          "skill": "continuous-agent-loop",
+          "stage": "automate"
+        }
+      ]
+    },
+    {
+      "id": "reach-planned-turn-off-all-automation",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "turn off all automation",
+      "recipe": [
+        "automation-off"
+      ],
+      "expect": {
+        "kind": "direct",
+        "label": "automation-off"
+      },
+      "intent_in": [
+        "automation"
+      ],
+      "skills": [
+        {
+          "skill": "continuous-agent-loop",
+          "stage": "admin"
+        }
+      ]
+    },
+    {
+      "id": "reach-empty-keep-the-agent-loop-going-on-autopilot",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "empty",
+      "phrase": "keep the agent loop going on autopilot",
+      "recipe": [
+        "automation"
+      ],
+      "skills": [
+        {
+          "skill": "continuous-agent-loop",
+          "stage": "automate"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-configure-nightly-backups-for-postgres",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "configure nightly backups for postgres",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "intent_in": [
+        "ops-reliability"
+      ],
+      "not_skills": [
+        "continuous-agent-loop"
+      ]
+    },
+    {
+      "id": "reach-src-set-up-a-cron-job-that-backs-up-the-database",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "set up a cron job that backs up the database",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "intent_in": [
+        "ops-reliability"
+      ],
+      "not_skills": [
+        "continuous-agent-loop"
+      ]
+    },
+    {
+      "id": "reach-src-make-this-impossible-in-our-skill-harness-editin",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "make this impossible in our skill harness: editing tests to pass",
+      "recipe": [
+        "loop-meta"
+      ],
+      "skills": [
+        {
+          "skill": "hookify-rules",
+          "stage": "meta"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-the-agents-keep-doing-it-so-add-hooks-and-skills",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "the agents keep doing it, so add hooks and skills that stop it",
+      "recipe": [
+        "loop-meta"
+      ],
+      "skills": [
+        {
+          "skill": "hookify-rules",
+          "stage": "meta"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-list-the-skills-in-the-catalog",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "list the skills in the catalog",
+      "recipe": [
+        "loop-meta"
+      ],
+      "not_skills": [
+        "hookify-rules"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-research-our-pricing-through-the-lens-of-a-budge",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "research our pricing through the lens of a budget buyer",
+      "recipe": [
+        "research"
+      ],
+      "may": [
+        "research"
+      ],
+      "skills": [
+        {
+          "skill": "competitive-platform-analysis",
+          "stage": "research"
+        }
+      ],
+      "notes": [
+        "strategic-reading"
+      ]
+    },
+    {
+      "id": "reach-src-research-the-market-through-the-lens-of-a-new-en",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "research the market through the lens of a new entrant",
+      "recipe": [
+        "research"
+      ],
+      "skills": [
+        {
+          "skill": "competitive-platform-analysis",
+          "stage": "research"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-research-retrieval-methods-for-legal-search",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "research retrieval methods for legal search",
+      "recipe": [
+        "research"
+      ],
+      "not_skills": [
+        "competitive-platform-analysis",
+        "reframe"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-build-an-e2e-harness-that-drives-the-app",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "build an e2e harness that drives the app",
+      "recipe": [
+        "add-tests"
+      ],
+      "may": [
+        "add-tests"
+      ],
+      "skills": [
+        {
+          "skill": "app-driver",
+          "stage": "cover"
+        },
+        {
+          "skill": "app-driver"
+        }
+      ]
+    },
+    {
+      "id": "reach-planned-add-e2e-tests-for-the-checkout-user-journey",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "planned",
+      "phrase": "add e2e tests for the checkout user journey",
+      "recipe": [
+        "add-tests"
+      ],
+      "skills": [
+        {
+          "skill": "app-driver",
+          "stage": "cover"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-build-the-checkout-page-and-drive-the-app-to-pro",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "build the checkout page and drive the app to prove the user journey",
+      "recipe": [
+        "frontend"
+      ],
+      "skills": [
+        {
+          "skill": "app-driver",
+          "stage": "test"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-write-unit-tests-for-the-parser",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "write unit tests for the parser",
+      "recipe": [
+        "add-tests"
+      ],
+      "not_skills": [
+        "app-driver"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-build-the-dashboard-page",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "build the dashboard page",
+      "recipe": [
+        "frontend"
+      ],
+      "not_skills": [
+        "app-driver"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-teach-me-the-expert-terms-for-what-i-am-building",
+      "sources": [
+        "test_import_routing.REACH",
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "teach me the expert terms for what I am building",
+      "recipe": [
+        "research"
+      ],
+      "may": [
+        "research"
+      ],
+      "must_not": [
+        "plan-product"
+      ],
+      "skills": [
+        {
+          "skill": "reframe",
+          "stage": "research"
+        },
+        {
+          "skill": "reframe"
+        }
+      ]
+    },
+    {
+      "id": "reach-src-research-neighbouring-fields-for-our-rate-limite",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "research neighbouring fields for our rate limiter",
+      "recipe": [
+        "research"
+      ],
+      "skills": [
+        {
+          "skill": "reframe",
+          "stage": "research"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-empty-what-is-this-called-i-sync-offline-edits-between",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "empty",
+      "phrase": "what is this called? I sync offline edits between phones",
+      "recipe": [
+        "research"
+      ],
+      "skills": [
+        {
+          "skill": "reframe",
+          "stage": "answer"
+        }
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-where-is-this-called-from",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "where is this called from?",
+      "recipe": [
+        "research"
+      ],
+      "not_skills": [
+        "reframe"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "reach-src-council-should-we-use-postgres-or-dynamo",
+      "sources": [
+        "test_import_routing.REACH"
+      ],
+      "fixture": "src",
+      "phrase": "council: should we use postgres or dynamo",
+      "recipe": [
+        "plan-product"
+      ],
+      "not_skills": [
+        "reframe"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "plan-src-prototype-both-layouts-and-compare",
+      "sources": [
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "prototype both layouts and compare",
+      "recipe": [
+        "plan-product"
+      ],
+      "may": [
+        "plan-product"
+      ],
+      "skills": [
+        {
+          "skill": "arena"
+        }
+      ]
+    },
+    {
+      "id": "plan-src-keep-working-autonomously",
+      "sources": [
+        "test_import_routing.PLAN_ROWS",
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "keep working autonomously",
+      "recipe": [
+        "menu"
+      ],
+      "may": [
+        "menu"
+      ],
+      "must_not": [
+        "agent-product"
+      ]
+    },
+    {
+      "id": "plan-planned-here-are-my-meeting-notes-from-the-investor-call",
+      "sources": [
+        "test_import_routing.PLAN_ROWS"
+      ],
+      "fixture": "planned",
+      "phrase": "here are my meeting notes from the investor call",
+      "recipe": [
+        "revise"
+      ],
+      "may": [
+        "revise"
+      ],
+      "must_not": [
+        "plan-product"
+      ],
+      "skills": [
+        {
+          "skill": "revise-plan"
+        }
+      ]
+    },
+    {
+      "id": "d22-planned-keep-working-autonomously-on-the-open-tasks",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "planned",
+      "phrase": "keep working autonomously on the open tasks",
+      "recipe": [
+        "menu"
+      ],
+      "may": [
+        "menu"
+      ],
+      "must_not": [
+        "agent-product"
+      ]
+    },
+    {
+      "id": "d22-empty-keep-working-autonomously",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "empty",
+      "phrase": "keep working autonomously",
+      "recipe": [
+        "plan-product"
+      ],
+      "may": [
+        "plan-product"
+      ],
+      "must_not": [
+        "agent-product"
+      ]
+    },
+    {
+      "id": "d22-src-build-an-autonomous-agent-that-answers-support-t",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "build an autonomous agent that answers support tickets",
+      "recipe": [
+        "agent-product"
+      ],
+      "may": [
+        "agent-product"
+      ]
+    },
+    {
+      "id": "d22-src-ship-the-new-onboarding-flow-to-staging",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "ship the new onboarding flow to staging",
+      "recipe": [
+        "deploy"
+      ],
+      "may": [
+        "deploy"
+      ],
+      "must_not": [
+        "onboarding"
+      ]
+    },
+    {
+      "id": "d22-src-add-a-user-onboarding-screen-to-the-app",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "add a user onboarding screen to the app",
+      "recipe": [
+        "build-feature",
+        "frontend"
+      ],
+      "may": [
+        "build-feature",
+        "frontend"
+      ],
+      "must_not": [
+        "onboarding"
+      ]
+    },
+    {
+      "id": "d22-src-design-the-onboarding-flow-for-new-users",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "design the onboarding flow for new users",
+      "recipe": [
+        "menu"
+      ],
+      "may": [
+        "menu"
+      ],
+      "must_not": [
+        "onboarding"
+      ]
+    },
+    {
+      "id": "d22-src-onboard-me-to-this-codebase",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "onboard me to this codebase",
+      "recipe": [
+        "onboarding"
+      ],
+      "may": [
+        "onboarding"
+      ]
+    },
+    {
+      "id": "d22-src-fix-ci-on-main",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "fix ci on main",
+      "recipe": [
+        "fix-bug"
+      ],
+      "may": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "d22-src-ci-is-red-again",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "ci is red again",
+      "recipe": [
+        "fix-bug"
+      ],
+      "may": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "d22-src-ci-failing-after-the-merge",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "ci failing after the merge",
+      "recipe": [
+        "fix-bug"
+      ],
+      "may": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "d22-src-checks-failing-on-the-release-branch",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "src",
+      "phrase": "checks failing on the release branch",
+      "recipe": [
+        "fix-bug"
+      ],
+      "may": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "d22-empty-we-keep-fixing-ci-by-hand",
+      "sources": [
+        "test_import_routing.D22_ROWS"
+      ],
+      "fixture": "empty",
+      "phrase": "we keep fixing ci by hand",
+      "recipe": [
+        "fix-bug"
+      ],
+      "may": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "gbrain-src-fact-check-my-launch-post-before-it-goes-out",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "fact check my launch post before it goes out",
+      "recipe": [
+        "fact-check"
+      ],
+      "may": [
+        "fact-check"
+      ],
+      "notes": [
+        "fact-check"
+      ]
+    },
+    {
+      "id": "gbrain-src-verify-the-claims-in-this-essay-against-current",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "verify the claims in this essay against current sources",
+      "recipe": [
+        "fact-check"
+      ],
+      "may": [
+        "fact-check"
+      ],
+      "notes": [
+        "fact-check"
+      ]
+    },
+    {
+      "id": "gbrain-src-check-the-facts-behind-the-numbers-in-this-blog",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "check the facts behind the numbers in this blog post",
+      "recipe": [
+        "fact-check"
+      ],
+      "may": [
+        "fact-check"
+      ],
+      "notes": [
+        "fact-check"
+      ]
+    },
+    {
+      "id": "gbrain-planned-is-this-generated-summary-hallucinating-check-th",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "planned",
+      "phrase": "is this generated summary hallucinating? check the claims one by one",
+      "recipe": [
+        "fact-check"
+      ],
+      "may": [
+        "fact-check"
+      ],
+      "notes": [
+        "fact-check"
+      ]
+    },
+    {
+      "id": "gbrain-src-check-the-facts-did-the-study-our-whitepaper-cit",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "check the facts: did the study our whitepaper cites ever replicate?",
+      "recipe": [
+        "fact-check"
+      ],
+      "may": [
+        "fact-check"
+      ],
+      "notes": [
+        "academic-verify"
+      ]
+    },
+    {
+      "id": "gbrain-src-fix-the-broken-citations-on-the-pricing-page",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "fix the broken citations on the pricing page",
+      "recipe": [
+        "docs",
+        "fix-bug"
+      ],
+      "may": [
+        "docs",
+        "fix-bug"
+      ],
+      "must_not": [
+        "fact-check"
+      ],
+      "notes": [
+        "fact-check"
+      ]
+    },
+    {
+      "id": "gbrain-src-schedule-a-nightly-run-of-the-data-sync-at-2am",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "schedule a nightly run of the data sync at 2am",
+      "recipe": [
+        "automation"
+      ],
+      "may": [
+        "automation"
+      ],
+      "notes": [
+        "minion-orchestrator"
+      ]
+    },
+    {
+      "id": "gbrain-planned-schedule-the-nightly-sync-job-to-run-at-2am",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "planned",
+      "phrase": "schedule the nightly sync job to run at 2am",
+      "recipe": [
+        "automation"
+      ],
+      "may": [
+        "automation"
+      ],
+      "notes": [
+        "minion-orchestrator"
+      ]
+    },
+    {
+      "id": "gbrain-src-push-tomorrow-s-standup-back-to-the-afternoon",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "push tomorrow's standup back to the afternoon",
+      "recipe": [
+        "menu"
+      ],
+      "must_not": [
+        "automation",
+        "automation-off",
+        "fact-check",
+        "issue-triage",
+        "triage"
+      ],
+      "notes": [
+        "meeting-ingestion"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "gbrain-src-kill-that-runaway-process-it-is-hogging-the-cpu",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "kill that runaway process, it is hogging the cpu",
+      "recipe": [
+        "menu"
+      ],
+      "must_not": [
+        "automation",
+        "automation-off",
+        "fact-check",
+        "issue-triage",
+        "triage"
+      ],
+      "notes": [
+        "minion-orchestrator"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "gbrain-planned-here-are-my-meeting-notes-from-the-sync-with-the",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "planned",
+      "phrase": "here are my meeting notes from the sync with the design team",
+      "recipe": [
+        "revise"
+      ],
+      "may": [
+        "revise"
+      ],
+      "notes": [
+        "meeting-ingestion"
+      ]
+    },
+    {
+      "id": "gbrain-planned-here-are-the-call-notes-from-today-s-sync-fold-t",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "planned",
+      "phrase": "here are the call notes from today's sync, fold them into the plan",
+      "recipe": [
+        "revise"
+      ],
+      "may": [
+        "revise"
+      ],
+      "notes": [
+        "meeting-ingestion"
+      ]
+    },
+    {
+      "id": "gbrain-planned-i-have-notes-from-our-call-with-the-customer-upd",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "planned",
+      "phrase": "I have notes from our call with the customer, update the plan with them",
+      "recipe": [
+        "revise"
+      ],
+      "may": [
+        "revise"
+      ],
+      "notes": [
+        "meeting-ingestion"
+      ]
+    },
+    {
+      "id": "gbrain-planned-that-s-wrong-actually-the-plan-should-say-postgr",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "planned",
+      "phrase": "that's wrong, actually the plan should say postgres, not mysql",
+      "recipe": [
+        "revise"
+      ],
+      "may": [
+        "revise"
+      ],
+      "notes": [
+        "correction-pipeline"
+      ]
+    },
+    {
+      "id": "gbrain-planned-this-unit-test-asserts-the-wrong-value-fix-the-a",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "planned",
+      "phrase": "this unit test asserts the wrong value, fix the assertion",
+      "recipe": [
+        "fix-bug"
+      ],
+      "may": [
+        "fix-bug"
+      ],
+      "must_not": [
+        "revise"
+      ],
+      "notes": [
+        "correction-pipeline"
+      ]
+    },
+    {
+      "id": "gbrain-src-what-ran-overnight-and-what-is-waiting-on-me",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "what ran overnight and what is waiting on me?",
+      "recipe": [
+        "workspace-admin"
+      ],
+      "may": [
+        "workspace-admin"
+      ],
+      "notes": [
+        "briefing"
+      ]
+    },
+    {
+      "id": "gbrain-src-every-weekday-morning-summarise-the-overnight-ru",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "every weekday morning, summarise the overnight runs into STATUS.md",
+      "recipe": [
+        "automation"
+      ],
+      "may": [
+        "automation"
+      ],
+      "notes": [
+        "briefing"
+      ]
+    },
+    {
+      "id": "gbrain-src-the-sync-is-stuck-again-and-the-freshness-alert",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "the sync is stuck again and the freshness alert fired, fix it",
+      "recipe": [
+        "fix-bug"
+      ],
+      "may": [
+        "fix-bug"
+      ],
+      "notes": [
+        "measure-before-you-fix"
+      ]
+    },
+    {
+      "id": "gbrain-src-the-cleanup-step-keeps-timing-out-overnight-rais",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "the cleanup step keeps timing out overnight, raise its timeout",
+      "recipe": [
+        "refactor"
+      ],
+      "must_not": [
+        "automation",
+        "automation-off",
+        "fact-check",
+        "issue-triage",
+        "triage"
+      ],
+      "notes": [
+        "measure-before-you-fix"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "gbrain-src-doctor-flagged-a-freshness-alert-triage-the-sync",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "doctor flagged a freshness alert, triage the sync health before we change anything",
+      "recipe": [
+        "workspace-admin"
+      ],
+      "may": [
+        "workspace-admin"
+      ],
+      "must_not": [
+        "issue-triage",
+        "triage"
+      ],
+      "notes": [
+        "measure-before-you-fix"
+      ]
+    },
+    {
+      "id": "gbrain-src-research-solid-state-batteries-in-depth-and-writ",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "research solid-state batteries in depth and write up a guide",
+      "recipe": [
+        "research"
+      ],
+      "may": [
+        "research"
+      ],
+      "notes": [
+        "research-compendium"
+      ]
+    },
+    {
+      "id": "gbrain-src-do-a-web-research-pass-on-our-main-competitor-an",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "do a web research pass on our main competitor and focus on what is new",
+      "recipe": [
+        "research"
+      ],
+      "may": [
+        "research"
+      ],
+      "notes": [
+        "perplexity-research"
+      ]
+    },
+    {
+      "id": "gbrain-src-what-is-new-about-our-main-competitor-since-last",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "what is new about our main competitor since last month?",
+      "recipe": [
+        "research"
+      ],
+      "may": [
+        "research"
+      ],
+      "notes": [
+        "perplexity-research"
+      ]
+    },
+    {
+      "id": "gbrain-src-tune-this-skill-against-the-benchmark-i-wrote",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "tune this skill against the benchmark I wrote",
+      "recipe": [
+        "loop-meta"
+      ],
+      "may": [
+        "loop-meta"
+      ],
+      "notes": [
+        "skill-optimizer"
+      ]
+    },
+    {
+      "id": "gbrain-src-tighten-the-instructions-in-this-skill-so-it-imp",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "tighten the instructions in this skill so it improves",
+      "recipe": [
+        "loop-meta"
+      ],
+      "may": [
+        "loop-meta"
+      ],
+      "notes": [
+        "skill-optimizer"
+      ]
+    },
+    {
+      "id": "gbrain-src-what-should-i-have-for-breakfast",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "what should I have for breakfast",
+      "recipe": [
+        "research"
+      ],
+      "must_not": [
+        "automation",
+        "automation-off",
+        "fact-check",
+        "issue-triage",
+        "triage"
+      ],
+      "notes": [
+        "fact-check"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "gbrain-src-estimate-the-token-count-of-this-prompt-before-i",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "estimate the token count of this prompt before I send it",
+      "recipe": [
+        "menu"
+      ],
+      "must_not": [
+        "automation",
+        "automation-off",
+        "fact-check",
+        "issue-triage",
+        "triage"
+      ],
+      "notes": [
+        "context-audit"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "gbrain-src-what-did-i-finish-last-week",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "what did I finish last week?",
+      "recipe": [
+        "research"
+      ],
+      "must_not": [
+        "automation",
+        "automation-off",
+        "fact-check",
+        "issue-triage",
+        "triage"
+      ],
+      "notes": [
+        "daily-task-manager"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "gbrain-src-clean-up-the-stale-pages-and-orphaned-files-in-t",
+      "sources": [
+        "test_import_routing.GBRAIN"
+      ],
+      "fixture": "src",
+      "phrase": "clean up the stale pages and orphaned files in the docs folder",
+      "recipe": [
+        "refactor"
+      ],
+      "must_not": [
+        "automation",
+        "automation-off",
+        "fact-check",
+        "issue-triage",
+        "triage"
+      ],
+      "notes": [
+        "data-loss-gate"
+      ],
+      "recipe_from_router": true
+    },
+    {
+      "id": "unattended-empty-every-night-triage-new-bugs-and-fix-what-reprodu",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "every night triage new bugs and fix what reproduces",
+      "recipe": [
+        "automation",
+        "issue-triage"
+      ],
+      "intent_in": [
+        "automation",
+        "issue-triage"
+      ]
+    },
+    {
+      "id": "unattended-src-every-night-triage-new-bugs-and-fix-what-reprodu",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "every night triage new bugs and fix what reproduces",
+      "recipe": [
+        "automation",
+        "issue-triage"
+      ],
+      "intent_in": [
+        "automation",
+        "issue-triage"
+      ]
+    },
+    {
+      "id": "unattended-planned-every-night-triage-new-bugs-and-fix-what-reprodu",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "every night triage new bugs and fix what reproduces",
+      "recipe": [
+        "automation",
+        "issue-triage"
+      ],
+      "intent_in": [
+        "automation",
+        "issue-triage"
+      ]
+    },
+    {
+      "id": "unattended-empty-schedule-a-nightly-test-run",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "schedule a nightly test run",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-planned-schedule-a-nightly-test-run",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "schedule a nightly test run",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-empty-keep-fixing-ci-until-it-s-green",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "keep fixing CI until it's green",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-src-keep-fixing-ci-until-it-s-green",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "keep fixing CI until it's green",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-planned-keep-fixing-ci-until-it-s-green",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "keep fixing CI until it's green",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-empty-overnight-build-the-next-three-tasks-and-ship-it",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "overnight, build the next three tasks and ship it",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-src-overnight-build-the-next-three-tasks-and-ship-it",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "overnight, build the next three tasks and ship it",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-planned-overnight-build-the-next-three-tasks-and-ship-it",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "overnight, build the next three tasks and ship it",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-empty-overnight-run-build-the-next-three-tasks-and-shi",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "overnight run: build the next three tasks and ship it",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-src-overnight-run-build-the-next-three-tasks-and-shi",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "overnight run: build the next three tasks and ship it",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-planned-overnight-run-build-the-next-three-tasks-and-shi",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "overnight run: build the next three tasks and ship it",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-empty-run-on-autopilot-and-deploy-to-prod",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "run on autopilot and deploy to prod",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-src-run-on-autopilot-and-deploy-to-prod",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "run on autopilot and deploy to prod",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-planned-run-on-autopilot-and-deploy-to-prod",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "run on autopilot and deploy to prod",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-empty-the-nightly-build-failed-fix-it",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "the nightly build failed, fix it",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-src-the-nightly-build-failed-fix-it",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "the nightly build failed, fix it",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-planned-the-nightly-build-failed-fix-it",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "the nightly build failed, fix it",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-empty-the-overnight-run-failed-fix-it",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "the overnight run failed, fix it",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-src-the-overnight-run-failed-fix-it",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "the overnight run failed, fix it",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-planned-the-overnight-run-failed-fix-it",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "the overnight run failed, fix it",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-empty-set-up-a-cron-job-that-backs-up-the-database",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "set up a cron job that backs up the database",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "intent_in": [
+        "ops-reliability"
+      ]
+    },
+    {
+      "id": "unattended-planned-set-up-a-cron-job-that-backs-up-the-database",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "set up a cron job that backs up the database",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "intent_in": [
+        "ops-reliability"
+      ]
+    },
+    {
+      "id": "unattended-empty-configure-nightly-backups-for-postgres",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "configure nightly backups for postgres",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "intent_in": [
+        "ops-reliability"
+      ]
+    },
+    {
+      "id": "unattended-planned-configure-nightly-backups-for-postgres",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "configure nightly backups for postgres",
+      "recipe": [
+        "ops-reliability"
+      ],
+      "intent_in": [
+        "ops-reliability"
+      ]
+    },
+    {
+      "id": "unattended-empty-what-ran-overnight",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "what ran overnight?",
+      "recipe": [
+        "workspace-admin"
+      ],
+      "intent_in": [
+        "workspace-admin"
+      ]
+    },
+    {
+      "id": "unattended-src-what-ran-overnight",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "what ran overnight?",
+      "recipe": [
+        "workspace-admin"
+      ],
+      "intent_in": [
+        "workspace-admin"
+      ]
+    },
+    {
+      "id": "unattended-planned-what-ran-overnight",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "what ran overnight?",
+      "recipe": [
+        "workspace-admin"
+      ],
+      "intent_in": [
+        "workspace-admin"
+      ]
+    },
+    {
+      "id": "unattended-empty-don-t-schedule-anything-just-fix-the-bug",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "don't schedule anything, just fix the bug",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-src-don-t-schedule-anything-just-fix-the-bug",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "don't schedule anything, just fix the bug",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-planned-don-t-schedule-anything-just-fix-the-bug",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "don't schedule anything, just fix the bug",
+      "recipe": [
+        "fix-bug"
+      ],
+      "intent_in": [
+        "fix-bug"
+      ]
+    },
+    {
+      "id": "unattended-empty-turn-off-all-automation",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "turn off all automation",
+      "recipe": [
+        "automation-off"
+      ],
+      "expect": {
+        "kind": "direct",
+        "label": "automation-off"
+      },
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-src-turn-off-all-automation",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "turn off all automation",
+      "recipe": [
+        "automation-off"
+      ],
+      "expect": {
+        "kind": "direct",
+        "label": "automation-off"
+      },
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-empty-add-an-overnight-delivery-option-to-checkout",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "add an overnight delivery option to checkout",
+      "recipe": [
+        "build-feature"
+      ],
+      "intent_in": [
+        "build-feature"
+      ]
+    },
+    {
+      "id": "unattended-src-add-an-overnight-delivery-option-to-checkout",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "add an overnight delivery option to checkout",
+      "recipe": [
+        "build-feature"
+      ],
+      "intent_in": [
+        "build-feature"
+      ]
+    },
+    {
+      "id": "unattended-planned-add-an-overnight-delivery-option-to-checkout",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "add an overnight delivery option to checkout",
+      "recipe": [
+        "build-feature"
+      ],
+      "intent_in": [
+        "build-feature"
+      ]
+    },
+    {
+      "id": "unattended-empty-add-a-feature-that-emails-users-every-morning",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "add a feature that emails users every morning",
+      "recipe": [
+        "build-feature"
+      ],
+      "intent_in": [
+        "build-feature"
+      ]
+    },
+    {
+      "id": "unattended-src-add-a-feature-that-emails-users-every-morning",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "add a feature that emails users every morning",
+      "recipe": [
+        "build-feature"
+      ],
+      "intent_in": [
+        "build-feature"
+      ]
+    },
+    {
+      "id": "unattended-planned-add-a-feature-that-emails-users-every-morning",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "add a feature that emails users every morning",
+      "recipe": [
+        "build-feature"
+      ],
+      "intent_in": [
+        "build-feature"
+      ]
+    },
+    {
+      "id": "unattended-empty-run-the-tests-every-night",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "run the tests every night",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-src-run-the-tests-every-night",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "run the tests every night",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-planned-run-the-tests-every-night",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "run the tests every night",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-empty-every-night-triage-new-bugs",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "every night, triage new bugs",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-src-every-night-triage-new-bugs",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "every night, triage new bugs",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-planned-every-night-triage-new-bugs",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "every night, triage new bugs",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-empty-set-up-a-cron-job-for-loop-that-runs-the-tests",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "set up a cron job for loop that runs the tests",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-src-set-up-a-cron-job-for-loop-that-runs-the-tests",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "set up a cron job for loop that runs the tests",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-planned-set-up-a-cron-job-for-loop-that-runs-the-tests",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "set up a cron job for loop that runs the tests",
+      "recipe": [
+        "automation"
+      ],
+      "intent_in": [
+        "automation"
+      ]
+    },
+    {
+      "id": "unattended-empty-while-i-sleep-refactor-the-parser",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "empty",
+      "phrase": "while i sleep, refactor the parser",
+      "recipe": [
+        "refactor"
+      ],
+      "intent_in": [
+        "refactor"
+      ]
+    },
+    {
+      "id": "unattended-src-while-i-sleep-refactor-the-parser",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "src",
+      "phrase": "while i sleep, refactor the parser",
+      "recipe": [
+        "refactor"
+      ],
+      "intent_in": [
+        "refactor"
+      ]
+    },
+    {
+      "id": "unattended-planned-while-i-sleep-refactor-the-parser",
+      "sources": [
+        "test_unattended_routing.TABLE"
+      ],
+      "fixture": "planned",
+      "phrase": "while i sleep, refactor the parser",
+      "recipe": [
+        "refactor"
+      ],
+      "intent_in": [
+        "refactor"
+      ]
+    }
+  ]
+}

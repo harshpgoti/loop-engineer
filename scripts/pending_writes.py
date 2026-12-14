@@ -171,7 +171,7 @@ def stage_file_write(
 # Parked actions: proposed -> approved -> done, or rejected; an open one lapses to expired.
 ACTION_TTL_DAYS = 7
 ACTION_NAMES = ("deploy", "worker-merge", "push", "pr-ready", "comment", "ticket-create", "ticket-close", "other",
-                "check-accept")
+                "check-accept", "issue-draft")
 # Actions whose approval is the step itself: approving runs it at once and closes the record (no command to run).
 SELF_APPLYING = ("check-accept",)
 OPEN_ACTION_STATES = ("proposed", "approved")

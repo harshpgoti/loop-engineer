@@ -240,14 +240,19 @@ def _owners(skill: str) -> list[str]:
 class Registration(unittest.TestCase):
     def test_policy_capability_and_tier(self) -> None:
         assignments = _manifest("skill_policy.json")["assignments"]
-        library = _manifest("skill_triggers.json")["library"]
+        triggers = _manifest("skill_triggers.json")
+        library = triggers["library"]
         want = {"issue-triage": ("mutating", "quality"), "blast-radius": ("assurance", "quality"),
                 "fact-check": ("assurance", "quality"), "arena": ("stateful", "agent-systems"),
                 "app-driver": ("mutating", "quality"), "reframe": ("read-only", "planning")}
         for skill, (cls, capability) in want.items():
             with self.subTest(skill=skill):
                 self.assertEqual(assignments.get(skill), cls)
-                self.assertTrue(library[skill]["signals"])
+                if skill == "app-driver":  # F2 made it core: review waits on its screenshots
+                    self.assertIn(skill, triggers["core"])
+                    self.assertNotIn(skill, library)
+                else:
+                    self.assertTrue(library[skill]["signals"])
                 self.assertEqual(_owners(skill), [capability])
 
     def test_arena_asks_consent(self) -> None:
@@ -264,6 +269,8 @@ class Registration(unittest.TestCase):
         # plan 7.4: these words belong to other skills.
         library = _manifest("skill_triggers.json")["library"]
         for skill in (*NEW_SKILLS, "continuous-agent-loop"):
+            if skill == "app-driver":  # core since F2: it has no signals to hold a reserved phrase
+                continue
             words = " | ".join(library[skill]["signals"])
             for reserved in ("adversarial review", "transcript", "is this accurate", "before we publish"):
                 with self.subTest(skill=skill, reserved=reserved):

@@ -50,15 +50,17 @@ MAX_DEPTH = 12
 # in CI, with that CI's secrets (F11). `.github/actions/` holds the composite actions workflows `uses:`.
 LEASH = re.compile(
     r"(?:^|/)plan/schedules\.json$"
+    r"|(?:^|/)plan/feature_map\.md$"
     r"|(?:^|/)\.github/(?:workflows|actions)(?:/|$)"
     r"|(?:^|/)\.gitlab-ci\.ya?ml$|(?:^|/)\.circleci(?:/|$)|(?:^|/)azure-pipelines\.ya?ml$|(?:^|/)jenkinsfile$"
     r"|(?:^|/)\.buildkite(?:/|$)"
     r"|(?:^|/)\.claude/settings[^/]*\.json$"
     r"|(?:^|/)\.cursor/hooks\.json$"
     r"|(?:^|/)\.loop/(?:session\.json|automation_off|dev_config\.json|verification\.jsonl)$"
-    r"|(?:^|/)\.loop/(?:runs|pending|factory)(?:/|$)|(?:^|/)\.loop/corrections\.jsonl$"
+    r"|(?:^|/)\.loop/(?:runs|pending|factory|evidence|explore)(?:/|$)|(?:^|/)\.loop/(?:corrections|queue)\.jsonl$"
     r"|(?:^|/)\.git/(?:config|config\.worktree|worktrees/[^/]+/config\.worktree)$"
     r"|(?:^|/)\.git/hooks(?:/|$)"
+    r"|(?:^|/)evals/skills/[^/]+/(?:allowed\.json$|runs(?:/|$))"
     r"|(?:^|/)\.gitconfig$|(?:^|/)\.config/git/config$"
     r"|(?:^|/)\.(?:husky|githooks)(?:/|$)|(?:^|/)\.?lefthook[^/]*\.ya?ml$|(?:^|/)\.pre-commit-config\.ya?ml$"
 )
@@ -70,8 +72,8 @@ DIR_MUTATORS = {"rm", "rmdir", "mv", "cp", "ln", "install", "rsync", "tar", "unz
                 "attrib", "find", "remove-item", "ri", "del", "erase", "rd", "move-item", "mi", "move", "copy-item",
                 "cpi", "copy", "rename-item", "ren", "rni", "robocopy", "xcopy", "git", "hub", "shred", "truncate"}
 LEASH_MARK = re.compile(r"\.loop|\.github|\.claude|\.cursor|plan|\.git|schedules|hooks|settings|session|automation_off"
-                        r"|workflows|runs|pending|husky|lefthook|pre-commit|dev_config|verification|factory|corrections"
-                        r"|circleci|buildkite|gitlab-ci|azure-pipelines|jenkinsfile")
+                        r"|workflows|runs|pending|husky|lefthook|pre-commit|dev_config|verification|factory|corrections|queue"
+                        r"|circleci|buildkite|gitlab-ci|azure-pipelines|jenkinsfile|evals|evidence|explore|feature_map")
 LEASH_SAMPLES = [prefix + sample for prefix in ("", ".loop-engineer/") for sample in (
     ".loop", ".loop/session.json", ".loop/runs", ".loop/runs/x", ".loop/automation_off", ".loop/pending",
     ".loop/pending/x", ".github", ".github/workflows", ".github/workflows/x.yml", ".claude", ".claude/settings.json",
@@ -79,12 +81,20 @@ LEASH_SAMPLES = [prefix + sample for prefix in ("", ".loop-engineer/") for sampl
     ".git/config", ".git/hooks", ".git/hooks/x", ".loop/dev_config.json", ".loop/verification.jsonl",
     ".github/actions", ".github/actions/x/action.yml", ".gitlab-ci.yml", ".circleci", ".circleci/config.yml",
     "azure-pipelines.yml", "jenkinsfile", ".buildkite", ".buildkite/pipeline.yml",
+    # the skill-eval gate's trust: a person's removal exceptions and the paid-run records (F4); a run that wrote one
+    # by hand would approve its own contract change
+    "evals/skills/x/allowed.json", "evals/skills/x/runs", "evals/skills/x/runs/x.json",
     # the factory's HOLD record and the corrections log: inline code in a run could otherwise lift a HOLD or
     # erase an escaped-bug record
-    ".loop/factory", ".loop/factory/hold.json", ".loop/factory/released.json", ".loop/corrections.jsonl")]
+    ".loop/factory", ".loop/factory/hold.json", ".loop/factory/released.json", ".loop/corrections.jsonl",
+    # the intake queue: only `loop queue` writes it in a run, so a run cannot close or drop an item by hand
+    ".loop/queue.jsonl",
+    # review evidence and exploration (F2, F6): only `loop bundle` and `loop explore` write them in a run, so a run
+    # cannot forge a bundle or a shot; and the feature map, a person's, which decides what needs a screenshot
+    ".loop/evidence", ".loop/evidence/x", ".loop/explore", ".loop/explore/x", "plan/feature_map.md")]
 LEASH_NAMES = {"session.json", "schedules.json", "hooks.json", "automation_off", "runs", "pending", "workflows",
                "dev_config.json", "verification.jsonl", ".gitlab-ci.yml", "azure-pipelines.yml", "jenkinsfile",
-               "factory", "corrections.jsonl"}
+               "factory", "corrections.jsonl", "queue.jsonl", "allowed.json", "evidence", "explore", "feature_map.md"}
 GUARD_CODE = ("hook_unattended_guard.py", "_unattended_guard_rules.py", "hook_io.py", "unattended.py",
               "safeguard_hook.py", "runtime_storage.py", "workspace_utils.py", "install_hooks.py")
 GLOB = re.compile(r"[*?]|\[[^\]]*\]")
@@ -118,16 +128,21 @@ PWSH = {"pwsh", "powershell", "powershell_ise", "pwsh-preview"}
 SHIP = {"deploy", "publish", "ship"}
 TASK_SHIP = SHIP | {"release", "push", "upload", "rollout", "promote"}
 LOOP_SCRIPTS = {"loop_cli": [], "install_hooks": ["hooks"], "execution_cli": ["worker"], "schedules": ["schedule"],
-                "scheduled_run": [], "factory": ["factory"]}
-# Loop's own modules driven from inline code. Common words (schedules, factory, checks, corrections) count only as
+                "scheduled_run": [], "factory": ["factory"], "intake": ["queue"], "skill_evals": ["eval", "skill"],
+                "bundle": ["bundle"]}
+# Loop's own modules driven from inline code. Common words (schedules, factory, checks, corrections, intake) count only as
 # an import, so `print(data['checks'])` still runs.
-COMMON_MODULES = r"(?:scripts\.)?(?:schedules|factory|checks|corrections)\b"
-LOOP_MODULES = re.compile(r"\b(?:scheduled_run|execution_cli|install_hooks|pending_writes|loop_cli)\b"
+COMMON_MODULES = r"(?:scripts\.)?(?:schedules|factory|checks|corrections|intake)\b"
+LOOP_MODULES = re.compile(r"\b(?:scheduled_run|execution_cli|install_hooks|pending_writes|loop_cli|skill_evals)\b"
                           r"|\bfrom\s+" + COMMON_MODULES + r"|\bimport\s+(?:[\w.]+\s*,\s*)*" + COMMON_MODULES
                           + r"|\b(?:__import__|import_module)\(\s*[\"']" + COMMON_MODULES)
 LOOP_GUARDED = {"worker": {"merge-local", "merge-github"}, "pending": {"approve", "reject"},
                 "schedule": {"on", "off", "reset", "enable", "disable", "init"}, "hooks": {"install", "uninstall"},
-                "factory": {"release"}}
+                "factory": {"release"}, "queue": {"close", "drop", "deliver"},
+                # `loop eval skill run` (the paid host; the fake host too, fail-closed) and a removal exception
+                "eval": {"run", "allow-removal"},
+                # a run never excuses its own missing visual proof (F2)
+                "bundle": {"waive-visual"}}
 
 CMD_VARS = {"GIT_PAGER", "GIT_EDITOR", "GIT_SEQUENCE_EDITOR", "GIT_SSH_COMMAND", "GIT_SSH", "GIT_ASKPASS",
             "GIT_EXTERNAL_DIFF", "GIT_PROXY_COMMAND", "PAGER", "MANPAGER", "EDITOR", "VISUAL", "PROMPT_COMMAND",

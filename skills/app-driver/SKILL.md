@@ -26,7 +26,9 @@ once before it counts as done.
 1. The repo's own start command: README quickstart, package scripts, Makefile, and
    `.loop/dev_config.json`.
 2. Existing drivers first: Playwright or Cypress specs, expect or PTY scripts, HTTP
-   fixtures, a debug port. Reuse before writing a new one.
+   fixtures, a debug port. Reuse before writing a new one. Use Playwright only if the
+   project already has it installed; never install it or a browser. Without it, drive what
+   needs no browser and say that visual proof needs a browser driver.
 3. `docs/shared/pre-report-gate.md`.
 
 ## Loop
@@ -50,7 +52,9 @@ SURVEY -> GENERATE -> MAP -> PROVE -> REGISTER
      call hidden methods to fake a symptom.
    - **Evidence**: the real user path and its side effects (rows written, files created,
      messages queued), saved where cleanup cannot remove it. Redact credentials and
-     personal data from screenshots, video and logs.
+     personal data from screenshots, video and logs. Record each redacted shot with
+     `loop bundle shot <feature-id> <png>` (ids from `plan/FEATURE_MAP.md`); review waits
+     for one per touched UI feature.
    - **Cleanup**: stop what this run started, by its own pid or session, never by process
      name.
 3. **Seed the feature map**: a `features/README.md` index plus one file per user-facing
@@ -83,6 +87,15 @@ accounts and an artifact folder; drive real user actions and return each action 
 state change it caused; read the feature's map entry before driving; and tell the target
 app apart from a similar window or a production instance. When any of these is missing, the
 repro fails closed and names the missing capability.
+
+`loop explore` walks the features of `plan/FEATURE_MAP.md` that name a Journey, one harness
+call a feature, from `.loop/dev_config.json`:
+`"explore": {"command": "<argv with {feature} {journey} {base_url} {evidence_dir}>", "timeout_s": 120}`.
+The template is split into arguments and never runs through a shell. Each call drives that
+one feature's journey against `{base_url}` (staging, never production), writes its evidence
+into `{evidence_dir}`, and exits 0 for a pass; any other code, or a timeout, is a failure.
+Print why it failed: the last 40 lines, redacted, go into the repro.
+The template's first argument is a program: name a script's interpreter first (`python e2e/drive.py ...`).
 
 ## Output
 

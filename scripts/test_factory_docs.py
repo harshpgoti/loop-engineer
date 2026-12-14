@@ -289,6 +289,8 @@ class SkillPointers(unittest.TestCase):
                 self.assertIn("Bash(loop correct:*)", job.get("allow") or [])
         for job in template["jobs"]:
             job["enabled"] = True
+            if job["id"] == "explore-staging":  # F6: enabled, it needs the URL a person names
+                job["inputs"]["url"] = "https://staging.example.test"
         self.assertEqual(schedules.check(template), [])
 
     def test_the_new_commands_are_reachable_from_a_skill(self) -> None:
@@ -749,13 +751,24 @@ class ContractPoints(unittest.TestCase):
                 self.assertIn(phrase, block)
         self.assertIn('`loop correct "<mistake>" --class <slug> --source review`', flat(REVIEWER))
 
-    def test_the_baseline_sweep_is_listed_while_drift_sweep_does_not_shrink_baselines(self) -> None:
-        still = read(FACTORY).split("\n## Still to come\n", 1)[1]
+    def test_the_baseline_sweep_is_documented_as_built_and_drift_sweep_shrinks_baselines(self) -> None:
+        # Section D: the sweep is built (checks.sweep, the drift-sweep queue job), so the doc lists it as a step of
+        # F1 and keeps no "Still to come" list; the template's job must be the one the step describes.
+        text = read(FACTORY)
+        self.assertNotIn("\n## Still to come\n", text)
+        self.assertNotIn("**F1 sweep.**", text)
+        self.assertIn("Six stations are built:", flat(FACTORY))
+        step = section(FACTORY, "### 8. Shrink the baselines: `loop checks sweep`", "## F2: the verification bundle")
         template = json.loads((ROOT / "templates" / "SCHEDULES.example.json").read_text(encoding="utf-8"))
         drift = next(job for job in template["jobs"] if job["id"] == "drift-sweep")
-        built = "baseline" in drift["request"]
-        self.assertEqual("**F1 sweep.**" in still, not built)
-        self.assertIn("Two stations are built (F1 all but its sweep step, which is still to come)", flat(FACTORY))
+        self.assertIn("baseline", drift["request"])
+        self.assertEqual(drift.get("intake"), "queue-first")
+        self.assertIn("check", drift.get("kinds") or [])
+        self.assertIn("Bash(loop checks baseline:*)", drift.get("allow") or [])
+        for phrase in ('`"intake": "queue-first"`', "`Bash(loop checks baseline:*)`", "`loop checks baseline <id>`"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, step)
+        self.assertEqual(parse_error("loop checks sweep --write"), "")
 
 
 class ScriptsIndex(unittest.TestCase):

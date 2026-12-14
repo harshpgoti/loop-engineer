@@ -18,7 +18,9 @@ Turn open questions in the active feature’s Spec section into answered rows in
 
 1. If no active feature, run `loop feature new "<title>"` or ask which feature to clarify.
 2. List every open question from the Spec section and step plan.
-3. Reuse answers from the Clarifications section, `DOUBTS.md`, `DECISIONS.md`, manifest `## Recall` - inform the user; do not re-ask.
+3. Reuse answers from `clarifications.md`, `DOUBTS.md`, `DECISIONS.md`, manifest `## Recall` - inform the user; do not re-ask.
+
+   A one-document feature (`plan/features/NNN-slug.md`) keeps `spec.md`, `clarifications.md`, `spec-checklist.md` and `tasks.md` as its Spec, Clarifications, Spec checklist and Tasks sections.
 4. Ask only blocking unknowns, one at a time in the format of `docs/shared/choice-gate.md`,
    with a hypothesis: "Searched X. Found Y. Is Z right? Confirm, Correct or Skip." High
    confidence resolves it and tells the user (an approval is always asked); medium asks

@@ -42,9 +42,10 @@ resolve-doubts → task-compiler. See `docs/CONTINUATION.md`.
 1. Read the step plan and infer the title from it or the request.
 2. Run `loop feature new` with the related step file. The command sets the active
    pointer and creates one document with Spec and Tasks sections.
-3. Fill the Spec section with a summary and a link to the step plan.
-4. Continue through `/spec-clarify`, `/spec-checklist`, resolve-doubts and task-compiler.
-   Add sections to the same document only when they have content.
+3. Fill `spec.md` from PRD / step plan content - do not duplicate entire step plan; link and summarize.
+4. **Continue into `/spec-clarify` yourself** - then `/spec-checklist` → resolve-doubts → task-compiler. Do not stop here and list those as steps for the user.
+
+A one-document feature (`plan/features/NNN-slug.md`) keeps `spec.md`, `clarifications.md`, `spec-checklist.md` and `tasks.md` as its Spec, Clarifications, Spec checklist and Tasks sections. Add a section only when it has content.
 
 ### Script
 

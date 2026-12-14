@@ -39,14 +39,19 @@ If the platform lacks a module map, propose rows in `plan/PRODUCT_MAP.md` and ru
 2. Follow the path printed as `Folder:`. A root step uses `plan/steps/NN-slug.md`.
    A sub-product uses `plan/products/<slug>/`. Edit its `overview.md` if the pack
    has been combined. For older split packs, edit the existing files in place.
-3. Fill the existing sections. Keep each to 60 lines or less and link to the step
-   index, spec and decisions by path or ID.
+3. Fill the ultraplan artifacts in that folder - **core 3 always, extended 5
+   only on signal** (single-source rule: link the step index and spec, never
+   copy them):
    - Cover the step's role and metrics in Overview, numbered requirements and
      non-functional requirements in Requirements, and components, boundaries and
      ADRs in Architecture.
    - Record schema changes in Data model, contracts in Integrations, material
      risks in Risks and testable criteria in Acceptance. Link to shared criteria
      in the spec. Complete Agents for type `agent`.
+
+   A combined pack holds the artifacts as the existing sections of one document: fill
+   those, keep each to 60 lines or less, and link to the step index, spec and decisions
+   by path or ID.
 4. When the owner is a sub-product, decompose its build into authored step indexes and
    deep packs under `plan/products/<slug>/steps/`. Create its feature workflow under
    `plan/products/<slug>/features/`. Never recreate the sub-product pack under root

@@ -316,6 +316,46 @@ def cmd_factory(args: argparse.Namespace) -> int:
     return int(factory.cli(resolve_workspace(args.workspace), args))
 
 
+def cmd_features(args: argparse.Namespace) -> int:
+    """`loop features draft [--write] | check | touched [--base <ref>]`: plan/FEATURE_MAP.md (scripts/feature_map.py)."""
+    sys.path.insert(0, str(SCRIPTS))
+    import feature_map
+    from workspace_utils import console_utf8, resolve_workspace
+
+    console_utf8()
+    return feature_map.cli(resolve_workspace(args.workspace), args)
+
+
+def cmd_bundle(args: argparse.Namespace) -> int:
+    """`loop bundle shot | waive-visual | write [--catch]`: the evidence bundle review reads first (scripts/bundle.py)."""
+    sys.path.insert(0, str(SCRIPTS))
+    import bundle
+    from workspace_utils import console_utf8, resolve_workspace
+
+    console_utf8()
+    return bundle.cli(resolve_workspace(args.workspace), args)
+
+
+def cmd_queue(args: argparse.Namespace) -> int:
+    """`loop queue ...`: the intake queue in .loop/queue.jsonl (scripts/intake.py); close and drop refused unattended."""
+    sys.path.insert(0, str(SCRIPTS))
+    import intake
+    from workspace_utils import console_utf8, resolve_workspace
+
+    console_utf8()
+    return intake.cli(resolve_workspace(args.workspace), args)
+
+
+def cmd_explore(args: argparse.Namespace) -> int:
+    """`loop explore --url <url> [--walks] [--steps] [--seed] [--env]`: seeded walks over the feature map (explore.py)."""
+    sys.path.insert(0, str(SCRIPTS))
+    import explore
+    from workspace_utils import console_utf8, resolve_workspace
+
+    console_utf8()
+    return explore.cli(resolve_workspace(args.workspace), args)
+
+
 def cmd_skills(args: argparse.Namespace) -> int:
     sys.path.insert(0, str(SCRIPTS))
     from skill_resolver import list_skills, resolve_skill
@@ -542,6 +582,23 @@ def cmd_eval(args: argparse.Namespace) -> int:
     else:
         tail = [cmd]
     return run_script('eval_suite.py', extra + tail)
+
+
+def cmd_eval_skill(args: argparse.Namespace) -> int:
+    """`loop eval skill <vacuity|lock|gate|allow-removal|run|verdict> ...` and `loop eval routing` (skill_evals.py)."""
+    sys.path.insert(0, str(SCRIPTS))
+    import skill_evals
+    from workspace_utils import console_utf8
+
+    console_utf8()
+    rest = list(getattr(args, 'rest', None) or [])
+    if getattr(args, 'skill_help', False):
+        rest.append('--help')
+    if args.eval_cmd == 'routing':
+        root = getattr(args, 'routing_root', None)
+        named = [*(['--root', root] if root else []), *(['--json'] if getattr(args, 'routing_json', False) else [])]
+        return int(skill_evals.main(['routing', *named, *rest]))
+    return int(skill_evals.main(rest))
 
 
 def cmd_cloud(args: argparse.Namespace) -> int:
@@ -1161,6 +1218,37 @@ def build_parser() -> argparse.ArgumentParser:
         obj.add_argument("id")
         obj.add_argument("--workspace", default=argparse.SUPPRESS)
         obj.set_defaults(func=cmd_checks)
+    obj = checks_sub.add_parser("sweep", help="One shrink-baseline queue item per accepted check with a baseline "
+                                              "(its oldest key); --write queues them.")
+    obj.add_argument("--write", action="store_true")
+    obj.add_argument("--workspace", default=argparse.SUPPRESS)
+    obj.set_defaults(func=cmd_checks)
+
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    import intake
+
+    queue_p = sub.add_parser("queue", help="The intake queue: add, list, next, claim, release, deliver, close, drop, "
+                                           "sync-tasks.")
+    intake.add_parser(queue_p)
+    queue_p.set_defaults(func=cmd_queue)
+
+    import bundle
+    import feature_map
+
+    features_p = sub.add_parser("features", help="The feature map plan/FEATURE_MAP.md: draft, check, touched.")
+    feature_map.add_parser(features_p.add_subparsers(dest="features_cmd", required=True))
+    features_p.set_defaults(func=cmd_features)
+    bundle_p = sub.add_parser("bundle", help="The evidence bundle review reads first: shot, waive-visual, write.")
+    bundle.add_parser(bundle_p.add_subparsers(dest="bundle_cmd", required=True))
+    bundle_p.set_defaults(func=cmd_bundle)
+
+    import explore
+
+    explore_p = sub.add_parser("explore", help="Seeded random walks over the feature map against a URL a person "
+                                               "names; each failure parks an issue draft and queues a bug.")
+    explore.add_parser(explore_p)
+    explore_p.set_defaults(func=cmd_explore)
 
     factory_p = sub.add_parser("factory", help="Factory metrics and the HOLD: report, hold, release <recipe>.")
     factory_sub = factory_p.add_subparsers(dest="factory_cmd", required=True)
@@ -1471,6 +1559,15 @@ def build_parser() -> argparse.ArgumentParser:
     ev_rec.add_argument("--notes", default="")
     ev_rec.add_argument("--workspace", default=argparse.SUPPRESS)
     ev_rec.set_defaults(func=cmd_eval)
+    for name, helptext in (("skill", "Skill evals with a no-loss gate: vacuity, lock, gate, allow-removal, run, verdict."),
+                           ("routing", "Score Loop's golden routing phrases per recipe and record the run.")):
+        obj = ev_sub.add_parser(name, help=helptext, add_help=False)
+        obj.add_argument("-h", "--help", action="store_true", dest="skill_help")  # skill_evals prints the help
+        obj.add_argument("rest", nargs=argparse.REMAINDER)
+        if name == "routing":  # REMAINDER never takes a leading option, so routing's own options are named here
+            obj.add_argument("--root", default=None, dest="routing_root")
+            obj.add_argument("--json", action="store_true", dest="routing_json")
+        obj.set_defaults(func=cmd_eval_skill)
     ev.set_defaults(func=cmd_eval)
 
     evidence = sub.add_parser("evidence", help="Evidence past its validity window - uncertain, not disproved.")
@@ -1761,9 +1858,20 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+EVAL_SKILL_FORM = ("refused: name the subcommand first: loop eval skill <vacuity|lock|gate|allow-removal|run|verdict> "
+                   "[options], e.g. loop eval skill gate --repo <repo>")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args, extra = parser.parse_known_args(argv)
+    if extra:
+        # `loop eval skill --repo . gate`: an option before the subcommand never reaches skill_evals, whose options
+        # follow its subcommand, so say the right form instead of "unrecognized arguments: --repo"
+        if getattr(args, 'func', None) is cmd_eval_skill and getattr(args, 'eval_cmd', None) == 'skill':
+            print(EVAL_SKILL_FORM, file=sys.stderr)
+            return 2
+        parser.error(f"unrecognized arguments: {' '.join(extra)}")
     return int(args.func(args))
 
 

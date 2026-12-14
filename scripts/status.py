@@ -232,6 +232,13 @@ def overnight_lines(workspace: Path, now: datetime | None = None) -> list[str]:
     ]
 
 
+def queue_lines(workspace: Path, now: datetime | None = None) -> list[str]:
+    """The Queue section (`loop queue` in short), or [] when nothing is open and no customer bug waits."""
+    import intake
+
+    return intake.brief_lines(workspace, now=now)
+
+
 def factory_lines(workspace: Path, now: datetime | None = None) -> list[str]:
     """The Factory section (`loop factory` in short), or [] when there is nothing to show."""
     import factory
@@ -248,8 +255,9 @@ def _section(name: str, make, workspace: Path) -> list[str]:
 
 
 def _with_overnight(text: str, workspace: Path) -> str:
-    """The Overnight section, then the Factory section, before Human Blockers; each left out when empty."""
+    """The Overnight, Queue and Factory sections, before Human Blockers; each left out when empty."""
     blocks = [lines for lines in (_section("overnight", overnight_lines, workspace),
+                                  _section("queue", queue_lines, workspace),
                                   _section("factory", factory_lines, workspace)) if lines]
     if not blocks:
         return text

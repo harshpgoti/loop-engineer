@@ -141,8 +141,10 @@ class RunBriefAndDevConfig(unittest.TestCase):
 
 class LeashAndCI(unittest.TestCase):
     def leash_cell(self) -> list[str]:
-        row = next(line for line in read(UNATTENDED).splitlines() if "Edit the leash:" in line)
-        return [item for item in ticked(row.split("Edit the leash:", 1)[1]) if " " not in item]
+        # The leash spans rows: the Part B row, kept word for word, and the factory's records on their own row.
+        rows = [line for line in read(UNATTENDED).splitlines() if "Edit the leash:" in line]
+        self.assertTrue(rows)
+        return [item for row in rows for item in ticked(row.split("Edit the leash:", 1)[1]) if " " not in item]
 
     def test_every_path_the_contract_lists_is_on_the_leash(self) -> None:
         for item in self.leash_cell():

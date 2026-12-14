@@ -864,6 +864,14 @@ def _row(ws: Path, kind: str, *, fingerprint: str, passed: bool = True, ago: flo
     return row
 
 
+def _bundle(ws: Path, chain: dict[str, Any] | None, ago: float = 30.0) -> Path:
+    """F2: the evidence bundle review reads first, written for the current source by `loop bundle write` and
+    aged `ago` seconds back, so a verdict written after it is newer than it."""
+    import bundle
+
+    return _age(bundle.write(ws, chain=chain)["path"], ago)
+
+
 def _ledger(ws: Path) -> dict[str, dict[str, Any]]:
     path = ws / ".loop" / "verification.jsonl"
     if not path.is_file():
@@ -1285,6 +1293,7 @@ class DerivedStatus(_StateCase):
         ws = self.workspace({"src/app.py": SMALL})
         chain = self.custom(ws, ["review"])
         _row(ws, "test", fingerprint=cr._fingerprint(ws), ago=600)
+        _bundle(ws, chain)
         _age(_write(ws, cr.CODE_REVIEW, "# Review\n\nLooks right.\n\nApprove\n"), 1200)
         self.assertIn("newer than", _item(cr.status(ws, chain), "review")["reason"])
         for last, state in (("Approve", "done"), ("Warning", "done"), ("**Block**", "blocked")):
@@ -1302,6 +1311,7 @@ class DerivedStatus(_StateCase):
         _write(ws, "src/app.py", BIG)
         first = cr._fingerprint(ws)
         _row(ws, "test", fingerprint=first, ago=1800)
+        _bundle(ws, chain, ago=1300)
         _age(_write(ws, cr.CODE_REVIEW, "# Review\n\nApprove\n"), 1200)
         _age(_write(ws, cr.SECURITY_REVIEW, "# Security\n\nApprove\n"), 1100)
         self.assertTrue(cr.verify_stage(ws, "deploy-prep", chain=chain)["ok"])
@@ -1316,6 +1326,7 @@ class DerivedStatus(_StateCase):
         self.assertEqual([_item(state, s)["state"] for s in ("review", "security", "deploy-prep")], ["pending"] * 3)
         _row(ws, "test", fingerprint=second)
         self.assertEqual(cr.status(ws, chain)["current"], "review")
+        _bundle(ws, chain)
         _write(ws, cr.CODE_REVIEW, "# Review\n\nApprove\n")
         self.assertEqual(cr.status(ws, chain)["current"], "security")
         _write(ws, cr.SECURITY_REVIEW, "# Security\n\nApprove\n")
@@ -1617,6 +1628,7 @@ class VerifyStage(_StateCase):
         self.assertBlocked(blocked, "Block")
         row = _ledger(ws)[blocked["evidence_id"]]
         self.assertEqual((row["kind"], row["exit_code"], row["verdict"], row["stage"]), ("stage", 2, "Block", "review"))
+        _bundle(ws, chain)
         _write(ws, cr.CODE_REVIEW, "# Review\n\nFixed.\n\nApprove\n")
         row = self.assertClosed(ws, chain, "review", cr.verify_stage(ws, "review", chain=chain))
         self.assertEqual(row["verdict"], "Approve")
@@ -1633,6 +1645,7 @@ class VerifyStage(_StateCase):
             _row(ws, "review", fingerprint="0" * 20, role="review", provider="openai")
             _row(ws, "review", fingerprint=fingerprint, role="council", provider="openai")
             self.assertNotYet(cr.verify_stage(ws, "review", chain=chain), "loop review")
+            _bundle(ws, chain)
             review = _row(ws, "review", fingerprint=fingerprint, role="review", provider="openai")
             _write(ws, cr.EXTERNAL_REVIEW, "# Review - openai (cross-provider)\n\nApprove\n")
             result = cr.verify_stage(ws, "review", chain=chain)
@@ -2031,8 +2044,9 @@ class Cli(_StateCase):
     def test_verify_review_exits_0_1_2_for_approve_missing_and_block(self) -> None:
         for last, expected in ((None, 1), ("Approve", 0), ("Block", 2)):
             with self.subTest(verdict=last):
-                ws, _ = self.stored("review my changes")
+                ws, chain = self.stored("review my changes")
                 if last:
+                    _bundle(ws, chain)
                     _write(ws, cr.CODE_REVIEW, f"# Review\n\nFindings.\n\n{last}\n")
                 code, out = self.cli(ws, "verify", "review")
                 self.assertEqual(code, expected, out)
@@ -2155,6 +2169,7 @@ class FreshVerdicts(_StateCase):
         ws = self.workspace({"src/app.py": SMALL})
         chain = self.custom(ws, ["test", "review"])
         _row(ws, "waiver", fingerprint=cr._fingerprint(ws), chain=chain["id"], stage="test", ago=1800)
+        _bundle(ws, chain, ago=1300)
         _age(_write(ws, cr.CODE_REVIEW, "# Review\n\nApprove\n"), 1200)
         self.assertEqual(_states(cr.status(ws, chain)), {"test": "done", "review": "done"})
         _write(ws, "src/app.py", BIG)
@@ -2166,6 +2181,7 @@ class FreshVerdicts(_StateCase):
         chain = self.custom(ws, ["test", "review", "security"])
         fingerprint = cr._fingerprint(ws)
         _row(ws, "test", fingerprint=fingerprint, ago=1800)
+        _bundle(ws, chain, ago=1300)
         _age(_write(ws, cr.CODE_REVIEW, "# Review\n\nApprove\n"), 1200)
         _age(_write(ws, cr.SECURITY_REVIEW, "# Security\n\nApprove\n"), 1100)
         expected = {"test": "done", "review": "done", "security": "done"}
@@ -2179,6 +2195,7 @@ class FreshVerdicts(_StateCase):
         chain = self.custom(ws, ["review"])
         fingerprint = cr._fingerprint(ws)
         green = _row(ws, "test", fingerprint=fingerprint, ago=600)
+        _bundle(ws, chain, ago=400)
         _age(_write(ws, cr.CODE_REVIEW, "# Review\n\nApprove\n"), 300)
         _row(ws, "test", fingerprint=fingerprint, passed=False)
         self.assertEqual(cr._Ctx(ws, chain).fresh_after, cr._epoch(green["recorded_at"]))
@@ -2187,6 +2204,7 @@ class FreshVerdicts(_StateCase):
         other = self.workspace({"src/app.py": SMALL})
         chain = self.custom(other, ["review"])
         _row(other, "test", fingerprint=cr._fingerprint(other), passed=False, ago=600)
+        _bundle(other, chain, ago=400)
         _age(_write(other, cr.CODE_REVIEW, "# Review\n\nApprove\n"), 300)
         green = _row(other, "test", fingerprint=cr._fingerprint(other))
         self.assertEqual(cr._Ctx(other, chain).fresh_after, cr._epoch(green["recorded_at"]))
@@ -2315,6 +2333,7 @@ class VerdictFiles(_StateCase):
     def test_bom_and_utf16_files_read(self) -> None:
         ws = self.workspace({"src/app.py": SMALL})
         chain = self.custom(ws, ["review", "security"])
+        _bundle(ws, chain)
         _write(ws, cr.SECURITY_REVIEW, "# Security\n\nApprove\n")
         for name, raw in (("utf-16", "# Review\n\nApprove\n".encode("utf-16")), ("bom line", b"\xef\xbb\xbfApprove")):
             with self.subTest(review=name):
@@ -2358,6 +2377,7 @@ class VerdictFiles(_StateCase):
         script = _write(self.base, "provider.py", "import sys\nsys.stdin.read()\nsys.stderr.write('warning: model deprecated\\n')\n"
                                                   "print('Two findings, both fixed.\\n\\nApprove')\n")
         command = f'"{sys.executable}" "{script}"'
+        _bundle(ws, chain)
         with mock.patch.dict(os.environ, {"LOOP_REVIEW_PROVIDER": "openai", "LOOP_REVIEW_COMMAND": command}):
             ran = external_review.run(ws)
             report = (ws / cr.EXTERNAL_REVIEW).read_text(encoding="utf-8")
@@ -2370,6 +2390,7 @@ class VerdictFiles(_StateCase):
     def test_a_changed_verdict_on_the_same_source_gets_its_own_row(self) -> None:
         ws = self.workspace({"src/app.py": SMALL})
         chain = self.custom(ws, ["review"])
+        _bundle(ws, chain)
         _write(ws, cr.CODE_REVIEW, "# Review\n\nApprove\n")
         first = cr.verify_stage(ws, "review", chain=chain)
         self.assertEqual(_ledger(ws)[first["evidence_id"]]["verdict"], "Approve")
@@ -2453,6 +2474,7 @@ class ShipTail(_StateCase):
         _write(ws, "src/app.py", SMALL + "\n# tweak\n")
         self.assertIn("review", [i["stage"] for i in cr.status(ws, chain)["stages"]])
         _row(ws, "test", fingerprint=cr._fingerprint(ws))
+        _bundle(ws, chain)
         _write(ws, cr.CODE_REVIEW, "# Review\n\nApprove\n")
         self.assertTrue(cr.verify_stage(ws, "review", chain=chain)["ok"])
         self.assertEqual(_item(cr.status(ws, chain), "review")["state"], "done")
@@ -2772,6 +2794,7 @@ class ReviewDecisionState(_StateCase):
         self.assertTrue(reason.startswith(f"{cr.CODE_REVIEW} ends in a last line that is Approve, Warning or Block"), reason)
         self.assertIn("'Approve with comments' or 'LGTM' is not a verdict", reason)
         self.assertNotYet(cr.verify_stage(ws, "review", chain=chain), "outside any code fence")
+        _bundle(ws, chain)
         _write(ws, cr.CODE_REVIEW, "# Review\n\nVerdict: Approve\n")
         self.assertTrue(cr.verify_stage(ws, "review", chain=chain)["ok"])
         self.assertIn("a security review writes", _item(cr.status(ws, chain), "security")["reason"])

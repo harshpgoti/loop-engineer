@@ -30,6 +30,10 @@ free-form model edits:
 - the verification ledger (`loop test`, `loop verify`), impacted tests, and mutation scores
 - executable constraints (`loop check`) and plan checks against the spec (`loop plan-check`)
 - the correction ratchet and factory metrics (`loop correct`, `loop checks`, `loop factory`)
+- the feature map, the evidence bundle and post-release exploration (`loop features`,
+  `loop bundle`, `loop explore`)
+- the intake queue (`loop queue`), and skill evals with the routing suite (`loop eval skill`,
+  `loop eval routing`)
 - skill tiers and search (`loop skills find`), hook wiring (`loop hooks`), provider config
 - work chains: a request routed to ordered stages, each closed by its own evidence
   (`loop skills chain`, `loop verify stage`)

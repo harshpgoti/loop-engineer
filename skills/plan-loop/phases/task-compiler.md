@@ -93,9 +93,11 @@ Update or create (touch-only):
 - active feature’s Tasks section (when `.loop/active-feature.json` exists)
 - `GATES.yml` (changed gates only)
 - `docs/ACCEPTANCE_CRITERIA.md` and `docs/TEST_PLAN.md` - only when
-  acceptance/tests changed this run (generated views of the Tasks section/`TASKS.yml`,
+  acceptance/tests changed this run (generated views of `tasks.md`/`TASKS.yml`,
   never a second hand-maintained copy)
 - `HANDOFF.md` (3-5 line pointer)
+
+A one-document feature (`plan/features/NNN-slug.md`) keeps `spec.md`, `clarifications.md`, `spec-checklist.md` and `tasks.md` as its Spec, Clarifications, Spec checklist and Tasks sections.
 
 ## Task Shape
 

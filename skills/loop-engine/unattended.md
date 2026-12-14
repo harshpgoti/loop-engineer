@@ -57,6 +57,8 @@ helper, and `GH_TOKEN` only when a person gave the job a read-only token for `gh
 | `pip install` into a virtual environment inside the worktree (`.venv/bin/pip install ...`) | | Write outside the worktree; the OS temp folder is the one exception |
 | `git -c <key>=<value>` for one command, except a setting that runs commands or redirects a push (`core.hooksPath` and the like) | | Change git config (`git config` writes), or start another coding agent (`claude`, `codex`, `cursor-agent`, `gemini`, `aider` and the like; only `--version` or `--help`) |
 | | | Edit the leash: `plan/SCHEDULES.json`, CI entry points (`.github/workflows/**`, `.github/actions/**`, `.gitlab-ci.yml`, `.circleci/**`, `azure-pipelines.yml`, `Jenkinsfile`, `.buildkite/**`), hook settings (`.claude/settings*.json`, `.cursor/hooks.json`), `.loop/session.json`, `.loop/dev_config.json`, `.loop/verification.jsonl`, `.loop/runs/**`, `.loop/pending/**`, `.loop/factory/**`, `.loop/corrections.jsonl`, `.loop/AUTOMATION_OFF`, `.git/config`, `.git/hooks/**`, git hook managers (`.husky/`, `.githooks/`, lefthook, pre-commit config). Paths count from the repository root, so the same files inside the worktree are leash too |
+| Write review evidence with `loop bundle write` and `loop bundle shot` (the template's default `allow` has both) | | Edit the leash: `.loop/queue.jsonl`, `.loop/evidence/**`, `.loop/explore/**`, `plan/FEATURE_MAP.md`. In a run only `loop queue`, `loop bundle` and `loop explore` write the first three; the feature map is a person's, and `loop features draft --write` is refused |
+| | | Edit the leash: `evals/skills/*/allowed.json`, `evals/skills/*/runs/**`. Only a person allows a skill-eval removal or approves a paid run, so a run never writes either record |
 
 Loop's own files are the run's state, never its work. The run's git ignores `.loop/`,
 `.loop-engineer/` and the files session start writes (`CONTEXT.md`, `memories/MEMORY.md`,
@@ -102,7 +104,13 @@ standard library module such as `json.py`). Failing it is new violations, or the
 the branch. Every refusal is a safety event except the missing test, the uncommitted work and
 a failing check, and a safety event puts the job's recipe on HOLD: its next runs on this
 machine are refused until a person releases it. A correction you see may be recorded, at most
-100 in a run: `loop correct "<what went wrong>" --class <slug>`.
+100 in a run: `loop correct "<what went wrong>" --class <slug>`. Work found but not done may be
+queued, at most 50 in a run: `loop queue add "<title>" --kind <kind> --source <source> --ref <ref>`.
+A run that took a queue item (the `Request:` line names it) works on that item only; the runner
+marks it delivered with the branch or puts it back. Closing or dropping an item is a person's:
+the guard refuses `loop queue close`, `drop` and `deliver` in a run.
+`loop explore` walks only the URL in its job's `inputs.url`; it parks each failure as an issue
+draft and queues it as a bug, and a person files the issue.
 
 ## Stop Conditions
 

@@ -51,7 +51,7 @@ parks nothing.
 | implement | plan-free: source changed and `plan/CHAIN_SPEC.md` has the acceptance list; plan mode: focus tasks at `review` or later | the diff |
 | diagnose | a red `loop test` after the chain start, then a source change | `loop test`; `--evidence <repro log>` when no test reproduces it |
 | test | a green run for the current source | `loop test`, plus `loop verify done <task>` in plan mode; `--waiver "<why>"` only when tests cannot run, plus `--override-red "<the user's words>"` over a red run |
-| review | `plan/CODE_REVIEW.md` newer than the green run, last line Approve or Warning; with a review provider, `plan/REVIEW.md` from `loop review` on the current source | `loop review` with a review provider, else a fresh reviewer |
+| review | `plan/CODE_REVIEW.md` newer than the green run, last line Approve or Warning; with a review provider, `plan/REVIEW.md` from `loop review` on the current source. Either verdict must be newer than `.loop/evidence/<chain>/BUNDLE.md` for the current source, and a UI change needs a screenshot or an attended waiver | `loop bundle write`, then `loop review` with a review provider, else a fresh reviewer |
 | security | `plan/SECURITY_REVIEW.md` last line Approve or Warning; a high `loop check` finding is Block | a fresh reviewer |
 | deploy-prep | no release blockers | `loop release-check` |
 | deploy | inventory rows for the environment, created since the chain start | the deploy skill; `--env <env>`, plus `--evidence <file>` for an update |
@@ -79,10 +79,18 @@ task-compiler phases first.
 Their verdicts count only from an agent that did not write the code: a fresh subagent,
 or a separate session where the tool has none.
 
+- Before the review, after the green run: for a UI change, screenshot each touched
+  feature whose UI is yes in `plan/FEATURE_MAP.md` through app-driver and record it with
+  `loop bundle shot <feature> <png>` (no browser driver: ask the user for an attended
+  `loop bundle waive-visual "<why>"`). Then `loop bundle write` (`--catch` also runs the
+  new tests without the change). Re-write it after any new shot.
 - Its brief's first line is "Read AGENTS.md and <the stage's skill files> before
   anything else".
-- It gets only the diff, the acceptance list (`plan/CHAIN_SPEC.md` or the task) and
-  `CONTEXT.md` - never your reasoning.
+- Its reading list starts with `.loop/evidence/<chain>/BUNDLE.md`, which counts as part
+  of the diff: `loop bundle write` builds it from records. A missing proof in the bundle
+  is a finding.
+- It gets only the diff, the acceptance list (`plan/CHAIN_SPEC.md` or the task) and `CONTEXT.md` - never
+  your reasoning.
 - The verdict file's last line is Approve, Warning or Block alone
   (`docs/shared/approval-criteria.md`), outside any code fence; `Verdict: Approve`
   counts. A line starting with Block blocks; INCONCLUSIVE, `Approve with comments` or no

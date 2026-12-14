@@ -26,6 +26,7 @@ In central-tool setup, read command/skill files from `loop-engineer/`, but read 
 9. `plan/PROD-GAP.md`
 10. The `## Overnight` section `loop status` renders, when scheduled runs exist
 11. The `## Factory` section `loop status` renders, when it has something to show
+12. The `## Queue` section `loop status` renders, when the queue has open items
 
 ## Loop
 
@@ -64,6 +65,7 @@ python scripts/detect_workspace.py
 - next recommended command
 - the Overnight section, when the workspace has scheduled runs
 - the Factory section, when `loop status` renders one
+- the Queue section, when `loop status` renders one
 
 ## Overnight
 
@@ -93,6 +95,14 @@ Breaker tripped, and Cost in USD. Then refine, without changing a count:
 Never cut items to hit a word count, and never invent a number. Never run a mutating sync to
 look fresh: name the command the user can run instead. The scheduled `morning-brief` job follows
 the same rules and asks nothing.
+
+## Queue
+
+`loop status` renders `## Queue` after Overnight, and leaves it out when nothing is open and no
+customer bug waits. Read it; never hand-write it. Customer bugs waiting come first, by id and
+ref: only the user closes one, with `loop queue close <id>` naming its delivered or merged
+branch, or `--why`. Then the agent lane (open, claimed, delivered) and the person lane (open).
+`loop queue list` has the titles and branches.
 
 ## Factory
 
@@ -131,6 +141,7 @@ Return:
 5. Next recommended command
 6. Overnight: done, waiting on you, failed, lost, breaker tripped, cost, and what was skipped
 7. Factory: merged, reverted, held, checks waiting for acceptance, classes with no check
+8. Queue: customer bugs waiting, then each lane's counts
 
 ### Write
 

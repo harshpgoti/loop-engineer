@@ -36,3 +36,4 @@ __pycache__/
 # Generated skills distribution target (source of truth is skills/)
 /.agents/
 
+evals/runs/

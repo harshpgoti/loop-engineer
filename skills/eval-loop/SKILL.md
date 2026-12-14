@@ -66,6 +66,8 @@ loop eval                 # cases, last score, gate status, regressions
 loop eval cases           # discovered case ids, by suite
 loop eval record <file>   # persist a scored run: {"case-id": {"pass": bool, "kind": ..., "why": ...}}
 loop eval analyse         # write plan/EVAL_ANALYSIS.md
+loop eval skill gate      # skill edits: see eval-harness
+loop eval routing         # routing phrases per recipe
 ```
 
 The harness does not define a case format. Any JSON list of objects with an `id`

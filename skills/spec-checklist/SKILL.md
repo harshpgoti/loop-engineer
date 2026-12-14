@@ -37,8 +37,10 @@ Do not compile tasks while the verdict is Needs clarify. See `docs/CONTINUATION.
 - Repeated clarify↔checklist cycles with no progress - report what is unresolvable.
 ## Output
 
-Updated the Spec checklist section with ready/blocked verdict, plus the downstream results
+Updated `spec-checklist.md` with ready/blocked verdict, plus the downstream results
 (doubts cleared, tasks compiled) - or the Stop Condition and what it needs.
+
+A one-document feature (`plan/features/NNN-slug.md`) keeps `spec.md`, `clarifications.md`, `spec-checklist.md` and `tasks.md` as its Spec, Clarifications, Spec checklist and Tasks sections.
 
 ## Loop
 

@@ -35,9 +35,11 @@ automatically into `spec-checklist` → `resolve-doubts` (if open doubts) →
 - Sensitive/regulated data before `G-SENSITIVE-DATA` passes.
 ## Output
 
-Updated the Clarifications section and resolved open questions in the Spec section, plus the
+Updated `clarifications.md` and resolved open questions in `spec.md`, plus the
 downstream results (checklist verdict, doubts cleared, tasks compiled) - or the
 Stop Condition that halted the cascade and what it needs.
+
+A one-document feature (`plan/features/NNN-slug.md`) keeps `spec.md`, `clarifications.md`, `spec-checklist.md` and `tasks.md` as its Spec, Clarifications, Spec checklist and Tasks sections.
 
 ## Loop
 

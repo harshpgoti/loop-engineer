@@ -277,6 +277,13 @@ Recommended thresholds:
 - `.agents/evals/<feature>.log` run history
 - `docs/releases/<version>/eval-summary.md` release snapshot
 
+## Skill edits
+
+Cases in `evals/skills/<skill>/cases.json` must bite (`loop eval skill vacuity`);
+`loop eval skill lock` maps hard rules to covering cases. CI runs `loop eval skill gate`:
+a removed rule needs a covering case passing a paid, attended `loop eval skill run`.
+`loop eval skill verdict` keeps the first verdict.
+
 ## Approval Criteria (E5)
 
 See `docs/shared/approval-criteria.md` (single copy - do not paste here).

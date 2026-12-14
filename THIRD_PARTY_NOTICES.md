@@ -1,8 +1,8 @@
 # Third-Party Notices
 
-Loop Engineering OS adapted methods from two MIT-licensed projects, pstack and gbrain. The adapted text was
-rewritten in Loop's voice: Loop took method steps and short rules, not whole files. No source scripts, hooks or
-install steps are shipped. Both MIT notices follow in full, as the licence requires.
+Loop Engineering OS adapted methods from three MIT-licensed projects, pstack, gbrain and gstack-evals. The adapted
+text was rewritten in Loop's voice: Loop took method steps and short rules, not whole files. No source scripts,
+hooks or install steps are shipped. All three MIT notices follow in full, as the licence requires.
 
 Each adapted `SKILL.md` names its source in `metadata.origin`. A reference file that reuses substantial source
 text ends with a credit line that points here. Rule-sized merges written in Loop's own words are covered by this
@@ -43,6 +43,39 @@ SOFTWARE.
 - Source: `garrytan/gbrain` (https://github.com/garrytan/gbrain) at commit `fed2c62b`.
 - Copyright (c) 2026 Garry Tan
 - Licence: MIT, full text below.
+
+```text
+MIT License
+
+Copyright (c) 2026 Garry Tan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## gstack-evals
+
+- Source: `garrytan/gstack-evals` (https://github.com/garrytan/gstack-evals) at commit `61f88c16`.
+- Copyright (c) 2026 Garry Tan
+- Licence: MIT, full text below.
+- Adapted in `scripts/skill_evals.py` (`loop eval skill`, F4 in `docs/FACTORY.md`): cases that must fail on an
+  empty answer, the keyless no-loss gate over a skill's hard-rule lines, and the arms, trials and verdict codes
+  of a paid run, rewritten in Loop's own code.
 
 ```text
 MIT License
