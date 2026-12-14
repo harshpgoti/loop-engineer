@@ -5,9 +5,13 @@ deprecated `$CODEX_HOME/skills` (`codex-rs/ext/skills/src/host_roots.rs`). Its r
 de-duplicated by path, not by skill name, so a router left in both is listed twice.
 
 Writing `~/.agents/skills` at user scope has a second consequence. Every agent that
-also scans it beside a dir of its own would then see two copies - Pi lists a skill found
-in two dirs twice. Those agents must share the one copy instead. An uninstall for one of
-them must not strand the rest.
+also scans it beside a dir of its own would then see two copies of each skill. Those
+agents must share the one copy instead. An uninstall for one of them must not strand the
+rest.
+
+Codex is the only such agent in the registry today, so these tests add two stand-in rows -
+`reader` (short library mode) and `indexer` (index mode) - to keep the sharing rules
+tested for the next agent that reads the universal dir.
 """
 
 from __future__ import annotations
@@ -20,9 +24,11 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import harness_adapters  # noqa: E402
 import install_skills  # noqa: E402
 
 MARKER = install_skills.MARKER
@@ -48,6 +54,13 @@ class UniversalUserDir(unittest.TestCase):
         os.environ["USERPROFILE"] = str(self.home)
         os.environ["LOOP_AUTO_UPDATE"] = "off"
         self.saved_root = install_skills.APP_ROOT
+        stand_ins = {"reader": "short", "indexer": "index"}
+        rows = {name: {"user": f"~/.{name}/skills", "project": ".agents/skills"} for name in stand_ins}
+        adapters = {name: {"name": name, "skill_paths": rows[name], "library_mode": mode}
+                    for name, mode in stand_ins.items()}
+        for patch in (mock.patch.dict(install_skills.HOSTS, rows), mock.patch.dict(harness_adapters.ADAPTERS, adapters)):
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def tearDown(self) -> None:
         install_skills.set_app_root(self.saved_root)
@@ -98,7 +111,7 @@ class UniversalUserDir(unittest.TestCase):
     def test_project_scope_is_unchanged(self) -> None:
         dests = install_skills.destinations(list(install_skills.HOSTS), "project", self.tmp)
         self.assertEqual(self.tmp / ".agents" / "skills", dests["codex"])
-        self.assertEqual(self.tmp / ".agents" / "skills", dests["pi"])
+        self.assertEqual(self.tmp / ".agents" / "skills", dests["reader"])
         self.assertEqual(self.tmp / ".claude" / "skills", dests["claude"])
 
     # -- install -----------------------------------------------------------------
@@ -144,14 +157,14 @@ class UniversalUserDir(unittest.TestCase):
         self.assertIn("deprecated", out)
 
     def test_a_reader_shares_the_universal_copy_and_loses_its_own(self) -> None:
-        pi_dir = self.home / ".pi" / "agent" / "skills"
-        _router(pi_dir / "loop-plan-loop", "loop-plan-loop")
-        _own_skill(pi_dir / "handmade", "handmade")
+        own_dir = self.home / ".reader" / "skills"
+        _router(own_dir / "loop-plan-loop", "loop-plan-loop")
+        _own_skill(own_dir / "handmade", "handmade")
         self.install()
-        self.assertEqual(set(), self.routers(".pi/agent/skills"))
-        self.assertTrue((pi_dir / "handmade" / "SKILL.md").is_file())
+        self.assertEqual(set(), self.routers(".reader/skills"))
+        self.assertTrue((own_dir / "handmade" / "SKILL.md").is_file())
         self.assertIn("loop-plan-loop", self.routers(".agents/skills"))
-        self.assertEqual(set(), self.routers(".gemini/skills"))
+        self.assertEqual(set(), self.routers(".indexer/skills"))
 
     def test_a_non_reader_keeps_its_own_dir(self) -> None:
         self.install()
@@ -164,12 +177,12 @@ class UniversalUserDir(unittest.TestCase):
         self.install()
         name = f"{install_skills.DIR_PREFIX}{library[0]}"
         self.assertIn(name, self.routers(".agents/skills"))
-        self.install(["gemini"])  # an index-mode host on its own
+        self.install(["indexer"])  # an index-mode host on its own
         self.assertIn(name, self.routers(".agents/skills"), "a Codex user can no longer type it")
 
     def test_one_reader_alone_on_a_fresh_machine_uses_its_own_dir(self) -> None:
-        self.install(["pi"])
-        self.assertIn("loop-loop-engine", self.routers(".pi/agent/skills"))
+        self.install(["reader"])
+        self.assertIn("loop-loop-engine", self.routers(".reader/skills"))
         self.assertFalse((self.home / ".agents").exists())
 
     def test_dry_run_writes_nothing(self) -> None:

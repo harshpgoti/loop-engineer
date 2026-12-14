@@ -71,7 +71,7 @@ Imports `MEMORY.md`, `USER.md`, `SOUL.md`, and `skills/` from `--source`. If the
 ### After install
 
 The installer wires **every coding agent** you have (Claude, Codex, Cursor,
-Gemini, OpenCode, ...) to this one app, so `/plan-loop` and the rest work in any
+Grok, OpenCode, ...) to this one app, so `/plan-loop` and the rest work in any
 of them — and keep working if you switch agents mid-task. Just open your agent and
 run `/plan-loop` (or describe the task).
 

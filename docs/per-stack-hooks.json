@@ -36,6 +36,6 @@
     }
   },
   "other_harnesses": {
-    "_note": "Codex, OpenCode, Cline, Pi, Grok, Kimi, ZCode, Gemini and the rest: runtime gates only until their hook format is verified. Every hook script reads its payload through scripts/hook_io.py, so adding a harness means teaching that one module its wire format."
+    "_note": "Codex, OpenCode, Cline, Grok, ZCode and the rest: runtime gates only until their hook format is verified. Every hook script reads its payload through scripts/hook_io.py, so adding a harness means teaching that one module its wire format."
   }
 }

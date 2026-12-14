@@ -55,7 +55,7 @@ loop-engineer/
   declares profiles with `capabilities`/`context_budget`. Renaming
   these fields breaks the chain.
 - **Per-coding-agent adapter files** (`CLAUDE.md`, `CURSOR.md`, `CODEX.md`,
-  `OPENCODE.md`, `GROK.md`, `PI.md`, `CLINE.md`) — these are thin
+  `OPENCODE.md`, `GROK.md`, `CLINE.md`) — these are thin
   tool-specific shims, not the canonical logic.
 - **Anything in the `loop` shell binary** — that is the runtime bridge
   and is updated via `loop update`, not by hand.

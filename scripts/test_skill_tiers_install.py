@@ -78,8 +78,8 @@ class Modes(unittest.TestCase):
 
     def test_shared_directory_takes_the_mode_every_host_can_read(self) -> None:
         self.assertEqual("hidden", install_skills.combined_mode(["claude"]))
-        self.assertEqual("index", install_skills.combined_mode(["gemini", "factory"]))
-        self.assertEqual("short", install_skills.combined_mode(["codex", "gemini"]))
+        self.assertEqual("index", install_skills.combined_mode(["universal"]))
+        self.assertEqual("short", install_skills.combined_mode(["codex", "universal"]))
 
 
 if __name__ == "__main__":

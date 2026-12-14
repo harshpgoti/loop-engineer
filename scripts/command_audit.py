@@ -86,7 +86,6 @@ ALWAYS_ON_CEILINGS = {
     "CODEX.md": 300,
     "OPENCODE.md": 300,
     "GROK.md": 300,
-    "PI.md": 300,
     "CLINE.md": 300,
 }
 # Skills whose procedure genuinely does not compress below the ceiling. The list

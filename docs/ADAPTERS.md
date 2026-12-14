@@ -20,7 +20,6 @@ This repo is designed to work across any coding agent that can read Markdown fil
 | <adapter> | `AGENTS.md`, `CODEX.md` | Reads universal instructions and skill map |
 | <adapter> | `AGENTS.md`, `OPENCODE.md` | Reads universal instructions and skill map |
 | <adapter> | `GROK.md` | Reads command + skill map |
-| <adapter> | `PI.md`, `AGENTS.md` | Reads universal instructions and skill map |
 | <adapter> | `CLINE.md`, `AGENTS.md` | Reads universal instructions and skill map |
 | Any other agent | `AGENTS.md` | Portable interpretation of commands |
 ## Use

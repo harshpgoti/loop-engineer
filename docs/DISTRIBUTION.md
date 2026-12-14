@@ -35,8 +35,8 @@ each agent sees every command exactly once.
   and prunes Loop's routers (only those) from `~/.codex/skills`.
 - **Agents that also scan `~/.agents/skills`** share that one copy at user scope,
   and Loop's routers are swept out of their own dirs. These are the registry rows
-  whose project path is `.agents/skills`: Gemini, Kimi, Pi, Factory, Kiro, Slate
-  and Hermes. The shared copy uses the library mode every one of them can read.
+  whose project path is `.agents/skills`; today that is Codex alone. The shared
+  copy uses the library mode every one of them can read.
 - **Uninstall** keeps the shared dir if a `--host` subset would strand the others.
 
 Adding a new agent is one declarative file in `harnesses/`; the installer derives
@@ -63,12 +63,10 @@ step writes the command file as well:
 | Adapter family | Command namespace | Why |
 |---|---|---|
 | OpenCode | `~/.config/opencode/command/<name>.md` | Skills there are model-invoked only |
-| Pi | `~/.pi/agent/prompts/<name>.md` | Pi answers skills at `/skill:<name>`, never `/<name>` |
 | Cline | `~/Documents/Cline/Workflows/<name>.md` | Cline answers skills at `/loop-<name>`; `/<name>.md` is a workflow |
 | ZCode | `~/.zcode/commands/<name>.md` | `.zcode/commands/<name>.md` |
 
-Pi also scans `~/.agents/skills` and `.agents/skills`, and gates every project-scope
-path behind its own project trust - see `PI.md`. Cline reads `.claude/skills` as well as
+Cline reads `.claude/skills` as well as
 its own dirs, so a project carrying Claude Code routers is covered twice - see `CLINE.md`.
 
 Because routers are pointers, **editing canonical commands/skills never requires
@@ -89,6 +87,10 @@ A removal sticks: updates, upgrades and `loop setup` reinstall routers only for
 agents you have not removed them from (recorded in
 `~/.loop-engineer/data/routers_removed.json`). `loop skills install --host <agent>`
 adds them back.
+
+Loop no longer supports Factory, Gemini, Hermes, Kimi, Kiro, Pi or Slate. An install
+or uninstall that names no agent (so every update) removes the routers an earlier
+version left in their folders, and Pi's Loop prompts; their own skills stay.
 
 Ownership is tracked per destination in `.loop-engineer-manifest.json` plus a
 `loop-engineer:generated` marker inside each router — install, update, and
@@ -113,11 +115,11 @@ are installed is declared per harness as `library_mode` in `harnesses/<name>.jso
 | Mode | Harnesses | What is installed |
 |---|---|---|
 | `hidden` | Claude Code | Every router; library ones carry `disable-model-invocation: true`, which keeps the description out of context while `/name` still works (verified against the Claude Code docs) |
-| `short` | Codex, Cursor, Cline, Grok, Kimi, OpenCode, Pi, ZCode | Every router; library ones carry a one-line description |
-| `index` | Factory, Gemini, Hermes, Kiro, Slate, universal | Core routers only; library skills are reached through the session manifest and `loop skills find` |
+| `short` | Codex, Cursor, Cline, Grok, OpenCode, ZCode | Every router; library ones carry a one-line description |
+| `index` | universal, when installed on its own | Core routers only; library skills are reached through the session manifest and `loop skills find` |
 
 A directory shared by several harnesses gets the mode all of them can read. Slash-command
-namespaces (OpenCode, Pi, Cline, ZCode) always receive every command. A mode is only marked
+namespaces (OpenCode, Cline, ZCode) always receive every command. A mode is only marked
 `hidden` for a harness whose flag has been checked against its documentation.
 
 ## Hooks

@@ -44,11 +44,11 @@ ADAPTERS = load_adapters()
 VERIFIED_VERSIONS_PATH = ADAPTERS_DIR / "worker_versions.json"
 VERIFIED_VERSIONS = json.loads(VERIFIED_VERSIONS_PATH.read_text(encoding="utf-8")) if VERIFIED_VERSIONS_PATH.exists() else {}
 
-BINARY_NAMES = {"claude": "claude", "codex": "codex", "cursor": "cursor-agent", "opencode": "opencode", "grok": "grok", "pi": "pi", "kimi": "kimi"}
+BINARY_NAMES = {"claude": "claude", "codex": "codex", "cursor": "cursor-agent", "opencode": "opencode", "grok": "grok"}
 LAUNCH_TEMPLATES = {
     "claude": ["claude", "{pointer}"], "codex": ["codex", "{pointer}"],
     "cursor": ["cursor-agent", "--trust", "{pointer}"], "opencode": ["opencode", "{pointer}"],
-    "grok": ["grok", "{pointer}"], "pi": ["pi", "{pointer}"], "kimi": ["kimi", "--auto"],
+    "grok": ["grok", "{pointer}"],
 }
 
 

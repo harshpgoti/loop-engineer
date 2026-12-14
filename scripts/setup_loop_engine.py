@@ -269,7 +269,7 @@ def main() -> int:
     if not args.skip_native_commands:
         skills_script = ROOT / "scripts" / "install_skills.py"
         if skills_script.exists():
-            print("\nInstalling router skills for every coding agent (Claude, Codex, Cursor, Gemini, OpenCode, ...)...")
+            print("\nInstalling router skills for every coding agent (Claude, Codex, Cursor, Grok, OpenCode, ...)...")
             print("Switching agents mid-task needs no further setup - they all point at this app.")
             # User scope only. It reaches every agent's global skills dir, and
             # workspace resolution walks upward from cwd, so those routers already

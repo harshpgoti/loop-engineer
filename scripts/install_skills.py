@@ -123,6 +123,17 @@ LEGACY_SKILL_DIRS: dict[str, dict[str, str]] = path_table("legacy_skill_paths")
 # `~/.codex/skills/<name>/SKILL.md` (bare, unprefixed); `LEGACY_SKILL_DIRS` covers them.
 LEGACY_COMMAND_DIRS: dict[str, dict[str, str]] = path_table("legacy_command_paths")
 
+# Agents Loop no longer supports. Earlier versions wrote routers to these user dirs, and Pi's
+# slash commands to its prompts dir; nothing updates them now, so they would keep pointing at
+# this app. An install or uninstall that names no agent removes Loop's own files there -
+# marker-carrying ones only; the agent's own and hand-made skills stay.
+RETIRED_SKILL_DIRS: dict[str, str] = {
+    "factory": "~/.factory/skills", "gemini": "~/.gemini/skills", "hermes": "~/.hermes/skills",
+    "kimi": "~/.kimi-code/skills", "kiro": "~/.kiro/skills", "pi": "~/.pi/agent/skills",
+    "slate": "~/.slate/skills",
+}
+RETIRED_COMMAND_DIRS: dict[str, str] = {"pi": "~/.pi/agent/prompts"}
+
 
 # Documented aliases from AGENTS.md. Each gets its own router so
 # skills-only tools resolve the alias too, not just the canonical command.
@@ -138,13 +149,7 @@ from skill_meta import COMMAND_TO_SKILL as ALIASES  # noqa: E402
 #
 # Paths are opencode's own documented layout (`opencode debug skill` -> the built-in
 # `customize-opencode` skill): `~/.config/opencode/command/<name>.md`, singular.
-# Pi has the same split for a different reason: its skills ARE user-invocable, but only
-# under a reserved namespace - `/skill:loop-plan-loop`, never `/plan-loop`. A user who
-# installed Pi and typed `/plan-loop` got no match even with every router in place. Pi's
-# plain `/<name>` namespace is its prompt templates: `~/.pi/agent/prompts/<name>.md`,
-# project `.pi/prompts/<name>.md` (trusted projects only), filename = command name,
-# frontmatter `description` + optional `argument-hint`.
-# Cline splits the namespace a third way: its skills are on-demand and reachable from the
+# Cline splits the namespace another way: its skills are on-demand and reachable from the
 # `/` picker only under their folder name (`/loop-plan-loop`), while a user typing
 # `/plan-loop` is addressing Cline's *workflows* - `~/Documents/Cline/Workflows/<name>.md`
 # globally, `.clinerules/workflows/<name>.md` per repo, invoked with the extension
@@ -287,7 +292,7 @@ def uninstall_commands(dest: Path, *, dry_run: bool) -> int:
 
     `install_commands` prunes stale ones, but uninstall used to skip these dirs
     entirely - so `loop skills uninstall` left `/plan-loop` completing in opencode
-    and Pi long after the routers were gone, pointing at an app root that may no
+    long after the routers were gone, pointing at an app root that may no
     longer exist. Only files carrying our marker are touched.
     """
     if not dest.exists():
@@ -496,9 +501,8 @@ def install_hosts(hosts: list[str], scope: str) -> list[str]:
 def _reads_universal(host: str) -> bool:
     """True for an agent that scans the universal skills dirs beside any of its own.
 
-    The registry marks those agents with the universal project path: Codex, Gemini,
-    Kimi, Pi, Factory, Kiro, Slate and Hermes read `.agents/skills` in the repo and
-    `~/.agents/skills` at home.
+    The registry marks those agents with the universal project path: they read
+    `.agents/skills` in the repo and `~/.agents/skills` at home. Today that is Codex.
     """
     if host == UNIVERSAL or UNIVERSAL not in HOSTS or host not in HOSTS:
         return False
@@ -516,7 +520,7 @@ def destinations(hosts: list[str], scope: str, project_root: Path) -> dict[str, 
     dir is live: a selected agent keeps its routers there (Codex, whose own
     `~/.codex/skills` is deprecated), or an earlier install left Loop's manifest
     there. Every agent that also reads it then shares that one copy instead of
-    getting a second in its own dir - Pi, for one, lists a skill found in both twice.
+    getting a second in its own dir, which an agent scanning both would list twice.
     """
     dests = {h: _dest_for(h, scope, project_root) for h in hosts}
     if scope != "user" or UNIVERSAL not in HOSTS:
@@ -535,8 +539,8 @@ def _mode_for(dest: Path, members: list[str], scope: str, project_root: Path) ->
     """The library mode for one destination.
 
     The shared user dir serves every reader whether or not this run selected it, so
-    its mode covers them all: a `--host gemini` reinstall must not prune the library
-    routers a Codex user types as `$name`.
+    its mode covers them all: reinstalling one index-mode reader must not prune the
+    library routers a Codex user types as `$name`.
     """
     if scope == "user" and UNIVERSAL in HOSTS and dest == _dest_for(UNIVERSAL, scope, project_root):
         return combined_mode(list(dict.fromkeys([*universal_readers(), *members])))
@@ -784,6 +788,30 @@ def uninstall_dest(dest: Path, *, dry_run: bool) -> int:
     return removed
 
 
+def prune_retired(*, dry_run: bool) -> tuple[int, int]:
+    """Remove what Loop left in the user dirs of agents it no longer supports.
+
+    Returns (files removed, dirs they were in). Only Loop's routers and marked slash
+    commands go; the agent's own and hand-made skills stay.
+    """
+    total = places = 0
+    dirs = [(name, raw, "router") for name, raw in RETIRED_SKILL_DIRS.items()]
+    dirs += [(name, raw, "slash command") for name, raw in RETIRED_COMMAND_DIRS.items()]
+    for name, raw, kind in dirs:
+        dest = _resolve(raw, Path.home())
+        if not dest.is_dir():
+            continue
+        if kind == "router":
+            n = uninstall_dest(dest, dry_run=dry_run)
+        else:
+            n = uninstall_commands(dest, dry_run=dry_run)
+        if n:
+            total += n
+            places += 1
+            print(f"  [{name}] removed {n} {kind}(s) -> {dest}  (Loop no longer supports {name})")
+    return total, places
+
+
 def cmd_install(
     hosts: list[str],
     scope: str,
@@ -792,6 +820,7 @@ def cmd_install(
     dry_run: bool,
     keep_legacy: bool = False,
     from_here: bool = False,
+    retired: bool = False,
 ) -> int:
     set_app_root(router_app_root(from_here))
     from loop_home import is_plugin_copy
@@ -870,6 +899,9 @@ def cmd_install(
             if n:
                 print(f"  [{host}] removed {n} legacy command wrapper(s) -> {legacy_dest}  (superseded by routers)")
 
+    if retired and scope == "user":
+        total_p += prune_retired(dry_run=dry_run)[0]
+
     verb = "Would install" if dry_run else "Installed"
     print(f"{verb} routers to {dests} location(s); {total_w} written, {total_p} pruned, {total_s} skipped.")
     print(f"Routers point at {APP_ROOT}; skill body edits need no reinstall, "
@@ -879,7 +911,7 @@ def cmd_install(
     return 0
 
 
-def cmd_uninstall(hosts: list[str], scope: str, project_root: Path, *, dry_run: bool) -> int:
+def cmd_uninstall(hosts: list[str], scope: str, project_root: Path, *, dry_run: bool, retired: bool = False) -> int:
     total = dests = 0
     shared = _dest_for(UNIVERSAL, scope, project_root) if scope == "user" and UNIVERSAL in HOSTS else None
     targets = list(iter_destinations(hosts, scope, project_root))
@@ -922,6 +954,10 @@ def cmd_uninstall(hosts: list[str], scope: str, project_root: Path, *, dry_run: 
             dests += 1
             total += n
             print(f"  [{host}] removed {n} router(s) from the deprecated {legacy_dest}")
+    if retired and scope == "user":
+        n, places = prune_retired(dry_run=dry_run)
+        total += n
+        dests += places
     verb = "Would remove" if dry_run else "Removed"
     print(f"{verb} {total} router(s) from {dests} location(s).")
     return 0
@@ -1016,7 +1052,7 @@ def main() -> int:
     if args.list:
         return cmd_list(hosts, scope, project_root)
     if args.uninstall:
-        code = cmd_uninstall(hosts, scope, project_root, dry_run=args.dry_run)
+        code = cmd_uninstall(hosts, scope, project_root, dry_run=args.dry_run, retired=not args.hosts)
         if scope == "user" and not args.dry_run:
             _write_removed(removed_hosts() | set(hosts))
         return code
@@ -1027,8 +1063,9 @@ def main() -> int:
         print(f"Skipped {', '.join(skipped)}: routers removed with `loop skills uninstall`. "
               f"Add them back with `loop skills install --host {skipped[0]}`.")
     code = cmd_install(
-        hosts, scope, project_root, dry_run=args.dry_run, keep_legacy=args.keep_legacy_commands
-    , from_here=args.from_here)
+        hosts, scope, project_root, dry_run=args.dry_run, keep_legacy=args.keep_legacy_commands,
+        from_here=args.from_here, retired=not args.hosts,
+    )
     if code == 0 and scope == "user" and args.hosts and not args.dry_run:
         _write_removed(removed_hosts() - set(hosts))
     return code

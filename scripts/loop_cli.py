@@ -1129,7 +1129,7 @@ def build_parser() -> argparse.ArgumentParser:
         p = sub.add_parser(phase, help=f"Always-on memory lifecycle ({phase.split('-')[1]}).")
         p.add_argument("--workspace", default=argparse.SUPPRESS, help="Product workspace path.")
         p.add_argument("--command", default=None, help="Active loop command e.g. /develop-product")
-        p.add_argument("--tool", default=None, help="Tool hint: cursor, claude, codex, opencode, grok, pi, cline, api")
+        p.add_argument("--tool", default=None, help="Tool hint: cursor, claude, codex, opencode, grok, cline, api")
         p.add_argument("--text", default="", help="Extra context (user message).")
         if phase == "session-start":
             p.add_argument("--skip-recall", action="store_true")
@@ -1289,7 +1289,7 @@ def build_parser() -> argparse.ArgumentParser:
     resolve.set_defaults(func=cmd_skills)
     skill_install = skills_sub.add_parser(
         "install",
-        help="Install router skills into every coding agent (Claude, Codex, Cursor, Gemini, OpenCode, ...), pointing at the installed app.",
+        help="Install router skills into every coding agent (Claude, Codex, Cursor, Grok, OpenCode, ...), pointing at the installed app.",
     )
     skill_install.add_argument("--workspace", default=None, help="Project root for --project (default: cwd).")
     skill_install.add_argument("--user", action="store_true", help="Global scope: each agent's ~/... skills dir (default).")

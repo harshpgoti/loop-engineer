@@ -88,7 +88,7 @@ def bootstrap_skill(mode: str, url: str) -> str:
         "cd ~/.loop-engineer/app && ./install.sh    # Windows: ./install.ps1\n"
         "loop skills install                          # wire every coding agent\n"
         "```\n\n"
-        "Then re-open this repo. Every agent (Claude, Codex, Cursor, Gemini, "
+        "Then re-open this repo. Every agent (Claude, Codex, Cursor, Grok, "
         "OpenCode, ...) will route Loop commands to the installed app.\n\n"
         "## Using it\n\n"
         "Type a Loop command (`/plan-loop`, `/develop-product`, `/loop-engine`, "
