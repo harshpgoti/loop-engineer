@@ -1,6 +1,7 @@
 ---
 name: arena
 description: "Settle a design or build fork by trying several independent variants, judging them on a rubric written first, then keeping the best."
+disable-model-invocation: true
 user-invocable: false
 metadata:
   origin: "Loop Engineer; adapted from pstack arena, the prototype playbook and principle-exhaust-the-design-space (MIT, Lauren Tan)"

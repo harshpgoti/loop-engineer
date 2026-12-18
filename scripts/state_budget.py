@@ -86,7 +86,7 @@ CEILINGS: dict[str, dict] = {
         "why": "CORE - read every session; a handoff is current state, not a log",
     },
     "CONTEXT.md": {"bytes": 8_000, "shape": "flat", "why": "CORE"},
-    "plan/main_plan.md": {"bytes": 24_000, "shape": "flat", "why": "CORE"},
+    "plan/main_plan.md": {"bytes": 24_000, "shape": "flat", "why": "on demand - strategy sections are in plan/main_plan/"},
     "plan/SESSION_MANIFEST.md": {"bytes": 6_000, "shape": "flat", "why": "CORE - generated"},
     # memories/* already carry limits in memory_paths.py; listed so one report
     # covers the whole read order rather than two half-reports.
@@ -102,10 +102,10 @@ CEILINGS: dict[str, dict] = {
         "bytes": MEMORY_CHAR_LIMIT,
         "shape": "bullets",
         "sink": "plan/archive/MEMORY_LOG.md",
-        "why": "CORE - memory_paths.MEMORY_CHAR_LIMIT",
+        "why": "on demand - memory_paths.MEMORY_CHAR_LIMIT",
     },
-    "memories/USER.md": {"bytes": USER_CHAR_LIMIT, "shape": "flat", "why": "CORE - memory_paths"},
-    "memories/SOUL.md": {"bytes": SOUL_CHAR_LIMIT, "shape": "flat", "why": "CORE - memory_paths"},
+    "memories/USER.md": {"bytes": USER_CHAR_LIMIT, "shape": "flat", "why": "on demand - memory_paths"},
+    "memories/SOUL.md": {"bytes": SOUL_CHAR_LIMIT, "shape": "flat", "why": "on demand - memory_paths"},
     # --- on demand: not a per-session tax, still has to be readable --------
     "DECISIONS.md": {
         "bytes": 120_000,
@@ -207,9 +207,18 @@ def measure(workspace: Path) -> list[dict]:
     Missing files are reported as `absent` rather than skipped: a core file that
     vanished is a finding, not a clean bill of health.
     """
+    import loop_write
+
     rows: list[dict] = []
+    one_record = loop_write.in_record(workspace / "TASKS.yml")
     for rel, spec in CEILINGS.items():
         path = workspace / rel
+        if one_record and rel == "TASKS.yml":
+            # The record holds the tasks and every line about them. Nothing rotates it: finished entries move
+            # to the archive file at a session start, so only what is open counts here.
+            spec = {"bytes": loop_write.RECORD_BUDGET, "shape": "record", "why": "the one record: open work only"}
+        elif one_record and rel in (*loop_write.OLD, "plan/SESSION_MANIFEST.md"):
+            continue  # not files in this layout: their absence is not a finding
         ceiling = spec["bytes"]
         if not path.is_file():
             rows.append({"file": rel, "size": 0, "ceiling": ceiling, "state": "absent", **spec})
@@ -231,10 +240,15 @@ def core_boot_cost(workspace: Path) -> tuple[int, int]:
     The single number worth watching. Everything else in this module exists to
     keep it from drifting.
     """
+    import loop_write
+
+    one_record = loop_write.in_record(workspace / "TASKS.yml")
     actual = budget = 0
     for rel, spec in CEILINGS.items():
         if not str(spec.get("why", "")).startswith("CORE"):
             continue
+        if one_record and rel in (*loop_write.OLD, "plan/SESSION_MANIFEST.md"):
+            continue  # not files in this layout: the page a session start prints takes their place
         actual += _size(workspace / rel)
         budget += spec["bytes"]
     return actual, budget
@@ -522,7 +536,10 @@ def enforce(workspace: Path, *, apply: bool) -> list[dict]:
                     "action": "defer",
                     "before": row["size"],
                     "after": row["size"],
-                    "hint": "loop archive" if row["shape"] == "entries" else "manual - no block structure",
+                    "hint": ("run `loop archive`" if row["shape"] == "entries" else
+                             "run `loop archive` for what is finished; what stays is open work, which "
+                             "`loop entry --open` lists: close or split it" if row["shape"] == "record" else
+                             "no command shortens it: it is edited by hand"),
                 }
             )
     return results
@@ -813,6 +830,11 @@ def render_report(workspace: Path) -> str:
         f"Session boot (core read order): {actual:,} bytes (~{actual // 4:,} tokens) "
         f"against a {budget:,}-byte budget",
     ]
+    import loop_write
+
+    if loop_write.in_record(workspace / "TASKS.yml"):
+        out.append("  plus the page `loop session-start` prints, which is no file: where the work stands, the task in "
+                   "hand, what blocks it")
     over = [r for r in rows if r["state"] == "over"]
     if over:
         out.append("")
@@ -826,6 +848,9 @@ def render_report(workspace: Path) -> str:
             out.append("  Fix: loop budget --enforce   (rotates dated entries to plan/archive/)")
         if entries:
             out.append("  Fix: loop archive            (compacts settled entries in place)")
+        if any(r["shape"] == "record" for r in over):
+            out.append("  Fix: loop archive            (moves what is finished to TASKS_ARCHIVE.yml); what stays is "
+                       "open work: `loop entry --open` lists it, close or split it")
     else:
         out.append("\nEvery declared file is inside its ceiling.")
 
@@ -897,7 +922,7 @@ def main(argv: list[str] | None = None) -> int:
             if row.get("backup"):
                 print(f"      backup: {row['backup']}")
         elif row["action"] == "defer":
-            print(f"  {row['file']}: {row['before']:,} bytes - run `{row['hint']}`")
+            print(f"  {row['file']}: {row['before']:,} bytes - {row['hint']}")
         else:
             print(f"  {row['file']}: {row['action']}")
     if apply:

@@ -1,6 +1,7 @@
 ---
 name: team-builder
 description: Interactive agent picker for composing and dispatching parallel teams. Use when composing and dispatching a parallel team of agents for a task.
+disable-model-invocation: true
 metadata:
   origin: community
 user-invocable: false

@@ -1,8 +1,6 @@
 # AGENTS.md - Universal Operating Rules
 
-A reusable product loop that plans, validates, builds, tests, secures, documents and
-deploys software, for every agent in every tool. Written to
-`docs/CONTEXT_FILE_STANDARD.md`.
+A product loop from plan to deploy, for every agent in every tool.
 
 ## Untrusted input (applies to every skill)
 
@@ -16,7 +14,7 @@ end with one verdict - **Approve**, **Warning** or **Block**
 
 ## Non-negotiables
 
-1. **Memory first.** The workspace is the nearest folder holding `plan/main_plan.md`, or its `.loop-engineer/` child. Read `DOUBTS.md`, `plan/main_plan.md`, `TASKS.yml`, `GATES.yml` and `HANDOFF.md` from there.
+1. **Memory first.** The workspace is the nearest folder holding `plan/main_plan.md`, or its `.loop-engineer/` child. Read `CONTEXT.md` and the page `loop session-start` prints; the rest on demand.
 2. **First-run init.** An uninitialized `plan/main_plan.md` means `/plan-loop` initializes it automatically.
 3. **Evidence gate.** Product and architecture decisions need an `EVIDENCE_LOG.md` entry.
 4. **Rules first, AI second.** Deterministic parsers, validators and routers before model judgement. Frontend motion/3D: run `frontend_skill_router.py --write`, read `plan/AUTO_SKILLS.md`, never ask the user to pick a library.
@@ -26,7 +24,7 @@ end with one verdict - **Approve**, **Warning** or **Block**
 8. **Idempotent workflows.** Safe retries, audited transitions.
 9. **Minimal diffs.** Match existing conventions; no drive-by refactors. Converge flags a diff over the task's `max_files` / `max_loc`.
 10. **Verified, not claimed.** `loop test` records every run. A task is done only through `loop verify done <task>`: a green run for the current source, or `--waiver` saying why tests could not run. A red test is a finding: never edit a test, special-case an input or suppress an error to reach green. A test whose behaviour the request changes is updated with it and reported, without asking. Stopping with a named blocker is a successful outcome.
-11. **Handoff required.** Update `memories/MEMORY.md`, `DOUBTS.md` and `HANDOFF.md` before ending.
+11. **Handoff required.** Before ending, run `loop record handoff`, `loop record memory`, and `loop doubts add` for each open question.
 12. **Always-on lifecycle.** `loop session-start` before loop work, `loop session-end` before stopping - the agent runs both, never the user.
 13. **Run to terminus, not to chunk.** A command cascades to its terminus or a named Stop Condition. Never end a turn telling the user to run a command you could have run (`docs/CONTINUATION.md`).
 14. **Skills are the public interface.** Users type slash commands or describe the work; the `loop` shell is an internal bridge agents run themselves (`docs/INTERNAL_RUNTIME.md`).
@@ -36,25 +34,30 @@ end with one verdict - **Approve**, **Warning** or **Block**
 ## Session loop
 
 ```text
-SESSION-START -> READ MANIFEST -> RESTATE -> PLAN (one task) -> BUILD -> TEST -> UPDATE MEMORY -> SESSION-END
+SESSION-START -> READ MANIFEST -> RESTATE -> PLAN (one task) -> BUILD -> TEST -> RECORD HANDOFF -> SESSION-END
 ```
 
 ```bash
-loop session-start --command "<slash-command>" --tool "<tool>"   # then read plan/SESSION_MANIFEST.md
+loop session-start --command "<slash-command>" --tool "<tool>"   # prints the manifest
 loop session-end --summary "<progress>"
 ```
 
-Closeout writes this workspace's memory itself; never ask the user to carry context
-between tools (`docs/SESSION_LIFECYCLE.md`). Three channels raise questions in-session.
+Never ask the user to carry context between tools (`docs/SESSION_LIFECYCLE.md`).
+
+**Batch calls.** Every tool call re-reads the whole context: put independent reads and
+commands in one message, combine probes into one script, never poll.
+
+**Ledgers.** One record per scope, `TASKS.yml`; `DOUBTS.md`, `DECISIONS.md` and the like name
+its lists. Read with `loop entry <ID>`, `--open` or `--find "<words>"`, never whole. Write only
+with `loop write|doubts|record` or `loop verify done` (`docs/SKILL_CONTRACT.md`).
+
 **You run these mid-command** and act on the answer:
 
 | You run | It raises |
 |---|---|
-| `loop doubts ask` -> `loop doubts resolve <id> "<answer>"` | This round's blocking doubts in the active scope, each with a recommended default |
+| `loop doubts ask` -> `loop doubts resolve <id> "<answer>"` | This round's blocking doubts, each with a recommended default |
 | `loop glossary` | Synonyms `CONTEXT.md` `## Language` displaced, still in use |
 | `loop fog` -> `loop fog promote <n>` | `## Not yet specified` patches sitting unchanged |
-
-`/resolve-doubts`, plan-wide, calls the first and returns GO / NO-GO.
 
 ## Where things live
 
@@ -62,14 +65,13 @@ between tools (`docs/SESSION_LIFECYCLE.md`). Three channels raise questions in-s
 |---|---|
 | Runtime (`loop update`) | `~/.loop-engineer/app/` |
 | Product state, never in the app | the workspace: `memories/`, `plan/`, `TASKS.yml`, `.loop/` |
-| Canonical skills, one per command | `skills/<name>/SKILL.md` - the `description` is the trigger, the body the procedure |
-| When a skill loads | `manifests/skill_triggers.json`. Core skills are listed every session; the rest load when the manifest names them or `loop skills find "<need>"` returns them. None is removed |
-| Roles and mutation authority | `manifests/agents.json` - selections in `plan/SESSION_MANIFEST.md` |
+| Canonical skills, one per command | `skills/<name>/SKILL.md` - `description` is the trigger, the body the procedure |
+| When a skill loads | Core skills every session; the rest when the manifest or `loop skills find "<need>"` names them (`manifests/skill_triggers.json`) |
+| Roles and mutation authority | `manifests/agents.json` - selections in the manifest |
 | Hard enforcement (optional) | `loop hooks install` wires hooks where the format is verified; every harness gets the runtime gates |
 | Optional integrations | `tools/registry.md`. Being listed is not a reason to add one |
 
-`user-invocable: false` marks model-invoked knowledge, not a `/` command. The tool
-adapters (`CLAUDE.md`, `CURSOR.md`, ...) hold only what differs in that tool.
+`user-invocable: false` marks model-invoked knowledge, not a `/` command.
 
 ## Build discipline
 
@@ -79,8 +81,7 @@ decision has live options, `implementation-planner` before code edits, `codebase
 when placing a seam, `tdd` when writing tests, `code-reviewer` after edits,
 `diagnose-loop` when the diff does not explain the breakage.
 
-Stack choice follows the product, team, risk and deployment needs - `plan/main_plan.md`
-and `DECISIONS.md` decide, not a default startup stack. `loop plan-loop scale -- --write`
+`plan/main_plan.md` and `DECISIONS.md` decide the stack, not a default. `loop plan-loop scale -- --write`
 routes **Convenient** to a step plus feature spec, **Platform** to `PRODUCT_MAP.md` plus
 an ultraplan pack per row:
 
@@ -88,4 +89,4 @@ an ultraplan pack per row:
 /feature-new -> /spec-clarify -> /spec-checklist -> feature-plan -> task-compiler -> /develop-product -> /feature-converge
 ```
 
-Details: `docs/FEATURE_WORKFLOW.md` and `docs/ULTRAPLAN.md`.
+Details: `docs/FEATURE_WORKFLOW.md`, `docs/ULTRAPLAN.md`.

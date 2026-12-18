@@ -28,9 +28,9 @@ main-product/
 │   │       │   ├── scope.json        # identity, map_id, code_dir, provides/consumes
 │   │       │   ├── prd.md architecture.md data-model.md ...
 │   │       │   ├── steps/  features/
-│   │       │   ├── TASKS.yml  GATES.yml  DOUBTS.md
+│   │       │   └── TASKS.yml  TASKS_ARCHIVE.yml      # its record: tasks, gates, questions
 │   │       └── portal/
-│   ├── TASKS.yml GATES.yml DOUBTS.md DECISIONS.md    # platform level
+│   ├── TASKS.yml  TASKS_ARCHIVE.yml                  # the platform's record
 │   ├── memories/  (+ memories/scopes/<slug>.md)
 │   └── .loop/     (absorbed sessions carry a `scope` field)
 ├── services/auth/     └── .loop-scope      # optional pointer, so `cd` also works
@@ -102,14 +102,17 @@ Shared means anything two sub-products must not disagree about.
 | State | Where | Why |
 |---|---|---|
 | `main_plan.md`, `PRODUCT_MAP.md` | root | the platform contract |
-| `DECISIONS.md` | root, tagged `scope:` | one file per topic, so `decision-conflict` cannot exist |
+| A decision | the task it is about, in that task's scope; the root's own list when it binds more than one sub-product | a root decision binds every scope, and `loop plan-reconcile` reads every scope's together |
 | `DEPLOYMENT_PLAN.md` | root | same reason |
 | `contracts/` | root | one provider, many consumers |
-| `EVIDENCE_LOG.md` | root | evidence is about the world, not one sub-product |
+| A finding | the task it is about; the root's own list otherwise | evidence is about the world, not one sub-product: `loop evidence` reads every scope's |
 | `memories/`, session history | root, per-scope file / `scope` field | one history, filtered on read |
 | `CONTEXT.md` glossary | root | one product, one vocabulary |
 | PRD, architecture, steps, features | scope | authored and genuinely local |
-| `TASKS.yml`, `GATES.yml`, `DOUBTS.md` | scope **and** root | unioned by the loader |
+| Tasks, gates, questions | scope **and** root, each in its own record (`TASKS.yml`) | unioned by the loader |
+
+`--scope <slug>` on `loop write` and `loop doubts add` writes a scope's entry; without it the
+entry is the platform's (`docs/SKILL_CONTRACT.md` -> Ledgers).
 
 Tasks and gates load as a union with the scope attached. A scope always sees platform
 tasks too - platform work gates scope work, and hiding it would report a false "ready".
@@ -134,7 +137,7 @@ a row is "really" about:
 | `gate-undeclared` | error | A task names a gate id no file in the workspace declares |
 | `scope-unknown` | error | A row declares a `scope:` no folder here provides |
 | `scope-unplanned` | warn | No row anywhere claims a scope - its work is unattributed |
-| `scope-file-missing` | warn | A scope has no `TASKS.yml` or `GATES.yml`, not even an empty one |
+| `scope-file-missing` | warn | A scope has no `TASKS.yml` (in a workspace from before the record: or no `GATES.yml`), not even an empty one |
 | `scope-steps-in-root` | warn | `plan/steps/NN-<slug>/` holds a scope's ultraplan pack (the master plan's `plan/step_NN_<slug>.md` row summary is not drift) |
 | `gate-form-split` | warn | `GATES.yml` files disagree on declaration shape across the workspace |
 

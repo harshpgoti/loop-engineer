@@ -1501,6 +1501,41 @@ class VerifyStage(_StateCase):
         self.assertClosed(ws, chain, "plan", result)
         self.assertEqual(result["reason"], "DECISIONS.md")
 
+    def test_decision_recorded_where_the_workspace_keeps_one_record(self) -> None:
+        """A decision is a line there, so the chain counts them: one made before it started does not close it."""
+        import records
+        import task_file
+
+        today = datetime.now().date().isoformat()
+        record = task_file.header().removesuffix("tasks:\n") + f"decisions:\n  - D-001 | {today} | active | Per seat\ntasks:\n"
+        ws = self.workspace({"src/app.py": SMALL, "TASKS.yml": record})
+        chain = self.custom(ws, ["plan"], decision_only=True)
+        self.assertEqual(chain["start_decisions"], 1)
+        self.assertNotYet(cr.verify_stage(ws, "plan", chain=chain), "loop record decision")
+        records.add_decision(ws, decision_id="", title="Store", decision="Postgres holds the invoices.", task="-")
+        result = cr.verify_stage(ws, "plan", chain=chain)
+        self.assertClosed(ws, chain, "plan", result)
+        self.assertEqual(result["reason"], "a decision recorded in TASKS.yml")
+
+    def test_a_chain_from_before_the_count_is_not_closed_by_a_decision_that_may_be_older_than_it(self) -> None:
+        """A chain whose workspace was converted under it has no count. A line says a day and no hour, so one dated
+        on the chain's first day may have been there before the chain: only a later day closes the stage."""
+        import task_file
+        from datetime import date, timedelta
+
+        head = task_file.header().removesuffix("tasks:\n")
+        ws = self.workspace({"src/app.py": SMALL, "TASKS.yml": head + "decisions:\n  - D-001 | 2026-01-05 | active | Per seat\ntasks:\n"})
+        chain = self.custom(ws, ["plan"], decision_only=True)
+        del chain["start_decisions"]
+        day = chain["started_at"][:10]
+        self.assertNotYet(cr.verify_stage(ws, "plan", chain=chain), "loop record decision")
+        same_day = head + f"decisions:\n  - D-001 | 2026-01-05 | active | Per seat\n  - D-002 | {day} | active | Postgres\n"
+        _write(ws, "TASKS.yml", same_day + "tasks:\n")
+        self.assertNotYet(cr.verify_stage(ws, "plan", chain=chain), "loop verify stage plan --evidence")
+        later = (date.fromisoformat(day) + timedelta(days=1)).isoformat()
+        _write(ws, "TASKS.yml", same_day + f"  - D-003 | {later} | active | One region\ntasks:\n")
+        self.assertClosed(ws, chain, "plan", cr.verify_stage(ws, "plan", chain=chain))
+
     def test_reconciled(self) -> None:
         ws = self.workspace({"src/app.py": SMALL})
         chain = self.custom(ws, ["revise"])

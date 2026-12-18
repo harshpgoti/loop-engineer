@@ -1,6 +1,7 @@
 ---
 name: grill
 description: "Run the structured planning interview across 11 categories (product, pricing, legal, ops, security, design, engineering, data, integrations, team, meta), each question carrying a recommended default."
+disable-model-invocation: true
 ---
 
 # grill

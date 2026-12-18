@@ -147,11 +147,35 @@ class ExecutionRuntimeContract(unittest.TestCase):
         run = self.runtime.prepare("TASK-RESEARCH", "research", self.repo, "Research", ["cite"])
         self.runtime.record_research(run["run_id"], "A grounded finding.", ["https://example.test/source"], ["Choose retention policy"])
         evidence = self.data / "EVIDENCE_LOG.md"
+        evidence.write_text("# Evidence Log\n", encoding="utf-8")  # a workspace that keeps the separate log
         self.runtime.reconcile_research(run["run_id"], evidence)
         self.runtime.reconcile_research(run["run_id"], evidence)
         text = evidence.read_text(encoding="utf-8")
         self.assertEqual(1, text.count(f"loop-worker:{run['run_id']}"))
         self.assertIn("Date checked", text)
+
+    def test_research_report_is_one_line_on_its_task_where_the_workspace_keeps_one_record(self) -> None:
+        import loop_write
+        import task_file
+
+        record = self.data / "TASKS.yml"
+        record.write_text(task_file.header() + "  - id: TASK-RESEARCH\n    title: Retention\n    status: in_progress\n",
+                          encoding="utf-8")
+        run = self.runtime.prepare("TASK-RESEARCH", "research", self.repo, "Research", ["cite"])
+        self.runtime.record_research(run["run_id"], "A grounded finding; type=verified_fact " + "and more " * 80,
+                                     ["https://example.test/source"], ["Choose retention policy"])
+        evidence = self.data / "EVIDENCE_LOG.md"
+        for _ in range(2):
+            said = self.runtime.reconcile_research(run["run_id"], evidence)
+        self.assertEqual(str(record), said["evidence_log"])
+        self.assertFalse(evidence.exists(), "no separate log beside the record")
+        notes = [note for note in loop_write.notes(evidence) if f"loop-worker:{run['run_id']}" in note.claim]
+        self.assertEqual(1, len(notes))
+        self.assertEqual("research", notes[0].tail("type"), "a field planted in the report stays text")
+        self.assertTrue(notes[0].tail("source").endswith("report.json"))
+        self.assertIn("1 decision(s) in the report need a person", notes[0].claim)
+        task = next(block for block in loop_write.live(record) if block.id == "TASK-RESEARCH")
+        self.assertIn(notes[0].id, task.text, "the finding is on the task the run worked for")
 
     def test_validation_is_separate_read_only_and_bound_to_base_and_head(self) -> None:
         delivery = self.runtime.prepare("TASK-VALIDATE", "delivery", self.repo, "Change", ["review"], delivery_mode="local-only", executor="builder")
@@ -224,6 +248,67 @@ class ExecutionRuntimeContract(unittest.TestCase):
         self.assertIn("status: completed", tasks.read_text(encoding="utf-8"))
         self.assertIn("status: passed", gates.read_text(encoding="utf-8"))
         self.assertEqual("applied", json.loads(journal.read_text(encoding="utf-8"))["state"])
+
+    def test_landed_work_closes_its_task_and_gate_in_the_one_record(self) -> None:
+        import loop_write
+        import task_file
+
+        run = {"task_id": "TASK-SHIP", "landed_head": "0123456789abcdef"}
+        tasks, journal = self.data / "TASKS.yml", self.data / "reconcile.json"
+        head = task_file.header().removesuffix("tasks:\n")
+        tasks.write_text(head + "gates:\n  G-SHIP-01:\n    name: Ship\n    status: pending\n    criteria:\n      - it ships\n"
+                         "tasks:\n  - id: TASK-SHIP\n    title: Ship\n    status: in_progress\n    gate: G-SHIP-01\n"
+                         "  - id: TASK-NEXT\n    title: Next\n    status: todo\n    gate: G-GONE-01\n", encoding="utf-8")
+        self.runtime._reconcile_record(run, "run-1", journal, tasks)
+        rows = {row["id"]: row for row in loop_write.rows(tasks)}
+        gates = {row["id"]: row for row in loop_write.rows(self.data / "GATES.yml")}
+        self.assertEqual(("completed", "passed"), (rows["TASK-SHIP"]["status"], gates["G-SHIP-01"]["status"]))
+        self.assertEqual("todo", rows["TASK-NEXT"]["status"])
+        self.assertIn("landed by worker run run-1 at 0123456789ab", tasks.read_text(encoding="utf-8"))
+        self.assertEqual("applied", json.loads(journal.read_text(encoding="utf-8"))["state"])
+        self.assertFalse((self.data / "GATES.yml").exists())
+        before = tasks.read_bytes()
+        for missing in ({"task_id": "TASK-404", "landed_head": "0" * 40}, {"task_id": "TASK-NEXT", "landed_head": "0" * 40}):
+            with self.assertRaisesRegex(ExecutionError, "could not be reconciled deterministically"):
+                self.runtime._reconcile_record(missing, "run-2", self.data / "other.json", tasks)
+        self.assertEqual(before, tasks.read_bytes(), "a task or a gate that is not there changes nothing")
+
+    def test_a_second_landing_under_a_gate_that_already_passed_closes_its_task(self) -> None:
+        import loop_write
+        import task_file
+
+        tasks = self.data / "TASKS.yml"
+        head = task_file.header().removesuffix("tasks:\n")
+        tasks.write_text(head + "gates:\n  G-SHIP-01:\n    name: Ship\n    status: pending\n    criteria:\n      - it ships\n"
+                         "tasks:\n  - id: TASK-ONE\n    title: One\n    status: in_progress\n    gate: G-SHIP-01\n"
+                         "  - id: TASK-TWO\n    title: Two\n    status: in_progress\n    gate: G-SHIP-01\n", encoding="utf-8")
+        self.runtime._reconcile_record({"task_id": "TASK-ONE", "landed_head": "1" * 40}, "run-1", self.data / "one.json", tasks)
+        for name in ("GATES.yml", "TASKS.yml"):  # what a session start does with what is finished
+            loop_write.settle(self.data / name, lambda block, name=name: loop_write.is_closed(name, block.status))
+        self.assertEqual([], [row["id"] for row in loop_write.rows(self.data / "GATES.yml")], "the passed gate is in the archive")
+        self.runtime._reconcile_record({"task_id": "TASK-TWO", "landed_head": "2" * 40}, "run-2", self.data / "two.json", tasks)
+        self.assertEqual("completed", {row["id"]: row for row in loop_write.rows(tasks)}["TASK-TWO"]["status"])
+        self.assertEqual("applied", json.loads((self.data / "two.json").read_text(encoding="utf-8"))["state"])
+        self.assertIn("landed by worker run run-1", (self.data / "TASKS_ARCHIVE.yml").read_text(encoding="utf-8"),
+                      "the gate keeps what passed it")
+
+    def test_a_sub_product_s_task_closes_the_platform_gate_it_names(self) -> None:
+        import loop_write
+        import task_file
+
+        head = task_file.header().removesuffix("tasks:\n")
+        (self.data / "TASKS.yml").write_text(head + "gates:\n  G-SHIP-01:\n    name: Ship\n    status: pending\n    criteria:\n"
+                                             "      - it ships\ntasks:\n", encoding="utf-8")
+        scope = self.data / "plan" / "products" / "kiosk" / "TASKS.yml"
+        scope.parent.mkdir(parents=True)
+        scope.write_text(task_file.header() + "  - id: KSK-001\n    title: Kiosk\n    status: in_progress\n    gate: G-SHIP-01\n",
+                         encoding="utf-8")
+        run = {"task_id": "KSK-001", "landed_head": "3" * 40}
+        with self.assertRaisesRegex(ExecutionError, "gate status could not be reconciled"):
+            self.runtime._reconcile_record(run, "run-3", self.data / "three.json", scope)  # no gates named: beside the tasks
+        self.runtime._reconcile_record(run, "run-3", self.data / "three.json", scope, self.data / "GATES.yml")
+        self.assertEqual("passed", loop_write.rows(self.data / "GATES.yml")[0]["status"])
+        self.assertEqual("completed", loop_write.rows(scope)[0]["status"])
 
     def test_remote_delivery_modes_require_durable_exact_head_evidence(self) -> None:
         delivery = self.runtime.prepare("TASK-PR", "delivery", self.repo, "PR", ["verified"], delivery_mode="direct-pr", executor="builder")

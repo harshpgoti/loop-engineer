@@ -268,18 +268,33 @@ def find_topic_value(topic: DeploymentTopic, corpus: dict[str, str]) -> tuple[st
     return "", ""
 
 
-def append_decisions(workspace: Path, decisions: dict[str, str]) -> None:
+def append_decisions(workspace: Path, decisions: dict[str, str]) -> list[str]:
+    """Record the deployment choices as decisions. Returns the ones that were refused, each with its reason."""
     if not decisions:
-        return
+        return []
     path = workspace / "DECISIONS.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.exists():
-        path.write_text("# Decision Log\n\n", encoding="utf-8")
+    from loop_write import uses_record
 
-    lines = [f"\n## {date.today().isoformat()} - Deployment decisions from /plan-loop\n"]
+    if uses_record(path):
+        # One record: each decision is one line in the scope's own list. A line already there is not written twice.
+        from records import RecordError, add_decision
+
+        refused = []
+        for label, value in decisions.items():
+            try:
+                add_decision(workspace, decision_id="", title=label, decision=f"{label}: {value} (deployment, from /plan-loop)",
+                             task="-")
+            except RecordError as exc:
+                if "already recorded" not in str(exc):
+                    refused.append(f"{label}: {exc}")
+        return refused
+    lines = [] if path.exists() else ["# Decision Log\n\n"]
+    lines += [f"\n## {date.today().isoformat()} - Deployment decisions from /plan-loop\n"]
     for label, value in decisions.items():
         lines.append(f"- **{label}:** {value}\n")
-    with path.open("a", encoding="utf-8") as handle:
-        handle.writelines(lines)
+    from loop_write import append
+
+    append(path, "".join(lines))
+    return []
 
 

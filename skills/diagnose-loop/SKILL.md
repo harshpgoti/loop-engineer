@@ -20,7 +20,7 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 
 1. `AGENTS.md` - #6 sensitive data governs every command and log this skill produces
 2. `CONTEXT.md` - the module vocabulary, so the report names things the way the repo does
-3. `DECISIONS.md` - decisions in the area you are about to change
+3. The decisions in the area you are about to change, by id (`loop entry <ID>`)
 4. `plan/BUILD_CONTEXT.md` when a task is active
 5. The failing output itself - not the whole test suite
 
@@ -118,7 +118,7 @@ is the bar the test clears.
 - The regression test passes, or the missing seam is recorded.
 - Every `[DEBUG-...]` probe is removed - search the prefix.
 - Throwaway harnesses are deleted, or moved somewhere clearly marked.
-- **The correct hypothesis is written down** - commit message and `memories/MEMORY.md` -
+- **The correct hypothesis is written down** - commit message and `loop record memory` -
   so the next person inherits the finding instead of repeating the diagnosis.
 
 ## Continuation

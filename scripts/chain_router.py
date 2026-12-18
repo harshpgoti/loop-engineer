@@ -1119,6 +1119,16 @@ def route(text: str | None, workspace: Path | str | None = None, *, previous: di
     return result
 
 
+_PICK = re.compile(r"\s*([a-z][a-z-]*[a-z])\s*:\s+\S")
+
+
+def _picked_recipe(low: str, data: dict[str, Any]) -> dict[str, Any] | None:
+    """The recipe a request names in front of itself ('<recipe>: <the words>'), or None."""
+    found = _PICK.match(low)
+    name = found.group(1) if found else ""
+    return next((r for r in data["recipes"] if r["intent"] == name and name not in PICK_NEVER), None)
+
+
 def _route(text: str | None, workspace: Path | None, previous: dict[str, Any] | None, data: dict[str, Any],
            root: Path) -> dict[str, Any]:
     facts = _Facts(workspace)
@@ -1160,6 +1170,13 @@ def _route(text: str | None, workspace: Path | None, previous: dict[str, Any] | 
         # F-K: a scheduled run works its job's recipe, whatever the request's words score.
         return _recipe_route(data, recipes[pinned], normalized, mods, facts, base, masked, matched=[pinned], rule=7,
                              ranked=score(masked, data))
+
+    picked = None if facts.unattended else _picked_recipe(low, data)
+    if picked is not None:
+        # 'fix-bug: the total is wrong with a discount' - a recipe named in front of the request, as the
+        # menu asks for it. The words stay in the chain, so its stages still match their signals on them.
+        # Never unattended: there the words may be someone else's, and nothing in them picks the route.
+        return _recipe_route(data, picked, normalized, mods, facts, base, masked, matched=[picked["intent"]], rule=7)
 
     piped = pipeline(normalized, data, arrows=arrows)
     if piped:
@@ -1949,6 +1966,30 @@ def _signals(root: str) -> dict[str, tuple[str, ...]]:
     return {name: tuple(entry.get("signals") or ()) for name, entry in library.items() if isinstance(entry, dict)}
 
 
+@lru_cache(maxsize=8)
+def _hints(root: str) -> dict[str, str]:
+    """What each library skill is for, in a few words: shown beside a specialist no signal brought in."""
+    try:
+        from skill_triggers import load as load_triggers
+    except Exception as _degraded_exc:  # noqa: BLE001 - no hints: the names are still listed
+        _degraded_note("chain_router._hints", _degraded_exc)
+        return {}
+    library = load_triggers(Path(root)).get("library", {})
+    return {name: str(entry.get("hint") or "") for name, entry in library.items() if isinstance(entry, dict)}
+
+
+@lru_cache(maxsize=8)
+def _unless(root: str) -> dict[str, tuple[str, ...]]:
+    """Each library skill's `unless` phrases: a signal word in another sense, blanked before matching."""
+    try:
+        from skill_triggers import load as load_triggers
+    except Exception as _degraded_exc:  # noqa: BLE001 - no guards: the signals still match
+        _degraded_note("chain_router._unless", _degraded_exc)
+        return {}
+    library = load_triggers(Path(root)).get("library", {})
+    return {name: tuple(entry.get("unless") or ()) for name, entry in library.items() if isinstance(entry, dict)}
+
+
 # ---------------------------------------------------------------------------- state: context
 
 
@@ -2144,12 +2185,16 @@ class _Ctx:
     def _haystack(self) -> str:
         focus = set(self.focus)
         titles = [str(t.get("title") or "") for t in self.tasks if str(t.get("id")) in focus]
-        return " ".join([self.text, *titles]).lower()
+        return "\n".join([self.text, *titles]).lower()  # one line each: a signal's `+` terms share a sentence
 
     def _signal(self, entry: dict[str, Any] | None) -> bool:
-        """skill_triggers.hits over the skill's library signals, the request and the focus task titles."""
-        signals = list(_signals(str(self.root)).get(str((entry or {}).get("skill") or ""), ()))
-        return bool(signals) and bool(_hits(signals, self.memo("haystack", self._haystack)))
+        """skill_triggers.signal_hits over the skill's library signals, the request and the focus task titles."""
+        from skill_triggers import signal_hits
+
+        skill = str((entry or {}).get("skill") or "")
+        signals = list(_signals(str(self.root)).get(skill, ()))
+        unless = list(_unless(str(self.root)).get(skill, ()))
+        return bool(signals) and bool(signal_hits(signals, self.memo("haystack", self._haystack), unless))
 
     def _words(self, name: str, entry: dict[str, Any] | None) -> bool:
         if ":" in name:
@@ -2340,6 +2385,28 @@ def stage_skills(stage: dict[str, Any], ctx: _Ctx) -> tuple[list[str], list[str]
     return picks, overflow, approval
 
 
+def stage_library(stage: dict[str, Any], ctx: _Ctx, loaded: Iterable[str]) -> list[str]:
+    """The stage's specialists that only a signal can bring in, and none did.
+
+    Words cannot cover every way a person says a thing ("takes 8 seconds to open" names no
+    signal of performance-optimizer), so the block lists these by name and the orchestrator,
+    which has the request, judges. A consent skill is left out: it is never a quiet pick.
+    """
+    try:
+        from agent_skill_router import CONSENT_REQUIRED
+    except Exception as _degraded_exc:  # noqa: BLE001 - the consent skills are known
+        _degraded_note("chain_router.stage_library", _degraded_exc)
+        CONSENT_REQUIRED = {"agent-payment-x402", "arena", "council-multi-model"}
+    library, held = _signals(str(ctx.root)), set(loaded)
+    names = []
+    for item in stage.get("specialists", []):
+        skill = item["skill"]
+        gated = "signal" in [a.lstrip("!") for a in _atoms(str(item.get("when") or "always"))]
+        if gated and skill in library and skill not in held and skill not in CONSENT_REQUIRED and skill not in names:
+            names.append(skill)
+    return names
+
+
 # ---------------------------------------------------------------------------- state: the frozen chain
 
 
@@ -2501,6 +2568,9 @@ def plan_chain(workspace: Path | str | None, routed: dict[str, Any], *, data: di
         # Frozen like the stages, so a later chains.json edit is noted (RECIPE_NOTE), never applied.
         "limits": {"max_rounds": int(data.get("max_rounds", 2)), "max_stage_skills": int(data.get("max_stage_skills", 3))},
     }
+    decided = _decisions(ws)
+    if decided is not None:
+        chain["start_decisions"] = len(decided)
     if command:
         chain["command"] = str(command)
     if routed.get("kind") == "direct" and routed.get("direct"):
@@ -2707,10 +2777,36 @@ def _x_build_ready(stage: dict[str, Any], ctx: _Ctx, explain: bool) -> dict[str,
     return _done("plan initialized, TASKS.yml compiled")
 
 
+def _decisions(ws: Path | None) -> list[str] | None:
+    """The day of every decision a workspace holds in its one record, across its scopes. None for a workspace that
+    keeps `DECISIONS.md`: there the file's own time says whether one was recorded."""
+    import loop_write
+
+    if ws is None or not loop_write.in_record(ws / "TASKS.yml"):
+        return None
+    return [note.date for path in loop_write.ledgers(ws) if path.name == "DECISIONS.md"
+            for note in loop_write.notes(path) if note.id]
+
+
 def _x_decision(stage: dict[str, Any], ctx: _Ctx, explain: bool) -> dict[str, Any]:
     row = ctx.passed_row(stage["stage"])
     if row:
         return _done(str(row["id"]))
+    decided = _decisions(ctx.ws)
+    if decided is not None:
+        # One record: a decision is a line in it, so the chain counts them. A chain that began before the count was
+        # kept (its workspace was converted under it) has only the day to go by, and a line says no hour: one dated
+        # on the chain's first day may be older than the chain, so only a later day counts.
+        before = ctx.chain.get("start_decisions")
+        if isinstance(before, int):
+            if len(decided) > before:
+                return _done("a decision recorded in TASKS.yml")
+            return _open("record the decision with `loop record decision`")
+        day = str(ctx.chain.get("started_at") or "")[:10]
+        if day and any(d > day for d in decided):
+            return _done("a decision recorded in TASKS.yml")
+        return _open("record the decision with `loop record decision`. This chain began before decisions were "
+                     f"counted: name the one it made with `loop verify stage {stage['stage']} --evidence <its id>`")
     for rel in DECISION_FILES:
         if ctx.file_since(rel):
             return _done(rel)
@@ -3203,7 +3299,7 @@ def _status(ctx: _Ctx) -> dict[str, Any]:
         when = str(stage.get("when") or "always")
         item: dict[str, Any] = {"stage": name, "state": "pending", "skills": picks, "overflow": overflow,
                                 "approval": approval, "file": _stage_file(stage, ctx), "evidence": "", "reason": "",
-                                "when": when}
+                                "when": when, "library": stage_library(stage, ctx, [*picks, *overflow])}
         if stage.get("inserted"):
             item["inserted"] = stage["inserted"]
         items.append(item)
@@ -3784,11 +3880,30 @@ def _chain_name(chain: dict[str, Any]) -> str:
     return str(chain.get("intent") or chain.get("label") or "chain")
 
 
-def _menu_block(menu: list[dict[str, Any]], recommended: str | None) -> list[str]:
+MENU_REPLY = ("- Then re-run session start with `<recipe>: <the user's own words>`: the stages match their skills "
+              "on those words.")
+# The one case where the orchestrator answers the menu itself. Printed only while a person is watching
+# (manifest_block): an unattended run's menu never offers it, and its words never pick a route (_route).
+MENU_PICK = ("- Except when the words plainly say which recipe (a new capability: build-feature; something wrong: "
+             "fix-bug; or one named here): choose it, say so in one line, and re-run the same way. In doubt, ask.")
+# Recipes a request cannot pick by naming one in front of itself, and that the menu does not list among the
+# others: a deploy and a schedule start from the user's own words for them, through their own gates.
+PICK_NEVER = ("deploy", "automation")
+
+
+def _menu_block(menu: list[dict[str, Any]], recommended: str | None, others: list[str] | None = None, *,
+                pick: bool = False) -> list[str]:
     lines = ["", "## Chain", "", "- No recipe matched - Stop Condition 4: ask which one; nothing is written until then."]
     for number, option in enumerate(menu[:3], 1):
         lines.append(f'- {number}. {option.get("intent")} - e.g. "{option.get("example", "")}"')
     lines.append("- Reply with a recipe name as shown (e.g. fix-bug), or describe the work in other words.")
+    lines.append(MENU_REPLY)
+    if pick:
+        lines.append(MENU_PICK)
+    shown = {str(option.get("intent")) for option in menu[:3]}
+    others = [name for name in others or [] if name not in shown and name not in PICK_NEVER]
+    if others:
+        lines.append("- Other recipes: " + ", ".join(others))
     if recommended:
         lines.append(f"- Recommended: {recommended}")
     return lines
@@ -3804,7 +3919,9 @@ def manifest_block(workspace: Path | str | None, result: dict[str, Any] | None, 
     if not result:
         return []
     if result.get("menu"):
-        return _menu_block(list(result["menu"]), result.get("recommended"))
+        recipes = [str(r["intent"]) for r in (data if data is not None else load(root)).get("recipes", [])]
+        return _menu_block(list(result["menu"]), result.get("recommended"), recipes,
+                           pick=not _unattended(Path(workspace) if workspace else None))
     chain = result if "stages" in result and "id" in result else result.get("chain")
     if not chain:
         return []
@@ -3842,12 +3959,68 @@ def manifest_block(workspace: Path | str | None, result: dict[str, Any] | None, 
     if also:
         line += " Also available: " + ", ".join(also) + "."
     lines.append(line)
+    lines += _library_line(state, ctx)
     if chain.get("ignored"):
         lines.append("- Ignored: " + "; ".join(str(i) for i in chain["ignored"]))
     lines += [f"- {note}" for note in state["notes"]]
     if chain.get("reply"):
         lines.append(f"- Report at the end: {chain['reply']}")
     return lines
+
+
+LIBRARY_LEAD = "- Library, not loaded (judge from the request; name one in a stage's brief only when the work plainly needs it): "
+
+
+def _library_line(state: dict[str, Any], ctx: _Ctx) -> list[str]:
+    """One line: each open stage's specialists that no signal brought in, with what each is for.
+
+    A skill shows once, under the first open stage that lists it, and never when any stage
+    of the chain already loads it. No open stage has one: no line.
+    """
+    hints = _hints(str(ctx.root))
+    loaded = {skill for item in state["stages"] for skill in [*item["skills"], *item["overflow"]]}
+    seen: set[str] = set()
+    groups = []
+    for item in state["stages"]:
+        if item["state"] not in ("current", "pending"):
+            continue
+        names = [n for n in item.get("library") or [] if n not in loaded and n not in seen]
+        seen.update(names)
+        if names:
+            groups.append(f"{item['stage']}: " + ", ".join(f"{n} ({hints[n]})" if hints.get(n) else n for n in names))
+    if any(item["state"] in ("current", "pending") for item in state["stages"]):
+        other = _other_library(ctx, loaded | seen)
+        if other:
+            groups.append("other: " + ", ".join(f"{n} ({hints[n]})" if hints.get(n) else n for n in other))
+    return [LIBRARY_LEAD + "; ".join(groups)] if groups else []
+
+
+OTHER_LIBRARY_MAX = 3
+OTHER_LIBRARY_SCORE = 2
+
+
+def _other_library(ctx: _Ctx, held: set[str]) -> list[str]:
+    """Library skills outside the chain's stages whose description shares words with the request, best first.
+
+    A request can need a skill its chain has no stage for (a feature that adds a table is
+    still data-engineering's). Signal matches are left out: the on-demand line names those.
+    """
+    try:
+        from agent_skill_router import CONSENT_REQUIRED
+        from skill_triggers import find
+    except Exception as _degraded_exc:  # noqa: BLE001 - no ranking: the stage groups still show
+        _degraded_note("chain_router._other_library", _degraded_exc)
+        return []
+    names = []
+    for row in find(ctx.text, limit=12, root=ctx.root):
+        name = row["name"]
+        if row["tier"] != "library" or row["score"] < OTHER_LIBRARY_SCORE or name in held or name in CONSENT_REQUIRED:
+            continue
+        if not ctx._signal({"skill": name}):
+            names.append(name)
+        if len(names) == OTHER_LIBRARY_MAX:
+            break
+    return names
 
 
 # ---------------------------------------------------------------------------- state: session

@@ -122,6 +122,7 @@ SOURCE_PATTERNS = (
     "plan/products/**/*",
     "plan/steps/**/*",
     "plan/contracts/**/*",
+    "plan/entries/*/*",
     ".loop/active-feature.json",
 )
 
@@ -205,9 +206,9 @@ def _collect_state(workspace: Path) -> dict:
         pass
 
     try:
-        from evidence_review import review_due, undated
+        from evidence_review import due_in_play, undated
 
-        state["due"] = len(review_due(workspace))
+        state["due"] = len(due_in_play(workspace))
         state["loose_over"] = len(undated(workspace)) > 10
     except Exception as _degraded_exc:
         _degraded_note("session_lifecycle._collect_state", _degraded_exc)
@@ -397,7 +398,7 @@ def _scope_block(workspace: Path, command: str | None) -> list[str]:
         lines.extend(
             [
                 f"- **Active scope:** `{scope.slug}` - {scope.title} (source: {res.source})",
-                f"- **Plan:** `plan/products/{scope.slug}/` - read `prd.md`, `TASKS.yml`, `GATES.yml`, `DOUBTS.md` there",
+                f"- **Plan:** `plan/products/{scope.slug}/` - read `prd.md` there; its tasks, gates and questions by id (`loop entry <ID>`)",
                 f"- **Code:** `{scope.code_dir or '(not decided - ask during planning)'}`",
             ]
         )
@@ -486,7 +487,11 @@ def render_manifest(
     chain: dict | None = None,
     bootstrap: dict | None = None,
     storage: str = "",
+    one_record: bool = False,
+    task_page: str = "",
 ) -> str:
+    """The session's first page. `one_record`: the workspace keeps one record per scope, so this page is printed,
+    not written, and it carries what a handoff file and a build-context file used to (`task_page`)."""
     auto_agent_skills = auto_agent_skills or []
     auto_domain_skills = auto_domain_skills or []
     auto_agents = auto_agents or []
@@ -526,8 +531,10 @@ def render_manifest(
     lines.append("")
 
     lines.extend(["## Read first (core - every session)", ""])
-    lines.append(f"1. `{MANIFEST}` (this file)")
-    idx = 2
+    idx = 1
+    if not one_record:
+        lines.append(f"1. `{MANIFEST}` (this file)")
+        idx = 2
     from memory_paths import bootstrap_tiers
 
     plan_free_chain = ((chain or {}).get("chain") or {}).get("mode") == "plan-free"
@@ -542,6 +549,18 @@ def render_manifest(
         exists = "ok" if path.exists() else "missing"
         lines.append(f"{idx}. `{rel}` ({exists})")
         idx += 1
+    if one_record:
+        lines.append(f"{idx}. This page: it is the session manifest, printed and not kept as `{MANIFEST}`, and in a "
+                     "build the active task below is what a skill calls `plan/BUILD_CONTEXT.md`. Tasks, gates, "
+                     "questions, decisions, findings and progress are in `TASKS.yml`, so there is no `HANDOFF.md`, "
+                     "`DOUBTS.md`, `DECISIONS.md`, `EVIDENCE_LOG.md` or `GATES.yml` to open: a skill that names one "
+                     "means that list. `loop entry <ID>` prints one entry, `loop entry --open` lists what is open, "
+                     "`loop entry --find \"<words>\"` finds one by its words, and `loop record`, `loop doubts`, "
+                     "`loop write` and `loop verify done` write.")
+        try:
+            lines.extend(_progress_block(workspace))
+        except Exception as _degraded_exc:  # noqa: BLE001 - the page still opens the session
+            _degraded_note("session_lifecycle.render_manifest.progress", _degraded_exc)
 
     if on_demand and not plan_free_chain:
         lines.extend(["", "## On demand", ""])
@@ -699,10 +718,13 @@ def render_manifest(
             ]
         )
 
+    if task_page:
+        lines.extend(["", task_page.rstrip("\n")])
+
     lines.extend(_degraded_manifest_lines())
 
     memory = memory_file(workspace).relative_to(workspace).as_posix()
-    lines.extend(["", f"Update `HANDOFF.md`, `DOUBTS.md` and `{memory}` before `loop session-end`.", ""])
+    lines.extend(["", f"Before `loop session-end`: `loop record handoff`, `loop record memory` (`{memory}`), and `loop doubts add` for each open question.", ""])
     return "\n".join(lines)
 
 
@@ -764,6 +786,68 @@ def _auto_maintenance(workspace: Path, state: dict, *, changed: bool) -> list[st
         )
 
     return actions
+
+
+def _upkeep(workspace: Path) -> str:
+    """Move what is finished to the archive file. Code only; a failure never blocks the session."""
+    try:
+        import upkeep
+
+        return upkeep.run(workspace)
+    except Exception as _degraded_exc:  # noqa: BLE001 - housekeeping never blocks a session
+        _degraded_note("session_lifecycle._upkeep", _degraded_exc)
+        return ""
+
+
+def _plain(value: object) -> str:
+    """A name somebody else wrote, as characters that cannot be read as an instruction or as markup."""
+    return re.sub(r"[^A-Za-z0-9 _./:@#-]", "?", str(value))[:80]
+
+
+# The page is printed at every start, so where the work stands is said shortly: the whole of a task is one
+# `loop entry <ID>` away.
+PROGRESS_WIDTH = 240
+PROGRESS_TASKS = 8
+
+
+def _progress_block(workspace: Path) -> list[str]:
+    """Where the work stands, from the record itself: what a handoff file used to say, and what waits for a person."""
+    import loop_write
+    import task_file
+
+    lines: list[str] = []
+    others: list[str] = []
+    try:
+        import doubts as _doubts
+
+        active = _doubts.selected_scope(workspace) or ""
+    except Exception as exc:
+        _degraded_note("session_lifecycle._progress_block.scope", exc)
+        active = ""
+    for path in loop_write.ledgers(workspace):
+        if path.name != task_file.OPEN_FILE or not loop_write.in_record(path):
+            continue
+        root = path.parent == workspace
+        if not root and path.parent.name != active:
+            # A product nobody chose for this session is one line: its tasks are a command away.
+            short = loop_write.in_short(path)
+            others += [f"- `{path.parent.name}`: {short}"] if short else []
+            continue
+        said = loop_write.progress(path, title="" if root else f"### {path.parent.name}", level=3 if root else 4,
+                                   width=PROGRESS_WIDTH, most=PROGRESS_TASKS)
+        if said:
+            lines += ["", *said.rstrip("\n").splitlines()]
+    if others:
+        lines += ["", "Other products (`loop scope use <name>` puts one on this page; `loop entry <ID>` prints a task):",
+                  *others]
+    waiting = [item for item in list_pending(workspace) if item.get("status") in ("pending", "proposed")]
+    if waiting:
+        # Ids and names only: what a parked step says about itself is somebody else's text.
+        lines += ["", f"Waiting for the user's approval ({len(waiting)}): `loop pending list` shows each one."]
+        lines += [f"- `{item.get('id', '?')}` {item.get('action') or item.get('kind', '')} "
+                  f"{_plain(item.get('subject') or item.get('target') or item.get('relative_path') or '')}".rstrip()
+                  for item in waiting[:5]]
+    return ["", "## Progress", *lines] if lines else []
 
 
 def _auto_update() -> dict:
@@ -879,6 +963,9 @@ def session_start(
     prev_meta = read_meta(workspace)
     text = text.strip()
     maintenance = _retire_state_db(workspace)
+    upkeep_line = _upkeep(workspace)
+    if upkeep_line:
+        maintenance.append(upkeep_line)
     maintenance.extend(retire_generated(workspace))
     storage = storage_check(workspace, prev_meta, start=True)
     if storage:
@@ -995,14 +1082,34 @@ def session_start(
     state = _collect_state(workspace)
     maintenance.extend(_auto_maintenance(workspace, state, changed=changed))
     manifest_path = workspace / MANIFEST
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    import loop_write
+
+    # One record per scope: the page is printed, and it carries the active task. Nothing is written to be read back.
+    one_record = loop_write.new_layout(workspace)
+    task_page = ""
+    if one_record and building and (workspace / "TASKS.yml").is_file():
+        try:
+            from task_context import render
+
+            task_page = render(workspace, page=True)
+        except Exception as exc:
+            _degraded_note("session_lifecycle.session_start.task_page", exc)
     manifest_text = render_manifest(
         workspace, command=command, tool=tool, hits=len(hits), auto_skills=auto_names,
         auto_agent_skills=auto_agent_names, auto_domain_skills=auto_domain_names,
         auto_agents=auto_agents, update_status=update_status, state=state, recall=hits,
         library_skills=library_names, chain=chain_result, bootstrap=bootstrap, storage=storage,
+        one_record=one_record, task_page=task_page,
     )
-    if not manifest_path.is_file() or manifest_path.read_text(encoding="utf-8", errors="replace") != manifest_text:
+    if one_record:
+        try:
+            if manifest_path.is_file() and manifest_path.read_text(encoding="utf-8", errors="replace").startswith("# Session Manifest\n"):
+                manifest_path.unlink()
+                maintenance.append(f"retired {MANIFEST}: session start prints its page")
+        except OSError as exc:
+            _degraded_note("session_lifecycle.session_start.manifest", exc)
+    elif not manifest_path.is_file() or manifest_path.read_text(encoding="utf-8", errors="replace") != manifest_text:
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(manifest_text, encoding="utf-8")
 
     meta = read_meta(workspace)
@@ -1024,7 +1131,7 @@ def session_start(
             "auto_domain_skills": auto_domain_names,
             "auto_agents": auto_agents,
             "library_skills": [name for name, _ in library_names],
-            "manifest": MANIFEST,
+            "manifest": "" if one_record else MANIFEST,
             "maintenance": maintenance,
             "fingerprint": fingerprint,
             "start_fingerprint": fingerprint,
@@ -1065,7 +1172,8 @@ def session_start(
         "auto_agent_skills": auto_agent_names,
         "auto_domain_skills": auto_domain_names,
         "auto_agents": auto_agents,
-        "manifest": str(manifest_path),
+        "manifest": "" if one_record else str(manifest_path),
+        "page": manifest_text if one_record else "",
         "maintenance": maintenance,
         "fingerprint": fingerprint,
         "changed": changed,
@@ -1268,9 +1376,14 @@ def session_end(
     pending = len(list_pending(workspace))
 
     handoff_excerpt = ""
-    handoff = workspace / "HANDOFF.md"
-    if handoff.exists():
-        handoff_excerpt = handoff.read_text(encoding="utf-8", errors="ignore")[:800]
+    try:
+        import loop_write
+
+        handoff = workspace / "HANDOFF.md"
+        if loop_write.exists(handoff):  # the file, or where the record says the work stands
+            handoff_excerpt = loop_write.load(handoff)[:800]
+    except OSError as _degraded_exc:
+        _degraded_note("session_lifecycle.session_end.handoff", _degraded_exc)
 
     # No closeout/review files: the summary, review line and actions travel in the
     # session.ended event (the session history) and session metadata, and the next
@@ -1371,6 +1484,21 @@ def main() -> int:
             print(f"session-start refused: {result['refused']}")
             return 3
         print("session-start ok")
+        if result.get("page"):
+            # One record per scope: this output is the session's first page. No file is written to be read back.
+            for action in result.get("maintenance", []):
+                print(f"  auto: {action}")
+            print()
+            print(result["page"])
+            if "\n## Needs a decision\n" in result["page"]:
+                # The procedure for that block, which a reader of the manifest file was told to open beside it.
+                try:
+                    from workspace_utils import ROOT
+
+                    print((ROOT / "docs" / "shared" / "needs-a-decision.md").read_text(encoding="utf-8").rstrip())
+                except OSError as exc:
+                    _degraded_note("session_lifecycle.main.needs_a_decision", exc)
+            return 0
         print(f"  manifest: {result['manifest']}")
         print(f"  recall hits: {result['hits']}")
         if result["auto_skills"]:

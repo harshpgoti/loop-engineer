@@ -1,6 +1,7 @@
 ---
 name: enterprise-agent-ops
 description: Operate long-lived agent workloads with observability, security boundaries, and lifecycle management. Use when running long-lived agent workloads that need observability, security boundaries, or lifecycle control.
+disable-model-invocation: true
 metadata:
   origin: Loop Engineer
 user-invocable: false

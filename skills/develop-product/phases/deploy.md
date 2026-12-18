@@ -15,7 +15,7 @@ it is the one phase in the loop where the default is to **stop and ask** before 
 
 1. `DEPLOYMENT_PLAN.md` - the target: provider, region, compute, database, environments
 2. `plan/CLOUD_INVENTORY.md` - what already exists, so nothing is created twice
-3. `DECISIONS.md` - the cloud decision and anything that constrains it
+3. The cloud decision and anything that constrains it (`loop entry <ID>`)
 4. `plan/PROD-GAP.md` - launch blockers still open
 5. `skills/deploy/SKILL.md` - the full contract for recording and teardown
 6. `skills/cicd-release/SKILL.md`, `skills/security-compliance/SKILL.md`

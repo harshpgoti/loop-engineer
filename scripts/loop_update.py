@@ -93,7 +93,7 @@ def main() -> int:
     migrate = runtime / "scripts" / "migrate_workspace.py"
     if migrate.exists():
         for workspace in workspaces_to_migrate(args.workspace):
-            code, out = run([sys.executable, str(migrate), "--workspace", str(workspace)], runtime)
+            code, out = run([sys.executable, str(migrate), "--workspace", str(workspace), "--apply", "--upto", "9"], runtime)
             print(out)
 
     if not args.skip_native_commands:

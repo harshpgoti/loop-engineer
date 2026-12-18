@@ -93,7 +93,12 @@ class _ChainSessionCase(unittest.TestCase):
 
         result = session_start(ws, command=command, tool="test", text=text, skip_recall=True)
         self.assertNotIn("refused", result)
-        return (ws / MANIFEST).read_text(encoding="utf-8")
+        return self.page(ws, result)
+
+    def page(self, ws: Path, result: dict[str, Any]) -> str:
+        """The manifest of a started session: the page it prints, or the file a workspace from before the one
+        record keeps."""
+        return result.get("page") or (ws / MANIFEST).read_text(encoding="utf-8")
 
     def meta(self, ws: Path) -> dict[str, Any]:
         from session_lifecycle import read_meta
@@ -123,7 +128,7 @@ class _ChainSessionCase(unittest.TestCase):
 
 
 class LeanSessions(_ChainSessionCase):
-    def test_routine_skill_keeps_one_manifest_memory_and_two_runtime_files(self):
+    def test_routine_skill_keeps_memory_and_two_runtime_files_and_no_manifest_file(self):
         from session_lifecycle import session_end
         import trace_log
 
@@ -131,8 +136,8 @@ class LeanSessions(_ChainSessionCase):
         first = self.start(ws, BUG)
         self.assertIn("CHAIN: fix-bug", first)
         session_end(ws, command="/loop-engine", summary="Examined checkout")
-        self.assertEqual({MANIFEST, Path("memories/MEMORY.md")},
-                         {p.relative_to(ws) for p in ws.rglob("*.md")})
+        self.assertEqual({Path("memories/MEMORY.md")},
+                         {p.relative_to(ws) for p in ws.rglob("*.md")}, "the manifest is printed, not kept")
         self.assertEqual({"session.json", "events.jsonl"},
                          {p.name for p in (ws / ".loop").iterdir()})
         self.assertIn("loop.session.end", trace_log.summary(ws)["spans"])
@@ -140,6 +145,7 @@ class LeanSessions(_ChainSessionCase):
 
     def test_identical_start_leaves_manifest_untouched(self):
         ws = self.workspace("empty")
+        (ws / "HANDOFF.md").write_text("# Handoff\n", encoding="utf-8")  # a workspace from before the one record
         first = self.start(ws, "", "/ask-loop")
         path = ws / MANIFEST
         os.utime(path, (1000000000, 1000000000))
@@ -170,8 +176,7 @@ class LeanSessions(_ChainSessionCase):
         self.start(ws, BUG)
         session_end(ws, summary="Search indexes tags")
         for query, show_match in (("vouchers", True), ("unrelated", False), ("indexes", False)):
-            session_start(ws, command="/ask-loop", text=query)
-            manifest = (ws / MANIFEST).read_text(encoding="utf-8")
+            manifest = self.page(ws, session_start(ws, command="/ask-loop", text=query))
             self.assertEqual(show_match, "## Recall" in manifest)
             self.assertNotIn("Session ended", manifest)
             self.assertNotIn("Ended `None`", manifest)
@@ -186,8 +191,7 @@ class LeanSessions(_ChainSessionCase):
             self.start(ws, BUG)
             session_end(ws, summary="Checkout " * 60 + suffix)
             ids.append(self.meta(ws)["last_session_id"])
-        session_start(ws, command="/ask-loop", text="checkout")
-        manifest = (ws / MANIFEST).read_text(encoding="utf-8")
+        manifest = self.page(ws, session_start(ws, command="/ask-loop", text="checkout"))
         self.assertNotEqual(*ids)
         for event_id in ids:
             self.assertEqual(1, manifest.count(f"loop session --id {event_id}"))

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Write a quick STATUS.md snapshot for the active product workspace.
 
+A workspace that keeps one record (`TASKS.yml`) gets the snapshot printed and no file, unless `--output` names one
+or the run is unattended: then `STATUS.md` is written in the run's own copy of the workspace, for the runner.
 When scheduled runs exist, an Overnight section names the runs since the last morning
 brief (or the last 24 hours): done, waiting on you, failed, lost, breakers tripped, cost.
 A Factory section follows it, product first: Loop changes merged in the last 7 days, reverts,
 HOLDs, checks waiting for acceptance and correction classes seen twice with no check.
-A workspace with neither gets the same file as before, byte for byte.
+A workspace with neither gets the same snapshot as before, byte for byte.
 """
 
 from __future__ import annotations
@@ -21,8 +23,10 @@ from workspace_utils import (
     bullet,
     console_utf8,
     extract_line,
+    keep_report,
     load_config,
     load_template,
+    print_report,
     read_text,
     render_template as render,
     resolve_workspace,
@@ -39,6 +43,8 @@ STATE_FILES = [
     "HANDOFF.md",
     "plan/PROD-GAP.md",
 ]
+# Where a workspace keeps one record, these are lists inside `TASKS.yml`, not files.
+IN_THE_RECORD = ("DOUBTS.md", "GATES.yml", "HANDOFF.md")
 
 
 def find_active_task(tasks_text: str) -> str:
@@ -280,12 +286,33 @@ def summarize(workspace: Path) -> str:
     gates = read_text(workspace / "GATES.yml")
     handoff = read_text(workspace / "HANDOFF.md")
     prod_gap = read_text(workspace / "plan" / "PROD-GAP.md")
+    from loop_write import in_record
+
+    one_record = in_record(workspace / "TASKS.yml")
+    sources = [item for item in STATE_FILES if not (one_record and item in IN_THE_RECORD)]
 
     product_name = extract_line(main_plan, "- **Name", "Uninitialized")
     phase = extract_line(current_state, "**Phase", "Unknown")
     active_gate = extract_line(current_state, "**Active gate", "Unknown")
     active_task = find_active_task(tasks)
-    next_command = recommend_next_command(main_plan, current_state, gates, tasks)
+    if one_record:
+        # One record keeps no state page: the task in hand says its phase and its gate.
+        from task_context import standing
+
+        now = standing(workspace)
+        active_task = now.get("task") or active_task
+        phase = now.get("phase") or "Unknown" if phase == "Unknown" else phase
+        active_gate = now.get("gate") or "Unknown" if active_gate == "Unknown" else active_gate
+    if one_record:
+        # The rule below looks for status words in text. In a record that text also holds the lines written on
+        # tasks, finished ones included, and every decision line says `| active |`: give it the statuses alone.
+        import loop_write
+
+        tasks_said = "\n".join(f"status: {block.status}" for block in loop_write.live(workspace / "TASKS.yml") if block.id)
+        gates_said = "\n".join(f"{block.id}: status: {block.status}" for block in loop_write.read(workspace / "GATES.yml") if block.id)
+        next_command = recommend_next_command(main_plan, current_state, gates_said, tasks_said)
+    else:
+        next_command = recommend_next_command(main_plan, current_state, gates, tasks)
     human_blockers = find_human_blockers(workspace, prod_gap)
 
     # One parser, whole file. The old regex ran over a 3,000-char excerpt and
@@ -316,23 +343,24 @@ def summarize(workspace: Path) -> str:
             "OPEN_DOUBTS_COUNT": str(open_doubt_count),
             "HIERARCHY": "\n".join(hierarchy["lines"]) or "- Standalone product (no linked sub-products).",
             "HUMAN_BLOCKERS": bullet(human_blockers),
-            "HANDOFF_EXCERPT": handoff or "_No HANDOFF.md yet._",
-            "SOURCE_FILES": bullet([f"`{item}`" for item in STATE_FILES]),
+            "HANDOFF_EXCERPT": handoff or ("_No progress recorded yet._" if one_record else "_No HANDOFF.md yet._"),
+            "SOURCE_FILES": bullet([f"`{item}`" for item in sources]),
         },
     ), workspace)
 
 
 def main() -> int:
     console_utf8()
-    parser = argparse.ArgumentParser(description="Write STATUS.md for a product workspace.")
+    parser = argparse.ArgumentParser(description="Print the status snapshot of a product workspace.")
     parser.add_argument("--workspace", default=None, help="Product workspace path.")
+    parser.add_argument("--output", default=None, help="Also write the whole report to this file.")
     args = parser.parse_args()
 
     workspace = resolve_workspace(args.workspace)
-    output = workspace / "STATUS.md"
-    output.write_text(summarize(workspace), encoding="utf-8")
+    snapshot = summarize(workspace)
+    output = keep_report(workspace, "STATUS.md", snapshot, args.output, run_copy=True)
     append_session_log(workspace, "Status snapshot", ["Updated `STATUS.md`."])
-    print(f"Wrote {output}")
+    print_report(output, snapshot, "Product Snapshot", "Overnight", "Queue", "Factory", "Human Blockers", "Next Command")
     return 0
 
 

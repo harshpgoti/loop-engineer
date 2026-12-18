@@ -1,6 +1,7 @@
 ---
 name: network-troubleshooter
 description: "Read-only OSI-layer diagnosis of an unreachable or slow service, ending in an evidence-based root cause and narrow allow rules."
+disable-model-invocation: true
 ---
 
 # Network Troubleshooter

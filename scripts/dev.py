@@ -68,14 +68,18 @@ def _read_config(workspace: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _run(cmd: str, workspace: Path, *, timeout: int = 300) -> int:
-    """Run a shell command in the workspace, return its exit code."""
+def _run(cmd: str, workspace: Path, *, timeout: int = 300, full: bool = False) -> int:
+    """Run a shell command in the workspace, print its output (a summary unless `full`), return its exit code."""
+    from output_summary import summarize
+
     print(f"$ {cmd}")
     print(f"  (in {workspace})")
     try:
         result = subprocess.run(
-            cmd, shell=True, cwd=workspace, timeout=timeout,
+            cmd, shell=True, cwd=workspace, timeout=timeout, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace",
         )
+        print(result.stdout if full else summarize(result.stdout, passed=result.returncode == 0), end="")
         return result.returncode
     except subprocess.TimeoutExpired:
         print(f"  timeout after {timeout}s")
@@ -99,7 +103,7 @@ def _run_argv(argv: list[str], workspace: Path, *, timeout: int = 300) -> int:
         return 1
 
 
-def cmd_lint(workspace: Path, *, fix: bool = False) -> int:
+def cmd_lint(workspace: Path, *, fix: bool = False, full: bool = False) -> int:
     config = _read_config(workspace).get("lint", {})
     cmd = config.get("fix_command" if fix else "command")
     if not cmd:
@@ -107,10 +111,10 @@ def cmd_lint(workspace: Path, *, fix: bool = False) -> int:
         print("Add a config file with at minimum a 'lint.command' key. Example:")
         print('  {"lint": {"command": "ruff check ."}}')
         return 1
-    return _run(cmd, workspace)
+    return _run(cmd, workspace, full=full)
 
 
-def cmd_test(workspace: Path, *, coverage: bool = False, task: str | None = None) -> int:
+def cmd_test(workspace: Path, *, coverage: bool = False, task: str | None = None, full: bool = False) -> int:
     """Run the tests and record the run in the verification ledger.
 
     The record is what `loop verify done` and the build router read; an unrecorded
@@ -122,7 +126,7 @@ def cmd_test(workspace: Path, *, coverage: bool = False, task: str | None = None
     from verification import VerificationError, run_tests
 
     try:
-        entry = run_tests(workspace, task=task, coverage=coverage)
+        entry = run_tests(workspace, task=task, coverage=coverage, full=full)
     except VerificationError as exc:
         print(str(exc))
         return 1
@@ -130,13 +134,13 @@ def cmd_test(workspace: Path, *, coverage: bool = False, task: str | None = None
     return 0 if entry["passed"] else 1
 
 
-def cmd_format(workspace: Path, *, check: bool = False) -> int:
+def cmd_format(workspace: Path, *, check: bool = False, full: bool = False) -> int:
     config = _read_config(workspace).get("format", {})
     cmd = config.get("check_command" if check else "command")
     if not cmd:
         print("No format config found at <workspace>/.loop/dev_config.json -> 'format.command'.")
         return 1
-    return _run(cmd, workspace)
+    return _run(cmd, workspace, full=full)
 
 
 PATHSPEC_WILDCARDS = ("*", "?", "[")
@@ -259,14 +263,17 @@ def main(argv: list[str] | None = None) -> int:
                           help="A file or folder to commit; repeat per path. Required: nothing is staged without one. "
                                "Refused: pathspec magic (':...'), wildcards (* ? [) and the repository's top folder.")
 
+    for command in (p_lint, p_test, p_format):
+        command.add_argument("--full", action="store_true", help="Print the whole output, not the summary")
+
     args = parser.parse_args(argv)
     workspace = args.workspace.resolve()
     if args.command == "lint":
-        return cmd_lint(workspace, fix=args.fix)
+        return cmd_lint(workspace, fix=args.fix, full=args.full)
     if args.command == "test":
-        return cmd_test(workspace, coverage=args.coverage, task=args.task)
+        return cmd_test(workspace, coverage=args.coverage, task=args.task, full=args.full)
     if args.command == "format":
-        return cmd_format(workspace, check=args.check)
+        return cmd_format(workspace, check=args.check, full=args.full)
     if args.command == "commit":
         return cmd_commit(workspace, message=args.message, paths=args.paths)
     return 1

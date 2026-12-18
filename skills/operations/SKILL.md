@@ -1,6 +1,7 @@
 ---
 name: operations
 description: Designs and validates production operations, observability, SLOs, incident response, backups, capacity, cost, and recovery. Use for runtime reliability and operational readiness.
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain measure-before-you-fix, db-repair and storage-manifest (MIT, Garry Tan)"
 ---
@@ -114,7 +115,7 @@ or credentials) only after the archive is verified, and read the card before any
 ## Required Reads
 
 1. `AGENTS.md`
-2. `GATES.yml`, `DOUBTS.md`
+2. `loop entry --open` - open doubts and gates not passed
 3. the production environment, monitoring, alerting
 
 ## Loop

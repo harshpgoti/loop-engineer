@@ -1,6 +1,7 @@
 ---
 name: agent-sort
 description: "Classify a workspace's skills, commands, agents, rules and hooks as daily (auto-load) or library (on demand) to keep the loaded set small."
+disable-model-invocation: true
 ---
 
 # Agent Sort

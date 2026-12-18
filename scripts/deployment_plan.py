@@ -58,6 +58,17 @@ def append_open_doubts(workspace: Path, open_topics: list) -> None:
     if not open_topics:
         return
     doubts_path = workspace / "DOUBTS.md"
+    from loop_write import uses_record
+
+    if uses_record(doubts_path):
+        # One record: each question is one line in the scope's own list. `add` leaves out one that is there already.
+        from doubts import add
+
+        for topic in open_topics:
+            add(workspace, title=topic.label, question=topic.question, doubt_id=topic.doubt_id, task="-",
+                why="Production deployment, infrastructure, and release planning depend on it.",
+                default="Record as TBD in `main_plan.md`, `DEPLOYMENT_PLAN.md`, and do not assume a cloud or LLM vendor.")
+        return
     # The whole file, because this is a dedupe decision. Reading 8,000 chars of a
     # 25,959-char DOUBTS.md meant any DQ-DEP entry past the cut looked absent and got
     # re-asked and re-appended - the file grows, the cut stays, and it repeats.
@@ -74,29 +85,28 @@ def append_open_doubts(workspace: Path, open_topics: list) -> None:
             f"- **Default if unavailable:** Record as TBD in `main_plan.md`, `DEPLOYMENT_PLAN.md`, and do not assume a cloud or LLM vendor.\n"
         )
     if additions:
-        with doubts_path.open("a", encoding="utf-8") as handle:
-            handle.write("\n## Deployment Questions\n")
-            handle.writelines(additions)
+        from loop_write import append
+
+        append(doubts_path, "\n## Deployment Questions\n" + "".join(additions))
 
 
-def append_handoff_note(workspace: Path, open_count: int, confirmed_count: int, source: str = "loop") -> None:
-    handoff_path = workspace / "HANDOFF.md"
-    handoff_path.parent.mkdir(parents=True, exist_ok=True)
-    note = (
-        "\n"
-        f"## {date.today().isoformat()} - Deployment plan updated ({source})\n\n"
-        "- Updated `DEPLOYMENT_PLAN.md`.\n"
-        f"- Reused {confirmed_count} previously discussed deployment decision(s).\n"
+def append_handoff_note(workspace: Path, open_count: int, source: str = "loop") -> None:
+    """Hand the questions only the user can answer to the next session, once. With none open there is no news."""
+    news = "Deployment questions still need user input"
+    from loop_write import new_layout
+
+    # One record: the questions are lines in it, and session start shows what is open. A note would only repeat them.
+    if not open_count or new_layout(workspace) or news in read_text(workspace / "HANDOFF.md"):
+        return
+    from records import add_handoff
+
+    add_handoff(
+        workspace,
+        changed=news,
+        blocks=f"{open_count} question(s): **Open Questions For User** in `DEPLOYMENT_PLAN.md`, and `DOUBTS.md`",
+        next_action="Ask the user directly for unresolved cloud, LLM, and deployment choices",
+        command=source,
     )
-    if open_count:
-        note += (
-            f"- {open_count} deployment question(s) still need user input. Review **Open Questions For User** in `DEPLOYMENT_PLAN.md` and `DOUBTS.md`.\n"
-            "- Ask the user directly for unresolved cloud, LLM, and deployment choices.\n"
-        )
-    else:
-        note += "- All tracked deployment questions are currently resolved or inferred from prior decisions.\n"
-    with handoff_path.open("a", encoding="utf-8") as handle:
-        handle.write(note)
 
 
 def analyze(workspace: Path, source: str = "loop") -> str:
@@ -168,7 +178,7 @@ def analyze(workspace: Path, source: str = "loop") -> str:
                 [
                     "Development: local or shared dev environment",
                     "Staging: required before production; use synthetic data until sensitive-data gates pass",
-                    "Production: gated by `G-RELEASE-01` and `RELEASE_CHECK.md`",
+                    "Production: gated by `G-RELEASE-01` and `loop release-check`",
                 ]
             ),
             "CICD_PLAN": bullet(
@@ -201,7 +211,7 @@ def analyze(workspace: Path, source: str = "loop") -> str:
             ),
             "PRE_DEPLOY_CHECKLIST": bullet(
                 [
-                    "`RELEASE_CHECK.md` has no unresolved blockers",
+                    "`loop release-check` has no unresolved blockers",
                     "`plan/PROD-GAP.md` has no unresolved P0 launch blockers",
                     "Production secrets and cloud accounts are provisioned",
                     "Monitoring and rollback steps are documented",
@@ -213,7 +223,7 @@ def analyze(workspace: Path, source: str = "loop") -> str:
         },
     )
 
-    append_handoff_note(workspace, len(open_topics), len(confirmed), source=source)
+    append_handoff_note(workspace, len(open_topics), source=source)
     return content
 
 

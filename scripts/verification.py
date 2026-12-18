@@ -41,7 +41,7 @@ MAX_RECORDS = 500
 # every handoff update would demand a re-test.
 STATE_DIRS = {".loop", ".loop-engineer", "plan", "memories", ".ai", "benchmarks", ".git"}
 STATE_FILES = {
-    "TASKS.yml", "GATES.yml", "DOUBTS.md", "HANDOFF.md", "DECISIONS.md", "EVIDENCE_LOG.md",
+    "TASKS.yml", "TASKS_ARCHIVE.yml", "GATES.yml", "DOUBTS.md", "HANDOFF.md", "DECISIONS.md", "EVIDENCE_LOG.md",
     "CURRENT_STATE.md", "CONTEXT.md", "DEPLOYMENT_PLAN.md", "STATUS.md", "state.db",
     # Root reports of release-check, doctor and sync: running a check must not invalidate the green run.
     "RELEASE_CHECK.md", "DOCTOR.md", "SYNC_REPORT.md",
@@ -363,7 +363,7 @@ def status(workspace: Path, *, task: str | None = None) -> dict:
 
 
 def run_tests(workspace: Path, *, task: str | None = None, coverage: bool = False,
-              files: list[str] | None = None, timeout: int = 1800, echo: bool = True) -> dict:
+              files: list[str] | None = None, timeout: int = 1800, echo: bool = True, full: bool = False) -> dict:
     """Run the configured test command in the code root and record the result. The command comes from
     config_home's dev config: inside a run's worktree, the main workspace's."""
     config = _dev_config(workspace).get("test") or {}
@@ -394,7 +394,9 @@ def run_tests(workspace: Path, *, task: str | None = None, coverage: bool = Fals
         code = code or 1
         output += f"\nTest execution or scratch directory failed: {exc}\n"
     if echo:
-        sys.stdout.write(output)
+        from output_summary import summarize
+
+        sys.stdout.write(output if full else summarize(output, passed=code == 0))
     return record(workspace, kind="test", command=command, exit_code=code,
                   duration_s=time.monotonic() - started, task=task, output_tail=output)
 
@@ -424,7 +426,18 @@ TASK_HEAD = re.compile(r"^(?P<indent>\s*)-\s+id:\s*(?P<id>\S+)\s*$")
 
 def set_task_fields(path: Path, task_id: str, fields: dict[str, str]) -> bool:
     """Set scalar fields on one task block in a TASKS.yml, preserving everything else."""
-    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    import loop_write
+
+    with loop_write.locked(path):
+        if loop_write.in_record(path):
+            return loop_write.set_fields(path, task_id, fields)
+        return _set_task_fields(path, task_id, fields)
+
+
+def _set_task_fields(path: Path, task_id: str, fields: dict[str, str]) -> bool:
+    from loop_write import load, save
+
+    lines = load(path).splitlines(keepends=True)
     start = None
     base = 0
     for i, line in enumerate(lines):
@@ -460,7 +473,7 @@ def set_task_fields(path: Path, task_id: str, fields: dict[str, str]) -> bool:
                 block[insert_at - 1] += "\n"
             block.insert(insert_at, f"{field_indent}{key}: {value}\n")
     lines[start:end] = block
-    path.write_text("".join(lines), encoding="utf-8")
+    save(path, "".join(lines))
     return True
 
 
@@ -489,6 +502,15 @@ def mark_done(workspace: Path, task_id: str, *, waiver: str = "", override_red: 
     if storage:
         raise VerificationError(storage)
     state = status(workspace, task=task_id)
+    if state["verified"]:
+        import worktrees
+
+        apart = worktrees.elsewhere(workspace, task_id, code_root(workspace))
+        if apart:
+            # The green run is for a checkout that lacks this task's work: it proves nothing about the task.
+            state = {**state, "verified": False,
+                     "reason": f"its work was done apart from the checkout the tests run on, and {apart}: `loop test` "
+                               "ran without that work. Merge it there and run `loop test` again"}
     if not state["verified"] and not waiver.strip():
         raise VerificationError(
             f"{task_id} cannot be marked done: {state['reason']}. "
@@ -514,9 +536,23 @@ def mark_done(workspace: Path, task_id: str, *, waiver: str = "", override_red: 
             extra = {"override_red": override, "red_run": red["id"]}
         record(workspace, kind="waiver", command="loop verify done --waiver", exit_code=0,
                task=task_id, output_tail=reason, fingerprint=state["fingerprint"], extra=extra)
+    import loop_write
+
+    today = datetime.now().date().isoformat()
+    proof = (f"{today} | {state['record']['id']} | {' '.join(str(state['record'].get('command') or '').split())[:120]} "
+             f"passed | source {state['fingerprint'][:8]}" if state["verified"] else f"{today} | {evidence.strip(chr(34))}")
     for path in _task_files(workspace):
-        if set_task_fields(path, task_id, {"status": "done", "verified_by": evidence}):
-            return {"task": task_id, "file": str(path), "verified_by": evidence, "verified": state["verified"]}
+        with loop_write.locked(path):
+            if not loop_write.in_record(path):
+                if set_task_fields(path, task_id, {"status": "done", "verified_by": evidence}):
+                    return {"task": task_id, "file": str(path), "verified_by": evidence, "verified": state["verified"]}
+                continue
+            # What proved it goes on the task first: `status: done` is the last thing written.
+            if loop_write.add_item(path, task_id, "proof", proof):
+                set_task_fields(path, task_id, {"status": "done", "verified_by": evidence, "completed_on": today})
+                return {"task": task_id, "file": str(path), "verified_by": evidence, "verified": state["verified"]}
+            if any(row["id"] == task_id for row in loop_write.rows(path, archived=True)):
+                raise VerificationError(f"{task_id} is already done: it is in {loop_write.archive(path).name}")
     raise VerificationError(f"{task_id} not found in TASKS.yml")
 
 
@@ -596,6 +632,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--task", default=None)
     run.add_argument("--coverage", action="store_true")
     run.add_argument("--impacted", action="store_true", help="Run only tests impacted by changed files (needs test.impacted_command).")
+    run.add_argument("--full", action="store_true", help="Print the whole test output, not the summary.")
     st = sub.add_parser("status", help="Is the current source verified?")
     st.add_argument("--task", default=None)
     st.add_argument("--json", action="store_true")
@@ -612,7 +649,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd == "run":
             files = impacted_tests(workspace) if args.impacted else None
-            entry = run_tests(workspace, task=args.task, coverage=args.coverage, files=files)
+            entry = run_tests(workspace, task=args.task, coverage=args.coverage, files=files, full=args.full)
             print(f"\nverification: {entry['id']} {'PASSED' if entry['passed'] else 'FAILED'} (exit {entry['exit_code']})")
             return 0 if entry["passed"] else 1
         if args.cmd == "status":

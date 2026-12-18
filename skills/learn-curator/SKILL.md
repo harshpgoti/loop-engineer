@@ -1,6 +1,7 @@
 ---
 name: learn-curator
 description: "Curate repeated observations into doubts, decisions or CONTEXT.md conventions. A skill proposal also needs human approval and a measured eval uplift."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack bugbot-triage and reflect (MIT, Lauren Tan) and gbrain concept-synthesis, skillpack-harvest and maintain (MIT, Garry Tan)"
 ---

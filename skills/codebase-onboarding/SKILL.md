@@ -1,6 +1,7 @@
 ---
 name: codebase-onboarding
 description: "Four-phase onboarding for a fresh project: reconnaissance, architecture mapping, convention detection, then a guide that enhances rather than replaces an existing CLAUDE.md."
+disable-model-invocation: true
 ---
 
 # Codebase Onboarding

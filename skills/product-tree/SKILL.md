@@ -1,6 +1,7 @@
 ---
 name: product-tree
 description: "Show the sub-product scopes in one workspace: plan and build state, dependency order, and unsatisfied contracts."
+disable-model-invocation: true
 ---
 
 # Product Tree
@@ -18,14 +19,9 @@ There is no parent/child plan synchronization or second `.loop-engineer/` worksp
 3. `plan/products/*/scope.json`
 4. `plan/PRODUCT_MAP.md`
 5. `plan/main_plan.md`
-6. `DECISIONS.md`
-7. `DOUBTS.md`
+6. `plan/contracts/*`
+7. `loop entry --open` - open doubts, tasks and gates of the root and every scope
 
-8. `plan/SESSION_MANIFEST.md`
-9. `plan/PRODUCT_MAP.md`
-10. `plan/products/*/scope.json`
-11. `plan/contracts/*`
-12. Root and scope-local `TASKS.yml`, `GATES.yml`, and `DOUBTS.md`
 ## Loop
 
 ```text

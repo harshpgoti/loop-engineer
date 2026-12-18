@@ -1,6 +1,7 @@
 ---
 name: continuous-agent-loop
 description: "Run one chain unattended to a checkable done predicate under a budget, or set up a schedule that fires it safely."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack autonomous-run, show-me-your-work and the overnight guide (MIT, Lauren Tan) and gbrain cron-scheduler, cron-via-minions and test-before-bulk (MIT, Garry Tan)"
 user-invocable: true

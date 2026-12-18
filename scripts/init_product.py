@@ -10,11 +10,10 @@ from __future__ import annotations
 
 import argparse
 import re
-from datetime import date
 from pathlib import Path
 
 from deployment_topics import TOPICS, append_decisions, template_values
-from workspace_utils import render_template as render, resolve_workspace
+from workspace_utils import append_session_log, render_template as render, resolve_workspace
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,19 +35,6 @@ def write_file(path: Path, content: str, force: bool) -> None:
             raise SystemExit(f"Refusing to overwrite initialized file without --force: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
-
-
-def append_session_log(workspace: Path, product_name: str, step_file: Path) -> None:
-    log_path = workspace / ".ai" / "SESSION_LOG.md"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    with log_path.open("a", encoding="utf-8") as handle:
-        handle.write(
-            "\n"
-            f"## {date.today().isoformat()} - Product initialized\n\n"
-            f"- Product: {product_name}\n"
-            f"- Created/updated: `{step_file.relative_to(workspace)}`\n"
-            "- Next: run `/plan-loop` to validate assumptions or `/develop-product` after gates pass.\n"
-        )
 
 
 def main() -> int:
@@ -145,8 +131,13 @@ def main() -> int:
         for topic in TOPICS
         if deployment_overrides.get(topic.key, "TBD") not in ("", "TBD")
     }
-    append_decisions(workspace, recorded)
-    append_session_log(workspace, args.name, step_file)
+    for refused in append_decisions(workspace, recorded):
+        print(f"not recorded as a decision - {refused}")
+    append_session_log(workspace, "Product initialized", [
+        f"Product: {args.name}",
+        f"Created/updated: `{step_file.relative_to(workspace)}`",
+        "Next: run `/plan-loop` to validate assumptions or `/develop-product` after gates pass.",
+    ])
 
     print(f"Initialized product plan for {args.name}")
     print(f"Workspace: {workspace}")

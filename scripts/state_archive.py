@@ -109,12 +109,25 @@ def _task_blocks(lines: list[str]) -> list[dict]:
     return blocks
 
 
+ONE_RECORD = "one record: what is finished moves to TASKS_ARCHIVE.yml, nothing is rewritten in place"
+
+
+def _one_record(path: Path) -> bool:
+    """A scope that keeps one record is never compacted in place: an old file beside it is not touched either."""
+    from loop_write import in_record
+
+    return in_record(path)
+
+
 def compact_tasks(workspace: Path, *, budget: int = TASKS_BUDGET, keep: int = KEEP_RECENT) -> dict:
     """Shrink completed tasks in TASKS.yml, full text to the archive."""
     path = workspace / "TASKS.yml"
     result = {"file": "TASKS.yml", "compacted": [], "before": 0, "after": 0, "skipped": ""}
     if not path.is_file():
         result["skipped"] = "no TASKS.yml"
+        return result
+    if _one_record(path):
+        result["skipped"] = ONE_RECORD
         return result
 
     text = path.read_text(encoding="utf-8", errors="ignore")
@@ -251,6 +264,9 @@ def compact_doubts(workspace: Path, *, budget: int = DOUBTS_BUDGET, keep: int = 
 
     path = workspace / "DOUBTS.md"
     result = {"file": "DOUBTS.md", "compacted": [], "before": 0, "after": 0, "skipped": ""}
+    if _one_record(path):
+        result["skipped"] = ONE_RECORD
+        return result
     if not path.is_file():
         result["skipped"] = "no DOUBTS.md"
         return result
@@ -447,6 +463,9 @@ def _compact_entries(
 ) -> dict:
     path = workspace / source
     result = {"file": source, "compacted": [], "before": 0, "after": 0, "skipped": ""}
+    if _one_record(path):
+        result["skipped"] = ONE_RECORD
+        return result
     if not path.is_file():
         result["skipped"] = f"no {source}"
         return result
@@ -626,6 +645,12 @@ def search_archive(workspace: Path, term: str) -> list[str]:
                 block.append(line)
         if block and any(lowered in b.lower() for b in block):
             hits.append("\n".join(block[:8]))
+    from loop_write import in_record, ledgers, read
+
+    for path in ledgers(workspace):
+        if in_record(path):
+            hits += ["\n".join(b.text.strip().splitlines()[:8]) for b in read(path)
+                     if b.archived and b.id and lowered in b.text.lower()]
     _record_recall(workspace, term, len(hits))
     return hits
 
@@ -639,6 +664,23 @@ BUDGETS = (
 
 
 def run(workspace: Path, *, dry_run: bool = False) -> list[dict]:
+    if _one_record(workspace / "TASKS.yml"):
+        # Nothing is compacted in place: what is finished moves to the archive file, as at every session start.
+        from unattended import is_unattended
+        from upkeep import archive_finished
+
+        import loop_write
+
+        if dry_run:
+            said = "dry run"
+        elif is_unattended(workspace):
+            said = "an unattended run archives nothing: the next attended session start does"
+        else:
+            try:
+                said = f"{archive_finished(workspace, date.today())[0]} finished entries moved to TASKS_ARCHIVE.yml"
+            except loop_write.Busy as exc:
+                said = f"nothing moved: {exc}"
+        return [{"file": "TASKS.yml", "before": 0, "after": 0, "compacted": [], "skipped": said}]
     if dry_run:
         results = []
         for name, budget in BUDGETS:

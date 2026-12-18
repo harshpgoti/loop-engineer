@@ -34,9 +34,8 @@ Return:
 ### Write
 
 - `DEPLOYMENT_PLAN.md`
-- `DOUBTS.md` for unresolved deployment questions
-- `HANDOFF.md`
-- `.ai/SESSION_LOG.md`
+- a doubt for each unresolved deployment question
+- the hand-off
 
 ## Failure modes
 
@@ -48,21 +47,12 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 In central-tool setup, read command/skill files from `loop-engineer/`, but read and write product-state files in the registered product workspace.
 
 1. `AGENTS.md`
-2. `plan/main_plan.md`
-3. `DECISIONS.md`
-4. `DOUBTS.md`
-5. `memories/MEMORY.md`
-6. `plan/PROD-GAP.md`
-7. `RELEASE_CHECK.md`
-8. relevant `plan/step_*.md`
+2. `plan/main_plan.md` and the relevant `plan/step_*.md`
+3. The deployment decisions, by id (`loop entry <ID>`), and the open questions
+   (`loop doubts list`)
+4. `plan/PROD-GAP.md`, and the release check (`loop release-check` prints it; `RELEASE_CHECK.md`
+   in an older workspace)
 
-- `plan/main_plan.md`
-- `DECISIONS.md`
-- `DOUBTS.md`
-- `memories/MEMORY.md`
-- `plan/PROD-GAP.md`
-- `RELEASE_CHECK.md`
-- relevant `plan/step_*.md`
 ## Loop
 
 ```text
@@ -118,8 +108,8 @@ mid-sentence fragments from other files. So:
 1. Write or refresh `DEPLOYMENT_PLAN.md`
 2. List reused decisions for user confirmation
 3. Ask only unresolved deployment questions
-4. Record unresolved items in `DOUBTS.md`
-5. Mention deployment follow-ups in `HANDOFF.md`
+4. Record unresolved items with `loop doubts add`
+5. Name deployment follow-ups in `loop record handoff`
 
 ### Optional script
 
@@ -152,3 +142,5 @@ already in `DECISIONS.md` / `plan/main_plan.md` rather than re-asking, and recor
 anything still undecided in `DOUBTS.md` so it is tracked - do not end with loose
 questions that live only in the chat. Ask the user only for choices that block the
 next action. See `docs/CONTINUATION.md`.
+
+`loop doubts add` tracks one; `loop record decision` keeps the answer.

@@ -14,6 +14,7 @@ from workspace_utils import (
     bullet as render_bullets,
     extract_line,
     load_template,
+    print_report,
     read_text,
     render_template as render,
     resolve_workspace,
@@ -87,13 +88,21 @@ def analyze(workspace: Path) -> str:
         human_required.append(f"User must answer or defer: {ids}.")
         open_questions.append("Run `loop doubts ask` - each one comes with a recommended answer.")
 
-    if "No product evidence yet" in evidence or "Define product before research" in evidence:
+    import loop_write
+
+    # A workspace that keeps one record has no file with a placeholder sentence: nothing recorded is no line at all.
+    one_record = loop_write.in_record(workspace / "TASKS.yml")
+    no_evidence = not loop_write.notes(workspace / "EVIDENCE_LOG.md") if one_record else (
+        "No product evidence yet" in evidence or "Define product before research" in evidence)
+    no_decisions = not loop_write.notes(workspace / "DECISIONS.md") if one_record else "No product decisions yet" in decisions
+
+    if no_evidence:
         p1.append("Product-critical evidence is missing or not yet collected.")
         non_technical.append("Add sourced evidence to `EVIDENCE_LOG.md` for major product assumptions.")
         agent_solvable.append("Agent can research and draft evidence entries if sources are available.")
         recommended.append("Run `/plan-loop` product research / fact-check pass.")
 
-    if "No product decisions yet" in decisions:
+    if no_decisions:
         p1.append("No product or architecture decisions are recorded.")
         non_technical.append("Record durable decisions in `DECISIONS.md` as soon as product direction is chosen.")
         human_required.append("User must approve product/architecture decisions when they change scope, cost, or risk.")
@@ -141,6 +150,13 @@ def analyze(workspace: Path) -> str:
     phase = extract_line(current_state, "**Phase", "Unknown")
     active_gate = extract_line(current_state, "**Active gate", "Unknown")
     active_task = "See `TASKS.yml`."
+    if one_record:
+        # One record keeps no state page: the task in hand says its phase and its gate, as `loop status` reads them.
+        from task_context import standing
+
+        now = standing(workspace)
+        phase, active_gate = now.get("phase") or "Unknown", now.get("gate") or "Unknown"
+        active_task = now.get("task") or active_task
 
     source_files = "\n".join(f"- `{item}`" for item in STATE_FILES)
 
@@ -221,28 +237,6 @@ def _blocking_doubts(workspace: Path) -> list:
         return []
 
 
-def append_human_blockers(workspace: Path) -> None:
-    """Point HANDOFF.md at the gap report. DOUBTS.md is deliberately not touched.
-
-    This used to append a dated, ID-less, status-less block to DOUBTS.md with no
-    dedupe, while `analyze` raised its P1 on the mere presence of the word "open" -
-    which the appended block itself contained. Three identical copies of that note
-    are in the real workspace. A doubt now enters DOUBTS.md only through
-    `doubts.add`, with an id and a status something can actually read.
-    """
-    handoff_path = workspace / "HANDOFF.md"
-    handoff_path.parent.mkdir(parents=True, exist_ok=True)
-
-    with handoff_path.open("a", encoding="utf-8") as handle:
-        handle.write(
-            "\n"
-            f"## {date.today().isoformat()} - Production gap follow-up\n\n"
-            "- `plan/PROD-GAP.md` was updated.\n"
-            "- Ask the user to resolve human-required blockers listed there.\n"
-            "- Agent may continue with safe P0/P1 technical blockers.\n"
-        )
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Write plan/PROD-GAP.md for a product workspace.")
     parser.add_argument(
@@ -253,16 +247,12 @@ def main() -> int:
     args = parser.parse_args()
 
     workspace = resolve_workspace(args.workspace)
-    output = workspace / "plan" / "PROD-GAP.md"
+    report = analyze(workspace)
+    output = workspace / "plan" / "PROD-GAP.md"  # a plan document: the release check, the status and a reform read it
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(analyze(workspace), encoding="utf-8")
-    append_session_log(
-        workspace,
-        "Product gap analysis",
-        [f"Updated `{output.relative_to(workspace)}`."],
-    )
-    append_human_blockers(workspace)
-    print(f"Wrote {output}")
+    output.write_text(report, encoding="utf-8")
+    append_session_log(workspace, "Product gap analysis", ["Updated `plan/PROD-GAP.md`."])
+    print_report(output, report, "P0 Gaps", "P1 Gaps", "Human-Required Blockers")
     return 0
 
 

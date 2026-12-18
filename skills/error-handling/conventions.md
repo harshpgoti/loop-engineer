@@ -33,7 +33,7 @@ may evolve.
 ```
 
 Application code throws these; the framework maps them at the boundary. A new error
-type is a contract change; record it in `DECISIONS.md` and update the API spec.
+type is a contract change; run `loop record decision` and update the API spec.
 
 ### Validation Errors
 

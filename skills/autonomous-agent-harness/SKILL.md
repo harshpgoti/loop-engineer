@@ -1,6 +1,7 @@
 ---
 name: autonomous-agent-harness
 description: "Turn a harness into an autonomous system: persistent memory, task queues, computer use, and scheduled runs through loop schedule."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain minion-orchestrator (MIT, Garry Tan) and pstack benny setup-benny, triage-issue-reports and reproduce-and-fix-issues (MIT, Lauren Tan)"
 user-invocable: false

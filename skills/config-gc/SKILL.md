@@ -1,6 +1,7 @@
 ---
 name: config-gc
 description: "Find configuration nothing references any more - env vars, feature flags, build settings, dependency entries - and report what can be deleted."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack poteto-mode worktree-cleanup playbook (MIT, Lauren Tan)"
 ---

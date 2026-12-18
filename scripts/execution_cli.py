@@ -7,6 +7,7 @@ import argparse
 import json
 from pathlib import Path
 
+import loop_write
 from execution_runtime import ExecutionError, ExecutionRuntime
 from task_context import dependencies, gate_block, parse_tasks_file
 from workspace_utils import console_utf8, resolve_workspace
@@ -28,9 +29,13 @@ def _task(workspace: Path, task_id: str, scope: str) -> tuple[dict, list[dict]]:
 
 
 def _read_bounded(path: Path, limit: int = 24000) -> str:
-    if not path.is_file():
+    if loop_write.in_record(path) and path.name in loop_write.KINDS:
+        # One record: the scope's lines of this kind that are not archived, one each.
+        value = "".join(block.text for block in loop_write.live(path))
+    elif not path.is_file():
         return ""
-    value = path.read_text(encoding="utf-8", errors="replace")
+    else:
+        value = path.read_text(encoding="utf-8", errors="replace")
     return value if len(value) <= limit else value[:limit].rstrip() + "\n\n[Context truncated by deterministic brief compiler.]"
 
 
@@ -47,7 +52,7 @@ def _brief_sections(workspace: Path, task: dict, tasks: list[dict], scope: str) 
         sections.append(("Required gate", f"```yaml\n{gate}\n```"))
     for heading, name in (("Relevant decisions", "DECISIONS.md"), ("Product requirements", "prd.md"), ("Architecture context", "architecture.md")):
         path = scope_root / name
-        if not path.is_file() and not scope:
+        if not path.is_file() and not scope and not (name == "DECISIONS.md" and loop_write.in_record(path)):
             path = workspace / "plan" / name
         content = _read_bounded(path)
         if content:

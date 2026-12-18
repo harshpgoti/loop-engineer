@@ -15,8 +15,9 @@ parked action that `loop pending list` shows. Never pick an option for the user 
 
 ## Resolve before asking
 
-Look the answer up first: `DECISIONS.md`, resolved doubts (`loop doubts list`),
-`clarifications.md`, `EVIDENCE_LOG.md`, the manifest's `## Recall`, and the code. Then:
+Look the answer up first: the decisions, questions and findings on record
+(`loop entry --find "<words>"` lists them, `loop entry <ID>` prints one), `clarifications.md`,
+the manifest's `## Recall`, and the code. Then:
 
 | Confidence | When | Do |
 |---|---|---|
@@ -44,7 +45,7 @@ Correct or Skip."
 
 ```markdown
 **Which tenant key do claims use?** (DQ-014)
-Searched DECISIONS.md, the main plan and the schema. Found `org_id` on every table
+Searched the decisions, the main plan and the schema. Found `org_id` on every table
 except claims, which uses `account_id`. Is `org_id` right for claims?
 
 1. **Confirm - use org_id for claims** (recommended)

@@ -28,10 +28,10 @@ If what you did invalidates something else, fix it now:
 | You changed | Also reconcile |
 |---|---|
 | A spec / requirement | `spec.md`, `clarifications.md`, and the tasks derived from it |
-| Anything behind a passed gate | Set that `GATES.yml` entry back to `blocked` with a `note:`, and add the rework tasks |
-| Scope of a built feature | `TASKS.yml` entries for the rework + flag drift for `/feature-converge` |
-| A durable decision | `DECISIONS.md`, plus the doubt it resolves in `DOUBTS.md` |
-| Anything at all | `memories/MEMORY.md`, `HANDOFF.md` at closeout |
+| Anything behind a passed gate | `loop write status <gate> blocked --note "<why>"`, and add the rework tasks |
+| Scope of a built feature | `loop write task` for the rework + flag drift for `/feature-converge` |
+| A durable decision | `loop record decision`, plus `loop doubts resolve` for the doubt it answers |
+| Anything at all | `loop record handoff` and `loop record memory` at closeout |
 
 If a consequence cannot be executed now (needs the build, needs the user), **record it
 as a task or doubt** - that still counts as reconciling. Silently leaving stale state
@@ -112,7 +112,7 @@ until terminus or a Stop Condition.
 
 - ❌ "Planning is complete. Now run `/spec-checklist`." → ✅ run it, then report both.
 - ❌ Ending after one phase because the phase file said `Next phase: X`.
-- ❌ Changing a requirement and leaving `TASKS.yml` describing the old one.
+- ❌ Changing a requirement and leaving a task that describes the old one.
 - ❌ Marking a gate passed, or a task done, while its criteria are unmet.
 - ❌ Editing the test, or catching the exception, so the loop can continue.
 - ❌ Cascading past a human-approval gate because "the loop should continue".

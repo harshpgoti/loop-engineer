@@ -1,6 +1,6 @@
 ---
 name: release-check
-description: "Run a focused pre-production readiness check and write RELEASE_CHECK.md: is the product ready to launch?"
+description: "Run a focused pre-production readiness check and report it: is the product ready to launch?"
 metadata:
   origin: "Loop Engineer; adapted from the pstack poteto-mode shipping playbook (MIT, Lauren Tan)"
 ---
@@ -27,23 +27,15 @@ In central-tool setup, read command/skill files from `loop-engineer/`, but read 
 1. `AGENTS.md`
 2. `skills/deployment-plan/SKILL.md`
 3. `plan/main_plan.md`
-4. `TASKS.yml`
-5. `GATES.yml`
-6. `plan/PROD-GAP.md`
-7. `docs/TEST_PLAN.md`
-8. Product source tree
+4. `loop entry --open` - tasks not done and gates not passed; `loop entry <gate>` prints one
+5. `plan/PROD-GAP.md`
+6. `docs/TEST_PLAN.md`
+7. Product source tree
 
-- `skills/deployment-plan/SKILL.md`
-- `plan/main_plan.md`
-- `TASKS.yml`
-- `GATES.yml`
-- `plan/PROD-GAP.md`
-- `docs/TEST_PLAN.md`
-- product source tree
 ## Loop
 
 ```text
-READ PLAN/GATES/PROD-GAP -> SCAN SOURCE TREE -> CHECK TESTS/CI/ENV/SECRETS/DOCS/DEPLOY -> WRITE RELEASE_CHECK.md -> UPDATE DEPLOYMENT_PLAN.md
+READ PLAN/GATES/PROD-GAP -> SCAN SOURCE TREE -> CHECK TESTS/CI/ENV/SECRETS/DOCS/DEPLOY -> REPORT (RELEASE_CHECK.md) -> UPDATE DEPLOYMENT_PLAN.md
 ```
 
 ### Verdict per change
@@ -55,6 +47,9 @@ review are not verdicts. A verdict covers a patch, not a SHA: after a rebase, co
 The same patch-id keeps the verdict; a changed patch needs a fresh one. Record each verdict,
 its verifier and its patch-id in `RELEASE_CHECK.md`. Merging stays a step the user approves
 (`AGENTS.md` #5): this check reports and never merges.
+
+A workspace that keeps one record prints the report and keeps no file: `--output <file>` keeps a copy. A workspace from before the record keeps `RELEASE_CHECK.md` as it did. So record
+each verdict with `loop record evidence` as well, and cite its id in the check.
 
 ### Optional script
 
@@ -81,7 +76,7 @@ continuation failure. Any *fix* it identifies belongs to `/revise-plan`,
 
 Return:
 
-1. `RELEASE_CHECK.md` path
+1. The check, and the path of `RELEASE_CHECK.md` where one is kept
 2. Release status
 3. Blockers and warnings
 4. Deployment plan status
@@ -89,9 +84,8 @@ Return:
 
 ### Write
 
-- `RELEASE_CHECK.md`
+- the check (`RELEASE_CHECK.md` where one is kept)
 - `DEPLOYMENT_PLAN.md`
-- `.ai/SESSION_LOG.md`
 
 ### Checks
 
@@ -109,4 +103,4 @@ Return:
 
 ### Closeout
 
-If not ready, route technical blockers to `/develop-product` and human blockers to `DOUBTS.md` and `HANDOFF.md`. Refresh `DEPLOYMENT_PLAN.md` and inform the user about reused vs unresolved deployment decisions.
+If not ready, route technical blockers to `/develop-product` and human blockers to `loop doubts add` and `loop record handoff`. Refresh `DEPLOYMENT_PLAN.md` and inform the user about reused vs unresolved deployment decisions.

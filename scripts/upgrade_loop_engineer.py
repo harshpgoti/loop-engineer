@@ -22,6 +22,7 @@ PROTECTED_PATHS = {
     "MEMORY.md",
     "DOUBTS.md",
     "TASKS.yml",
+    "TASKS_ARCHIVE.yml",
     "GATES.yml",
     "HANDOFF.md",
     "CURRENT_STATE.md",

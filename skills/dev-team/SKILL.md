@@ -1,6 +1,7 @@
 ---
 name: dev-team
 description: "Four independent analysis-only voices - PM, architect, developer, QA - pressure-test a feature design constructively. Council is the adversarial counterpart."
+disable-model-invocation: true
 ---
 
 # Dev Team
@@ -45,10 +46,8 @@ explicitly; it never papers over disagreement.
 1. `AGENTS.md`
 2. `plan/main_plan.md`
 3. active `plan/step_*.md` or feature `spec.md`
-4. `DOUBTS.md`
-5. `EVIDENCE_LOG.md`
-6. `DECISIONS.md`
-7. `GATES.yml`
+4. What is open (`loop entry --open`), and the decisions and evidence the question rests on,
+   by id (`loop entry <ID>`)
 
 ## Loop
 

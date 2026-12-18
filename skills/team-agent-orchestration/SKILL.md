@@ -1,6 +1,7 @@
 ---
 name: team-agent-orchestration
 description: "Coordinate an agent squad with work items, ownership, a Kanban board, merge gates and control-pane handoffs."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack swarm and principle-separate-before-serializing-shared-state (MIT, Lauren Tan)"
 user-invocable: false

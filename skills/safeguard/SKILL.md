@@ -1,6 +1,7 @@
 ---
 name: safeguard
 description: "Review a skill, agent or prompt surface against the untrusted-input rules and structural prompt-injection defences, and report what fails."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack benny triage-issue-reports and reproduce-and-fix-issues (MIT, Lauren Tan) and gbrain blog-ingest, conventions/untrusted-content and db-repair (MIT, Garry Tan)"
 ---

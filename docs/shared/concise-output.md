@@ -14,7 +14,7 @@ stores, and makes heavy closeout steps conditional.
 - Grill round: **max questions**, each with a recommended default.
 - Council output: verdict + max must-fix items. Role-by-role dumps stay in
   `DECISIONS.md`, not chat.
-- Task compiler: new/changed tasks only, with IDs. Never reprint the full
+- Task compiler: new/changed tasks only, with IDs. Never read or reprint the full
   `TASKS.yml`.
 
 ## Single source + pointers (no duplicate content)
@@ -23,19 +23,21 @@ One fact lives in **one** canonical file. Everywhere else links to it.
 
 | Fact | Canonical home | Others do |
 |---|---|---|
-| Product strategy, stack, deployment | `plan/main_plan.md` | link |
+| Product, stack, deployment | `plan/main_plan.md` | link |
+| Market, customers, pricing, go-to-market | `plan/main_plan/<nn-slug>.md` | link |
+| Standing constraints, the product's words | `CONTEXT.md` | link; it never repeats the plan |
 | Step scope/acceptance | `plan/step_XX_<slug>.md` | link |
 | Feature requirements | `plan/features/NNN-slug/spec.md` | link |
 | Feature technical plan | `plan/features/NNN-slug/feature-plan.md` | link |
 | Tasks/gates status | `TASKS.yml` / `GATES.yml` (+ `tasks.md` mirror) | link, never copy acceptance text |
-| Durable decision + rationale | `DECISIONS.md` (detail in `plan/archive/DECISIONS_DETAIL.md`) | cite `D-xxx` |
+| Durable decision | `DECISIONS.md` (a line in the record) | cite `D-xxx` |
 | Sourced claim | `EVIDENCE_LOG.md` | cite `E-xxx` |
 | Open question | `DOUBTS.md` | cite `DQ-xxx` |
 
 Rules:
 - **Reference, never restate.** Name the path + id (`spec.md FR-2`,
   `D-014`, `T-022`). Do not copy paragraphs across files.
-- `HANDOFF.md`, `MEMORY.md`, `CURRENT_STATE.md`, chat output: pointers only.
+- A handoff, `MEMORY.md`, chat output: pointers only.
   A copy goes stale the moment the original moves.
 - Step files do not repeat `main_plan.md`. Feature specs do not repeat step
   files. PRD/ultraplan docs do not repeat the spec - they link to it.
@@ -51,7 +53,7 @@ Run these only when their trigger fires. Never as unconditional closeout.
 | `DEPLOYMENT_PLAN.md` | deployment inputs changed, or first draft missing |
 | `plan/PROD-GAP.md` (`prod-gap`) | build slice landed, or release phase reached |
 | `loop release-check` | manifest reports launch blockers |
-| `plan/SESSION_MANIFEST.md` (`session-start`) | long session, many files changed, or tool switch |
+| The session page (`loop session-start`) | long session, many files changed, or tool switch |
 | `plan/MEMORY_REVIEW.md` | explicit `loop memory review` only - session-end records the review line in its `session.ended` event + metadata |
 | `docs/ACCEPTANCE_CRITERIA.md`, `docs/TEST_PLAN.md` | task-compiler changed acceptance/tests |
 | Full ultraplan pack (8 files) | platform scale AND this step is the active one; otherwise core 3 only (see `phases/ultraplan.md`) |
@@ -71,9 +73,9 @@ Run these only when their trigger fires. Never as unconditional closeout.
 
 ## Touch-only writes
 
-Update only files the run actually changed. Do not "refresh" untouched
-`MEMORY.md`, `HANDOFF.md`, `CURRENT_STATE.md`, `DOUBTS.md`, `GATES.yml` to
-prove the reads happened. Session-end still writes `HANDOFF.md`/`MEMORY.md`,
-but as 3-5 line pointers, not summaries of every file.
+Update only files the run actually changed. Do not "refresh" an untouched
+memory, handoff, doubt or gate to prove the reads happened. Closeout still runs
+`loop record handoff` and `loop record memory`, as short pointers, not summaries of
+every file.
 
 Adapted from pstack/skills/poteto-mode/SKILL.md (pstack, MIT); see THIRD_PARTY_NOTICES.md.

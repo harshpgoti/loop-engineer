@@ -1,6 +1,7 @@
 ---
 name: self-audit
 description: "Walk the chain's own state - skill policy, capabilities, reachability, tiers, harnesses, install profiles, roles - before a Loop Engineer release."
+disable-model-invocation: true
 ---
 
 # self-audit

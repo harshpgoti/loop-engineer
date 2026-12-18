@@ -1,6 +1,7 @@
 ---
 name: frontend-animation
 description: "Route frontend motion, animation, and 3D work through core guidance plus installed design skills. Read plan/AUTO_SKILLS.md rather than asking the user to pick a library."
+disable-model-invocation: true
 ---
 
 # Frontend Design, Animation & 3D (Auto)
@@ -70,7 +71,7 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 - Implementation summary
 - Motion acceptance checklist
 - External layers selected, available, and actually used
-- `DECISIONS.md` update if stack was new
+- a decision if stack was new
 
 ## Loop
 
@@ -151,7 +152,7 @@ external use.
    `candidate` is not installed - surface its catalog entry from
    `references/external-skill-chain.md` in the handoff instead of inventing its
    guidance. Never use `not-applicable` layers.
-5. Record the primary library in `DECISIONS.md` on first use.
+5. On first use of a library: `loop record decision`.
 6. Verify: `prefers-reduced-motion`, transform/opacity only, 60fps target.
 
 ### Verify before done

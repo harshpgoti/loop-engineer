@@ -1,6 +1,7 @@
 ---
 name: agent-self-evaluation
 description: "Self-rate a completed non-trivial task on accuracy, completeness, clarity, actionability, and conciseness, with evidence per axis and a 1-5 scorecard."
+disable-model-invocation: true
 user-invocable: false
 ---
 

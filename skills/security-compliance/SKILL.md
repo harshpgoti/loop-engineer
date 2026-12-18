@@ -74,14 +74,14 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 
 1. `AGENTS.md`
 2. `skills/safeguard/SKILL.md`
-3. `GATES.yml`, `DOUBTS.md`
+3. `loop entry --open` - open doubts and gates not passed
 4. the product source tree
 5. the change set under review
 
 ## Loop
 
 ```text
-READ GATES.yml + DOUBTS.md -> ESTABLISH scope and policy threshold -> RUN deterministic checks (secrets, permissions, hooks, MCP, tenant scope) -> EMIT structured findings
+READ the open gates and doubts -> ESTABLISH scope and policy threshold -> RUN deterministic checks (secrets, permissions, hooks, MCP, tenant scope) -> EMIT structured findings
 ```
 
 1. Establish scan scope, policy threshold, baseline, trusted roots, and excluded generated/vendor paths before scanning.
@@ -94,7 +94,8 @@ READ GATES.yml + DOUBTS.md -> ESTABLISH scope and policy threshold -> RUN determ
    an issue because it was known. Exceptions require owner, rationale, scope, and expiry.
 5. Verify high-severity findings independently and fail closed when required evidence or
    scanner provenance is missing.
-6. Mark counsel-needed issues in `DOUBTS.md` and update compliance evidence and memory.
+6. Record counsel-needed issues (`loop doubts add --ask counsel`) and compliance evidence
+   (`loop record evidence`).
 
 Before open-sourcing a repo or sharing docs outside the team (investors, vendors), run
 `skills/security-compliance/pre-publish.md`.

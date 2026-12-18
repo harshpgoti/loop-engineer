@@ -26,8 +26,8 @@ in the `release` phase.
 
 1. **Blockers first.** Do not build past an unanswered blocking question listed in
    `plan/BUILD_CONTEXT.md`; each comes with a recommended answer.
-2. **Set the task `in_progress`** in `TASKS.yml`. While it is, existing tests are
-   protected: where hooks are installed (`loop hooks install`), an edit to a tracked
+2. **Set the task `in_progress`**: `loop write status <ID> in_progress`. While it is,
+   existing tests are protected: where hooks are installed (`loop hooks install`), an edit to a tracked
    test the task does not name is denied. A test whose behaviour the task changes goes
    in its `files:`.
 3. **Plan the diff** with `skills/implementation-planner/SKILL.md`: files, the seam

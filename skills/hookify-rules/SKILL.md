@@ -1,6 +1,7 @@
 ---
 name: hookify-rules
 description: "Turn a repeated agent mistake into a rule or hook, install it in the harness, and verify that it fires."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack correct, principle-encode-lessons-in-structure and no-prose (MIT, Lauren Tan)"
 ---

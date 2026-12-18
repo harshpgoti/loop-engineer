@@ -21,6 +21,9 @@ skills and deterministic Python modules. It owns operations that should not be r
 free-form model edits:
 
 - session lifecycle and workspace resolution
+- the record of each scope, `TASKS.yml` and `TASKS_ARCHIVE.yml` (`loop write`, `loop entry`,
+  `loop doubts`, `loop record`, `loop worktree`), and the upkeep that moves finished entries to
+  the archive file at session start
 - doubt and parent-finding parsing/resolution
 - product hierarchy synchronization
 - feature creation and convergence
@@ -61,8 +64,8 @@ settled - stops at a printed list nobody acted on.
 The tell: if the next line of the procedure consumes a return value, it is the runtime
 call. If the next line is "and then continue from whatever that decided", it is the skill.
 
-Where a `loop` command has no skill at all (`glossary`, `fog`, `record`, `cloud`, `eval`,
-`feature`, `budget`), the runtime name is the only name - and `AGENTS.md` #14 still holds:
+Where a `loop` command has no skill at all (`glossary`, `fog`, `write`, `entry`, `record`, `cloud`,
+`eval`, `feature`, `budget`), the runtime name is the only name - and `AGENTS.md` #14 still holds:
 the agent runs it and reports what it said, rather than printing it for the user.
 
 ## Compatibility policy
@@ -71,8 +74,8 @@ the agent runs it and reports what it said, rather than printing it for the user
   maintainers.
 - The free-form `loop plan-loop "<idea>"` orchestration alias is compatibility-only and
   emits a deprecation notice. `/plan-loop <idea>` is the public interface.
-- Existing scripts are not broken in this change. No workspace file format or state
-  transition changes.
+- A workspace file format changes only through `loop migrate workspace`, which shows what it
+  would do and waits for the owner's `--apply`. Every script reads the old layout and the new.
 - Maintainer-only shell operations may remain documented in explicitly labelled sections.
 
 ## Removal gate

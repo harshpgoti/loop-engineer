@@ -66,7 +66,7 @@ def cmd_update(args: argparse.Namespace) -> int:
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
-    return run_script("doctor.py", _workspace_args(args))
+    return run_script("doctor.py", _report_args(args))
 
 
 def cmd_capabilities(args: argparse.Namespace) -> int:
@@ -77,15 +77,15 @@ def cmd_capabilities(args: argparse.Namespace) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    return run_script("status.py", _workspace_args(args))
+    return run_script("status.py", _report_args(args))
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
-    return run_script("sync_loop_state.py", _workspace_args(args))
+    return run_script("sync_loop_state.py", _report_args(args))
 
 
 def cmd_release_check(args: argparse.Namespace) -> int:
-    return run_script("release_check.py", _workspace_args(args))
+    return run_script("release_check.py", _report_args(args))
 
 
 def cmd_deployment_plan(args: argparse.Namespace) -> int:
@@ -160,10 +160,22 @@ def cmd_memory(args: argparse.Namespace) -> int:
 def cmd_migrate(args: argparse.Namespace) -> int:
     if args.target == "workspace":
         extra = _workspace_args(args)
-        if args.dry_run:
+        # `loop migrate workspace` by itself is the dry run. The script run with no flag keeps what an updater from
+        # before the one record expects of it: the steps an update may run, and never the conversion.
+        if args.dry_run or not (args.apply or args.list or args.restore or args.plan_moves):
             extra.append("--dry-run")
         if args.list:
             extra.append("--list")
+        if args.apply:
+            extra.append("--apply")
+        for flag, value in (("--restore", args.restore), ("--plan-moves", args.plan_moves),
+                            ("--backup-dir", args.backup_dir)):
+            if value:
+                extra += [flag, value]
+        for flag, wanted in (("--discard-changes", args.discard_changes), ("--loop-scan", args.loop_scan),
+                             ("--full", args.full)):
+            if wanted:
+                extra.append(flag)
         return run_script("migrate_workspace.py", extra)
     if args.target == "import":
         extra = _workspace_args(args)
@@ -514,6 +526,8 @@ def cmd_test(args: argparse.Namespace) -> int:
         tail.append("--coverage")
     if args.impacted:
         tail.append("--impacted")
+    if args.full:
+        tail.append("--full")
     return run_script("verification.py", [*_workspace_args(args), *tail])
 
 
@@ -727,6 +741,26 @@ def cmd_archive(args: argparse.Namespace) -> int:
     return run_script("state_archive.py", extra)
 
 
+def cmd_write(args: argparse.Namespace) -> int:
+    lead = args.rest if args.command != "entry" else [
+        "entry", *args.ids, *(["--find", args.find] if args.find else []), *(["--kind", args.kind] if args.kind else []),
+        *(["--open"] if args.open else []), *(["--scope", args.scope] if args.scope else [])]
+    return run_script("loop_write.py", [*_workspace_args(args), *lead])
+
+
+def cmd_worktree(args: argparse.Namespace) -> int:
+    return run_script("worktrees.py", [*_workspace_args(args), *args.rest])
+
+
+def _where(args: argparse.Namespace) -> list[str]:
+    """The task, the product or the sub-product a line is about, as the writers take it."""
+    extra = ["--product"] if getattr(args, "product", False) else []
+    for flag, value in (("--task", getattr(args, "task", None)), ("--scope", getattr(args, "scope", None))):
+        if value:
+            extra += [flag, value]
+    return extra
+
+
 def cmd_record(args: argparse.Namespace) -> int:
     if args.record_cmd == "memory":
         extra = ["memory", "--claim", args.note]
@@ -739,15 +773,15 @@ def cmd_record(args: argparse.Namespace) -> int:
                             ("--command", args.command), ("--date", args.on)):
             if value:
                 extra += [flag, value]
-        return run_script("records.py", extra + _workspace_args(args))
-    extra = ["decision" if args.record_cmd == "decision" else "evidence",
-             "--id", args.id, "--title", args.title, "--claim", args.claim]
-    for flag, value in (("--detail", args.detail), ("--supersedes", getattr(args, "supersedes", "")),
+        return run_script("records.py", extra + _where(args) + _workspace_args(args))
+    extra = ["decision" if args.record_cmd == "decision" else "evidence", "--claim", args.claim]
+    for flag, value in (("--id", args.id), ("--title", args.title),
+                        ("--detail", args.detail), ("--supersedes", getattr(args, "supersedes", "")),
                         ("--type", getattr(args, "source_type", "")), ("--confidence", getattr(args, "confidence", "")),
-                        ("--date", getattr(args, "on", None))):
+                        ("--source", getattr(args, "source", "")), ("--date", getattr(args, "on", None))):
         if value:
             extra += [flag, value]
-    return run_script("records.py", extra + _workspace_args(args))
+    return run_script("records.py", extra + _where(args) + _workspace_args(args))
 
 
 def cmd_budget(args: argparse.Namespace) -> int:
@@ -809,6 +843,10 @@ def cmd_doubts(args: argparse.Namespace) -> int:
                 tail += [flag, value]
         if args.non_blocking:
             tail.append("--non-blocking")
+        if getattr(args, "task", None):
+            tail += ["--task", args.task]
+        if getattr(args, "product", False):
+            tail.append("--product")
     elif cmd == "questionnaire":
         tail += [args.recipient] if getattr(args, "recipient", "") else []
     return run_script("doubts.py", _workspace_args(args) + view + tail)
@@ -988,7 +1026,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
 def cmd_bootstrap(args: argparse.Namespace) -> int:
     sys.path.insert(0, str(SCRIPTS))
-    from memory_paths import ensure_memory_layout, session_bootstrap_paths
+    from loop_write import new_layout
+    from memory_paths import bootstrap_tiers, ensure_memory_layout
     from skill_resolver import bootstrap_skill_paths
     from workspace_utils import resolve_workspace
 
@@ -996,13 +1035,25 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
     ensure_memory_layout(workspace, minimal=True)
     print(f"Using product workspace `{workspace}` (the folder you run in).")
     print()
-    print("Session bootstrap read order:")
-    for path in session_bootstrap_paths(workspace):
+
+    def shown(path: Path) -> str:
         try:
-            rel = path.relative_to(workspace)
+            return path.relative_to(workspace).as_posix()
         except ValueError:
-            rel = path
-        print(f"  - {rel}")
+            return str(path)
+
+    # The same two tiers a session start gives: what is read first, and what waits for its trigger.
+    core, on_demand = bootstrap_tiers(workspace)
+    print("Session bootstrap read order:")
+    for path in core:
+        print(f"  - {shown(path)}")
+    if new_layout(workspace):
+        print("  - the page `loop session-start` prints: where the work stands, what blocks it, what needs a decision")
+    if on_demand:
+        print()
+        print("On demand:")
+        for path, trigger in on_demand:
+            print(f"  - {shown(path)}: {trigger}")
     print()
     for line in bootstrap_skill_paths(workspace):
         print(line)
@@ -1013,6 +1064,16 @@ def _workspace_args(args: argparse.Namespace) -> list[str]:
     if getattr(args, "workspace", None):
         return ["--workspace", args.workspace]
     return []
+
+
+OUTPUT_HELP = "Also write the whole report to this file. Without it the report is printed, and an older workspace " \
+              "keeps the report file it always had."
+
+
+def _report_args(args: argparse.Namespace) -> list[str]:
+    """What a report command is given: the workspace, and the file somebody named for the whole report."""
+    named = getattr(args, "output", None)
+    return _workspace_args(args) + (["--output", named] if named else [])
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1056,6 +1117,7 @@ def build_parser() -> argparse.ArgumentParser:
     update.set_defaults(func=cmd_update)
     doctor_p = sub.add_parser("doctor", help="Health-check runtime and product workspace.")
     doctor_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    doctor_p.add_argument("--output", default=None, help=OUTPUT_HELP)
     doctor_p.set_defaults(func=cmd_doctor)
     capabilities = sub.add_parser("capabilities", help="Inspect and validate the internal capability registry.")
     capabilities_sub = capabilities.add_subparsers(dest="capability_action", required=True)
@@ -1071,9 +1133,11 @@ def build_parser() -> argparse.ArgumentParser:
     capabilities_sub.add_parser("doctor", help="Validate registry invariants.").set_defaults(func=cmd_capabilities)
     status_p = sub.add_parser("status", help="Quick workspace snapshot.")
     status_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    status_p.add_argument("--output", default=None, help=OUTPUT_HELP)
     status_p.set_defaults(func=cmd_status)
     sync_p = sub.add_parser("sync", help="Reconcile memory/handoff/task drift.")
     sync_p.add_argument("--workspace", default=argparse.SUPPRESS)
+    sync_p.add_argument("--output", default=None, help=OUTPUT_HELP)
     sync_p.set_defaults(func=cmd_sync)
     sub.add_parser("home", help="Show ~/.loop-engineer layout.").set_defaults(func=cmd_home)
     bootstrap_p = sub.add_parser("bootstrap", help="Show session bootstrap paths and skill resolution.")
@@ -1105,6 +1169,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     release = sub.add_parser("release-check", help="Pre-production release readiness check.")
     release.add_argument("--workspace", default=argparse.SUPPRESS)
+    release.add_argument("--output", default=None, help=OUTPUT_HELP)
     release.set_defaults(func=cmd_release_check)
 
     deploy = sub.add_parser("deployment-plan", help="Write or refresh DEPLOYMENT_PLAN.md.")
@@ -1151,8 +1216,18 @@ def build_parser() -> argparse.ArgumentParser:
     migrate.add_argument("--dry-run", action="store_true")
     migrate.add_argument("--list", action="store_true")
     migrate.add_argument("--source", default=None, help="Source directory for migrate import.")
-    migrate.add_argument("--apply", action="store_true", help="Actually move files for legacy-layout (default: dry-run).")
+    migrate.add_argument("--apply", action="store_true", help="Actually change files for workspace and legacy-layout (default: dry-run).")
     migrate.add_argument("--scan", action="store_true", help="With import: classify arbitrary files by content and route them.")
+    migrate.add_argument("--restore", default=None, metavar="ZIP",
+                         help="With workspace: put the files of one conversion back from its zip.")
+    migrate.add_argument("--discard-changes", action="store_true",
+                         help="With --restore: also over files written again since the zip was made.")
+    migrate.add_argument("--plan-moves", default=None, metavar="FILE",
+                         help="With workspace: move plan documents, one `plan/NAME.md -> plan/products/<product>/NAME.md` per line.")
+    migrate.add_argument("--backup-dir", default=None,
+                         help="With workspace: where the zip of the originals goes (outside the workspace).")
+    migrate.add_argument("--loop-scan", action="store_true", help="With workspace: also list what .loop holds, by kind and size.")
+    migrate.add_argument("--full", action="store_true", help="With --loop-scan: list every entry, not the largest.")
     migrate.set_defaults(func=cmd_migrate)
 
     pending = sub.add_parser("pending", help="Manage staged writes and parked actions.")
@@ -1458,6 +1533,7 @@ def build_parser() -> argparse.ArgumentParser:
     test_p.add_argument("--task", default=None)
     test_p.add_argument("--coverage", action="store_true")
     test_p.add_argument("--impacted", action="store_true", help="Only tests impacted by changed files (needs test.impacted_command).")
+    test_p.add_argument("--full", action="store_true", help="Print the whole output, not the summary (counts, first failures, last lines).")
     test_p.add_argument("--workspace", default=argparse.SUPPRESS)
     test_p.set_defaults(func=cmd_test)
 
@@ -1618,6 +1694,33 @@ def build_parser() -> argparse.ArgumentParser:
     # Writing a record in its final shape is what keeps these files bounded. The
     # alternative - free-form prose plus a compactor - is what let DECISIONS.md reach
     # 225KB. `DOUBTS.md` has had `loop doubts add/resolve` from the start and did not.
+    write = sub.add_parser("write", help="Add tasks or gates, or change a status: loop write task|gate|status --help.",
+                           add_help=False)
+    write.add_argument("rest", nargs=argparse.REMAINDER)
+    write.set_defaults(func=cmd_write)
+    entry = sub.add_parser("entry", help="Print entries by id, find them by their words (--find WORDS), or list "
+                                         "what is open (--open).")
+    entry.add_argument("ids", nargs="*")
+    entry.add_argument("--find", default="", metavar="WORDS",
+                       help="List the entries that hold every one of these words, one line each.")
+    entry.add_argument("--open", action="store_true",
+                       help="What is open: every task not done, gate not passed and question not resolved, one line "
+                            "each. With --find: leave out the archive and what a status has finished.")
+    entry.add_argument("--kind", default="", choices=["", "decisions", "evidence", "doubts", "tasks", "gates"],
+                       help="With --find or --open: only this kind of entry.")
+    entry.add_argument("--scope", default="", help="With --find or --open: only this sub-product (`platform`: only "
+                                                   "the workspace's own level).")
+    entry.add_argument("--workspace", default=argparse.SUPPRESS)
+    entry.set_defaults(func=cmd_write)
+    worktree = sub.add_parser("worktree", help="A worktree per task at the product's home: loop worktree add|list|remove.",
+                              add_help=False)
+    worktree.add_argument("rest", nargs=argparse.REMAINDER)
+    worktree.set_defaults(func=cmd_worktree)
+
+    def about(parser_obj: argparse.ArgumentParser) -> None:
+        parser_obj.add_argument("--task", default=None, help="The open task it is about. Left out: the one task in progress.")
+        parser_obj.add_argument("--product", action="store_true", help="It is about the product, not one task.")
+        parser_obj.add_argument("--scope", default=None, help="A sub-product, when no task says which.")
     record = sub.add_parser("record", help="Record a decision or evidence finding in its final shape.")
     record_sub = record.add_subparsers(dest="record_cmd", required=True)
     mp = record_sub.add_parser("memory", help="Write a bounded memory bullet; push the overflow now.")
@@ -1632,21 +1735,24 @@ def build_parser() -> argparse.ArgumentParser:
     hp.add_argument("--next", dest="next_action", default="", help="The next concrete action.")
     hp.add_argument("--command", default="", help="The command that produced it, e.g. /develop-product.")
     hp.add_argument("--date", dest="on", default=None)
+    about(hp)
     hp.add_argument("--workspace", default=argparse.SUPPRESS)
     hp.set_defaults(func=cmd_record)
 
     for kind in ("decision", "evidence"):
         rp = record_sub.add_parser(kind, help=f"Append a schema-shaped {kind}.")
-        rp.add_argument("--id", required=True)
-        rp.add_argument("--title", required=True)
+        rp.add_argument("--id", default="", help="Needed where each ledger is its own file; else the next free id.")
+        rp.add_argument("--title", default="", help="Needed where each ledger is its own file.")
         rp.add_argument("--claim", required=True, help=f"The {kind} itself. One paragraph.")
-        rp.add_argument("--detail", default="", help="Rationale or sourcing - kept in full in plan/archive/.")
+        rp.add_argument("--detail", default="", help="Rationale or sourcing. Not kept where the record is one line.")
         rp.add_argument("--date", dest="on", default=None)
         if kind == "decision":
             rp.add_argument("--supersedes", default="")
         else:
             rp.add_argument("--type", dest="source_type", default="")
             rp.add_argument("--confidence", default="")
+            rp.add_argument("--source", default="", help="The link or the citation behind the finding.")
+        about(rp)
         rp.add_argument("--workspace", default=argparse.SUPPRESS)
         rp.set_defaults(func=cmd_record)
 
@@ -1727,6 +1833,8 @@ def build_parser() -> argparse.ArgumentParser:
     d_add.add_argument("--ask", default="")
     d_add.add_argument("--non-blocking", action="store_true")
     d_add.add_argument("--options", default="", help="Live options separated by |.")
+    d_add.add_argument("--task", default=None, help="The open task it is about. Left out: the one task in progress.")
+    d_add.add_argument("--product", action="store_true", help="It is about the product, not one task.")
     d_add.add_argument("--workspace", default=argparse.SUPPRESS)
     d_add.set_defaults(func=cmd_doubts)
     d_defer = doubts_sub.add_parser("defer", help="Mark a doubt deferred, recording why.")

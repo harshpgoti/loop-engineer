@@ -1,6 +1,7 @@
 ---
 name: codebase-design
 description: "Vocabulary for deep modules - module, interface, depth, seam, adapter - for placing a seam or judging whether a module earns its keep."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack principle-boundary-discipline (MIT, Lauren Tan)"
 user-invocable: false

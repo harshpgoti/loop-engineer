@@ -18,15 +18,20 @@ Keep builds, test output and review notes out of `.loop/`. Use the temporary
 `LOOP_SCRATCH` provided by `loop test` or `loop scratch -- <command>`. Report
 findings inline and amend existing records. Never create ad hoc worktrees there.
 
+A task that needs its own checkout gets one with `loop worktree add <TASK-ID>`: at the
+product's folder, `.worktrees/<TASK-ID>`, written on the task and removed when the task is
+done. Merge its branch into the checkout `loop test` runs on before `loop verify done`.
+
 ## Required Reads
 
 1. `AGENTS.md`
 2. `plan/SESSION_MANIFEST.md` - `BUILD PHASE:`, verification state, `## Auto-selected`
    (frontend work also reads `plan/AUTO_SKILLS.md`)
 3. Read the active task, its gate and blocking doubts from `plan/BUILD_CONTEXT.md`
-   when the manifest lists it. Otherwise use `TASKS.yml`, `GATES.yml` and `DOUBTS.md`
-   throughout the build phases. Always write changes to those source files.
-4. `memories/MEMORY.md`, `plan/main_plan.md`, `HANDOFF.md`
+   when the manifest lists it, otherwise by id with `loop entry <ID>`. Open `TASKS.yml` and
+   `GATES.yml` only to write, by id: `loop write status`, `loop verify done`
+4. `CONTEXT.md` and where the work stands (the manifest's `## Progress`; `HANDOFF.md` in an
+   older workspace); `plan/main_plan.md` and `memories/` only when the task needs them
 5. The active feature's Spec section, the Plan section, the Tasks section when
    `.loop/active-feature.json` exists
 6. The phase file for the current `BUILD PHASE:`; `skills/scope/SKILL.md` when
@@ -71,7 +76,8 @@ SESSION-START -> [BUILD PHASE -> phase file -> recompute]* -> TERMINUS -> SESSIO
    `loop worker enqueue` command for the active task, and that isolated run is the
    default: one task, a fresh context, its own worktree, validation bound to the commit
    (`docs/LOOP_EXECUTION_ARCHITECTURE_PLAN.md`).
-8. Close with `loop session-end --command /develop-product --summary "<progress>"`;
+8. Run `loop record handoff`, then close with
+   `loop session-end --command /develop-product --summary "<progress>"`;
    it runs `loop feature converge` (`/feature-converge`) and the memory review.
 
 ## Continuation

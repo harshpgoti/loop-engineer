@@ -1,6 +1,7 @@
 ---
 name: chain-catalog
 description: "Render the whole chain surface - skills, commands, roles, capabilities, profiles, harnesses - as one Markdown catalog for maintainers."
+disable-model-invocation: true
 ---
 
 # Chain Catalog

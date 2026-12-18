@@ -62,23 +62,23 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 ## Required Reads
 
 1. `AGENTS.md`
-2. `TASKS.yml`, `GATES.yml`
+2. The task and its gate: `plan/BUILD_CONTEXT.md`, or `loop entry <ID>`
 3. the product's test docs
 4. `skills/safeguard/SKILL.md`
 
 ## Loop
 
 ```text
-READ TASKS.yml + GATES.yml -> RUN the smallest deterministic checks first -> RUN integration/E2E -> EMIT findings
+READ the task + its gate -> RUN the smallest deterministic checks first -> RUN integration/E2E -> EMIT findings
 ```
 
-1. Read `TASKS.yml`, `GATES.yml`, and product test docs.
+1. Read the task, its gate, and product test docs.
 2. Run relevant checks for the changed area against the running artifact: run the feature,
    CLI or page and read the actual value. A compile, cached output, an mtime or a
    self-report is a proxy, not proof.
 3. Add missing tests when behavior changes.
 4. Do not mark work complete without validation.
-5. Record failures and gaps in `memories/MEMORY.md` and `HANDOFF.md`.
+5. Record failures and gaps: `loop write task` for the fix, `loop record handoff` for the state.
 6. Bind results to the exact code/configuration under test; stale green output is not evidence.
 7. Run the smallest deterministic checks first, then integration/E2E and expensive suites.
    E2E proof needs the running app: with no harness to drive it, route to `skills/app-driver/SKILL.md`.

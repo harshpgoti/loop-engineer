@@ -1,6 +1,7 @@
 ---
 name: type-design-analyzer
 description: "Score type design on encapsulation, invariant expression, usefulness and enforcement, in review or before a public API change. Read-only."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack principle-type-system-discipline and typescript-best-practices (MIT, Lauren Tan)"
 ---

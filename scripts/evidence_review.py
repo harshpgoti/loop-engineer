@@ -73,10 +73,12 @@ def _clean(value: str) -> str:
 def parse(workspace: Path) -> list[dict]:
     """Every evidence entry with the fields that determine its shelf life."""
     path = evidence_file(workspace)
-    if not path.is_file():
-        return []
     try:
-        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+        from loop_write import exists, load
+
+        if not exists(path):
+            return []
+        lines = load(path).splitlines()
     except OSError:
         return []
 
@@ -156,6 +158,24 @@ def review_due(workspace: Path, *, today: str | None = None) -> list[dict]:
         if due and due <= now:
             out.append(dict(entry, due=due, window=window_days(entry)))
     return sorted(out, key=lambda item: item["due"])
+
+
+def due_in_play(workspace: Path, *, today: str | None = None) -> list[dict]:
+    """What a session start names: due entries that are live, or that an open item or an active decision cites.
+
+    An archived finding nothing in play rests on is history. `loop evidence` and the graph check still list it.
+    """
+    import loop_write as lw
+
+    due = review_due(workspace, today=today)
+    if not due or not lw.in_record(evidence_file(workspace)):
+        return due
+    live = {row["id"] for row in lw.rows(evidence_file(workspace))}
+    for path in lw.ledgers(workspace):
+        if path.name != EVIDENCE_FILE:
+            live |= {i for b in lw.read(path) if not b.archived and not lw.is_closed(path, b.status)
+                     for i in re.findall(rf"\b{lw.ID}", b.text)}
+    return [entry for entry in due if entry["id"] in live]
 
 
 def undated(workspace: Path) -> list[dict]:

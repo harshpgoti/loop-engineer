@@ -1,6 +1,7 @@
 ---
 name: format
 description: "Format the project with the command in .loop/dev_config.json, or check formatting with --check."
+disable-model-invocation: true
 ---
 
 # format
@@ -32,7 +33,8 @@ python scripts/dev.py format --workspace <ws> --check  # check only
 
 ## Output
 
-1. The configured format command's stdout + exit code
+1. A summary of long output (the first findings, the last lines) + exit code; `--full`
+   prints all of it
 2. A clear "no config" message if `<workspace>/.loop/dev_config.json` does
    not declare a `format.command`
 

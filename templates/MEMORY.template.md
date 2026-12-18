@@ -1,6 +1,6 @@
 # Memory
 
-This is the human-mind file for the product loop. Every agent must update it automatically when meaningful progress, blockers, decisions, or next actions change.
+What a later session must know. Agents add to it with `loop record memory --note "<one line>"`.
 
 ## Current Mental State
 
@@ -40,12 +40,12 @@ This is the human-mind file for the product loop. Every agent must update it aut
 2. Ask product initialization questions if needed.
 3. Create or update `plan/main_plan.md`.
 4. Create `plan/step_01_<slug>.md`.
-5. Populate `TASKS.yml`, `GATES.yml`, `DOUBTS.md`, and `HANDOFF.md` for that user's product.
+5. Write that user's tasks and gates with `loop write`, open questions with `loop doubts add`, and the state with `loop record handoff`.
 
 ## Operating Memory Rules
 
-- Update this file after every meaningful session.
-- Keep this file concise but complete enough for a new agent to understand the product state without asking the user to repeat context.
-- Do not duplicate detailed task lists; link to `TASKS.yml`, `HANDOFF.md`, and `DOUBTS.md`.
-- If uncertain, write the uncertainty in `DOUBTS.md` and continue only on safe, reversible work.
-- Start a line with `[rule]` or `[constraint]` when its exact wording must survive: rules are never rotated out or trimmed at closeout, episodes are.
+- A note takes 300 characters; older ones move whole to `plan/archive/MEMORY_LOG.md`. Nobody trims this file by hand.
+- Keep the undated sections true for a new agent: correct them in place.
+- Do not duplicate tasks, decisions or doubts; cite the id (`loop entry <ID>` prints it).
+- If uncertain, record the uncertainty with `loop doubts add` and continue only on safe, reversible work.
+- Start a line with `[rule]` or `[constraint]` when its exact wording must survive: rules are never moved out or trimmed, episodes are.

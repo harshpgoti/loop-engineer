@@ -1,6 +1,7 @@
 ---
 name: loop-design-check
 description: "Review a closed loop for five failure modes - Goodhart, missing boundaries, no fallback, no layering, no reconciliation - before locking it."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack statechart and create-formal-verification-skill (MIT, Lauren Tan)"
 ---

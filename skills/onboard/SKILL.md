@@ -1,6 +1,7 @@
 ---
 name: onboard
 description: "Print the 60-minute Loop Engineer contributor guide: what to read first, what not to touch, how to add a skill safely."
+disable-model-invocation: true
 ---
 
 # onboard

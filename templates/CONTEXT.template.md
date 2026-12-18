@@ -1,6 +1,8 @@
 # Product Context
 
-Project context loaded at every loop session start.
+Standing constraints and the product's own words. Every session start reads this file, so it
+stays short: product, stack and plan facts live in `plan/main_plan.md` and are never repeated
+here.
 
 ## Language
 
@@ -27,9 +29,12 @@ displacing one - the `_Avoid_` list is for synonyms, not for distinctions.
 
 - TBD
 
-## Active Step
+## Standing constraints
 
-- See `plan/main_plan.md` and active `plan/step_*.md`
+What holds in every session whatever the task: a rule, its reason in a few words, the id of
+the decision behind it.
+
+- TBD
 
 ## Do Not Touch
 

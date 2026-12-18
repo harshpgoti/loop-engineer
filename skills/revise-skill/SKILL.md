@@ -1,6 +1,7 @@
 ---
 name: revise-skill
 description: "Edit an existing SKILL.md and re-run the audit that enforces docs/SKILL_CONTRACT.md and the policy class rules. Use to refine a skill that already exists."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack authoring-a-skill and no-prose (MIT, Lauren Tan) and gbrain skillify, skill-optimizer and frontmatter-guard (MIT, Garry Tan)"
 ---

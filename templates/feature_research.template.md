@@ -3,7 +3,7 @@
 **Feature:** {{FEATURE_ID}}  
 **Updated:** {{DATE}}
 
-Spikes, alternatives, and evidence for this feature. Link sources in `EVIDENCE_LOG.md`.
+Spikes, alternatives, and evidence for this feature. Record sources with `loop record evidence` and cite their ids.
 
 ## Questions
 

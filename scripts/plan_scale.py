@@ -47,9 +47,9 @@ MODULE_SIGNALS = (
 )
 
 def read_text(path: Path, limit: int = 20000) -> str:
-    if not path.exists():
-        return ""
-    return path.read_text(encoding="utf-8", errors="ignore")[:limit]
+    from loop_write import exists, load
+
+    return load(path)[:limit] if exists(path) else ""
 
 
 def count_bullet_modules(text: str) -> int:

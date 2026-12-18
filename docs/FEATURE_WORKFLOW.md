@@ -18,7 +18,7 @@ New features use one document at `plan/features/001-auth-login.md` with
 `## Plan` and `## Research` when needed. Keep the active pointer in
 `.loop/active-feature.json`. Older folders remain readable. A merged document
 takes precedence over a sibling folder, which may hold contracts.
-Report drift inline and record outstanding work in `TASKS.yml`.
+Report drift inline and record outstanding work with `loop write task`.
 
 ## Commands
 
@@ -46,13 +46,13 @@ Report drift inline and record outstanding work in `TASKS.yml`.
 | `plan/step_XX.md` | Module/phase plan |
 | the Spec section | One buildable feature slice |
 | the Tasks section | Human-readable tasks for the feature |
-| `TASKS.yml` | Machine sync - same task ids as the Tasks section |
+| `TASKS.yml` | Machine record - the same task ids, written with `loop write task` |
 
 Do not copy entire step plans into the Spec section. Link and summarize.
 
 ## Session wiring
 
-- `loop session-start` includes active feature files in `plan/SESSION_MANIFEST.md`.
+- `loop session-start` names the active feature's files in the session manifest it prints.
 - `frontend_skill_router.py` reads active feature spec for auto-skills.
 - `loop session-end` runs feature converge when command is `/develop-product`.
 

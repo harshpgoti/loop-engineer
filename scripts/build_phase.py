@@ -175,10 +175,12 @@ def _has_source_tree(workspace: Path) -> bool:
 
 def _release_gate_open(workspace: Path) -> bool:
     path = workspace / "GATES.yml"
-    if not path.is_file():
-        return False
     try:
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        from loop_write import exists, load
+
+        if not exists(path):
+            return False
+        text = load(path)
     except OSError:
         return False
     return "G-RELEASE-01" in text and "passed" not in text.split("G-RELEASE-01", 1)[1][:200]
@@ -591,8 +593,11 @@ def render_phase_block(workspace: Path, *, heading: str = "## Build phase") -> s
         "- Router: `skills/develop-product/SKILL.md`",
     ]
     if result["task"]:
+        from loop_write import in_record
         from task_context import generated_context
-        source = "`plan/BUILD_CONTEXT.md`" if generated_context(workspace) else "`TASKS.yml`, `GATES.yml` and `DOUBTS.md`"
+        source = ("`plan/BUILD_CONTEXT.md`" if generated_context(workspace) else
+                  "the active-task block of the session-start page" if in_record(workspace / "TASKS.yml") else
+                  "`TASKS.yml`, `GATES.yml` and `DOUBTS.md`")
         lines.append(f"- Active task: `{result['task']}` - detail in {source}")
     state = result.get("verification") or _verification(workspace, result["task"])
     lines.append(

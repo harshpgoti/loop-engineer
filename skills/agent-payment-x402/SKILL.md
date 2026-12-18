@@ -1,6 +1,7 @@
 ---
 name: agent-payment-x402
 description: "Give an agent x402 payment execution with per-task budgets, spending controls, and a non-custodial wallet. Use when an agent must pay for something itself."
+disable-model-invocation: true
 metadata:
   origin: community
 user-invocable: false

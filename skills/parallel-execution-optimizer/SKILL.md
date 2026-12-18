@@ -1,6 +1,7 @@
 ---
 name: parallel-execution-optimizer
 description: "Decide whether a run with several independent steps should go sequential or parallel, and how to parallelise it safely."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack swarm, the poteto-mode worker brief, principle-separate-before-serializing-shared-state and principle-build-the-lever (MIT, Lauren Tan)"
 ---

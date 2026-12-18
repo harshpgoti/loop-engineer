@@ -59,34 +59,16 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 In central-tool setup, read command/skill files from `loop-engineer/`, but read and write product-state files in the registered product workspace.
 
 1. `AGENTS.md`
-2. `plan/main_plan.md`
-3. `plan/`
-4. `memories/MEMORY.md`
-5. `DOUBTS.md`
-6. `TASKS.yml`
-7. `GATES.yml`
-8. `CURRENT_STATE.md`
-9. `DECISIONS.md`
-10. `EVIDENCE_LOG.md`
-11. `HANDOFF.md`
-12. `plan/SESSION_MANIFEST.md`
-13. Product source tree, if present
+2. `plan/main_plan.md`, `plan/main_plan/` and the step files in `plan/`
+3. `loop entry --open` - open questions, tasks, and gates not passed
+4. The decisions and evidence a gap rests on, by id (`loop entry <ID>`)
+5. Where the work stands: the manifest's `## Progress`; `HANDOFF.md` and `CURRENT_STATE.md` in an older workspace
+6. Product source tree, if present
 
-- `plan/main_plan.md`
-- `plan/`
-- `memories/MEMORY.md`
-- `DOUBTS.md`
-- `TASKS.yml`
-- `GATES.yml`
-- `CURRENT_STATE.md`
-- `DECISIONS.md`
-- `EVIDENCE_LOG.md`
-- `HANDOFF.md`
-- Product source tree, if present
 ## Loop
 
 ```text
-READ PLAN -> READ PROGRESS -> INSPECT PRODUCT -> CLASSIFY LAUNCH GAPS -> SPLIT TECH/HUMAN -> PRIORITIZE -> WRITE plan/PROD-GAP.md -> UPDATE TASKS/HANDOFF
+READ PLAN -> READ PROGRESS -> INSPECT PRODUCT -> CLASSIFY LAUNCH GAPS -> SPLIT TECH/HUMAN -> PRIORITIZE -> WRITE plan/PROD-GAP.md -> WRITE TASKS/HANDOFF
 ```
 
 ### Optional script
@@ -113,8 +95,9 @@ python scripts/prod_gap.py --workspace ../product
 - Tie each gap to evidence, task, gate, or missing source when possible.
 - Prioritize gaps as P0, P1, P2.
 - For each P0/P1 gap, propose the next action.
-- For technical P0/P1 gaps, create or update a task in `TASKS.yml`.
-- For human-required P0/P1 gaps, list the exact human ask in `plan/PROD-GAP.md`, `DOUBTS.md`, and `HANDOFF.md`.
+- For technical P0/P1 gaps, add a task with `loop write task`.
+- For human-required P0/P1 gaps, list the exact human ask in plan `PROD-GAP.md`, `DOUBTS.md`, and `HANDOFF.md`.
+- That is: the report, one `loop doubts add` per ask, and `loop record handoff --blocks`.
 - Write output to `plan/PROD-GAP.md` in the product workspace.
 
 ### Gap Categories
@@ -164,7 +147,7 @@ Return:
 4. Human-required blockers the user must resolve
 5. Next recommended command
 
-`plan/PROD-GAP.md` is re-derived from current plan state on every run - it is a
+`plan/PROD-GAP.md` is overwritten from current plan state on every run - it is a
 report, not a ledger:
 
 - Drop gaps a reform already resolved; never accumulate resolved blockers beside live ones.
@@ -188,19 +171,15 @@ report, not a ledger:
 
 ### Write
 
-Write or update:
-
 - `plan/PROD-GAP.md`
-- `DOUBTS.md` for human-required blockers/questions
-- `HANDOFF.md`
-- `memories/MEMORY.md`
-- `.ai/SESSION_LOG.md`
+- a task per technical P0/P1 blocker, a doubt per human-required one
+- the hand-off
 
 ### Closeout
 
 After writing `plan/PROD-GAP.md`:
 
-1. Add technical P0/P1 blockers to `TASKS.yml`.
-2. Add human-required P0/P1 blockers to `DOUBTS.md` and `HANDOFF.md`.
+1. `loop write task` for each technical P0/P1 blocker.
+2. `loop doubts add` for each human-required P0/P1 blocker, named in `loop record handoff --blocks`.
 3. If called from `/develop-product` or `/loop-engine`, continue fixing agent-solvable P0/P1 technical blockers when safe.
 4. Ask the user for human-required blockers at the end of the loop.

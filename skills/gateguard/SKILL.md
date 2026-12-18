@@ -1,6 +1,7 @@
 ---
 name: gateguard
 description: "Enforce a release gate as a Stop hook that blocks completion on machine-verifiable conditions (tests, lint, build artifact, security scan). Use at the build-to-done boundary."
+disable-model-invocation: true
 ---
 
 # Gate Guard

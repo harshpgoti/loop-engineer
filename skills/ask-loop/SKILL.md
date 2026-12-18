@@ -34,16 +34,16 @@ product source when the question is implementation-level.
 
 Plan surface:
 
-1. `plan/main_plan.md`
+1. `plan/main_plan.md`, `plan/main_plan/`
 2. Every `plan/step_*.md`
 3. If platform scale: `plan/PRODUCT_MAP.md`, `plan/ULTRAPLAN_STATUS.md`, root-owned `plan/steps/*/`, and every scope-owned `plan/products/*/` pack plus its `steps/` and `features/`
 4. `.loop/active-feature.json` -> active feature's Spec section, the Clarifications section, the Plan section, the Tasks section
-5. `DECISIONS.md`, `DOUBTS.md`, `EVIDENCE_LOG.md`
-6. `TASKS.yml`, `GATES.yml`
+5. What is open (`loop entry --open`), and each entry the question is about: find it by its
+   words (`loop entry --find "<words>"`), then `loop entry <ID>`
 
 Build surface:
 
-1. `CURRENT_STATE.md`, `HANDOFF.md`, `plan/PROD-GAP.md`
+1. Where the work stands (the manifest's `## Progress`; `HANDOFF.md` and `CURRENT_STATE.md` in an older workspace), `plan/PROD-GAP.md`
 2. `DEPLOYMENT_PLAN.md`
 3. `docs/` (PRD, acceptance criteria, test plan, architecture notes, and any generated docs)
 

@@ -24,7 +24,7 @@ loop session-start --command /plan-loop --text "<idea>"  # internal agent runtim
 ## What runs automatically
 
 1. When a new idea starts a plan, Loop saves the idea in `plan/IDEA.md` and its scale
-   in `plan/PLAN_SCALE.md`. The `## Plan bootstrap` section of `plan/SESSION_MANIFEST.md`
+   in `plan/PLAN_SCALE.md`. The `## Plan bootstrap` section of the session manifest
    shows the scale and next step when available.
 2. For a platform, Loop uses the existing `plan/PRODUCT_MAP.md` or extracts modules
    from the idea. If the modules are unclear, the agent proposes the map first.
@@ -45,7 +45,7 @@ remain readable. Follow the path returned by `loop plan-loop ultraplan next`.
 
 ```text
 User: /plan-loop <idea>  OR  /loop-engine <idea>
-  → Plan bootstrap in SESSION_MANIFEST.md
+  → Plan bootstrap in the session manifest
   → [platform] ultraplan one step → feature spec → task-compiler
   → [convenient] standard step + feature spec
   → /develop-product

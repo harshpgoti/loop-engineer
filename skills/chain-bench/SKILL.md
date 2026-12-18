@@ -1,6 +1,7 @@
 ---
 name: chain-bench
 description: "Report the chain's own inventory - skills, commands, roles, plan files, tests - as Markdown. An inventory, not a quality score."
+disable-model-invocation: true
 ---
 
 # Chain Bench

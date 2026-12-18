@@ -100,11 +100,76 @@ class StaleCitations(unittest.TestCase):
         self.assertEqual([], flagged)
 
 
+def make_record_workspace() -> Path:
+    """The same product where the workspace keeps one record: decisions, questions and findings are lines in it."""
+    import task_file
+
+    tmp = make_workspace()
+    for name in ("DECISIONS.md", "GATES.yml"):
+        (tmp / name).unlink()
+    head = task_file.header().removesuffix("tasks:\n")
+    (tmp / "TASKS.yml").write_text(
+        head + "decisions:\n"
+        '  - "D-002 | 2026-02-01 | active | Auth is a centralized service; supersedes=D-001"\n'
+        '  - "D-004 | 2026-03-01 | active | Tokens: issued as D-001 said"\n'
+        "doubts:\n  - DQ-001 | 2026-03-01 | open | Does D-001 still hold for the kiosk?\n"
+        "evidence:\n  - E-001 | 2026-01-02 | active | Researched for D-001\n"
+        "tasks:\n  - id: TASK-001\n    title: Build on D-001\n    status: todo\n"
+        "    decisions:\n      - D-003 | 2026-02-02 | active | Sessions live in the service; supersedes=D-001\n",
+        encoding="utf-8")
+    (tmp / "TASKS_ARCHIVE.yml").write_text(
+        task_file.header(True).removesuffix("tasks:\n") + "decisions:\n"
+        "  - D-001 | 2026-01-01 | active | Every product imports the shared auth library\n"
+        "tasks:\n  - id: TASK-000\n    title: Shipped under D-001\n    status: done\n", encoding="utf-8")
+    (tmp / "plan" / "products" / "auth" / "TASKS.yml").unlink()
+    return tmp
+
+
+class OneRecord(unittest.TestCase):
+    def test_supersession_is_read_from_the_lines_of_the_record(self):
+        self.assertEqual("D-002", superseded_map(make_record_workspace()).get("D-001"))
+
+    def test_a_live_claim_is_flagged_and_what_is_history_or_a_declaration_is_not(self):
+        ws = make_record_workspace()
+        findings = [f for f in check(ws) if f["code"] == "stale-citation"]
+        in_record = [f for f in findings if Path(f["file"]).name == "TASKS.yml"]
+        said = " | ".join(f["message"] for f in in_record)
+        self.assertIn("Build on D-001", said, "an open task that builds on a dead decision")
+        self.assertIn("D-004: - **Decision:** issued as D-001 said", said, "a live decision that rests on a dead one")
+        self.assertNotIn("supersedes", said, "the line that replaces it is the declaration, not a citation")
+        self.assertNotIn("Researched for D-001", said, "a finding is a record of its day")
+        self.assertNotIn("Shipped under D-001", said, "a finished task is history")
+        self.assertNotIn("Does D-001 still hold", said, "the workspace's own questions are not plan text")
+        self.assertEqual(2, len(in_record), said)
+        self.assertEqual({str(ws / "TASKS.yml")}, {f["file"] for f in in_record}, "no file that is not there is named")
+        self.assertIn("main_plan.md", {Path(f["file"]).name for f in findings})
+
+    def test_fanout_names_the_record_not_a_file_that_is_not_there(self):
+        update = fanout(make_record_workspace(), "D-001")["groups"]["update"]
+        self.assertIn("TASKS.yml", update)
+        self.assertEqual([], [name for name in update if Path(name).name in ("DECISIONS.md", "GATES.yml", "DOUBTS.md")])
+
+
 class Mirrors(unittest.TestCase):
     def test_same_task_different_status_is_blocker(self):
         findings = [f for f in check(make_workspace()) if f["code"] == "task-mirror"]
         self.assertEqual(1, len(findings))
         self.assertIn("TASK-001", findings[0]["message"])
+
+
+    def test_a_gate_the_root_passed_and_a_scope_still_blocks_is_a_blocker_in_a_record_too(self):
+        import task_file
+
+        ws = make_record_workspace()
+        gate = "gates:\n  G-BUILD-01:\n    name: Build\n    status: {}\n"
+        root = (ws / "TASKS.yml").read_text(encoding="utf-8")
+        (ws / "TASKS.yml").write_text(root.replace("decisions:\n", gate.format("passed") + "decisions:\n", 1), encoding="utf-8")
+        scope = ws / "plan" / "products" / "auth" / "TASKS.yml"
+        scope.write_text(task_file.header().removesuffix("tasks:\n") + gate.format("blocked") + "tasks:\n", encoding="utf-8")
+        findings = [f for f in check(ws) if f["code"] == "gate-mirror"]
+        self.assertEqual(["`G-BUILD-01` is `passed` in root but `blocked` in scope `auth` - one of them is the old story"],
+                         [f["message"] for f in findings])
+        self.assertEqual([str(scope)], [f["file"] for f in findings], "the file named is one that is there")
 
 
 class MapTracker(unittest.TestCase):

@@ -1,6 +1,7 @@
 ---
 name: agent-eval
 description: "Compare coding agents or configurations head-to-head on a YAML task suite in isolated worktrees: pass rate, cost, time, consistency."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack poteto-mode eval playbook and no-prose (MIT, Lauren Tan)"
 ---

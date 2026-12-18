@@ -10,10 +10,10 @@ survives this phase becomes product debt that survives the whole build.
 
 ## Read First
 
-- `memories/MEMORY.md`
-- `DOUBTS.md`
-- `plan/main_plan.md`
+- `plan/main_plan.md`, and the section in `plan/main_plan/` a strategy question is about
+- What is open (`loop entry --open`), and `loop doubts list --verbose` for the recorded questions
 - active `plan/step_*.md`
+- `memories/MEMORY.md`, for what the user already said
 
 ## The tree and the frontier
 
@@ -286,16 +286,18 @@ and ask the user to run council; it is the next thing to execute.
 |------------|---------------|
 | Settles a recorded question | `loop doubts resolve <id> "<answer>"` |
 | Not now, go with the default | `loop doubts defer <id> "<why>"` |
-| Changes strategy or architecture | `DECISIONS.md`, plus `Supersedes:` for questions it retires |
+| Changes strategy or architecture | `loop record decision`, with `--supersedes` for questions it retires |
+| Settles market, customers, pricing or go-to-market | Its file in `plan/main_plan/`, one line in `plan/main_plan.md` |
 | Settles a stack layer | `## Tech Stack` in `plan/main_plan.md`; datastore also mirrors into **Deployment & Infrastructure** |
 | Needs proof | `EVIDENCE_LOG.md` - cite the source, never the search |
+| Brings that proof | `loop record evidence` |
 | Raises a new question | `loop doubts add`, with `Depends on:` / `Ask:` where they apply |
 | Belongs to someone who is not here | `Ask: <who>`, then `loop doubts questionnaire` |
 | In scope but not yet sharp enough to ask | `## Not yet specified` in `plan/main_plan.md` - `loop fog` lists it, `loop fog promote <n>` states one as a doubt |
 | Decided against, deliberately | `## Out of scope` in `plan/main_plan.md`. It never graduates |
 | Names a concept the plan keeps renaming | `## Language` in `CONTEXT.md` - the name, one sentence, and the synonyms it displaces |
 
-Then `memories/MEMORY.md`.
+Then `loop record memory`, for what a later session must know.
 
 ## Fog
 

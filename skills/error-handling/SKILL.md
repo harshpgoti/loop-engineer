@@ -1,6 +1,7 @@
 ---
 name: error-handling
 description: "Cross-stack conventions for turning internal exceptions into the API error envelope: typed errors, validation mapping, no stack traces to users."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain mcp-access and webhook-transforms (MIT, Garry Tan)"
 ---
@@ -35,7 +36,7 @@ details are stack-specific (recorded in `codebase-design`).
   PII, secrets, or large payloads. Log the structured fields; redact what is not
   necessary.
 - **Mapping 404 and 403 to the same response.** A user with the wrong ID and a user
-  without permission are not the same; record the choice in `DECISIONS.md` if they
+  without permission are not the same; record the choice (`loop record decision`) if they
   are intentionally collapsed.
 - **Stack traces in production.** The stack trace is the developer's debug tool; it
   is the attacker's roadmap. Stack traces live in the logs.

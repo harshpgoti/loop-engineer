@@ -94,19 +94,20 @@ SCOPE_PACK_FILES = (
 
 def _read(path: Path) -> str:
     try:
-        return path.read_text(encoding="utf-8", errors="ignore")
+        from loop_write import load
+
+        return load(path)
     except OSError:
         return ""
 
 
 def decisions_files(workspace: Path) -> list[Path]:
-    found = []
-    root = workspace / "DECISIONS.md"
-    if root.is_file():
-        found.append(root)
-    for path in sorted((workspace / "plan" / "products").glob("*/DECISIONS.md")) if (workspace / "plan" / "products").is_dir() else []:
-        found.append(path)
-    return found
+    from loop_write import exists
+
+    products = workspace / "plan" / "products"
+    scopes = sorted(p for p in products.iterdir() if p.is_dir()) if products.is_dir() else []
+    # By name: a scope that keeps one record has its decisions inside it, and `_read` gives them under this name.
+    return [path for path in (root / "DECISIONS.md" for root in (workspace, *scopes)) if exists(path)]
 
 
 def plan_surface(workspace: Path, *, scope: str | None = None) -> list[Path]:
@@ -131,13 +132,50 @@ def plan_surface(workspace: Path, *, scope: str | None = None) -> list[Path]:
             out.extend(sorted((scope_dir / "steps").glob("*.md"))) if (scope_dir / "steps").is_dir() else None
             for rel in ("TASKS.yml", "GATES.yml", "DOUBTS.md", "CURRENT_STATE.md", "HANDOFF.md", "PROD-GAP.md"):
                 path = scope_dir / rel
-                if path.is_file():
+                if _there(path):
                     out.append(path)
+            if _one_record(scope_dir / "DECISIONS.md"):
+                out.append(scope_dir / "DECISIONS.md")  # its decisions are lines in its record, read under this name
     for rel in ("DECISIONS.md", "EVIDENCE_LOG.md", "DEPLOYMENT_PLAN.md", "CURRENT_STATE.md", "CONTEXT.md", "TASKS.yml", "GATES.yml"):
         path = workspace / rel
-        if path.is_file():
+        if _there(path):
             out.append(path)
     return out
+
+
+def _one_record(path: Path) -> bool:
+    from loop_write import in_record
+
+    return in_record(path)
+
+
+def _there(path: Path) -> bool:
+    """A file, or a list that a scope keeps inside its one record and `_read` gives under this name. Progress is
+    not such a list: what a handoff said is history, and it is not scanned."""
+    return path.is_file() or (path.name != "HANDOFF.md" and _one_record(path) and bool(_read(path).strip()))
+
+
+NOTE_LINE = re.compile(r'^\s*-\s+"?[A-Z][A-Za-z0-9-]*\s\|\s\d{4}-\d{2}-\d{2}\s\|')
+
+
+def _live_lines(path: Path) -> tuple[list[str], str]:
+    """The lines a citation is looked for in, and the file a finding names.
+
+    One record: only what is open is a live claim. What is finished sits before the mark and is history. A
+    decision, a question or a finding written on a task is read under its own name, with that name's rules, so
+    the tasks' own text is what counts in `TASKS.yml`.
+    """
+    text = _read(path)
+    if not _one_record(path):
+        return text.splitlines(), str(path)
+    from loop_write import LIVE_MARK, record
+
+    lines = text.splitlines()
+    mark = next((i for i, line in enumerate(lines) if LIVE_MARK in line and line.lstrip().startswith(("#", "<!--"))), -1)
+    lines = lines[mark + 1:]
+    if path.name == "TASKS.yml":
+        lines = ["" if NOTE_LINE.match(line) else line for line in lines]
+    return lines, str(record(path))
 
 
 def check_surface(workspace: Path, *, scope: str | None = None) -> list[Path]:
@@ -211,7 +249,7 @@ def _citations_with_context(path: Path, wanted: set[str]) -> list[dict]:
     """
     hits: list[dict] = []
     seen: set[tuple[str, int, str]] = set()
-    lines = _read(path).splitlines()
+    lines, shown = _live_lines(path)
     is_decisions = path.name == "DECISIONS.md"
     current_entry: str | None = None
     for index, line in enumerate(lines):
@@ -237,7 +275,10 @@ def _citations_with_context(path: Path, wanted: set[str]) -> list[dict]:
             window = "\n".join(lines[max(0, index - 3): index + 4])
             if HISTORICAL.search(window):
                 continue  # neighbourhood already says it is dead
-            hits.append({"file": str(path), "line": index + 1, "id": found, "excerpt": line.strip()[:160]})
+            # In a record the entry is found by its id (`loop entry <ID>`): the line counted here is not the file's.
+            entry = f"{current_entry}: " if shown != str(path) and current_entry else ""
+            hits.append({"file": shown, "line": index + 1 if shown == str(path) else 0, "id": found,
+                         "excerpt": (entry + line.strip())[:160]})
     return hits
 
 
@@ -263,6 +304,7 @@ def check_stale_citations(workspace: Path, *, scope: str | None = None) -> list[
 
 def check_mirrors(workspace: Path, *, scope: str | None = None) -> list[dict]:
     """Same task/gate id, different status in root vs scope files."""
+    import loop_write
     from scope_state import parse_gates_file
     from task_context import parse_tasks_file
 
@@ -279,8 +321,9 @@ def check_mirrors(workspace: Path, *, scope: str | None = None) -> list[dict]:
     for record in scopes:
         for name, root, parse in (("task", root_tasks, parse_tasks_file), ("gate", root_gates, parse_gates_file)):
             path = (workspace / "plan" / "products" / record.slug / ("TASKS.yml" if name == "task" else "GATES.yml"))
-            if not path.is_file():
+            if not loop_write.exists(path):  # a scope that keeps one record has its gates in it, not in a file
                 continue
+            shown = loop_write.record(path) if loop_write.in_record(path) else path
             for item in parse(path):
                 gid = str(item.get("id") or "")
                 status = str(item.get("status", "")).lower()
@@ -289,7 +332,7 @@ def check_mirrors(workspace: Path, *, scope: str | None = None) -> list[dict]:
                         {
                             "level": "blocker",
                             "code": f"{name}-mirror",
-                            "file": str(path),
+                            "file": str(shown),
                             "line": 0,
                             "message": f"`{gid}` is `{root[gid]}` in root but `{status}` in scope `{record.slug}` - one of them is the old story",
                         }
@@ -514,8 +557,9 @@ def fanout(workspace: Path, decision_id: str, *, scope: str | None = None) -> di
 
     cited = set()
     for path in check_surface(workspace):
-        if decision_id in _read(path):
-            cited.add(rel(path))
+        lines, shown = _live_lines(path)
+        if decision_id in "\n".join(lines):
+            cited.add(rel(Path(shown)))
     groups["update"].extend(sorted(cited))
     if scope:
         pack = workspace / "plan" / "products" / scope

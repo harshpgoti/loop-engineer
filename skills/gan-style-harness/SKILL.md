@@ -1,6 +1,7 @@
 ---
 name: gan-style-harness
 description: "Build a feature autonomously through generator and evaluator iteration until it clears a stated quality bar."
+disable-model-invocation: true
 metadata:
   origin: Loop Engineer-community
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Task

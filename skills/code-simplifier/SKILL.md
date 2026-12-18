@@ -1,6 +1,7 @@
 ---
 name: code-simplifier
 description: "Behaviour-preserving refactor of complexity, dead branches and unclear names, after a feature lands or when review flags a complexity smell."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack principle-minimize-reader-load, principle-migrate-callers-then-delete-legacy-apis, principle-laziness-protocol, no-comments and poteto-mode refactoring (MIT, Lauren Tan)"
 ---

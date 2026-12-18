@@ -32,9 +32,18 @@ def score_candidate(path: Path) -> int:
             score += 1
     if (path / "plan").exists():
         score += 1
-    if (path / "HANDOFF.md").exists():
+    # Where the work stands: the handoff file of the older layout, or the record that holds it in this one.
+    if (path / "HANDOFF.md").exists() or (path / "TASKS_ARCHIVE.yml").exists() or _is_record(path / "TASKS.yml"):
         score += 1
     return score
+
+
+def _is_record(path: Path) -> bool:
+    try:
+        with path.open(encoding="utf-8", errors="ignore") as handle:
+            return "loop:tasks v1" in handle.read(400)
+    except OSError:
+        return False
 
 
 def collect_candidates() -> list[Candidate]:

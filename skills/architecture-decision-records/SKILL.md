@@ -15,14 +15,15 @@ scroll.
 ## Required Reads
 
 1. `AGENTS.md`
-2. `DECISIONS.md` - the decision may already exist or be superseded
+2. The decisions on record (`loop entry --find "<words>" --kind decisions`) - the decision may
+   already exist or be superseded; `loop entry <ID>` prints it
 3. `plan/main_plan.md` for the architecture the decision changes
 
 ## Loop
 
 ```text
 READ DECISIONS -> DRAFT ADR (context, decision, alternatives, consequences)
-  -> RECORD in DECISIONS.md -> LINK from the plan/task that depends on it
+  -> `loop record decision` -> LINK from the plan/task that depends on it
 ```
 
 ### File Layout
@@ -179,6 +180,8 @@ This is the mechanism that prevents the chain from rediscovering a decision.
 See `docs/shared/recording.md` - `loop record decision` / `loop record evidence`
 write the claim inline and the detail to `plan/archive/`. Never hand-append to
 `DECISIONS.md` or `EVIDENCE_LOG.md`.
+
+In a workspace that keeps one record the claim is the entry, one line, and `--detail` is not kept.
 
 ## Failure modes
 

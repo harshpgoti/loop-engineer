@@ -35,21 +35,23 @@ truth for *what* HANDOFF.md must contain and *how* to write it well.
 
 ## Output
 
-A single `HANDOFF.md` with the canonical seven fields. `loop session-end` writes it;
-`loop session-start` reads it. A hand-off missing any field is incomplete, and
-`/self-audit` flags it.
+Where the work stands: `progress`, `next` and `blocker` on the task it is about (`--product`:
+on the product). Each write replaces the last, and `loop session-start` prints them under
+`## Progress`. An older workspace keeps `HANDOFF.md`: `## Next action` and `## Standing rules`,
+edited in place, and the last three dated entries.
 
 ### Write budget
 
 Write the entry with the writer, not by hand:
 
 ```bash
-loop record handoff --command /develop-product   --changed "<what changed>" --blocks "<what it blocks>" --next "<the next action>"
+loop record handoff --command /develop-product --changed "<what changed>" \
+  --blocks "<what it blocks>" --next "<the next action>"
 ```
 
-It bounds the entry (500 characters a field) **and** the ledger: older entries past the
-newest three are pushed to `plan/archive/HANDOFF_LOG.md` during the same write, in
-full, so the closeout rotation finds nothing to do.
+It bounds the entry (500 characters a field); `none` clears `--blocks` or `--next`. In an older
+workspace entries past the newest three move whole to `plan/archive/HANDOFF_LOG.md` in the same
+write. Nobody trims either.
 
 An over-long field is refused. That is the signal that the text is an argument, and an
 argument belongs in the decision or evidence record the entry cites - `loop record
@@ -57,6 +59,8 @@ decision` and `loop record evidence` keep those.
 
 Standing sections - the undated `##` kind, working rules and next action - are never
 rotated, so durable guidance goes there and is kept current in place.
+
+With one record, durable guidance goes in `CONTEXT.md`.
 
 ## Failure modes
 
@@ -79,45 +83,26 @@ rotated, so durable guidance goes there and is kept current in place.
 ## Required Reads
 
 1. `AGENTS.md`
-2. `HANDOFF.md` (the active workspace)
+2. The manifest's `## Progress` (an older workspace: `HANDOFF.md`)
 3. `loop session`, `.loop/active-feature.json`
-4. the in-flight `TASKS.yml` task
+4. the in-flight task's entry (`loop entry <ID>`)
 
 ## Loop
 
 ```text
-READ the current state (active feature, task, doubts) -> WRITE HANDOFF.md with the 7 fields -> RUN `loop session-end`
+READ the current state (active feature, task, doubts) -> `loop record handoff` -> `loop session-end`
 ```
 
-### The 7-Field Format
+### What an entry carries
 
-Every `HANDOFF.md` has the same seven fields. The order is fixed. Empty
-fields are recorded as "—"; the absence of a field is the bug.
+- `--changed`: what changed in this run and what is true now. Name the active feature,
+  task and scope by id, and cite evidence by id.
+- `--blocks`: the input nobody here controls, and the doubts that block the next action.
+- `--next`: one concrete action, and who takes it.
+- `--command`: what wrote it. The date is added; `loop session` has the session id.
 
-````markdown
-# HANDOFF
-
-**Date:** <ISO 8601 with timezone>
-**Last command:** <the command that wrote this>
-**Active feature:** <feature id, or "—">
-**Active task:** <task id, or "—">
-**Sub-product / scope:** <slug, or "—">
-**Session id:** <`started_at` from `.loop/session.json`>
-
-## State
-<one paragraph: what changed in this run; what is true now>
-
-## Open questions
-- <doubt ids and one-line descriptions>
-
-## Next concrete action
-1. <the exact command, task, or manual action>
-2. <fallback if the first is blocked>
-````
-
-A hand-off with all seven fields filled is complete. One with "open questions"
-empty means the run left no thread for the next session, which will rediscover
-the question instead.
+An entry with nothing to block on leaves `--blocks` out. One that hides an open question
+makes the next session rediscover it: add the doubt (`loop doubts add`) and name its id.
 
 ### 1. The writing rule
 
@@ -141,13 +126,12 @@ workspaces.
 ### 3. The handoff between roles
 
 When a role hands off to another role (e.g. `architect` -> `builder`),
-the hand-off is a single `HANDOFF.md` update. The sender writes;
-the receiver reads. The hand-off names the receiver:
+the hand-off is one entry. The sender writes;
+the receiver reads. Its `--next` names the receiver:
 
-```markdown
-## Next concrete action
-1. The `builder` role picks up at T-007 step 3 (auth middleware).
-2. The `builder` runs `/develop-product` on T-007.
+```bash
+loop record handoff --task T-007 --changed "auth middleware designed" \
+  --next "builder picks up at T-007 step 3 (auth middleware): /develop-product"
 ```
 
 A handoff that does not name the receiver is a TODO, not a handoff.

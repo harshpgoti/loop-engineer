@@ -24,7 +24,8 @@ Session start records the scale of a new idea in `plan/PLAN_SCALE.md`.
 4. `plan/ULTRAPLAN_STATUS.md` for a platform with a map
 5. Active step index `plan/step_XX_*.md`
 6. The `Folder:` printed by `loop plan-loop ultraplan next --step ...`
-7. `plan/main_plan.md`, `EVIDENCE_LOG.md`, `DOUBTS.md`
+7. `plan/main_plan.md`, the strategy section in `plan/main_plan/` the step rests on, and
+   what is open (`loop entry --open`)
 
 ## Auto-bootstrap (default)
 

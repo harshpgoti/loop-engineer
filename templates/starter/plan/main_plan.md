@@ -11,12 +11,14 @@ Reusable loop mechanics live in `skills/`, `commands/`, and adapter files. Produ
 When `/plan-loop` runs and this file is still uninitialized, the agent must:
 
 1. Ask the user for product name, target user, problem, first step, constraints, desired build stack, and deployment targets (cloud provider, single vs multi-cloud, LLM provider/model).
-2. If the user is unavailable, write questions to `DOUBTS.md`.
-3. Replace this template with the user's product plan.
+2. If the user is unavailable, record each question with `loop doubts add`.
+3. Replace this template with the user's product plan: only what every planning session needs.
+   Strategy sections (market, customers, pricing, go-to-market) go in
+   `plan/main_plan/<nn-slug>.md`, read on demand.
 4. Use `templates/main_plan.template.md` and `templates/step_plan.template.md` as structure.
 5. Create `plan/step_01_<slug>.md`.
-6. Capture deployment choices in `plan/main_plan.md` and `DECISIONS.md`.
-7. Update `TASKS.yml`, `GATES.yml`, `memories/MEMORY.md`, `CURRENT_STATE.md`, and `HANDOFF.md`.
+6. Capture deployment choices in `plan/main_plan.md` and with `loop record decision`.
+7. Write tasks and gates with `loop write`, then run `loop record handoff` and `loop record memory`.
 
 ## Product
 
@@ -71,13 +73,11 @@ plan/step_01_<slug>.md
 
 When `/plan-loop` runs:
 
-1. Update this file for product-level strategy.
+1. Update this file for the product, `plan/main_plan/` for strategy.
 2. Create/update `plan/step_XX_<module>.md` for module-level detail.
-3. Add evidence to `EVIDENCE_LOG.md`.
-4. Add decisions to `DECISIONS.md`.
-5. Add tasks to `TASKS.yml`.
-6. Add doubts to `DOUBTS.md`.
-7. Select tools from `tools/registry.md` only when useful.
+3. Record evidence and decisions with `loop record`, questions with `loop doubts add`.
+4. Write tasks and gates with `loop write`.
+5. Select tools from `tools/registry.md` only when useful.
 
 ## Current Product State
 
@@ -93,15 +93,14 @@ When `/plan-loop` runs:
 
 When `/develop-product` runs:
 
-1. Select the active step file from `plan/`.
-2. Use `TASKS.yml` and `GATES.yml`.
-3. Build only the next safe task.
-4. Validate with QA/security/compliance skills.
-5. Update memory and handoff.
+1. Read the active task on the page `loop session-start` prints: the task, its gate and the doubts that block it.
+2. Build only the next safe task, from its step file in `plan/`.
+3. Validate with QA/security/compliance skills.
+4. Close it with `loop verify done <ID>`, then `loop record handoff`.
 
-## Open Strategy Questions
+## Open Questions
 
-See `DOUBTS.md`.
+`loop doubts list` prints them.
 
 ## Tooling References
 

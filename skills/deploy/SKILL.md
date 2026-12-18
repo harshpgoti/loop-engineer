@@ -28,7 +28,7 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 3. `DEPLOYMENT_PLAN.md` - provider, region, compute, database, environments
 4. `plan/CLOUD_INVENTORY.md` - what already exists
 5. `plan/PROD-GAP.md` - launch blockers still open
-6. `DECISIONS.md`
+6. The deployment decisions (`loop entry <ID>`)
 7. `skills/security-compliance/SKILL.md`, `skills/cicd-release/SKILL.md`
 ## Loop
 

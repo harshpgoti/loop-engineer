@@ -1,6 +1,7 @@
 ---
 name: iterative-retrieval
 description: "Run a three-round retrieval loop that refines the query each round. Use when single-shot retrieval returns poor results or the answer spans several documents."
+disable-model-invocation: true
 ---
 
 # Iterative Retrieval

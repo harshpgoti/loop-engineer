@@ -118,17 +118,25 @@ def findings(workspace: Path) -> list[Finding]:
                     fix="hold the scope's rows in the scope's own file; keep only platform work at the root",
                 )
             )
+        from loop_write import uses_record
+
         for name, path in (("TASKS.yml", record.tasks_file), ("GATES.yml", record.gates_file)):
-            if not path.is_file():
-                out.append(
-                    Finding(
-                        kind="scope-file-missing",
-                        level="warn",
-                        scope=record.slug,
-                        message=f"plan/products/{record.slug}/{name} does not exist",
-                        fix=f"create it, even empty (`{'tasks' if name.startswith('TASKS') else 'gates'}: []`), so every scope reads alike",
-                    )
+            # One record per scope: its gates are a list inside its `TASKS.yml`, and the first write makes that file.
+            one_record = uses_record(path)
+            if path.is_file() or (one_record and name == "GATES.yml"):
+                continue
+            fix = (f"`loop write task --scope {record.slug} --set title=... --set acceptance=...` makes it with the scope's first task"
+                   if one_record else
+                   f"create it, even empty (`{'tasks' if name.startswith('TASKS') else 'gates'}: []`), so every scope reads alike")
+            out.append(
+                Finding(
+                    kind="scope-file-missing",
+                    level="warn",
+                    scope=record.slug,
+                    message=f"plan/products/{record.slug}/{name} does not exist",
+                    fix=fix,
                 )
+            )
 
     # 2b. A scope with no rows anywhere. Its work is real but unattributed - typically
     #     held in root rows that name no scope, where nothing can associate them back.

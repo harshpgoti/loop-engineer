@@ -1,6 +1,7 @@
 ---
 name: living-docs-governance
 description: "Detect drift between documentation (CLAUDE.md, ADRs, READMEs, API specs, runbooks) and the code it describes. Use when docs feel stale or an audit flags drift."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack maintain-verification-skill and maintain-formal-verification-skill (MIT, Lauren Tan)"
 ---

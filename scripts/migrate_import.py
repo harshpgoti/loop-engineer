@@ -84,15 +84,25 @@ def import_skills(source_root: Path, workspace: Path, dry_run: bool, overwrite: 
 
 def append_handoff(workspace: Path, summary: list[str]) -> None:
     path = workspace / "HANDOFF.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(
-            "\n"
-            f"## {date.today().isoformat()} - External workspace import\n\n"
-            + "".join(f"- {line}\n" for line in summary)
-            + "- Review imported files under `memories/` and `skills/imported/`.\n"
-            + "- Secrets/API keys were not copied automatically; configure them manually.\n"
-        )
+    from loop_write import append, new_layout
+
+    if new_layout(workspace):
+        # One record: what the next session has to do about the import is the scope's own progress and next step.
+        from records import add_handoff
+
+        add_handoff(workspace, changed="External workspace imported: " + "; ".join(summary)[:300],
+                    next_action="Review the imported files under memories/ and skills/imported/. Secrets and API keys "
+                                "were not copied: configure them by hand",
+                    command="import", task="-")
+        return
+    append(
+        path,
+        "\n"
+        f"## {date.today().isoformat()} - External workspace import\n\n"
+        + "".join(f"- {line}\n" for line in summary)
+        + "- Review imported files under `memories/` and `skills/imported/`.\n"
+        + "- Secrets/API keys were not copied automatically; configure them manually.\n",
+    )
 
 
 def run_import(

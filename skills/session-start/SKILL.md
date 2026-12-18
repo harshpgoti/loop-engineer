@@ -18,8 +18,10 @@ Lifecycle transitions are also appended idempotently to `.loop/events.jsonl` thr
 ## Required Reads
 
 1. `AGENTS.md`
-2. `plan/SESSION_MANIFEST.md` (after the script runs)
-3. the manifest's `## Recall` and `## Last session`, and `HANDOFF.md` from the last session
+2. The session manifest the script prints (`plan/SESSION_MANIFEST.md` in an older workspace),
+   with its `## Progress`, `## Recall` and `## Last session`
+3. What its core list names, and nothing else: `CONTEXT.md`, and `HANDOFF.md` in an older
+   workspace. A build's active task is on the page (`plan/BUILD_CONTEXT.md` in an older workspace)
 
 ### Wired into
 
@@ -35,7 +37,7 @@ carry it to its terminus. See `docs/CONTINUATION.md`.
 
 1. LOAD the recalled sessions and the most recent `HANDOFF.md`
 2. RECALL any open doubts (`loop doubts ask`)
-3. RECONCILE the in-flight task with `TASKS.yml`
+3. RECONCILE the in-flight task with its entry (`loop entry <ID>`)
 4. RESUME the next concrete action from `HANDOFF.md`
 
 ### Picking up
@@ -45,6 +47,10 @@ The trail is authoritative: `HANDOFF.md`, and in a run worktree `.loop/RESUME.md
 Verify each inherited claim with git (`git log`, `git status`) and `loop verify status`
 before building on it: a prior report is not proof. A path in the trail that no longer
 resolves is reported, never guessed. Never read other workspaces or their transcripts.
+
+After a long break, start a new session and pick up from the page it prints instead of resuming a
+large conversation: every request in a resumed one re-reads all of it. Session end wrote
+what the next session needs; if it did not run, run it first.
 
 When the manifest carries the line `Mode: unattended run <id> (job <job>)`, read
 `skills/loop-engine/unattended.md` and never ask: record a doubt and park the item instead.
@@ -56,15 +62,15 @@ loop session-start --command "<active-command>" --tool "<tool-name>"
 ```
 
 The workspace is the folder you run in - no detection, no registry. Then read
-**`plan/SESSION_MANIFEST.md`**: core reads first, on-demand reads only on their
-trigger. In a scoped workspace, the `## Scope` block names which sub-product
+**the manifest it prints** (`plan/SESSION_MANIFEST.md` in an older workspace): core reads first, on-demand reads only on their
+trigger: memory, the plan and any ledger entry wait for theirs. In a scoped workspace, the `## Scope` block names which sub-product
 this session is about; it is read during the active command, not a manual
 follow-up.
 
 ### Agent rules (all tools)
 
 1. **First action** when the user runs `/plan-loop`, `/develop-product`, `/loop-engine`, or any product work: `loop session-start` (workspace = the folder you run in)
-2. **Read** `plan/SESSION_MANIFEST.md` - core reads first, on-demand reads only on their trigger
+2. **Read** the manifest it prints - core reads first, on-demand reads only on their trigger
 3. **Last action** before ending the turn/session: `skills/session-end/SKILL.md`
 4. Do not skip because the tool changed - memory lives in the workspace folder, not the chat
 
@@ -78,8 +84,8 @@ Use `--tool` hint when known: `cursor`, `claude`, `codex`, `opencode`, `grok`, `
 2. Recalls past sessions from the session history -> inline `## Recall` in the manifest (top 5, one line each); the recall itself records nothing
 3. Routes from live task inputs and lists matching skills in the manifest or the active chain.
 4. Runs each workspace scan once (doubts, freshness, evidence, graph, reconcile, release) and shares the result between maintenance and the manifest
-5. Clears untouched optional templates and archives recognized legacy reports in verified ZIPs. See `docs/SESSION_LIFECYCLE.md` for recovery.
-6. Refreshes **`plan/SESSION_MANIFEST.md`** when its content changes. Read the existing files it lists. Leave unused templates absent.
+5. Runs the upkeep, by code: finished entries move to `TASKS_ARCHIVE.yml`, a finished task's worktree goes when nothing in it is uncommitted or unmerged, one line is printed. Never shrink a state file yourself. It also clears untouched optional templates and archives recognized legacy reports in verified ZIPs (`docs/SESSION_LIFECYCLE.md`)
+6. Prints the session manifest (an older workspace: refreshes **`plan/SESSION_MANIFEST.md`** when its content changes). Read the existing files it lists. Leave unused templates absent.
 7. Records nothing in the session history: only closeouts do
 
 Keep planning in `plan/`. The runtime manages `.loop/`. Do not copy plans, skill lists or session summaries into extra files there.
@@ -96,7 +102,7 @@ for a requested mid-session recheck only.
 
 ## Output
 
-1. `plan/SESSION_MANIFEST.md` populated
+1. The session manifest printed (`plan/SESSION_MANIFEST.md` populated in an older workspace)
 2. The next action printed to the user
 3. The active feature pointer verified
 

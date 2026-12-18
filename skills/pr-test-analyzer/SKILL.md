@@ -1,6 +1,7 @@
 ---
 name: pr-test-analyzer
 description: "Rate test quality, not test count: meaningful assertions, isolation, missing edge cases, and mutation score where configured. Read-only."
+disable-model-invocation: true
 ---
 
 # PR Test Analyzer

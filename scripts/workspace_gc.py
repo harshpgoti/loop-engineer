@@ -128,12 +128,22 @@ def archive_originals(workspace: Path, family: str, originals: dict[Path, bytes]
         archive.unlink(missing_ok=True)
 
 
+# A starter this version no longer lays, kept here as it was laid: an older workspace may still hold it untouched.
+_RETIRED_STARTERS = {
+    ".ai/SESSION_LOG.md": "# Session Log\n\nAppend-only session notes for the current user's product loop.\n",
+}
+
+
 def _starter(rel: str, text: str) -> bool:
     from memory_paths import USER_SKILLS_README
 
     if rel == "skills/README.md":
         return text == USER_SKILLS_README
+    if rel in _RETIRED_STARTERS:
+        return text == _RETIRED_STARTERS[rel]
     template = Path(__file__).resolve().parents[1] / "templates" / _STARTERS[rel]
+    if not template.is_file():
+        return False  # no starter to compare with: the file is its owner's
     current = template.read_text(encoding="utf-8")
     if text == current:
         return True

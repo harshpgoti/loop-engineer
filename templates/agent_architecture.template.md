@@ -17,7 +17,7 @@ Filled in by `skills/agent-builder/SKILL.md` during `/plan-loop` or `/develop-pr
 
 ## Model provider
 
-- Provider / model: record the chosen provider:model pair for the agent product here (a product decision, logged in `DECISIONS.md`).
+- Provider / model: record the chosen provider:model pair for the agent product here (a product decision: `loop record decision`).
 - Fallback chain (if any): record here.
 
 ## Tools
@@ -60,14 +60,14 @@ Selected by `scripts/agent_skill_router.py` and recorded in `plan/AUTO_AGENT_SKI
 - Orchestration capabilities:
 - Evaluation and independent-review capabilities:
 - Audit and recovery capabilities:
-- Operations, memory, learning, and compaction capabilities:
+- Operations, memory, learning, and context capabilities:
 
 Detailed contracts live in `agent/HARNESS.md`, `agent/ORCHESTRATION.md`, `agent/MEMORY.md`,
 and `agent/OPERATIONS.md`; keep this file as the architecture index.
 
 ## Evidence
 
-Cite any research (arXiv / Research Square / SSRN via `skills/research-search/SKILL.md`, or vendor docs) that informed a non-obvious architecture choice, in `EVIDENCE_LOG.md`.
+Cite any research (arXiv / Research Square / SSRN via `skills/research-search/SKILL.md`, or vendor docs) that informed a non-obvious architecture choice: record it with `loop record evidence` and give the id here.
 
 ## Prior art consulted (read-only, not vendored)
 

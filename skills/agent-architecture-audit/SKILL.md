@@ -1,6 +1,7 @@
 ---
 name: agent-architecture-audit
 description: "Audit the 12-layer agent stack for wrapper regression, memory pollution, tool-discipline failures and hidden repair loops when an LLM feature misbehaves."
+disable-model-invocation: true
 metadata:
   origin: oh-my-agent-check
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob

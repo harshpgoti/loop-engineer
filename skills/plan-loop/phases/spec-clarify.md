@@ -11,7 +11,7 @@ Turn open questions in the active feature’s Spec section into answered rows in
 1. `skills/feature-workflow/SKILL.md`
 2. `.loop/active-feature.json`
 3. Active feature’s Spec section
-4. `DOUBTS.md`, `DECISIONS.md`, `EVIDENCE_LOG.md`
+4. `loop doubts list`, and the decisions and evidence the spec cites (`loop entry <ID>`)
 5. Related `plan/step_*.md`
 
 ## Steps
@@ -26,10 +26,11 @@ Turn open questions in the active feature’s Spec section into answered rows in
    confidence resolves it and tells the user (an approval is always asked); medium asks
    with the hypothesis; low asks openly. A safe, reversible default is applied without asking, and said. Record the rest
    in `DOUBTS.md`.
+   - Each with `loop doubts add "<title>" "<question>" --default "<answer>"`
 5. Update the Clarifications section with question / answer / source table.
 6. Update open questions in the Spec section - remove resolved items. No `TBD` survives into
    the spec: each is answered, defaulted, or an open question with a doubt id.
-7. Log evidence-backed answers in `EVIDENCE_LOG.md` when needed.
+7. Record evidence-backed answers with `loop record evidence` when needed.
 
 ## Output
 

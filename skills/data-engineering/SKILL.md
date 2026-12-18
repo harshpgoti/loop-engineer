@@ -1,6 +1,7 @@
 ---
 name: data-engineering
 description: Designs and validates data models, migrations, pipelines, quality controls, lineage, retention, and tenant-safe access. Use when work changes stored, transformed, imported, exported, or analytical data.
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain bulk-ingestion, data-research, two-tier-extraction, schema-unify and minion-orchestrator (MIT, Garry Tan)"
 ---
@@ -76,7 +77,7 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ## Required Reads
 
 1. `AGENTS.md`
-2. `GATES.yml`, `DOUBTS.md`
+2. `loop entry --open` - open doubts and gates not passed
 3. the migrations and schema files
 4. the pipeline definitions
 

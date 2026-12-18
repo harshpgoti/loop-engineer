@@ -1,6 +1,7 @@
 ---
 name: performance-optimizer
 description: "Fix algorithmic complexity, Core Web Vitals, and bundle-size regressions. Use for 'profile this', a slow hot path, or a breached page-load budget."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack benchmark-checklist, principle-explain-the-number and the perf-issue, trace-forensics and hillclimb playbooks (MIT, Lauren Tan)"
 ---

@@ -1,6 +1,7 @@
 ---
 name: chain-meta
 description: "One read-only routing layer for questions about the chain itself: roles, the skill list, and the self-audit."
+disable-model-invocation: true
 class: read-only
 capability: chain-meta
 activation:
@@ -58,7 +59,7 @@ report; none of them mutate the chain.
 - **Mutating from a meta-command.** None of `/roles`, `/skill-list`, or
   `/self-audit` writes to disk; mutation belongs in `/revise-skill` or
   `/upgrade-loop-engineer`.
-- **Drift that is intentional.** Record it as a doubt in `DOUBTS.md` (per the
+- **Drift that is intentional.** Record it with `loop doubts add` (per the
   product convention); record it in the chain's release notes when running
   against the LE app's own state.
 - **Splitting `chain-meta` into three skills.** Each member is a one-screen

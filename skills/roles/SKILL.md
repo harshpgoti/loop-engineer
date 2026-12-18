@@ -1,6 +1,7 @@
 ---
 name: roles
 description: "List every chain role with its class, model tier, skills, handoff targets and independence boundaries."
+disable-model-invocation: true
 ---
 
 # roles

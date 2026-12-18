@@ -12,7 +12,7 @@ Structured clarification for the active feature spec.
 
 1. `skills/plan-loop/phases/spec-clarify.md`
 2. Active feature’s Spec section, the Clarifications section
-3. `DOUBTS.md`, `DECISIONS.md`
+3. `loop doubts list`, and the decisions the spec cites (`loop entry <ID>`)
 
 ### Wired From
 

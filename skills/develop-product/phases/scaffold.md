@@ -11,7 +11,7 @@ Create the repo structure the plan calls for, so implementation has somewhere to
 
 1. `plan/BUILD_CONTEXT.md`
 2. `plan/main_plan.md` -> **Tech Stack** and **Deployment & Infrastructure**
-3. `DECISIONS.md` (stack, repo strategy)
+3. The stack and repo-strategy decisions (`loop entry <ID>`)
 4. `skills/implementation-planner/SKILL.md`
 5. `skills/tool-orchestrator/SKILL.md`
 

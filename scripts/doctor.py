@@ -10,7 +10,16 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from workspace_utils import ROOT, bullet, load_config, load_template, render_template as render, resolve_workspace
+from workspace_utils import (
+    ROOT,
+    bullet,
+    keep_report,
+    load_config,
+    load_template,
+    print_report,
+    render_template as render,
+    resolve_workspace,
+)
 
 
 # The routers are skills: `commands/` was folded into `skills/` (scripts/merge_commands_into_skills.py), so a
@@ -344,8 +353,13 @@ def diagnose(workspace: Path | None) -> tuple[str, int]:
         warnings.append("No registered current workspace; scripts fall back to current directory.")
 
     if workspace is not None:
+        import loop_write
+
+        # One record: questions, gates and progress are lists inside `TASKS.yml`, and no state page is kept.
+        in_the_record = (*loop_write.OLD, "CURRENT_STATE.md") if loop_write.in_record(workspace / "TASKS.yml") else ()
         for rel in PRODUCT_STATE_FILES:
-            check_exists(workspace / rel, "product-state file", errors, warnings, required=False)
+            if rel == "TASKS.yml" or rel not in in_the_record:
+                check_exists(workspace / rel, "product-state file", errors, warnings, required=False)
         from memory_paths import main_plan_file
 
         if main_plan_file(workspace).exists():
@@ -412,16 +426,14 @@ def main() -> int:
     parser.add_argument(
         "--output",
         default=None,
-        help="Output path for DOCTOR.md. Defaults to workspace DOCTOR.md or tool-root DOCTOR.md.",
+        help="Also write the whole report to this file. An older workspace keeps DOCTOR.md without it.",
     )
     args = parser.parse_args()
 
     workspace = resolve_workspace(args.workspace)
     content, exit_code = diagnose(workspace)
-    output = Path(args.output) if args.output else workspace / "DOCTOR.md"
-    output.write_text(content, encoding="utf-8")
-    print(f"Wrote {output}")
-    print(content.splitlines()[0])
+    output = keep_report(workspace, "DOCTOR.md", content, args.output)
+    print_report(output, content, "Overall Status", "Errors", "Warnings")
     return exit_code
 
 

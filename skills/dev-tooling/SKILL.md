@@ -1,6 +1,7 @@
 ---
 name: dev-tooling
 description: "Run the workspace's configured linter, formatter and tests from .loop/dev_config.json - one routing layer for /lint, /format, /test and /commit."
+disable-model-invocation: true
 class: stateful
 capability: developer-tooling
 activation:
@@ -45,7 +46,7 @@ the *contract*; `scripts/dev.py` owns the execution.
 
 ## Output
 
-1. The configured command's stdout + exit code (per command)
+1. A summary of the configured command's output + exit code (per command; `--full` for all of it)
 2. A structured commit message validation result (for `/commit`)
 3. The git commit hash + summary (for `/commit`)
 

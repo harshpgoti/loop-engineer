@@ -21,21 +21,65 @@ before stage 1 (`automation`, beside a named skill and a
 schedule phrase such as "every morning": run it now, or set up a job). `- On demand` names
 other matched skills: load one only when a stage needs it.
 
-A menu instead of a `CHAIN:` line means nothing matched: present it, recommended option
-first, and stop - Stop Condition 4 (numbered in `docs/CONTINUATION.md`). Re-run session
-start with the recipe name picked (`fix-bug`, not `2`) or new words.
+A menu instead of a `CHAIN:` line means nothing matched. When the words plainly say which
+recipe it is (a new capability: `build-feature`; something wrong: `fix-bug`; or one the menu
+names), choose it and say so in one line. Never choose `deploy` or `automation`, and never
+in an unattended run. Otherwise present the menu, recommended option first, and stop - Stop
+Condition 4 (numbered in `docs/CONTINUATION.md`). Re-run session start with the recipe name
+picked (`fix-bug`, not `2`) or new words.
+
+In that re-run, put a colon and the user's own words after the recipe name
+(`fix-bug: the total is wrong with a discount`): the stages match their skills on those words.
+
+`- Library` names, per open stage, the specialist skills no word brought in, with what each
+is for. You have the request: when the work plainly needs one, add
+`skills/<name>/SKILL.md` to that stage's brief (three skills a stage at most). In doubt,
+add none; the agent can still run `loop skills find "<need>"`.
 
 First copy the stages into your todo list, one item each, and keep it current.
 
 ## Run each stage
 
-1. Load only its skills (Skills column) and, in plan mode, its phase file (File column).
-2. Work to its exit, running every command yourself (`AGENTS.md` #13).
-3. Record the evidence with the stage's own command, then `loop verify stage <stage>`
+You are the orchestrator. Implement, diagnose, test, review, security and deploy-prep each
+run in a fresh subagent, because every request re-reads the whole conversation: their
+files, logs and reasoning stay out of yours, and their state stays in files (the ledger,
+the verdict files, `HANDOFF.md`), never only in chat.
+
+1. Start the stage's agent in the foreground: `agents/<stage>.md`, listed as
+   `loop-engineer:<stage>` where the plugin is installed. Not listed: a general-purpose
+   subagent whose brief also names `agents/<stage>.md`. No subagents in this tool: do the
+   stage here, but review and security in a separate session. Every other stage, deploy
+   included, runs here: load only its skills (Skills column).
+2. Send the brief below and nothing else. Do not open the stage's skills, source or logs
+   first; the agent does.
+3. The agent works to the exit, running every command itself (`AGENTS.md` #13). It records
+   the evidence with the stage's own command, then `loop verify stage <stage>`
    with any flag from the table's last column. It checks the exit and records the
    evidence id: exit 0 done, 1 not yet, 2 blocked or refused.
 4. Re-read `loop skills chain` for the derived state. Never declare a stage done
    yourself.
+
+An agent's result is at most 300 words, the evidence id and the next open stage; keep only
+that. On done, one message carries both step 4 and that next stage's agent, with no call
+between two agents: `loop verify stage` refuses a stage whose evidence is missing, whatever
+a result claimed, and the review agent runs `loop bundle write` itself as its first step. A
+UI change gets the test agent even when a green run already closed the test stage: it takes
+the shots. On `needs user`, ask the user yourself, then brief a fresh agent with the answer:
+an agent never answers an ask.
+
+So a chain of N agent stages costs about N + 3 messages: the start, one per agent, the
+close, the reply.
+
+```text
+Read <app>/AGENTS.md and <the stage's skill files, and its phase file in plan mode> before anything else.
+Stage <stage>, chain <id>. Workspace <path>. Loop command: <loop, or the full command>.
+Acceptance: <the task's entry file, plan/CHAIN_SPEC.md, or the request in the user's words>
+Files: <paths already known, never their contents>
+Evidence so far: <stage: id, ...>. Closes when: <the table row>
+```
+
+A brief is at most ~1,500 tokens, with full paths under the app root. Each agent file sets
+its tools and effort. Raise the effort one level only after the stage failed on 2 sources.
 
 A stage whose State says it asks (approval or consent) stops once before it runs: Stop
 Condition 2. Commit only when a stage lists `commit`; never push.
@@ -148,6 +192,16 @@ own; record a provider's yourself. Outside a chain, Block halts for the user.
   derived stage.
 
 ## Report
+
+Close in one message. The two middle lines only when there is something to say:
+
+```bash
+loop skills chain
+loop record handoff --changed "<what changed>" --next "<the next action>" --command /loop-engine
+loop doubts add "<title>" "<question>" --default "<your recommendation>"   # --non-blocking if it holds nothing up
+loop record memory --note "<one sentence a later session must know>"
+loop session-end --command /loop-engine --summary "<one line>"
+```
 
 End with the reply the block's `- Report at the end:` line sets, from
 `loop skills chain`: the chain id, one line per stage (state, skills loaded, evidence

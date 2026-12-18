@@ -32,16 +32,16 @@ to ask for an independent second review, and how to merge two: `skills/code-revi
 | both | the diff or changed files, and the test output |
 | Spec | the active task in `plan/BUILD_CONTEXT.md` - its `acceptance` list **is** the spec |
 | Spec | no task: `plan/CHAIN_SPEC.md` - its acceptance list (plan-free chain) |
-| Spec | the active feature's `spec.md`, when one exists; `GATES.yml` for the gate behind it |
+| Spec | the active feature's `spec.md`, when one exists; its gate, by id |
 | Standards | `CONTEXT.md` - the repo's vocabulary and conventions (`loop glossary`) |
-| Standards | `DECISIONS.md` - decisions in the area being changed |
+| Standards | decisions in the area being changed, by id |
 | Standards | `skills/codebase-design/SKILL.md` (seams), `skills/tdd/SKILL.md` (test bar) |
 
 ## Loop
 
 ```text
 READ BUNDLE.md -> READ the diff (hardest where it shows gaps) + the task's acceptance
-  -> READ CONTEXT.md + DECISIONS.md
+  -> READ CONTEXT.md + the decisions
   -> EMIT Spec findings + Standards findings, kept separate
 ```
 

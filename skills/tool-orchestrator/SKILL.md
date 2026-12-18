@@ -1,6 +1,7 @@
 ---
 name: tool-orchestrator
 description: "Select supporting capabilities for the current loop phase - memory synthesis, reusable skills, spec-driven tasks, role-based review, sandboxed execution, RAG."
+disable-model-invocation: true
 user-invocable: false
 ---
 

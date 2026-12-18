@@ -1,6 +1,7 @@
 ---
 name: blast-radius
 description: "Find what a change could break beyond its diff, and prove the one fact it is safe because of by running real code."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack blast-radius and interrogate (MIT, Lauren Tan)"
 user-invocable: false

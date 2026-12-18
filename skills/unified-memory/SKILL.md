@@ -1,6 +1,7 @@
 ---
 name: unified-memory
 description: "Share durable context and handoffs between coding agents through the local Memory Vault: save state, resume another agent's task, search knowledge."
+disable-model-invocation: true
 metadata:
   origin: Loop Engineer
 user-invocable: false

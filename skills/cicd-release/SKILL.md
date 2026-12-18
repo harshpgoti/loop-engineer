@@ -1,6 +1,7 @@
 ---
 name: cicd-release
 description: "Build and validate CI/CD and release readiness: pipelines, containers, migrations, staging deploys, smoke tests, rollback, monitoring, release gates."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack poteto-mode babysit, bugbot-triage, opening-a-pr, worker, autopilot-full and shipping (MIT, Lauren Tan)"
 user-invocable: false
@@ -17,7 +18,7 @@ user (`AGENTS.md` #5).
 ## Required Reads
 
 1. `AGENTS.md` - #5 approvals, #10 tests
-2. `DEPLOYMENT_PLAN.md` and `GATES.yml`
+2. `DEPLOYMENT_PLAN.md`, and the release gates (`loop entry <gate>`)
 3. For a PR: its diff, every check result, and every open review thread
 
 ## Loop
@@ -27,7 +28,8 @@ user (`AGENTS.md` #5).
 - CI must run tests and security checks before deployment.
 - Staging uses synthetic data until sensitive-data gates pass.
 - Every deployment needs rollback instructions.
-- Release status must be reflected in `memories/MEMORY.md`, `HANDOFF.md`, and `DEPLOYMENT_PLAN.md`.
+- Release status must be reflected in `DEPLOYMENT_PLAN.md`, the hand-off (`loop record handoff`)
+  and memory (`loop record memory`).
 
 ### Scope
 

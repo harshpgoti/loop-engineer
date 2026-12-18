@@ -16,9 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_text(path: Path, max_chars: int | None = None, *, strip: bool = True) -> str:
-    if not path.exists():
+    from loop_write import exists, load
+
+    if not path.exists() and not exists(path):  # a list kept inside the scope's one record is there, with no file
         return ""
-    text = path.read_text(encoding="utf-8", errors="ignore")
+    text = load(path)
     text = text.strip() if strip else text
     if max_chars is not None and len(text) > max_chars:
         return text[:max_chars].rstrip() + "\n\n_...truncated_"
@@ -51,10 +53,62 @@ def bullet(items: list[str], empty: str = "- None.") -> str:
     return "\n".join(f"- {item}" for item in items) if items else empty
 
 
+def keep_report(workspace: Path, place: str, text: str, output: str | None = None, *, run_copy: bool = False) -> Path | None:
+    """Write a report where its command keeps it. Returns the file, or None when none is kept.
+
+    A workspace that keeps one record keeps no report file: the command prints the report, and `output` (a file the
+    caller names) is the only copy. `run_copy`: an unattended run keeps it all the same, in its own copy of the
+    workspace, where the runner picks it up for the run folder. An older workspace keeps the file it always had.
+    """
+    from loop_write import new_layout
+
+    if output:
+        path = Path(output)
+    elif not new_layout(workspace) or (run_copy and _unattended(workspace)):
+        path = workspace / place
+    else:
+        return None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _unattended(workspace: Path) -> bool:
+    from unattended import is_unattended
+
+    return is_unattended(workspace)
+
+
+def print_report(path: Path | None, text: str, *sections: str, first: int = 20) -> None:
+    """What a report command prints: the sections that decide something, so nobody has to open a file.
+
+    With a file kept, a long section is cut at `first` lines and the file is named. With none, the sections are whole.
+    """
+    console_utf8()
+    if path is not None:
+        print(f"Wrote {path}")
+    for name in sections:
+        _, found, rest = text.partition(f"\n## {name}\n")
+        lines = [line for line in rest.partition("\n## ")[0].splitlines() if line.strip()]
+        shown = lines if path is None else lines[:first]
+        if len(lines) == 1:
+            print(f"{name}: {lines[0].removeprefix('- ')}")
+        elif found:
+            print(f"{name}:", *shown, sep="\n")
+        if len(lines) > len(shown):
+            print(f"... and {len(lines) - len(shown)} more in the file")
+
+
 SESSION_LOG_MAX_LINES = 300
 
 
 def append_session_log(workspace: Path, title: str, lines: list[str]) -> None:
+    """A dated note of what a command wrote, in `.ai/SESSION_LOG.md`. A workspace that keeps one record keeps no
+    such log: the command's own output says it."""
+    from loop_write import new_layout
+
+    if new_layout(workspace):
+        return
     log_path = workspace / ".ai" / "SESSION_LOG.md"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     body = "\n".join(f"- {line}" for line in lines)
@@ -177,7 +231,7 @@ def has_loop_state(path: Path) -> bool:
     """Whether a folder already carries any Loop state at all."""
     return any(
         (path / marker).exists()
-        for marker in ("plan", "memories", "TASKS.yml", "CONTEXT.md", "HANDOFF.md")
+        for marker in ("plan", "memories", "TASKS.yml", "CONTEXT.md", "HANDOFF.md")  # HANDOFF.md: an older workspace
     )
 
 

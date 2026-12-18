@@ -7,7 +7,7 @@ file, and each finding names where its fix belongs.
 ## Scope
 
 Every file that loads into each session: `AGENTS.md`, the tool adapter (`CLAUDE.md` and the
-others), user-level instruction files, rules files, memory indexes, and the frontmatter of
+others), user-level instruction files, rules files, `CONTEXT.md`, and the frontmatter of
 installed skills. Read each in full. Give a token figure for each file. When the host
 reports an exact count, use it; otherwise estimate and state the divisor you used.
 

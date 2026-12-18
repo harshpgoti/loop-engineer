@@ -364,6 +364,151 @@ class Ordering(Sandbox):
         self.assertEqual(found, {"auth-service", "portal"})
 
 
+CHILD_RECORD_BODY = """progress: the session endpoint works
+gates:
+  G-AUTH-01:
+    name: Auth usable
+    status: blocked
+    criteria:
+      - a session can be opened
+decisions:
+  - "D-001 | 2026-11-02 | active | Token format: JWT with tenant claims"
+doubts:
+  - DQ-007 | 2026-11-02 | open | Which token lifetime?
+evidence:
+  - E-001 | 2026-11-02 | active | Tenants need separate claims; type=verified_fact; confidence=high
+tasks:
+  - id: TASK-001
+    title: session endpoint
+    gate: G-AUTH-01
+    status: done
+    acceptance:
+      - a session opens
+    verified_by: V-0001-aaaaaa
+  - id: TASK-002
+    title: tenant claims
+    gate: G-AUTH-01
+    status: todo
+    blocked_by: [TASK-001]
+    acceptance:
+      - a claim per tenant
+    decisions:
+      - D-002 | 2026-11-03 | active | Claims are signed per tenant
+  - id: TASK-003
+    title: needs something gone
+    status: todo
+    blocked_by: [TASK-404]
+    acceptance:
+      - it is found
+"""
+
+
+class OneRecord(Sandbox):
+    """A sub-product, or the main product, that keeps one record (`TASKS.yml`) and not the separate files."""
+
+    def child_keeps_one_record(self) -> None:
+        from datetime import date
+
+        import task_file
+        import upkeep
+
+        for name in ("GATES.yml", "DOUBTS.md", "DECISIONS.md"):
+            (self.child / name).unlink()
+        (self.child / "TASKS.yml").write_text(task_file.header().removesuffix("tasks:\n") + CHILD_RECORD_BODY,
+                                              encoding="utf-8")
+        upkeep.archive_finished(self.child, date(2026, 12, 18))  # the finished task is in its archive file
+        self.assertIn("TASK-001", (self.child / "TASKS_ARCHIVE.yml").read_text(encoding="utf-8"))
+
+    def test_a_sub_product_that_keeps_one_record_comes_whole(self) -> None:
+        import doubts
+        import loop_write
+        import task_file
+
+        self.child_keeps_one_record()
+        plan, report = self.absorb()
+        scope = sp.find_scope(self.main, "auth-service")
+        text = scope.tasks_file.read_text(encoding="utf-8")
+        self.assertTrue(task_file.is_record(text))
+        for kept in ("progress: the session endpoint works", "  G-AUTH-SERVICE-AUTH-01:", "Token format: JWT with tenant claims",
+                     "DQ-AUTH-SERVICE-007 | 2026-11-02 | open | Which token lifetime?", "Tenants need separate claims",
+                     "  - id: AUTH-SERVICE-TASK-002", "blocked_by: [AUTH-SERVICE-TASK-001]", "Claims are signed per tenant"):
+            self.assertIn(kept, text)
+        self.assertIn("AUTH-SERVICE-TASK-001", (scope.path / "TASKS_ARCHIVE.yml").read_text(encoding="utf-8"))
+        self.assertEqual([], [name for name in ("GATES.yml", "DOUBTS.md", "HANDOFF.md", "DECISIONS.md", "EVIDENCE_LOG.md")
+                              if (scope.path / name).exists()], "nothing is put beside the record")
+        self.assertEqual(MAIN_DECISIONS, (self.main / "DECISIONS.md").read_text(encoding="utf-8"),
+                         "its decisions stay its own, in the record it brought")
+        self.assertEqual((0, 0), (report["decisions"], report["evidence"]))
+        self.assertEqual(1, len(report["doubts"]))
+        left = [note for note in loop_write.notes(scope.doubts_file) if "TASK-404" in note.claim]
+        self.assertEqual(1, len(left), "the task it waited for is a question in the record, not a silent drop")
+        self.assertEqual("no", left[0].tail("blocking"))
+        ids = {t["id"]: t["scope"] for t in st.load_tasks(self.main)}
+        self.assertEqual("auth-service", ids.get("AUTH-SERVICE-TASK-002"))
+        self.assertEqual({"G-AUTH-SERVICE-AUTH-01"}, {g["id"] for g in st.parse_gates_file(scope.gates_file)})
+        self.assertIn("DQ-AUTH-SERVICE-007", {d.id for d in doubts.parse(self.main, scope="auth-service")})
+
+    def test_what_a_task_waited_for_is_kept_as_plain_words_whatever_it_holds(self) -> None:
+        import loop_write
+
+        self.child_keeps_one_record()
+        record = self.child / "TASKS.yml"
+        record.write_text(record.read_text(encoding="utf-8").replace("blocked_by: [TASK-404]",
+                                                                    "blocked_by: [TASK-404, 'TASK-099; blocking=yes']"),
+                          encoding="utf-8")
+        plan, report = self.absorb()
+        scope = sp.find_scope(self.main, "auth-service")
+        self.assertIsNotNone(scope, "the sub-product came across whole")
+        claims = [note.claim for note in loop_write.notes(scope.doubts_file) if "unresolved after absorb" in note.claim]
+        self.assertEqual(2, len(claims), claims)
+        self.assertTrue(any("TASK-099, blocking=yes" in claim for claim in claims), claims)
+        self.assertEqual({"no"}, {note.tail("blocking") for note in loop_write.notes(scope.doubts_file)
+                                  if "unresolved after absorb" in note.claim})
+
+    def test_a_record_s_decision_on_the_same_topic_still_stops_and_asks(self) -> None:
+        self.child_keeps_one_record()
+        record = self.child / "TASKS.yml"
+        record.write_text(record.read_text(encoding="utf-8").replace("Token format: JWT with tenant claims",
+                                                                     "Datastore: DynamoDB"), encoding="utf-8")
+        plan = ab.plan_absorb(self.main, self.child_folder)
+        self.assertEqual(1, len(plan.decision_conflicts))
+        self.assertIn("Datastore", plan.decision_conflicts[0])
+        with self.assertRaises(SystemExit):
+            ab.apply_absorb(self.main, plan)
+        self.assertFalse(sp.scopes_dir(self.main).exists())
+
+    def test_a_main_product_that_keeps_one_record_gets_no_shared_file(self) -> None:
+        import task_file
+
+        (self.main / "DECISIONS.md").unlink()
+        (self.main / "TASKS.yml").write_text(
+            task_file.header().removesuffix("tasks:\n") + 'decisions:\n  - "D-001 | 2026-10-01 | active | Datastore: Postgres"\ntasks:\n',
+            encoding="utf-8")
+        (self.child / "EVIDENCE_LOG.md").write_text("# Evidence\n\n### E-001: Tenants\n- **Finding:** see TASK-002\n", encoding="utf-8")
+        plan, report = self.absorb()
+        scope = sp.find_scope(self.main, "auth-service")
+        self.assertEqual([], [name for name in ("DECISIONS.md", "EVIDENCE_LOG.md", "DOUBTS.md", "GATES.yml")
+                              if (self.main / name).exists()], "no file is put beside the main record")
+        self.assertIn("Token format", (scope.path / "DECISIONS.md").read_text(encoding="utf-8"))
+        self.assertIn("AUTH-SERVICE-TASK-002", (scope.path / "EVIDENCE_LOG.md").read_text(encoding="utf-8"))
+        self.assertEqual((1, 1, 0), (report["decisions"], report["evidence"], report["sessions"]))
+        self.assertFalse((self.main / ".loop" / "sessions-legacy.jsonl").exists(), "no session history beside a record")
+        self.assertIn("AUTH-SERVICE-TASK-002", {t["id"] for t in st.load_tasks(self.main)})
+        self.assertEqual(1, len(report["doubts"]))
+        self.assertIn("TASK-404", scope.doubts_file.read_text(encoding="utf-8"))
+
+    def test_a_conflict_with_a_main_record_stops_and_asks(self) -> None:
+        import task_file
+
+        (self.main / "DECISIONS.md").unlink()
+        (self.main / "TASKS.yml").write_text(
+            task_file.header().removesuffix("tasks:\n") + 'decisions:\n  - "D-001 | 2026-10-01 | active | Datastore: Postgres"\ntasks:\n',
+            encoding="utf-8")
+        (self.child / "DECISIONS.md").write_text(CHILD_DECISIONS_CONFLICT, encoding="utf-8")
+        plan = ab.plan_absorb(self.main, self.child_folder)
+        self.assertEqual(1, len(plan.decision_conflicts))
+
+
 class Idempotence(Sandbox):
     def test_absorbing_twice_does_not_double_prefix_or_duplicate_decisions(self) -> None:
         self.absorb()

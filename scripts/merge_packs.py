@@ -60,8 +60,8 @@ SCOPE_ORDER = (
 # The merged scope document keeps the overview's filename: it was already the index
 # pointing at every sibling, so every existing `overview.md` reference still resolves.
 SCOPE_TARGET = "overview.md"
-SCOPE_STATE = {"TASKS.yml", "GATES.yml", "HANDOFF.md", "DOUBTS.md", "CURRENT_STATE.md",
-               "scope.json", "features", "steps"}
+SCOPE_STATE = {"TASKS.yml", "TASKS_ARCHIVE.yml", "GATES.yml", "HANDOFF.md", "DOUBTS.md", "DECISIONS.md",
+               "EVIDENCE_LOG.md", "CURRENT_STATE.md", "scope.json", "features", "steps"}
 
 SECTION_TITLE = {
     "authz": "Authorization",

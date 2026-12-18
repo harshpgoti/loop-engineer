@@ -638,12 +638,41 @@ class ExecutionRuntime:
             raise ExecutionError("research report is missing")
         payload = json.loads(path.read_text(encoding="utf-8"))
         marker = f"loop-worker:{run_id}"
+        import loop_write
+
+        if loop_write.uses_record(evidence_log):
+            self._research_line(run, payload, path, evidence_log, marker)
+            return {"run_id": run_id, "evidence_log": str(evidence_log.parent / "TASKS.yml"), "marker": marker}
         existing = evidence_log.read_text(encoding="utf-8") if evidence_log.exists() else "# Evidence Log\n"
         if marker not in existing:
             block = ["", f"## Research run {run_id}", "", f"- Marker: `{marker}`", f"- Date checked: {datetime.now(timezone.utc).date().isoformat()}", f"- Finding: {payload['report']}", "- Sources:", *[f"  - {source}" for source in payload["citations"]], "- Decisions requiring authority:", *[f"  - {decision}" for decision in payload["decision_inventory"]], ""]
             evidence_log.parent.mkdir(parents=True, exist_ok=True)
             _atomic_text(evidence_log, existing.rstrip() + "\n" + "\n".join(block))
         return {"run_id": run_id, "evidence_log": str(evidence_log), "marker": marker}
+
+    def _research_line(self, run: dict, payload: dict, report: Path, evidence_log: Path, marker: str) -> None:
+        """One record: the finding is one line, on the task the run worked for, that names the report. The report
+        keeps the sources and the decisions it leaves to a person; the line says how many there are."""
+        import loop_write
+
+        if marker in loop_write.load(evidence_log):
+            return
+        words = re.sub(r";\s*", ", ", " ".join(str(payload["report"]).split()))
+        found = words if len(words) <= 300 else words[:300].rsplit(" ", 1)[0] + " ..."
+        waits = len(payload["decision_inventory"])
+        claim = f"{found} ({marker}" + (f", {waits} decision(s) in the report need a person" if waits else "") + ")"
+        task = str(run.get("task_id") or "")
+        if task not in {block.id for block in loop_write.live(evidence_log.parent / "TASKS.yml")}:
+            task = ""  # the scope's own list
+        try:
+            source = report.resolve().relative_to(evidence_log.parent.resolve()).as_posix()
+        except ValueError:
+            source = report.as_posix()
+        try:
+            loop_write.add_note(evidence_log, loop_write.next_id(evidence_log, "E"), claim, task=task, type="research",
+                                day=datetime.now(timezone.utc).date().isoformat(), source=source)
+        except loop_write.WriteError as exc:
+            raise ExecutionError(f"research finding was not recorded: {exc}") from None
 
     def _record_delivery_evidence(self, run_id: str, *, source: str, head: str, pr_state: str = "", pipeline_state: str = "", url: str = "") -> dict:
         run = self._run(run_id)
@@ -787,6 +816,10 @@ class ExecutionRuntime:
         journal = Path(run["run_dir"]) / "reconcile.json"
         if journal.exists() and json.loads(journal.read_text(encoding="utf-8")).get("state") == "applied":
             return journal
+        import loop_write
+
+        if loop_write.in_record(tasks_path):
+            return self._reconcile_record(run, run_id, journal, tasks_path, gates_path)
         task_text = tasks_path.read_text(encoding="utf-8")
         pattern = re.compile(rf"(^\s*-\s+id:\s*{re.escape(run['task_id'])}\s*$.*?^\s+status:\s*)\S+", re.MULTILINE | re.DOTALL)
         updated, count = pattern.subn(r"\g<1>completed", task_text, count=1)
@@ -806,6 +839,35 @@ class ExecutionRuntime:
         _atomic_text(tasks_path, updated)
         if gate_id:
             _atomic_text(gates_path, gate_updated)
+        intent["state"] = "applied"; intent["applied_at"] = _now(); _atomic_json(journal, intent)
+        return journal
+
+    def _reconcile_record(self, run: dict, run_id: str, journal: Path, tasks_path: Path,
+                          gates_path: Path | None = None) -> Path:
+        """One record: the task and its gate are entries of a record, changed by the writer that owns it. The gate
+        is looked for where the caller says its gates are (a sub-product's task can name a platform gate), and among
+        the finished ones too: a gate an earlier landing passed may be in the archive by now."""
+        import loop_write
+        from task_file import quote
+
+        gates = gates_path if gates_path is not None and loop_write.in_record(gates_path) else tasks_path.parent / "GATES.yml"
+        task = next((block for block in loop_write.live(tasks_path) if block.id == run["task_id"]), None)
+        if task is None:
+            raise ExecutionError("task status could not be reconciled deterministically")
+        named = re.search(r"^\s+gate:\s*(\S+)", task.text, re.MULTILINE)
+        gate_id = named.group(1).strip("\"'") if named else ""
+        gate = next((block for block in loop_write.read(gates) if block.id == gate_id), None) if gate_id else None
+        if gate_id and gate is None:
+            raise ExecutionError("gate status could not be reconciled deterministically")
+        intent = {"schema_version": 1, "run_id": run_id, "task_id": run["task_id"], "head": run["landed_head"], "state": "intent", "created_at": _now()}
+        _atomic_json(journal, intent)
+        landed = quote(f"landed by worker run {run_id} at {run['landed_head'][:12]}")
+        try:
+            loop_write.set_fields(tasks_path, run["task_id"], {"status": "completed", "note": landed})
+            if gate is not None and not gate.archived and gate.status != "passed":
+                loop_write.set_fields(gates, gate_id, {"status": "passed", "note": landed})
+        except loop_write.WriteError as exc:
+            raise ExecutionError(f"product truth was not reconciled: {exc}") from None
         intent["state"] = "applied"; intent["applied_at"] = _now(); _atomic_json(journal, intent)
         return journal
 

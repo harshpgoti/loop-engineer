@@ -35,6 +35,7 @@ from pathlib import Path
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 import scope_paths as sp
+from loop_write import load as load_ledger, save as save_ledger
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -142,7 +143,7 @@ DOUBT_ID = re.compile(r"\bDQ-[A-Z0-9-]*\d+\b")
 
 def _read(path: Path) -> str:
     try:
-        return path.read_text(encoding="utf-8", errors="ignore")
+        return load_ledger(path)
     except OSError:
         return ""
 
@@ -376,10 +377,32 @@ def _rewrite(text: str, plan: Plan) -> str:
     return pattern.sub(lambda m: mapping[m.group(1)], text)
 
 
+RECORD_FILES = ("TASKS.yml", "TASKS_ARCHIVE.yml")
+
+
+def _one_record(folder: Path) -> bool:
+    """Whether this folder keeps one record: its tasks, gates, questions, decisions and findings in `TASKS.yml`."""
+    from loop_write import in_record
+
+    return in_record(Path(folder) / "TASKS.yml")
+
+
+def _own_text(path: Path) -> str:
+    """The text of the file itself. `_read` gives the `TASKS.yml` of a folder that keeps one record as its tasks
+    alone, so a copy made from it would leave the gates, the questions, the decisions and the findings behind."""
+    from loop_write import decode
+
+    try:
+        return decode(path.read_bytes())
+    except OSError:
+        return ""
+
+
 def _copy_rewritten(src: Path, dst: Path, plan: Plan) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if src.suffix.lower() in {".md", ".yml", ".yaml", ".txt", ".json"}:
-        dst.write_text(_rewrite(_read(src), plan), encoding="utf-8")
+        whole = src.name in RECORD_FILES and _one_record(src.parent)
+        dst.write_text(_rewrite(_own_text(src) if whole else _read(src), plan), encoding="utf-8")
     else:
         shutil.copy2(src, dst)
 
@@ -427,17 +450,16 @@ def apply_absorb(main_ws: Path, plan: Plan, *, allow_conflicts: bool = False) ->
                 _copy_rewritten(item, target / name / item.relative_to(src), plan)
         report["wrote"].append(f"plan/products/{plan.slug}/{name}/")
 
-    for src_name, dst_name in (
-        ("TASKS.yml", "TASKS.yml"),
-        ("GATES.yml", "GATES.yml"),
-        ("DOUBTS.md", "DOUBTS.md"),
-        ("CURRENT_STATE.md", "CURRENT_STATE.md"),
-        ("HANDOFF.md", "HANDOFF.md"),
-    ):
-        src = child / src_name
+    # A sub-product that keeps one record brings it whole: its gates, questions, decisions, findings and progress
+    # are inside it, on the tasks they belong to, and they stay there.
+    one_record = _one_record(child)
+    names = (*RECORD_FILES, "CURRENT_STATE.md") if one_record else (
+        "TASKS.yml", "GATES.yml", "DOUBTS.md", "CURRENT_STATE.md", "HANDOFF.md")
+    for name in names:
+        src = child / name
         if src.is_file():
-            _copy_rewritten(src, target / dst_name, plan)
-            report["wrote"].append(f"plan/products/{plan.slug}/{dst_name}")
+            _copy_rewritten(src, target / name, plan)
+            report["wrote"].append(f"plan/products/{plan.slug}/{name}")
 
     # other authored plan files (PRD, architecture, the ultraplan pack) ------
     plan_dir = child / "plan"
@@ -450,10 +472,21 @@ def apply_absorb(main_ws: Path, plan: Plan, *, allow_conflicts: bool = False) ->
     # 2. dangling references become doubts, never silent drops ---------------
     if plan.dangling:
         doubts = target / "DOUBTS.md"
-        lines = [_read(doubts).rstrip(), "", f"## Unresolved after absorb ({_now_stamp()})", ""]
-        for item in plan.dangling:
-            lines.append(f"- `{item}` - the blocking task was not found in this sub-product.")
-        doubts.write_text("\n".join(lines).lstrip() + "\n", encoding="utf-8")
+        if _one_record(target):
+            import loop_write
+
+            for item in plan.dangling:
+                # What a task waited for is written as plain words: a `;` in it would read as a field of the line,
+                # and a refusal here would leave the sub-product half brought across.
+                named = " ".join(_rewrite(item, plan).replace(";", ",").split())[:200]
+                loop_write.add_note(doubts, loop_write.next_id(doubts, "DQ"), day=_now_stamp(), blocking="no",
+                                    claim=f"{named} - the blocking task was not found in this "
+                                          "sub-product (unresolved after absorb)")
+        else:
+            lines = [_read(doubts).rstrip(), "", f"## Unresolved after absorb ({_now_stamp()})", ""]
+            for item in plan.dangling:
+                lines.append(f"- `{item}` - the blocking task was not found in this sub-product.")
+            save_ledger(doubts, "\n".join(lines).lstrip() + "\n")
         report["doubts"] = list(plan.dangling)
 
     # 3. decisions and evidence merge into the shared files ------------------
@@ -548,7 +581,12 @@ def _child_decision_keys(child: Path) -> list[str]:
 def _merge_decisions(main_ws: Path, child: Path, plan: Plan) -> int:
     src = child / "DECISIONS.md"
     if not src.is_file():
-        return 0
+        return 0  # none, or they are lines in the record that was copied whole
+    if _one_record(main_ws):
+        # The main product keeps one record and has no shared file to merge into: the sub-product's decisions stay
+        # its own, in the file it brought.
+        _copy_rewritten(src, plan.target / "DECISIONS.md", plan)
+        return 1
     dst = Path(main_ws) / "DECISIONS.md"
     marker = f"<!-- absorbed:{plan.slug} -->"
     existing = _read(dst)
@@ -565,25 +603,28 @@ def _merge_decisions(main_ws: Path, child: Path, plan: Plan) -> int:
         _rewrite(_read(src), plan).strip(),
         "",
     ]
-    dst.write_text("\n".join(block).lstrip() + "\n", encoding="utf-8")
+    save_ledger(dst, "\n".join(block).lstrip() + "\n")
     return 1
 
 
 def _merge_evidence(main_ws: Path, child: Path, plan: Plan) -> int:
     src = child / "EVIDENCE_LOG.md"
     if not src.is_file():
-        return 0
+        return 0  # none, or they are lines in the record that was copied whole
+    if _one_record(main_ws):
+        _copy_rewritten(src, plan.target / "EVIDENCE_LOG.md", plan)
+        return 1
     dst = Path(main_ws) / "EVIDENCE_LOG.md"
     marker = f"<!-- absorbed:{plan.slug} -->"
     existing = _read(dst)
     if marker in existing:
         return 0
-    dst.write_text(
+    save_ledger(
+        dst,
         (existing.rstrip() + "\n\n" if existing.strip() else "")
         + f"{marker}\n## Evidence from `{plan.slug}` (absorbed {_now_stamp()})\n\n"
         + _read(src).strip()
         + "\n",
-        encoding="utf-8",
     )
     return 1
 
@@ -596,8 +637,11 @@ def _merge_sessions(main_ws: Path, child: Path, slug: str) -> int:
     child is read, never changed: it is archived as the backup of what was absorbed.
     """
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from loop_write import new_layout
     from state_db_export import fold_scope
 
+    if new_layout(main_ws):
+        return 0  # one record: no session history is kept beside it. The archived child still holds its own.
     try:
         return fold_scope(main_ws, child, slug)
     except OSError as exc:

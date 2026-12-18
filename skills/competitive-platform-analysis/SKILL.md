@@ -1,6 +1,7 @@
 ---
 name: competitive-platform-analysis
 description: "Map direct, indirect, and substitute competitors, then surface wedges and positioning. Use during early planning, before a pivot, or alongside the technical view."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain strategic-reading, perplexity-research and enrich (MIT, Garry Tan)"
 ---

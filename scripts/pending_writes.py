@@ -585,6 +585,18 @@ def approve_pending(
                 if not approve_all:
                     break
                 continue
+            import loop_write
+
+            if target_path.name in loop_write.OLD and loop_write.uses_record(target_path):
+                # The record has no such file: writing one would leave text nothing reads, and in a sub-product
+                # that has nothing yet it would turn the scope into one of the older layout. The note stays parked,
+                # and a person records it with the command that writes that list.
+                results.append(f"kept file write {item['id']}: {target} is a list inside TASKS.yml here. Record it with "
+                               "`loop doubts add`, `loop record decision` or `loop record handoff`, then "
+                               f"`loop pending reject {item['id']}`")
+                if not approve_all:
+                    break
+                continue
             target_path.parent.mkdir(parents=True, exist_ok=True)
             if item.get("action") == "replace":
                 target_path.write_text(item["content"], encoding="utf-8")

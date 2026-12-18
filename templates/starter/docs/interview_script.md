@@ -20,7 +20,7 @@
 9. **Data:** What data/files/events would the product need? Can synthetic examples be created?
 10. **Pilot:** What would a useful first demo or pilot need to prove?
 
-## Log template (paste to EVIDENCE_LOG.md)
+## Log template (record with `loop record evidence`)
 
 ```markdown
 ### E-0XX: Interview [ID] - [Persona / segment]

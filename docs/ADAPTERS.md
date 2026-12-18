@@ -9,7 +9,8 @@ This repo is designed to work across any coding agent that can read Markdown fil
 - Product plan: `plan/main_plan.md`
 - Step plans: `plan/`
 - Memory: `memories/MEMORY.md`
-- Doubts: `DOUBTS.md`
+- Tasks, gates, doubts, decisions, evidence: one index each, one file per entry
+  (`docs/DATA_LAYOUT.md`)
 
 ## Adapter Strategy
 

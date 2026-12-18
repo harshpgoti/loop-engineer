@@ -1,6 +1,7 @@
 ---
 name: comment-analyzer
 description: "Classify each comment as Inaccurate, Stale, Incomplete, or Low-value. Read-only. Use for 'check the comments', in code review, or as a periodic doc-quality signal."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack no-comments and comment-sicko (MIT, Lauren Tan)"
 ---

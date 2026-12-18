@@ -1,6 +1,7 @@
 ---
 name: council-multi-model
 description: "Run an external-model critique of a council decision, labelling the provider relationship honestly and asking consent before the call."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain cross-modal-review and skill-autobench (MIT, Garry Tan)"
 ---

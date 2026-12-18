@@ -37,10 +37,13 @@ builder, and close the task.
 
 4. **Close the task:** `loop verify done <task>`. It refuses without a green run for
    the current source, so any fix above needs its own `loop test` first.
+   - In a work chain the test stage already closed it (`skills/loop-engine/chain.md`); a Block
+     sends it back through that stage.
 5. **Move the gate.** When its criteria are genuinely met, set `status` in `GATES.yml`
    with a one-line `note:` citing the verification record. Never mark a gate passed on
    unmet criteria.
-6. **Update `HANDOFF.md`** with what changed and what is next.
+   - The command: `loop write status <gate> passed --note "<verification record id>"`
+6. **Hand off** with `loop record handoff`: what changed and what is next.
 
 ## Continue automatically
 

@@ -1,6 +1,6 @@
 # scripts/
 
-145 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
+152 top-level scripts. Each is a deterministic Python module called by the chain's commands and lifecycle hooks.
 
 | Script | Purpose |
 |---|---|
@@ -79,6 +79,7 @@
 | `loop_cli.py` | Unified loop CLI for Loop Engineering OS |
 | `loop_home.py` | Loop Engineer home directory and path resolution |
 | `loop_update.py` | Update Loop Engineer app runtime without touching product memory |
+| `loop_write.py` | The one way a scope's record is written |
 | `memory_curator.py` | Curate bounded memory files and detect drift |
 | `memory_paths.py` | Resolve product memory file paths with backward-compatible fallbacks |
 | `merge_commands_into_skills.py` | Fold `commands/<name>.md` into `skills/<name>/SKILL.md`, one document per capability |
@@ -88,6 +89,7 @@
 | `migrate_workspace.py` | Apply safe product-workspace migrations as Loop Engineering OS evolves |
 | `mutation.py` | Mutation score for the tests a task relies on |
 | `new_feature.py` | Create one numbered feature document and set it as active |
+| `output_summary.py` | Shorten a test, lint or format run's output to what an agent needs from it |
 | `pack_doc.py` | A step or feature as one document with named sections |
 | `pending_writes.py` | Queue for writes that need a human decision |
 | `plan_check.py` | Mid-build clarification: what an implementation plan names that the spec and task never do |
@@ -136,19 +138,24 @@
 | `supervisor_process.py` | Background loop for the persistent local execution supervisor |
 | `sync_loop_state.py` | Reconcile product-loop state files and report drift |
 | `task_context.py` | The slice of build state one task actually needs |
+| `task_file.py` | The one record of a scope, as text |
 | `team_init.py` | Team mode: commit a path-free bootstrap so teammates get Loop automatically |
+| `token_profile.py` | Profile what a Claude Code session cost in tokens, from its transcript |
 | `trace_log.py` | A per-workspace trace: one span per tool call, phase, and verification |
 | `ultraplan_harness.py` | Platform-scale ultraplan harness: decompose, init deep step packs, track status |
 | `unattended.py` | Unattended mode: one answer to "is anybody watching this run?" |
 | `upgrade_loop_engineer.py` | Safely copy Loop Engineering OS tool files into a product workspace |
+| `upkeep.py` | Keep each scope's record short at every start, by code alone: no model reads a file to shrink it |
 | `validate_outputs.py` | Validate product-loop outputs after /plan-loop or /develop-product |
 | `validate_template.py` | Validate the Loop Engineering OS template before publishing |
 | `verification.py` | The verification ledger: what was actually run, against which source, with what result |
 | `workspace_gc.py` | Keep `.loop/backups/` from becoming the largest thing in the workspace |
+| `workspace_profile.py` | Profile what a product workspace makes a session read, and what fills its disk |
 | `workspace_registry.py` | Register and switch product workspaces |
 | `workspace_resolver.py` | Resolve product workspace: the folder the agent runs in |
 | `workspace_tree.py` | Product hierarchy: a main product workspace and its sub-product workspaces |
 | `workspace_utils.py` | Shared workspace helpers for Loop Engineering OS scripts |
+| `worktrees.py` | A worktree per task, at the product's home and written on the task |
 
 ## Conventions
 

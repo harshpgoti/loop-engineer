@@ -1,6 +1,7 @@
 ---
 name: plan-orchestrate
 description: "Advance several plans or sub-products together with explicit handoffs, ordering, and reconciliation. Use when the work spans multiple plans or sub-products with dependencies."
+disable-model-invocation: true
 ---
 
 # Plan Orchestrate
@@ -65,8 +66,7 @@ artifacts they produce.
 1. `AGENTS.md`
 2. `plan/PRODUCT_MAP.md` (when present)
 3. `plan/products/<slug>/` (per sub-product)
-4. `TASKS.yml`, `GATES.yml`
-5. `DOUBTS.md`
+4. `loop entry --open` - open doubts, tasks and gates; `loop entry <ID>` prints one
 
 ## Loop
 
@@ -104,7 +104,7 @@ that order, parallelising where the DAG allows.
 
 Read `plan/PRODUCT_MAP.md` (if present) and `plan/products/<slug>/` to discover
 the plans. Build the DAG with explicit `depends_on` per node. If a dependency
-is implicit in the prose, surface a doubt in `DOUBTS.md` rather than guess.
+is implicit in the prose, add a doubt (`loop doubts add`) rather than guess.
 
 ### 2. Detect cross-scope contracts
 

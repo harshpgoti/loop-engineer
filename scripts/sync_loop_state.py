@@ -8,7 +8,16 @@ import re
 from datetime import date
 from pathlib import Path
 
-from workspace_utils import bullet, load_template, read_text, render_template as render, resolve_workspace
+from workspace_utils import (
+    append_session_log,
+    bullet,
+    keep_report,
+    load_template,
+    print_report,
+    read_text,
+    render_template as render,
+    resolve_workspace,
+)
 
 
 TARGET_FILES = [
@@ -45,7 +54,7 @@ def ensure_memory_timestamp(memory_text: str) -> tuple[str, list[str]]:
     MEMORY.md, even when nothing drifted. Those stamps grew the file one
     section per day and interleaved with the curator's output, which the next
     curator run then fragmented on the §-splitter. Sync runs are already
-    recorded in `SYNC_REPORT.md` and `.ai/SESSION_LOG.md`; MEMORY.md diary
+    printed, and recorded in `SYNC_REPORT.md` where a workspace keeps one; MEMORY.md diary
     updates belong to the curator and the agent, not to this reconciler.
     """
     return memory_text, []
@@ -89,6 +98,7 @@ def detect_drift(workspace: Path) -> tuple[list[str], list[str]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Reconcile loop state files in a product workspace.")
     parser.add_argument("--workspace", default=None, help="Product workspace path.")
+    parser.add_argument("--output", default=None, help="Also write the whole report to this file.")
     args = parser.parse_args()
 
     workspace = resolve_workspace(args.workspace)
@@ -106,21 +116,9 @@ def main() -> int:
         },
     )
 
-    output = workspace / "SYNC_REPORT.md"
-    output.write_text(report, encoding="utf-8")
-
-    log_path = workspace / ".ai" / "SESSION_LOG.md"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    with log_path.open("a", encoding="utf-8") as handle:
-        handle.write(
-            "\n"
-            f"## {date.today().isoformat()} - Loop state sync\n\n"
-            f"- Updated `{output.name}`.\n"
-            f"- Drift items: {len(drift)}.\n"
-            f"- Fixes applied: {len(fixes)}.\n"
-        )
-
-    print(f"Wrote {output}")
+    output = keep_report(workspace, "SYNC_REPORT.md", report, args.output)
+    append_session_log(workspace, "Loop state sync", [f"Drift items: {len(drift)}.", f"Fixes applied: {len(fixes)}."])
+    print_report(output, report, "Drift Detected", "Next Command")
     return 0
 
 

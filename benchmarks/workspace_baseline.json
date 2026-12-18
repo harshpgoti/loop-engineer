@@ -1,0 +1,237 @@
+{
+ "version": 1,
+ "workspace": "~/AppData/Local/Temp/loop-bench-profile-nceyamqc/shop-ws",
+ "app": "~/AppData/Local/Temp/claude/12e6451e0d8c5201/56e793b6-9438-434c-90e5-e0a065d42384/scratchpad/app_before",
+ "tokens": "estimate: bytes / 4, rounded up per file",
+ "notes": [
+  "measured after `loop session-start --command /loop-engine` of this app"
+ ],
+ "session_start": {
+  "core_tokens": 27346,
+  "on_demand_tokens": 45493,
+  "total_tokens": 72839,
+  "core": [
+   {
+    "file": "plan/SESSION_MANIFEST.md",
+    "bytes": 2957,
+    "tokens": 740
+   },
+   {
+    "file": "memories/SOUL.md",
+    "bytes": 56,
+    "tokens": 14
+   },
+   {
+    "file": "memories/USER.md",
+    "bytes": 83,
+    "tokens": 21
+   },
+   {
+    "file": "memories/MEMORY.md",
+    "bytes": 5997,
+    "tokens": 1500
+   },
+   {
+    "file": "CONTEXT.md",
+    "bytes": 12657,
+    "tokens": 3165
+   },
+   {
+    "file": "plan/main_plan.md",
+    "bytes": 33265,
+    "tokens": 8317
+   },
+   {
+    "file": "HANDOFF.md",
+    "bytes": 54355,
+    "tokens": 13589
+   }
+  ],
+  "on_demand": [
+   {
+    "file": "DOUBTS.md",
+    "bytes": 93092,
+    "tokens": 23273,
+    "when": "planning or building against open questions (builds use BUILD_CONTEXT.md instead)"
+   },
+   {
+    "file": "TASKS.yml",
+    "bytes": 76473,
+    "tokens": 19119,
+    "when": "planning sessions - builds read the BUILD_CONTEXT.md slice"
+   },
+   {
+    "file": "GATES.yml",
+    "bytes": 12402,
+    "tokens": 3101,
+    "when": "planning sessions, or checking a gate before a build"
+   }
+  ]
+ },
+ "build": {
+  "core_tokens": 27346,
+  "on_demand_tokens": 676,
+  "total_tokens": 28022,
+  "core": [
+   {
+    "file": "plan/SESSION_MANIFEST.md",
+    "bytes": 2957,
+    "tokens": 740
+   },
+   {
+    "file": "memories/SOUL.md",
+    "bytes": 56,
+    "tokens": 14
+   },
+   {
+    "file": "memories/USER.md",
+    "bytes": 83,
+    "tokens": 21
+   },
+   {
+    "file": "memories/MEMORY.md",
+    "bytes": 5997,
+    "tokens": 1500
+   },
+   {
+    "file": "CONTEXT.md",
+    "bytes": 12657,
+    "tokens": 3165
+   },
+   {
+    "file": "plan/main_plan.md",
+    "bytes": 33265,
+    "tokens": 8317
+   },
+   {
+    "file": "HANDOFF.md",
+    "bytes": 54355,
+    "tokens": 13589
+   }
+  ],
+  "on_demand": [
+   {
+    "file": "plan/BUILD_CONTEXT.md",
+    "bytes": 2704,
+    "tokens": 676,
+    "when": "every /develop-product session - the active task slice"
+   }
+  ]
+ },
+ "disk": {
+  "files": 1527,
+  "bytes": 12606320,
+  "links": 0,
+  "unreadable": 0,
+  "folders": [
+   {
+    "name": ".loop",
+    "files": 1402,
+    "bytes": 11583492,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "(files in the workspace root)",
+    "files": 13,
+    "bytes": 635978,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": ".git",
+    "files": 88,
+    "bytes": 178914,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "plan",
+    "files": 12,
+    "bytes": 166928,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "tests",
+    "files": 2,
+    "bytes": 18592,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": ".ai",
+    "files": 1,
+    "bytes": 14402,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "memories",
+    "files": 3,
+    "bytes": 6136,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "shop",
+    "files": 6,
+    "bytes": 1878,
+    "links": 0,
+    "unreadable": 0
+   }
+  ],
+  "loop_children": 7,
+  "loop_largest": [
+   {
+    "name": "build-x-20261101",
+    "files": 1396,
+    "bytes": 11530381,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "graph-history.json",
+    "files": 1,
+    "bytes": 50860,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "session.json",
+    "files": 1,
+    "bytes": 975,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "events.jsonl",
+    "files": 1,
+    "bytes": 603,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "fog.json",
+    "files": 1,
+    "bytes": 526,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "active-scope.json",
+    "files": 1,
+    "bytes": 90,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "dev_config.json",
+    "files": 1,
+    "bytes": 57,
+    "links": 0,
+    "unreadable": 0
+   }
+  ]
+ }
+}

@@ -1,6 +1,6 @@
 ---
 name: sync-loop-state
-description: "Reconcile drift between memory, handoff, tasks, gates and prod-gap state, and write SYNC_REPORT.md."
+description: "Reconcile drift between memory, handoff, tasks, gates and prod-gap state, and report what drifted."
 ---
 
 # Sync Loop State
@@ -19,25 +19,14 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 In central-tool setup, read command/skill files from `loop-engineer/`, but read and write product-state files in the registered product workspace.
 
 1. `AGENTS.md`
-2. `memories/MEMORY.md`
-3. `HANDOFF.md`
-4. `TASKS.yml`
-5. `GATES.yml`
-6. `plan/SESSION_MANIFEST.md`
-7. `plan/PROD-GAP.md`
-8. `CURRENT_STATE.md`
+2. Where the work stands (the manifest's `## Progress`; `HANDOFF.md` and `CURRENT_STATE.md` in an older workspace), `memories/MEMORY.md`
+3. `loop entry --open` - open questions, tasks and gates; `loop entry <ID>` prints one
+4. The session manifest, `plan/PROD-GAP.md`
 
-- `memories/MEMORY.md`
-- `HANDOFF.md`
-- `TASKS.yml`
-- `GATES.yml`
-- `plan/SESSION_MANIFEST.md`
-- `plan/PROD-GAP.md`
-- `CURRENT_STATE.md`
 ## Loop
 
 ```text
-READ STATE FILES -> DETECT DRIFT -> APPLY SAFE FIXES -> WRITE SYNC_REPORT.md -> UPDATE MEMORY/HANDOFF
+READ STATE FILES -> DETECT DRIFT -> APPLY SAFE FIXES -> REPORT (SYNC_REPORT.md) -> RECORD MEMORY/HANDOFF
 ```
 
 Also run `loop plan-reconcile check` and carry any blockers into the report (owned
@@ -51,12 +40,12 @@ by `/revise-plan`, not fixed here).
 - Plan-surface drift is reported, not fixed here: run `loop plan-reconcile check`
   and carry its blockers into the report with the owning command (`/revise-plan`
   for plan edits). Sync never rewrites planning narrative to match memory.
-- Safe fixes only: missing pointers, sync notes, and obvious handoff/compact references.
+- Safe fixes only: missing pointers, sync notes, and obvious handoff references.
 - Record drift instead of guessing when reconciliation is ambiguous.
 
 ### Optional script
 
-Use `scripts/sync_loop_state.py` for deterministic drift detection and safe fixes.
+Use `scripts/sync_loop_state.py` for deterministic drift detection and safe fixes. A workspace that keeps one record prints the report and keeps no file: `--output <file>` keeps a copy. A workspace from before the record keeps `SYNC_REPORT.md` as it did.
 
 ```bash
 python scripts/sync_loop_state.py
@@ -79,16 +68,15 @@ See `docs/CONTINUATION.md`.
 
 Return:
 
-1. `SYNC_REPORT.md` path
+1. The report, and the path of `SYNC_REPORT.md` where one is kept
 2. Drift items found
 3. Safe fixes applied
 4. Next recommended command
 
 ### Write
 
-- `SYNC_REPORT.md`
-- safe updates to `memories/MEMORY.md` and `HANDOFF.md`
-- `.ai/SESSION_LOG.md`
+- the report (`SYNC_REPORT.md` where one is kept)
+- safe fixes, through `loop record memory`, `loop record handoff` and `loop write status`
 
 ### Closeout
 

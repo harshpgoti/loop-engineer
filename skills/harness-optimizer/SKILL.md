@@ -1,6 +1,7 @@
 ---
 name: harness-optimizer
 description: "Tune a harness against pass@k and pass^k with a snapshot before and after each change; blocked on security-sensitive diffs."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack poteto-mode eval and hillclimb playbooks and principle-explain-the-number (MIT, Lauren Tan) and gbrain skill-optimizer (MIT, Garry Tan)"
 ---

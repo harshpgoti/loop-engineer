@@ -405,8 +405,9 @@ class SessionManifest(unittest.TestCase):
         ws.mkdir()
         if meta is not None:
             _write(ws, ".loop/session.json", json.dumps(meta))
-        session_start(ws, command=command, tool="test", text="", skip_recall=True)
-        text = (ws / "plan" / "SESSION_MANIFEST.md").read_text(encoding="utf-8")
+        result = session_start(ws, command=command, tool="test", text="", skip_recall=True)
+        # The manifest: the page session start prints, or the file a workspace from before the one record keeps.
+        text = result.get("page") or (ws / "plan" / "SESSION_MANIFEST.md").read_text(encoding="utf-8")
         return re.sub(r"\*\*Generated:\*\* \S+", "**Generated:** <T>", text).splitlines(), read_meta(ws)
 
     def test_attended_manifests_gain_nothing_and_unattended_ones_one_line(self) -> None:

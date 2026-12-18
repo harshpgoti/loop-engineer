@@ -26,15 +26,11 @@ from setup_options import (
 from workspace_utils import ROOT, load_config, save_config
 
 
+# What a new workspace starts with: the plan, and the one record. Tasks, gates, questions, decisions, findings and
+# progress are all kept in `TASKS.yml`.
 STARTER_FILES = [
     "plan/main_plan.md",
-    "DOUBTS.md",
     "TASKS.yml",
-    "GATES.yml",
-    "HANDOFF.md",
-    "CURRENT_STATE.md",
-    "DECISIONS.md",
-    "EVIDENCE_LOG.md",
 ]
 
 
@@ -59,6 +55,74 @@ def copy_missing_file(relative_path: str, workspace: Path) -> str:
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, target)
     return "created"
+
+
+def lay_starter(workspace: Path) -> tuple[list[str], list[str], list[str]]:
+    """Copy the starter files a workspace lacks. Returns (created, skipped, missing source template).
+
+    A workspace that already holds tasks, or the separate files an older Loop kept, is its owner's: no record is
+    put beside them, where it would hide them.
+    """
+    import loop_write
+
+    fresh = not any((workspace / name).exists() for name in loop_write.OLD)
+    created: list[str] = []
+    skipped: list[str] = []
+    missing_source: list[str] = []
+    for relative_path in STARTER_FILES:
+        if relative_path == "TASKS.yml" and not fresh:
+            status = "created" if _starter_into_bare_record(workspace) else "skipped"
+        else:
+            status = copy_missing_file(relative_path, workspace)
+        {"created": created, "skipped": skipped}.get(status, missing_source).append(relative_path)
+    return created, skipped, missing_source
+
+
+def _starter_into_bare_record(workspace: Path) -> bool:
+    """Give the starter's gates, first questions and first tasks to a record that has none of its own.
+
+    A command that ran before setup (`init_product.py`, an import) writes its line into a new record. That record
+    has no gate and no task, so taken for "the owner's tasks" it would leave the product with no gate to pass and
+    no question to answer before a build. Its own lines stay, and where one has the number of a starter question,
+    the starter's question takes the next number."""
+    import loop_write
+    import task_file as tf
+
+    record, starter = workspace / "TASKS.yml", ROOT / "templates" / "starter" / "TASKS.yml"
+    try:
+        if any((workspace / name).exists() for name in loop_write.OLD if name != "TASKS.yml") or not starter.is_file():
+            return False
+        mine = loop_write.decode(record.read_bytes())
+        if not tf.is_record(mine) or loop_write.rows(record) or loop_write.rows(workspace / "GATES.yml"):
+            return False
+        text = loop_write.decode(starter.read_bytes())
+        for key in tf.SCALARS:
+            if tf.scalar(mine, key):
+                text = tf.put_scalar(text, key, tf.scalar(mine, key))
+        for kind in tf.NOTE_LISTS:
+            own = tf.items(mine, kind, 0)
+            taken = {tf.parse_note(value).id for value in own}
+            kept = []
+            for value in tf.items(text, kind, 0):
+                note = tf.parse_note(value)
+                if note.id in taken:
+                    lead, _, number = note.id.rpartition("-")
+                    count = int(number) if number.isdigit() else 0
+                    while f"{lead}-{count:03d}" in taken:
+                        count += 1
+                    value = tf._columns(f"{lead}-{count:03d}", note.date, note.status, note.text)
+                    taken.add(f"{lead}-{count:03d}")
+                kept.append(value)
+            if own:
+                text = tf.put_list(text, kind, [*kept, *own])
+        with loop_write.locked(record):
+            loop_write.put(record, text)
+        return True
+    except (OSError, ValueError) as exc:
+        from degraded import note
+
+        note("setup_loop_engine.starter_into_bare_record", exc)
+        return False
 
 
 def apply_hierarchy(workspace: Path, *, role: str | None, parent: str | None) -> list[str]:
@@ -190,18 +254,7 @@ def main() -> int:
 
     memory_actions = ensure_memory_layout(workspace, minimal=not args.source)
 
-    created: list[str] = []
-    skipped: list[str] = []
-    missing_source: list[str] = []
-
-    for relative_path in STARTER_FILES:
-        status = copy_missing_file(relative_path, workspace)
-        if status == "created":
-            created.append(relative_path)
-        elif status == "skipped":
-            skipped.append(relative_path)
-        else:
-            missing_source.append(relative_path)
+    created, skipped, missing_source = lay_starter(workspace)
 
     print(f"Registered workspace '{args.name}' -> {workspace.resolve()}")
     print(f"Memory mode: {memory_mode}")
@@ -252,7 +305,7 @@ def main() -> int:
     if migrate_script.exists():
         print("\nApplying workspace migrations...")
         subprocess.run(
-            [sys.executable, str(migrate_script), "--workspace", str(workspace)],
+            [sys.executable, str(migrate_script), "--workspace", str(workspace), "--apply", "--upto", "9"],
             cwd=ROOT,
             check=False,
         )

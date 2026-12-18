@@ -24,7 +24,9 @@ output, or the runner's `LOOP_SCRATCH` when unattended.
 1. `AGENTS.md`
 2. `plan/SESSION_MANIFEST.md` - `PHASE:` or `BUILD PHASE:`, or `CHAIN:` and `STAGE:`
    with the `## Chain` block; verification state, `## Auto-selected`
-3. `memories/MEMORY.md`, `plan/main_plan.md`, `HANDOFF.md`
+3. The manifest's core list: `HANDOFF.md`, `CONTEXT.md`, `.loop/views/OPEN_ITEMS.md` and the
+   active task's entry. `plan/main_plan.md`, `memories/` and the ledgers wait for their trigger;
+   in a chain the stage agents read them
 4. The branch router the table below selects: `skills/plan-loop/SKILL.md` or
    `skills/develop-product/SKILL.md`
 
@@ -42,6 +44,14 @@ SESSION-START -> ROUTE -> [chain stage -> exit evidence -> loop skills chain]* -
    means ask.
 
    For a new plan, read `## Plan bootstrap` in the manifest.
+
+   Print the required files in that same command, and open no source file yet: in a chain
+   the stage agent reads it, not you.
+
+   ```bash
+   loop session-start --command /loop-engine --tool <tool> --text "<words>" && cat plan/SESSION_MANIFEST.md <app>/AGENTS.md <app>/skills/loop-engine/chain.md
+   grep -q "^## Needs a decision" plan/SESSION_MANIFEST.md && cat <app>/docs/shared/needs-a-decision.md && loop evidence | head -30
+   ```
 2. Route on the first row that matches, then keep executing:
 
 | State | Go to |
@@ -49,7 +59,7 @@ SESSION-START -> ROUTE -> [chain stage -> exit evidence -> loop skills chain]* -
 | `## Needs a decision` in the manifest | `docs/shared/needs-a-decision.md`, then re-route |
 | A scope consumes a contract nobody provides | `loop scope check`; settle `plan/contracts/<id>.yml` |
 | A blocking doubt is answerable now | `skills/plan-loop/phases/resolve-doubts.md` |
-| `## Chain` in the manifest | `skills/loop-engine/chain.md` - run the current stage to its exit, then the next |
+| `## Chain` in the manifest | `skills/loop-engine/chain.md` - run each stage in its own fresh agent, then the next |
 | Plan uninitialized, or init, evidence or architecture gates blocked | `skills/plan-loop/SKILL.md` |
 | No feature spec, spec not checklist-ready, or no tasks | `skills/plan-loop/SKILL.md` |
 | `loop plan-reconcile check` reports blockers | reconcile first, then continue |
@@ -59,7 +69,8 @@ SESSION-START -> ROUTE -> [chain stage -> exit evidence -> loop skills chain]* -
 
 3. At the planning terminus, continue into the build branch when its gates pass.
    Crossing that boundary is this command's job, not the user's.
-4. Close with `loop session-end --command /loop-engine --summary "<progress>"`; it runs
+4. Run `loop record handoff`, then close with
+   `loop session-end --command /loop-engine --summary "<progress>"`; it runs
    `/feature-converge` on the active feature and the memory review.
 
 ## Continuation

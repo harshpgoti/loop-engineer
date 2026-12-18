@@ -1,6 +1,7 @@
 ---
 name: session-recall
 description: Recalls relevant past loop sessions from the session history. Session-start inlines top hits automatically; /session-recall prints a deeper recall.
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack recall (MIT, Lauren Tan)"
 ---
@@ -34,7 +35,7 @@ Printed, never written to a file (explicit runs only). Return, in this order:
 1. `AGENTS.md`
 2. `plan/main_plan.md`
 3. `CURRENT_STATE.md`
-4. `HANDOFF.md`, `DECISIONS.md`, `DOUBTS.md`
+4. `HANDOFF.md`, and the decisions and doubts the topic names, by id (`loop entry <ID>`)
 5. `loop session -q <words>` when one past decision matters
 6. Manifest `## Recall` (or the printed hits after an explicit run)
 
@@ -48,8 +49,8 @@ LOCK SCOPE -> SEARCH THE SESSION HISTORY -> SWEEP THE RECORD -> VERIFY AGAINST G
    topic if one is named, and the active workspace only. Never narrow "all" to "recent"
    quietly, and never read another workspace.
 2. **Search** the session history (`loop recall --query "<topic>"`).
-3. **Sweep the record**: `git log` over the window, `DECISIONS.md`, `DOUBTS.md`,
-   `HANDOFF.md`, and, when `gh` is configured, `gh pr list` and `gh issue list` (read-only).
+3. **Sweep the record**: `git log` over the window, the decisions and doubts dated in it
+   (`loop entry --find "<YYYY-MM>"`), where the work stands, and, when `gh` is configured, `gh pr list` and `gh issue list` (read-only).
    An empty source is a finding; an unavailable one is named.
 4. **Verify each thread against live git**: the branch exists, the commit is on the base, the
    PR state is current. Tag a thread by what git shows, not by what the record claims.
@@ -74,10 +75,10 @@ loop recall --query "deployment AWS"
 
 ### Bootstrap Order
 
-After recall, session reads should follow:
+After recall, read the manifest's core list, and the rest only on its trigger:
 
 ```text
-memories/SOUL.md -> memories/USER.md -> memories/MEMORY.md -> CONTEXT.md -> manifest ## Recall
+the session manifest -> CONTEXT.md -> where the work stands -> the active task
 ```
 
 Use `loop bootstrap` to print the resolved list for the active workspace.

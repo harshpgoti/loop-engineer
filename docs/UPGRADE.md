@@ -29,10 +29,9 @@ Useful commands from `loop-engineer/`:
 
 ```bash
 python scripts/workspace_registry.py current
-python scripts/compact_context.py
 python scripts/validate_outputs.py --workspace <your-product-workspace>
 python scripts/detect_workspace.py
-python scripts/migrate_workspace.py --workspace ../product
+python scripts/migrate_workspace.py --workspace ../product   # shows what would change; --apply does it
 python scripts/doctor.py --workspace ../product
 ```
 
@@ -40,7 +39,7 @@ python scripts/doctor.py --workspace ../product
 
 If you copied Loop Engineering OS files into a product repo, use the upgrade script.
 
-First compact and back up:
+First refresh the manifest, and back the product up with git:
 
 ```text
 /session-start
@@ -68,6 +67,7 @@ plan/
 memories/ (MEMORY.md, USER.md, SOUL.md)
 DOUBTS.md
 TASKS.yml
+TASKS_ARCHIVE.yml
 GATES.yml
 HANDOFF.md
 CURRENT_STATE.md
@@ -112,6 +112,28 @@ Then continue:
 
 ## Migration notes
 
+### One record per scope
+
+A new workspace keeps one record per scope: `TASKS.yml` for what is open and
+`TASKS_ARCHIVE.yml` for what is finished. Decisions, questions, findings and gates are short
+notes in it, on the task they belong to. There is no `DECISIONS.md`, `EVIDENCE_LOG.md`,
+`DOUBTS.md`, `GATES.yml`, `HANDOFF.md`, `plan/SESSION_MANIFEST.md` or `plan/BUILD_CONTEXT.md`:
+a session start prints its page.
+
+`loop update` leaves an existing workspace as it is, and every command still works on its
+separate files. Its owner converts it:
+
+```bash
+loop migrate workspace                   # the dry run: sizes, what a line does not keep, what to look at
+loop migrate workspace --apply           # the originals go into one zip outside the workspace first
+loop migrate workspace --restore <zip>   # back to the files as they were
+```
+
+The conversion checks itself: every entry has to be found again under its id, and every open
+question has to block as it did, or the files go back as they were (`docs/DATA_LAYOUT.md`).
+Worktrees are made at the product's own folder, `.worktrees/<TASK-ID>`, with `loop worktree`,
+and no longer inside `.loop/`.
+
 ### Planning skills merged into the plan-loop orchestrator
 
 The six planning-phase skills - `ultraplan`, `product-grill`, `product-council`,
@@ -119,7 +141,7 @@ The six planning-phase skills - `ultraplan`, `product-grill`, `product-council`,
 top-level skills. They now live as phase files under
 `skills/plan-loop/phases/*.md`, loaded on demand by the `skills/plan-loop/SKILL.md`
 orchestrator (progressive disclosure). Read the `PHASE:` line and any `## Plan bootstrap`
-section in `plan/SESSION_MANIFEST.md`. Only the explicit compatibility command
+section in the session manifest. Only the explicit compatibility command
 `loop plan-loop "<idea>"` writes `plan/PLAN_BOOTSTRAP.md`.
 
 - The `/spec-clarify` and `/spec-checklist` commands are unchanged; `/ultraplan-loop`

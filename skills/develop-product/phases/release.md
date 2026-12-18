@@ -50,7 +50,7 @@ The product is not done until each of these holds, and each is checked, not asse
 - The product's risk and compliance packet exists
 - CI/CD deploys to staging; rollback and smoke tests are documented
 - `loop feature converge` shows no critical drift and `plan/PROD-GAP.md` has no open P0
-- `DEPLOYMENT_PLAN.md`, `memories/MEMORY.md` and `HANDOFF.md` are current
+- `DEPLOYMENT_PLAN.md` and `HANDOFF.md` are current
 
 ## Human approval
 

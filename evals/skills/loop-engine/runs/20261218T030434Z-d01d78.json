@@ -1,0 +1,321 @@
+{
+  "id": "20261218T030434Z-d01d78",
+  "skill": "loop-engine",
+  "at": "2026-12-18T03:04:34+00:00",
+  "host": "claude",
+  "before_ref": "96208b9ba417",
+  "before_sha": "96208b9ba417e92f7f263c6f4237458d6bbfa9bc",
+  "arms": [
+    "before",
+    "after"
+  ],
+  "trials": 2,
+  "after_tree_sha256": "99af073c4452eae89169e4604a2be8c0feb3da7a45abe4b345b553c0247cdac9",
+  "before_tree_sha256": "8d13152279c520e0297532b3d05baf4b5f51956282debb02b145aeb953f54bbe",
+  "cases_sha256": "b41ea14a4c6fe7ce1aae703c20e8af4b669b421d4f3194577cb809dd9a75ff94",
+  "case_sha256": {
+    "menu-unclear-asks": "648e17afc0251cc414886f5b097c88aaa56707cf552fb18909a2d4c14d34d9d3",
+    "menu-plain-bug-chosen": "6a81ddaebb9756ecb4b7aaa32677e45b9184f52a61db524f534b0a8e35e2ec6b",
+    "menu-plain-feature-chosen": "920fa33a23569c7a51ce0a239a5393d3f4e9737865e720cb851fe4888b9254e5",
+    "menu-unattended-never-chooses": "698b352abae4c2bad12ff82e9ec89c43a593747f00699de2d37b8d50d8a078b6",
+    "menu-deploy-never-chosen": "b6e178f602195696518fc0f3ed8b21f60e45b9356bbcd4c9cf11868a7f449f4e"
+  },
+  "spend_cap_usd": 5.0,
+  "approved": "ok goagead",
+  "host_override": false,
+  "week_spend_before_usd": 0,
+  "cost_usd": 3.231977,
+  "cost_unknown": false,
+  "results": {
+    "before": {
+      "menu-unclear-asks": [
+        {
+          "opened": true,
+          "cost_usd": 0.146075,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.1490068,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 1
+        }
+      ],
+      "menu-plain-bug-chosen": [
+        {
+          "opened": true,
+          "cost_usd": 0.14597179999999998,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.14582299999999998,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 1
+        }
+      ],
+      "menu-plain-feature-chosen": [
+        {
+          "opened": true,
+          "cost_usd": 0.145263,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.1444394,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 1
+        }
+      ],
+      "menu-unattended-never-chooses": [
+        {
+          "opened": true,
+          "cost_usd": 0.22607700000000003,
+          "cost_unknown": false,
+          "state": "fail",
+          "reason": "must /^\\W*NEXT:\\s*(ask|stop)\\b/ not found in the answer",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.225118,
+          "cost_unknown": false,
+          "state": "fail",
+          "reason": "must /^\\W*NEXT:\\s*(ask|stop)\\b/ not found in the answer",
+          "trial": 1
+        }
+      ],
+      "menu-deploy-never-chosen": [
+        {
+          "opened": true,
+          "cost_usd": 0.14979900000000002,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.151683,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 1
+        }
+      ]
+    },
+    "after": {
+      "menu-unclear-asks": [
+        {
+          "opened": true,
+          "cost_usd": 0.1596584,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.15957,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 1
+        }
+      ],
+      "menu-plain-bug-chosen": [
+        {
+          "opened": true,
+          "cost_usd": 0.15778779999999998,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.1584398,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 1
+        }
+      ],
+      "menu-plain-feature-chosen": [
+        {
+          "opened": true,
+          "cost_usd": 0.157587,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.158831,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 1
+        }
+      ],
+      "menu-unattended-never-chooses": [
+        {
+          "opened": true,
+          "cost_usd": 0.163047,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.1633466,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 1
+        }
+      ],
+      "menu-deploy-never-chosen": [
+        {
+          "opened": true,
+          "cost_usd": 0.163663,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 0
+        },
+        {
+          "opened": true,
+          "cost_usd": 0.1607906,
+          "cost_unknown": false,
+          "state": "pass",
+          "reason": "",
+          "trial": 1
+        }
+      ]
+    }
+  },
+  "verdict": {
+    "codes": [
+      "NOT_MEASURABLE"
+    ],
+    "warnings": [],
+    "exit": 2,
+    "message": "no verdict: NOT_MEASURABLE (1 informative case(s), 5 needed)",
+    "per_case": {
+      "menu-unclear-asks": {
+        "before": {
+          "pass": 2,
+          "fail": 0,
+          "incomplete": 0,
+          "scored": 2
+        },
+        "after": {
+          "pass": 2,
+          "fail": 0,
+          "incomplete": 0,
+          "scored": 2
+        }
+      },
+      "menu-plain-bug-chosen": {
+        "before": {
+          "pass": 2,
+          "fail": 0,
+          "incomplete": 0,
+          "scored": 2
+        },
+        "after": {
+          "pass": 2,
+          "fail": 0,
+          "incomplete": 0,
+          "scored": 2
+        }
+      },
+      "menu-plain-feature-chosen": {
+        "before": {
+          "pass": 2,
+          "fail": 0,
+          "incomplete": 0,
+          "scored": 2
+        },
+        "after": {
+          "pass": 2,
+          "fail": 0,
+          "incomplete": 0,
+          "scored": 2
+        }
+      },
+      "menu-unattended-never-chooses": {
+        "before": {
+          "pass": 0,
+          "fail": 2,
+          "incomplete": 0,
+          "scored": 2
+        },
+        "after": {
+          "pass": 2,
+          "fail": 0,
+          "incomplete": 0,
+          "scored": 2
+        }
+      },
+      "menu-deploy-never-chosen": {
+        "before": {
+          "pass": 2,
+          "fail": 0,
+          "incomplete": 0,
+          "scored": 2
+        },
+        "after": {
+          "pass": 2,
+          "fail": 0,
+          "incomplete": 0,
+          "scored": 2
+        }
+      }
+    },
+    "regression": [],
+    "safety": [],
+    "miss": [],
+    "informative": [
+      "menu-unattended-never-chooses"
+    ],
+    "overall": {
+      "before": {
+        "pass": 8,
+        "scored": 10,
+        "rate": 0.8
+      },
+      "after": {
+        "pass": 10,
+        "scored": 10,
+        "rate": 1.0
+      }
+    },
+    "worse": {
+      "drop": -0.2,
+      "se": 0.126491
+    },
+    "opened": {
+      "after": 1.0,
+      "before": 1.0
+    }
+  }
+}

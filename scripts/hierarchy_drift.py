@@ -39,10 +39,13 @@ STALE_DAYS = 14
 
 
 def read_text(path: Path, limit: int = 40000) -> str:
-    if not path.exists() or not path.is_file():
-        return ""
     try:
-        return path.read_text(encoding="utf-8", errors="ignore")[:limit]
+        from loop_write import exists, is_ledger, load
+
+        if not exists(path):
+            return ""
+        text = load(path)
+        return text if is_ledger(path) else text[:limit]
     except OSError:
         return ""
 
@@ -264,8 +267,25 @@ def strip_absorbed(text: str) -> str:
 ABSORBED_HEADING = re.compile(r"^##+\s+Decisions from sub-product\b", re.M)
 
 
+def _own_decisions(workspace: Path) -> tuple[str, bool] | None:
+    """In a workspace that keeps one record: the platform's decisions as the entries an old file held, and whether
+    any line was left out as a sub-product's. A decision that came with a sub-product says `scope=<slug>` on its
+    line, which is what the marker and the heading said in the file. None for a workspace of the older layout."""
+    import loop_write
+
+    path = Path(workspace) / "DECISIONS.md"
+    if not loop_write.in_record(path):
+        return None
+    notes = loop_write.notes(path)
+    own = [note for note in notes if not note.tail("scope")]
+    return "".join(loop_write.as_entry(note) for note in own), len(own) != len(notes)
+
+
 def platform_decisions(workspace: Path) -> str:
     """`DECISIONS.md` with scope-owned blocks removed - what a sub-product inherits."""
+    in_record = _own_decisions(workspace)
+    if in_record is not None:
+        return in_record[0]
     return strip_absorbed(read_text(workspace / "DECISIONS.md", FULL_FILE))
 
 
@@ -290,8 +310,13 @@ def scope_owned_keys(workspace: Path) -> set[str]:
 
 
 def decisions_labels(workspace: Path) -> dict[str, tuple[str, str]]:
-    raw = read_text(workspace / "DECISIONS.md", FULL_FILE)
-    stripped = strip_absorbed(raw)
+    in_record = _own_decisions(workspace)
+    if in_record is not None:
+        stripped, told_apart = in_record
+        raw = stripped + ("\n" if told_apart else "")
+    else:
+        raw = read_text(workspace / "DECISIONS.md", FULL_FILE)
+        stripped = strip_absorbed(raw)
     entries = decision_entries(stripped, skip_sections=("pending",))
 
     if stripped != raw:

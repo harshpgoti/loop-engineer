@@ -1,6 +1,7 @@
 ---
 name: feature-workflow
 description: Routes feature documents under plan/features - create, clarify, checklist, compile tasks, develop, converge. Wired into /plan-loop and /develop-product.
+disable-model-invocation: true
 ---
 
 # Feature Workflow
@@ -26,12 +27,13 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 
 1. `AGENTS.md` and `plan/SESSION_MANIFEST.md`
 2. The active feature's Spec section when present
-3. `TASKS.yml`, `GATES.yml`, `plan/main_plan.md` and the related step plan
+3. The feature's tasks and gate, by id (`loop entry <ID>`), `plan/main_plan.md` and the
+   related step plan
 
 ## Loop
 
 ```text
-DETECT active feature -> LOAD phase files -> RUN clarify -> RUN checklist -> UPDATE Plan section -> COMPILE tasks -> SYNC with TASKS.yml
+DETECT active feature -> LOAD phase files -> RUN clarify -> RUN checklist -> UPDATE Plan section -> COMPILE tasks -> `loop write task`
 ```
 
 ### Command
@@ -55,9 +57,9 @@ loop feature converge
 
 Use `## Spec` and `## Tasks`. Add `## Clarifications`, `## Spec checklist`,
 `## Plan` and `## Research` as needed. Create a contracts directory only for
-actual contracts. Compile tasks into the Tasks section and sync IDs to `TASKS.yml`.
-During development read the Spec, Plan and Tasks sections. At closeout use
-`loop feature converge` for drift and record actionable work in `TASKS.yml`.
+actual contracts. Compile tasks into the Tasks section and write the same ids with
+`loop write task`. During development read the Spec, Plan and Tasks sections. At closeout use
+`loop feature converge` for drift and record actionable work with `loop write task`.
 
 ## Continuation
 

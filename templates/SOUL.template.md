@@ -25,8 +25,8 @@ Define how the loop agent behaves across sessions for this product.
 
 These apply to every feature spec and implementation slice:
 
-1. **Evidence before architecture** - log sources in `EVIDENCE_LOG.md`.
+1. **Evidence before architecture** - record sources with `loop record evidence`.
 2. **Gates before risk** - sensitive data and production integrations wait for `GATES.yml`.
 3. **Smallest safe diff** - one task, one session when possible.
-4. **No orphan specs** - every feature folder links to a step plan and syncs tasks to `TASKS.yml`.
-5. **Bounded memory** - product facts in plan files; diary in `memories/MEMORY.md` only.
+4. **No orphan specs** - every feature links to a step plan, and its tasks are written with `loop write task`.
+5. **Bounded memory** - product facts in plan files; diary through `loop record memory` only.

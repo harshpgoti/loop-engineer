@@ -54,7 +54,7 @@ Examples:
 1. `AGENTS.md`
 2. `plan/main_plan.md`
 3. the active `plan/step_*.md` or feature `spec.md`
-4. `DOUBTS.md`, `EVIDENCE_LOG.md`, `DECISIONS.md`, `GATES.yml`
+4. The doubt, and the decisions, evidence and gate it rests on, by id (`loop entry <ID>`)
 
 ### Anti-Anchoring Rule
 

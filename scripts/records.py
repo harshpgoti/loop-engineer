@@ -31,6 +31,9 @@ import re
 from datetime import date
 from pathlib import Path
 
+import loop_write
+import task_file as tf
+
 DECISIONS_FILE = "DECISIONS.md"
 EVIDENCE_FILE = "EVIDENCE_LOG.md"
 DECISIONS_DETAIL = "plan/archive/DECISIONS_DETAIL.md"
@@ -50,12 +53,12 @@ class RecordError(ValueError):
 
 
 def _existing_ids(path: Path, prefix: str) -> set[str]:
-    if not path.is_file():
+    if not loop_write.exists(path):
         return set()
     return set(
         re.findall(
             rf"(?m)^#{{2,4}}\s+({re.escape(prefix)}[A-Z0-9-]*\d+)\b",
-            path.read_text(encoding="utf-8", errors="ignore"),
+            loop_write.load(path),
         )
     )
 
@@ -79,6 +82,36 @@ def _check_claim(claim: str, kind: str) -> str:
     return claim
 
 
+def _topic_line(title: str, decision: str) -> str:
+    """A decision as one line: `Datastore: Postgres`. The title is the topic two plans are compared on, so it stays
+    in front of what was decided, unless the decision already opens with it or the two do not fit one line.
+    A finding is written the same way: its title says what was looked at."""
+    title, decision = " ".join(title.split()).rstrip(":. ").replace(": ", " - "), " ".join(decision.split())
+    if not title or not decision:
+        return decision or title
+    opens = decision.lower().startswith(title.lower())
+    return decision if opens or len(title) + len(decision) + 2 > loop_write.NOTE_MAX else f"{title}: {decision}"
+
+
+URL = re.compile(r"https?://[^\s)>\]\"']+")
+
+
+def _add_line(workspace: Path, name: str, ident: str, prefix: str, claim: str, day: str, task: str | None,
+              scope: str | None, **tails: str) -> dict:
+    """One record: the decision or the finding is one line, on the task it belongs to. The line is all that is kept."""
+    try:
+        path, on = loop_write.place(workspace, name, task, scope)
+        ident = ident or loop_write.next_id(path, prefix)
+        went = loop_write.add_note(path, ident, claim, day=day, task=on, **tails)
+    except loop_write.WriteError as exc:
+        raise RecordError(str(exc)) from None
+    if went is None:
+        raise RecordError("the same line is already recorded; cite that one")
+    folder = path.parent.relative_to(workspace).as_posix()
+    return {"id": ident, "file": ("" if folder == "." else folder + "/") + went, "inline_bytes": len(claim), "detail": False}
+
+
+@loop_write.exclusive("DECISIONS.md")
 def add_decision(
     workspace: Path,
     *,
@@ -88,13 +121,24 @@ def add_decision(
     detail: str = "",
     supersedes: str = "",
     on: str | None = None,
+    task: str | None = None,
+    scope: str | None = None,
 ) -> dict:
     """Record a decision: the claim inline, the argument in the archive.
 
     `hierarchy_drift.decision_entries()` reads the heading and `- **Decision:**`, and
     `doubts.supersessions()` reads `- **Supersedes:**`. Both are written here, so drift
     detection and supersession work on the record the moment it exists.
+
+    In a workspace that keeps one record the decision is one line, on `task` (an open task's id; "-" for the
+    scope's own list; left out, the one task in progress). The id may be left out there: the next free one is used.
     """
+    stamp = on or date.today().isoformat()
+    if loop_write.uses_record(loop_write.ledger_path(workspace, DECISIONS_FILE, scope)):
+        if decision_id and not ID_PATTERN.match(decision_id):
+            raise RecordError(f"decision id {decision_id!r} is not of the form D-M-070")
+        return _add_line(workspace, DECISIONS_FILE, decision_id, "D", _topic_line(title, decision), stamp, task, scope,
+                         supersedes=supersedes)
     if not ID_PATTERN.match(decision_id):
         raise RecordError(f"decision id {decision_id!r} is not of the form D-M-070")
     path = workspace / DECISIONS_FILE
@@ -102,7 +146,6 @@ def add_decision(
         raise RecordError(f"{decision_id} already exists - amend it in place, or supersede it")
 
     decision = _check_claim(decision, "decision")
-    stamp = on or date.today().isoformat()
 
     lines = [f"## {decision_id}: {title.strip()}", f"- **Date:** {stamp}", f"- **Decision:** {decision}"]
     if supersedes.strip():
@@ -121,6 +164,7 @@ def add_decision(
     return {"id": decision_id, "file": DECISIONS_FILE, "inline_bytes": len("\n".join(lines)), "detail": bool(detail.strip())}
 
 
+@loop_write.exclusive("EVIDENCE_LOG.md")
 def add_evidence(
     workspace: Path,
     *,
@@ -131,12 +175,25 @@ def add_evidence(
     source_type: str = "",
     confidence: str = "",
     on: str | None = None,
+    source: str = "",
+    task: str | None = None,
+    scope: str | None = None,
 ) -> dict:
     """Record a finding: the claim inline, the sourcing in the archive.
 
     `type` and `confidence` stay inline because a reader judges the weight of a finding
     from them before deciding whether to open the sourcing.
+
+    In a workspace that keeps one record the finding is one line with its `source` (a link or a citation), on
+    `task` as a decision is. With no source given, the first link in `detail` is the source.
     """
+    stamp = on or date.today().isoformat()
+    if loop_write.uses_record(loop_write.ledger_path(workspace, EVIDENCE_FILE, scope)):
+        if evidence_id and not ID_PATTERN.match(evidence_id):
+            raise RecordError(f"evidence id {evidence_id!r} is not of the form E-M-270")
+        cited = source.strip() or (URL.search(detail) or [""])[0]
+        return _add_line(workspace, EVIDENCE_FILE, evidence_id, "E", _topic_line(title, finding), stamp, task, scope,
+                         type=source_type, confidence=confidence, source=cited)
     if not ID_PATTERN.match(evidence_id):
         raise RecordError(f"evidence id {evidence_id!r} is not of the form E-M-270")
     path = workspace / EVIDENCE_FILE
@@ -144,7 +201,6 @@ def add_evidence(
         raise RecordError(f"{evidence_id} already exists - add a new finding, or amend it in place")
 
     finding = _check_claim(finding, "finding")
-    stamp = on or date.today().isoformat()
 
     lines = [f"### {evidence_id}: {title.strip()}", f"- **Date:** {stamp}", f"- **Finding:** {finding}"]
     if source_type.strip():
@@ -179,31 +235,40 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workspace")
     parser.add_argument("--id", default="")
     parser.add_argument("--title", default="")
-    parser.add_argument("--blocks", default="", help="handoff only")
-    parser.add_argument("--next", dest="next_action", default="", help="handoff only")
+    parser.add_argument("--blocks", default="", help="handoff only: what is in the way. `none` clears it.")
+    parser.add_argument("--next", dest="next_action", default="", help="handoff only: the next action. `none` clears it.")
     parser.add_argument("--command", default="", help="handoff only")
-    parser.add_argument("--claim", required=True, help="The decision, or the finding. One paragraph.")
-    parser.add_argument("--detail", default="", help="Rationale or sourcing. Kept in full, in plan/archive/.")
+    parser.add_argument("--claim", required=True, help="The decision, the finding, or what changed. One paragraph.")
+    parser.add_argument("--detail", default="", help="Rationale or sourcing. Not kept where the record is one line.")
     parser.add_argument("--supersedes", default="", help="decision only")
     parser.add_argument("--type", dest="source_type", default="", help="evidence only")
     parser.add_argument("--confidence", default="", help="evidence only")
+    parser.add_argument("--source", default="", help="evidence only: the link or the citation behind the finding")
+    parser.add_argument("--task", default=None, help="The open task this is about. Left out: the one task in progress.")
+    parser.add_argument("--product", action="store_true", help="It is about the product, not one task.")
+    parser.add_argument("--scope", default=None, help="A sub-product, when no task says which.")
     parser.add_argument("--date", dest="on", default=None)
     args = parser.parse_args(argv)
 
     workspace = resolve_workspace(args.workspace)
+    task = "-" if args.product else args.task
     try:
+        one_record = loop_write.uses_record(loop_write.ledger_path(workspace, tf.OPEN_FILE, args.scope))
         if args.kind == "memory":
             r = add_memory(workspace, note=args.claim, on=args.on)
             print(f"memory bullet written: {r['bullet_bytes']} bytes; "
                   f"{r['pushed']} older bullet(s) pushed to {MEMORY_LOG}")
             return 0
         if args.kind == "handoff":
-            r = add_handoff(workspace, changed=args.claim, blocks=args.blocks,
-                            next_action=args.next_action, command=args.command, on=args.on)
+            r = add_handoff(workspace, changed=args.claim, blocks=args.blocks, next_action=args.next_action,
+                            command=args.command, on=args.on, task=task, scope=args.scope)
+            if one_record:
+                print(f"progress written in {r['file']}")
+                return 0
             print(f"handoff entry written: {r['entry_bytes']} bytes; "
-                  f"{r['pushed']} older entry(ies) pushed to {HANDOFF_LOG}")
+                  f"{r['pushed']} older entry(ies) moved out, in full")
             return 0
-        if not args.id or not args.title:
+        if not one_record and (not args.id or not args.title):
             print("refused: --id and --title are required for a decision or a finding")
             return 1
         if args.kind == "decision":
@@ -215,6 +280,8 @@ def main(argv: list[str] | None = None) -> int:
                 detail=args.detail,
                 supersedes=args.supersedes,
                 on=args.on,
+                task=task,
+                scope=args.scope,
             )
         else:
             result = add_evidence(
@@ -226,12 +293,19 @@ def main(argv: list[str] | None = None) -> int:
                 source_type=args.source_type,
                 confidence=args.confidence,
                 on=args.on,
+                source=args.source,
+                task=task,
+                scope=args.scope,
             )
-    except RecordError as exc:
+    except (ValueError, loop_write.Busy) as exc:
         print(f"refused: {exc}")
         return 1
 
-    where = " (detail in plan/archive/)" if result["detail"] else ""
+    if one_record:
+        dropped = ". --detail is not kept: the line is the record" if args.detail.strip() else ""
+        print(f"{result['id']} recorded in {result['file']}{dropped}")
+        return 0
+    where = " (detail kept in full)" if result["detail"] else ""
     print(f"{result['id']} recorded in {result['file']}: {result['inline_bytes']} bytes inline{where}")
     return 0
 
@@ -303,7 +377,7 @@ def normalize(workspace: Path, kind: str, *, apply: bool = True) -> dict:
     detail_rel = DECISIONS_DETAIL if kind == "decision" else EVIDENCE_DETAIL
     path = workspace / rel
     result = {"file": rel, "normalized": [], "before": 0, "after": 0}
-    if not path.is_file():
+    if not path.is_file() or loop_write.in_record(path):
         return result
 
     text = path.read_text(encoding="utf-8", errors="ignore")
@@ -412,6 +486,7 @@ HANDOFF_KEEP = 3
 HANDOFF_FIELD_MAX = 500
 
 
+@loop_write.exclusive("HANDOFF.md")
 def add_handoff(
     workspace: Path,
     *,
@@ -420,8 +495,14 @@ def add_handoff(
     next_action: str = "",
     command: str = "",
     on: str | None = None,
+    task: str | None = None,
+    scope: str | None = None,
 ) -> dict:
-    """Write a handoff entry, and push the oldest out of the ledger in the same write."""
+    """Write a handoff entry, and push the oldest out of the ledger in the same write.
+
+    In a workspace that keeps one record there is no handoff file: what changed is the `progress` of the task it
+    is about (`task` as for a decision), with its `next` and its `blocker`. A value of `none` clears one of those.
+    """
     import state_budget
 
     for label, value in (("changed", changed), ("blocks", blocks), ("next", next_action)):
@@ -436,6 +517,19 @@ def add_handoff(
         raise RecordError("a handoff entry needs --changed")
 
     stamp = on or date.today().isoformat()
+    if loop_write.uses_record(loop_write.ledger_path(workspace, tf.OPEN_FILE, scope)):
+        try:
+            path, on_task = loop_write.place(workspace, tf.OPEN_FILE, task, scope)
+            said = {"progress": f"{' '.join(changed.split())} ({', '.join(filter(None, (stamp, command)))})"}
+            for key, value in (("next", next_action), ("blocker", blocks)):
+                if value.strip():
+                    said[key] = "" if value.strip().lower() == "none" else value
+            went = loop_write.state(path, task=on_task, **said)
+        except loop_write.WriteError as exc:
+            raise RecordError(str(exc)) from None
+        folder = path.parent.relative_to(workspace).as_posix()
+        return {"file": ("" if folder == "." else folder + "/") + went, "entry_bytes": len(said["progress"]), "pushed": 0,
+                "size": loop_write.record(path).stat().st_size}
     suffix = f" ({command})" if command else ""
     entry = [f"## New {stamp}{suffix} - {' '.join(changed.split())}", ""]
     if blocks.strip():
@@ -445,7 +539,7 @@ def add_handoff(
     block = "\n".join(entry).rstrip() + "\n"
 
     path = workspace / HANDOFF_FILE
-    text = path.read_text(encoding="utf-8", errors="ignore") if path.is_file() else "# Handoff\n"
+    text = loop_write.decode(path.read_bytes()) if path.is_file() else "# Handoff\n"
     head, entries = state_budget.split_ledger(text)
 
     # Standing sections stay, the new entry goes on top, and anything past the keep

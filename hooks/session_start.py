@@ -2,7 +2,7 @@
 
 Loop's skills name files relative to the app root (AGENTS.md, docs/, scripts/) and call the `loop` command. A plugin
 host loads the skills from its own copy of this repository, so the agent is told that copy's path and how to run
-`loop` from it. No install step is needed.
+`loop` from it. No install step is needed. In a workspace with one record it also runs the upkeep, code only.
 
 Prints one JSON object: Cursor and Grok Build read `additional_context`; Claude Code and the hosts that run Claude
 Code plugin hooks (Codex, the Grok CLI) read `hookSpecificOutput.additionalContext`. On any error it prints nothing
@@ -37,11 +37,37 @@ def payload(text: str, env: dict) -> dict:
     return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}
 
 
+def workspace_of(folder: Path) -> Path | None:
+    """The Loop workspace this session opened in: the folder, its `.loop-engineer`, or a parent's."""
+    for base in (folder, *list(folder.parents)[:4]):
+        for found in (base / ".loop-engineer", base):
+            if (found / "plan").is_dir() and any((found / name).is_file() for name in ("TASKS.yml", "DOUBTS.md")):
+                return found
+    return None
+
+
+def upkeep_line(root: Path, stdin: str) -> str:
+    """Archive finished entries by code (scripts/upkeep.py). Its one line, or "" outside a converted workspace."""
+    try:
+        cwd = json.loads(stdin).get("cwd") if stdin.strip() else None
+        workspace = workspace_of(Path(cwd or os.getcwd()).resolve())
+        if workspace is None:
+            return ""
+        sys.path.insert(0, str(root / "scripts"))
+        import upkeep
+
+        return upkeep.run(workspace)
+    except Exception:  # noqa: BLE001 - the agent still gets its context
+        return ""
+
+
 def main() -> int:
     try:
         root = Path(__file__).resolve().parents[1]
         python = Path(sys.executable).as_posix() if sys.executable else "python3"
-        sys.stdout.write(json.dumps(payload(context(root, python), dict(os.environ))) + "\n")
+        line = upkeep_line(root, "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read())
+        text = context(root, python) + (f" {line}." if line else "")
+        sys.stdout.write(json.dumps(payload(text, dict(os.environ))) + "\n")
     except Exception:  # noqa: BLE001 - a hook never fails the session
         pass
     return 0

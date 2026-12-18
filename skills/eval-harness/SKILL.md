@@ -1,6 +1,7 @@
 ---
 name: eval-harness
 description: "Formal eval-driven development for agent harness sessions: define and run evals before a harness workflow is trusted or changed."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain skill-autobench (MIT, Garry Tan)"
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob

@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import scope_paths as sp
+from loop_write import exists as ledger_exists, load as load_ledger
 from task_context import gate_field, gate_headers, parse_tasks_file
 
 
@@ -124,8 +125,11 @@ def ready_tasks(tasks: list[dict]) -> list[dict]:
     by_id = {str(task.get("id")): task for task in tasks if task.get("id")}
     done = {tid for tid, task in by_id.items() if str(task.get("status", "")).lower() in DONE_STATUSES}
     out: list[dict] = []
+    from loop_write import DROPPED
+
     for task in tasks:
-        if str(task.get("status", "")).lower() in DONE_STATUSES:
+        # Dropped, cancelled or replaced is not ready either: nobody is going to build it.
+        if str(task.get("status", "")).lower() in DONE_STATUSES | DROPPED:
             continue
         outstanding = [b for b in blockers_of(task) if not b.startswith("G-") and b not in done]
         if not outstanding:
@@ -140,25 +144,31 @@ def ready_tasks(tasks: list[dict]) -> list[dict]:
 
 def parse_gates_file(path: Path) -> list[dict]:
     """Gate ids and their headline fields, parsed the same yaml-free way as tasks."""
-    if not Path(path).is_file():
+    if not ledger_exists(Path(path)):
         return []
     try:
-        lines = Path(path).read_text(encoding="utf-8", errors="ignore").splitlines()
+        lines = load_ledger(Path(path)).splitlines()
     except OSError:
         return []
 
-    starts = {index: gid for index, _indent, gid, _form in gate_headers(lines)}
+    starts = {index: (gid, indent, form) for index, indent, gid, form in gate_headers(lines)}
     gates: list[dict] = []
     current: dict | None = None
+    head = own = 0  # where the gate in hand starts, and where its own fields are written
     for index, raw in enumerate(lines):
         if index in starts:
-            current = {"id": starts[index]}
+            gid, head, form = starts[index]
+            current = {"id": gid}
             gates.append(current)
+            own = head + 2 if form == "sequence" else 0
             continue
-        if current is None:
+        if current is None or not raw.strip() or raw.lstrip().startswith("#"):
             continue
+        indent = len(raw) - len(raw.lstrip())
+        own = own or (indent if indent > head else head + 2)
         field_match = gate_field(raw)
-        if field_match:
+        # A `status:` of something nested (a criterion's own) is not the gate's: it would decide whether it passed.
+        if field_match and indent == own:
             current[field_match.group("key")] = field_match.group("value").strip().strip("\"'")
     return gates
 
@@ -207,12 +217,12 @@ def doubt_files(workspace: Path, *, scope: str | None = None) -> list[tuple[str,
     """(scope, path) for every `DOUBTS.md` that exists - platform first."""
     out: list[tuple[str, Path]] = []
     root = Path(workspace) / "DOUBTS.md"
-    if root.is_file():
+    if ledger_exists(root):
         out.append((sp.PLATFORM, root))
     for record in sp.list_scopes(workspace):
         if scope is not None and record.slug != scope:
             continue
-        if record.doubts_file.is_file():
+        if ledger_exists(record.doubts_file):
             out.append((record.slug, record.doubts_file))
     return out
 

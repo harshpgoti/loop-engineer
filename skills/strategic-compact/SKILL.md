@@ -1,6 +1,7 @@
 ---
 name: strategic-compact
 description: "Propose compaction at a phase boundary rather than a token threshold, choosing what to keep from what the session used."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack principle-guard-the-context-window (MIT, Lauren Tan)"
 ---
@@ -49,7 +50,7 @@ subagent that returns a summary with paths, never the raw payload.
   instruction set, not the working memory. The working memory is
   the session history + `memories/MEMORY.md` + the active feature pointer.
 - **Compacting instead of writing to memory.** If the agent is about to
-  drop an important finding, it should write to `memories/MEMORY.md`
+  drop an important finding, it should run `loop record memory`
   *first*, then compact. The compact drops the finding; the memory
   preserves it.
 ## Related Skills

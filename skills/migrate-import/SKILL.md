@@ -1,6 +1,7 @@
 ---
 name: migrate-import
 description: "Import memory and skills from another agent workspace into the active Loop Engineer product workspace."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain migrate, cold-start and archive-crawler (MIT, Garry Tan)"
 ---

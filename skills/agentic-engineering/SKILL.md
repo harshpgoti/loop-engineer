@@ -1,6 +1,7 @@
 ---
 name: agentic-engineering
 description: "Run engineering work that agents carry end to end: eval-first execution, decomposition, and cost-aware model routing."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack figure-it-out and the multi-phase-plan playbook (MIT, Lauren Tan)"
 user-invocable: false

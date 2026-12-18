@@ -32,7 +32,7 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 
 1. `skills/feature-workflow/SKILL.md`
 2. Active feature document or legacy folder
-3. `TASKS.yml`, `HANDOFF.md`, `CURRENT_STATE.md`
+3. The feature's tasks, by id (`loop entry <ID>`), `HANDOFF.md`, `CURRENT_STATE.md`
 4. `skills/living-docs-governance/SKILL.md` when product docs exist - documentation drift is convergence too
 
 ## Continuation
@@ -41,6 +41,8 @@ Terminus: **drift resolved or captured.** Detecting drift is not the deliverable
 for each item, either fix it now (when it is a small, safe reconciliation) or write
 a `TASKS.yml` entry describing the rework. Do not hand the user a drift list with
 nothing tracking it. See `docs/CONTINUATION.md`.
+
+`loop write task` adds that entry.
 
 ## Loop
 
@@ -52,7 +54,7 @@ nothing tracking it. See `docs/CONTINUATION.md`.
 5. Run `loop feature converge` to check for drift.
 6. Review gaps: missing artifacts, unchecked tasks, TASK id mismatch.
 7. Fix real drift via `task-compiler` or update spec if scope changed (with user approval). When the drift traces to a revised plan rather than the build - the spec matches code that the plan no longer wants - run `loop plan-reconcile check` and fix the plan side there instead of reshaping the spec around a stale build.
-8. Update `HANDOFF.md` with next task from active feature’s Tasks section.
+8. `loop record handoff` with the next task from the active feature’s Tasks section.
 
 ### Command
 

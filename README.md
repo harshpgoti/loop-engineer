@@ -21,8 +21,8 @@ Everything else in this repo (AI-agent-development scaffolding, research search,
 ## How the master commands run
 
 Each master command is a router. A deterministic script reads the workspace - plan state,
-doubts, tasks, gates, the source tree, the verification ledger - and writes one phase line
-into `plan/SESSION_MANIFEST.md`. The command loads that phase's file, finishes it,
+doubts, tasks, gates, the source tree, the verification ledger - and puts one phase line
+on the page a session start prints. The command loads that phase's file, finishes it,
 recomputes, and continues until its terminus or a named Stop Condition. Every run opens
 with `loop session-start` and closes with `loop session-end`, which is what keeps memory
 durable across tools.
@@ -146,7 +146,7 @@ Use:
 /loop-engine
 ```
 
-Agents should interpret these commands by reading `skills/`. On first run, `/plan-loop` initializes the user's product data automatically into `plan/main_plan.md`, `plan/`, `memories/MEMORY.md`, `DOUBTS.md`, and `TASKS.yml` - all inside the workspace data root, never inside the tool repo.
+Agents should interpret these commands by reading `skills/`. On first run, `/plan-loop` initializes the user's product data automatically into `plan/main_plan.md`, `plan/`, `memories/MEMORY.md` and `TASKS.yml` - all inside the workspace data root, never inside the tool repo.
 
 In central-tool setup, those product files are written to the registered product workspace, not into `loop-engineer/`.
 
@@ -159,28 +159,29 @@ For data layout and auto-detection, see [`docs/DATA_LAYOUT.md`](docs/DATA_LAYOUT
 ## Memory layer
 
 Loop keeps planning documents in `plan/`. A routine skill in a fresh workspace
-creates `plan/SESSION_MANIFEST.md` and `memories/MEMORY.md`. Setup adds the
-main plan and working records. Preferences, context and extra reports appear
-only when supplied or needed. The manifest lists what to read for this task.
+creates `memories/MEMORY.md`. Setup adds the main plan and the record,
+`TASKS.yml`. Preferences, context and extra reports appear only when supplied
+or needed. The page a session start prints lists what to read for this task.
 
 The first invocation after an upgrade checks for unused starter templates and
 older generated reports. See [session cleanup and recovery](docs/SESSION_LIFECYCLE.md#cleanup-and-recovery).
 
 | File | Purpose |
 |------|---------|
-| `memories/MEMORY.md` | Human-mind progress: what happened, what is happening, what is next |
-| `memories/USER.md` | Optional user preferences |
-| `memories/SOUL.md` | Optional agent voice and behavior for this product |
-| `DOUBTS.md` | Open user questions and grill points |
-| `CONTEXT.md` | Repo map, conventions, and `## Language` - the product's own words |
-| `plan/main_plan.md` | Full product plan for the current user |
+| `CONTEXT.md` | Standing constraints, conventions, and `## Language` - the product's own words |
+| `TASKS.yml` | The record: the backlog and the stop/go gates, and on each task how far it is, what blocks it, and the decisions, open questions and source-backed findings made on the way, one line each |
+| `TASKS_ARCHIVE.yml` | What is finished, a few lines each |
+| `plan/main_plan.md`, `plan/main_plan/` | The product plan, and its strategy sections read on demand |
 | `plan/` | Per-step product plans |
-| `CURRENT_STATE.md` | What is true right now |
-| `TASKS.yml` | Active backlog |
-| `DECISIONS.md` | Decision log |
-| `EVIDENCE_LOG.md` | Source-backed claims only |
-| `HANDOFF.md` | Next agent instructions |
-| `GATES.yml` | Hard stop/go criteria per phase |
+| `memories/MEMORY.md` | Human-mind progress: what happened, what is happening, what is next |
+| `memories/USER.md`, `memories/SOUL.md` | Optional user preferences, and agent voice for this product |
+
+A session starts from `CONTEXT.md` and the page `loop session-start` prints: where the work
+stands, what blocks it and what needs a decision. Entries are read by id and written by
+command, and finished ones move to `TASKS_ARCHIVE.yml` by code at every start, so no agent ever
+reads a long file to shrink it ([`docs/DATA_LAYOUT.md`](docs/DATA_LAYOUT.md)). A workspace made
+before this layout keeps its separate files (`HANDOFF.md`, `DECISIONS.md`, `DOUBTS.md`, ...)
+and works as before, until its owner converts it with `loop migrate workspace`.
 
 ## Always-on session lifecycle
 
@@ -188,7 +189,7 @@ Every agent session that touches the product runs the internal lifecycle, in any
 
 ```bash
 loop session-start --command "<slash-command>" --tool "<tool>"
-# read plan/SESSION_MANIFEST.md
+# read the page it prints
 # ... do the work ...
 loop session-end --summary "<progress>"
 ```
@@ -241,7 +242,7 @@ A plan has three kinds of unknown, and each has somewhere to live:
 
 | | Where | |
 |---|---|---|
-| A question you can state | `DOUBTS.md` | Asked in rounds, with a recommendation |
+| A question you can state | A doubt (`DOUBTS.md`) | Asked in rounds, with a recommendation |
 | A decision you can see coming but cannot yet phrase | `plan/main_plan.md` → `## Not yet specified` | Timed; chased once it stops clearing |
 | Work you have ruled out | `plan/main_plan.md` → `## Out of scope` | Never graduates - stops it being re-suggested |
 
@@ -445,7 +446,7 @@ change to agent behaviour - a prompt, a model, a tool definition - which unit te
 
 ```text
 /docs               # create/update product docs (plans, PRDs, ADRs, runbooks, release notes)
-/handoff           # read or write HANDOFF.md at any chain transition
+/handoff           # read the hand-off, or record one, at any chain transition
 /learn-curator     # promote eligible observations to staged records (runs at /session-end)
 /revise-skill      # revise an existing skill's SKILL.md safely: checklist, audit, tests, minimal diff
 /iterative-retrieval       # three-round retrieval loop; each round refines the query
@@ -665,9 +666,9 @@ When someone downloads this repo and runs `/plan-loop`, the agent must:
 1. Detect whether `plan/main_plan.md` is still uninitialized.
 2. Ask for product name, target user, problem, constraints, and first product step.
 3. Ask for deployment targets during planning: cloud provider, single vs multi-cloud, LLM provider/model, and related infrastructure choices.
-4. If the user is unavailable, record questions in `DOUBTS.md`.
+4. If the user is unavailable, record each question with `loop doubts add`.
 5. Create or update `plan/step_01_<slug>.md`.
-6. Update `memories/MEMORY.md`, `TASKS.yml`, `GATES.yml`, `HANDOFF.md`, and `.ai/SESSION_LOG.md`.
+6. Write tasks and gates with `loop write`, then `loop record handoff` and `loop record memory`.
 
 No product-specific data should be committed to this template repo.
 
@@ -743,10 +744,11 @@ python scripts/skill_triggers.py check        # every skill has a tier; descript
 
 ## Operations Commands
 
-See **Operations & maintenance** in Command Usage above. After upgrading the runtime, apply workspace migrations:
+See **Operations & maintenance** in Command Usage above. After upgrading the runtime, look at what a workspace migration would change, then apply it:
 
 ```bash
-python scripts/migrate_workspace.py --workspace ../product
+python scripts/migrate_workspace.py --workspace ../product            # changes nothing
+python scripts/migrate_workspace.py --workspace ../product --apply
 ```
 
 ## Long Context / Tool Switching
@@ -757,13 +759,7 @@ Use:
 /session-start
 ```
 
-This updates `plan/SESSION_MANIFEST.md` so Codex, Claude Code, Cursor, OpenCode, Grok Build, or any other agent can continue without relying on chat history.
-
-For parent workspace setup:
-
-```bash
-python scripts/compact_context.py
-```
+This prints the session page again, from the record, so Codex, Claude Code, Cursor, OpenCode, Grok Build, or any other agent can continue without relying on chat history.
 
 ## Upgrading The Tool
 

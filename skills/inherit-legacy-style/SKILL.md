@@ -1,6 +1,7 @@
 ---
 name: inherit-legacy-style
 description: "Codify a hand-written codebase's own style into .ai-style-rules.md with golden files, naming rules and explicit don'ts, after onboarding."
+disable-model-invocation: true
 ---
 
 # Inherit Legacy Style

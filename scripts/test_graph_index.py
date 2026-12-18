@@ -322,5 +322,37 @@ class ArchiveIntegration(Sandbox):
         self.assertNotIn("E-002", scan_live, "the scan stops at the first hop")
 
 
+class OneRecord(unittest.TestCase):
+    """A decision written on a task is an entry of its own: the decision it replaces is not what the task cites."""
+
+    def setUp(self) -> None:
+        import task_file
+
+        self.tmp = Path(tempfile.mkdtemp(prefix="loop-graph-record-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.ws = self.tmp / "product" / ".loop-engineer"
+        (self.ws / "plan").mkdir(parents=True)
+        (self.ws / "plan" / "main_plan.md").write_text("# Plan\n", encoding="utf-8")
+        (self.ws / "TASKS.yml").write_text(
+            task_file.header().removesuffix("tasks:\n") + "next: check E-001 again first\n"
+            "decisions:\n  - D-001 | 2026-12-01 | active | A flat fee\n"
+            "evidence:\n  - E-001 | 2026-12-01 | active | Clinics pay monthly\n"
+            "tasks:\n  - id: TASK-001\n    title: Pricing\n    status: in_progress\n    decisions:\n"
+            "      - D-002 | 2026-12-10 | active | Per seat; supersedes=D-001\n"
+            "  - id: TASK-002\n    title: Invoices under D-001\n    status: in_progress\n", encoding="utf-8")
+
+    def test_the_task_a_replacing_decision_is_written_on_does_not_cite_what_it_replaced(self) -> None:
+        import graph_schema
+
+        graph = gi.build(self.ws)
+        self.assertIn(["D-002", "supersedes", "D-001"], graph["edges"])
+        flagged = [f["detail"] for f in graph_schema.check_superseded_citations(graph)]
+        self.assertEqual(1, len(flagged), flagged)
+        self.assertIn("`TASK-002` is still open and cites `D-001`", flagged[0], "a task whose own text rests on it is still told")
+        self.assertNotIn(["TASK-001", "cites", "D-001"], graph["edges"])
+        self.assertEqual([["HANDOFF", "cites", "E-001"]], [edge for edge in graph["edges"] if edge[0] == "HANDOFF"],
+                         "what the scope says for itself is read once, and what a task says is read with the task")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

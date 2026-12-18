@@ -92,6 +92,34 @@ class Sandbox(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
 
+class Reading(unittest.TestCase):
+    def test_a_step_s_own_status_does_not_decide_the_task_s(self) -> None:
+        text = ("tasks:\n  - id: TASK-001\n    title: Import\n    status: in_progress\n    steps:\n"
+                "      - name: fetch\n        status: done\n      - name: load\n        status: done\n    owner: mira\n")
+        task = tc.parse_tasks_text(text)[0]
+        self.assertEqual(("in_progress", "mira"), (task["status"], task["owner"]))
+        before = text.replace("    status: in_progress\n", "").replace("    owner: mira\n", "    owner: mira\n    status: review\n")
+        self.assertEqual("review", tc.parse_tasks_text(before)[0]["status"], "its own, wherever in the task it is written")
+        only_nested = text.replace("    status: in_progress\n", "")
+        self.assertEqual("done", tc.parse_tasks_text(only_nested)[0]["status"], "with none of its own, read as it always was")
+
+    def test_every_id_line_is_a_task_at_whatever_indent(self) -> None:
+        text = "- id: TASK-001\n  title: First\n  status: done\n  priority: P0\n  - id: TASK-002\n    title: Second\n    status: todo\n"
+        self.assertEqual([("TASK-001", "done"), ("TASK-002", "todo")], [(t["id"], t["status"]) for t in tc.parse_tasks_text(text)])
+
+
+class Choosing(unittest.TestCase):
+    def test_a_dropped_task_is_never_the_task_in_hand(self) -> None:
+        tasks = tc.parse_tasks_text("tasks:\n  - id: TASK-001\n    status: done\n  - id: TASK-002\n    status: dropped\n"
+                                    "  - id: TASK-003\n    status: cancelled\n  - id: TASK-004\n    status: superseded\n"
+                                    "  - id: TASK-005\n    status: todo\n")
+        self.assertEqual("TASK-005", tc.active_task(tasks)["id"])
+        self.assertIsNone(tc.active_task(tasks[:4]), "nothing is left to build")
+        import scope_state
+
+        self.assertEqual(["TASK-005"], [t["id"] for t in scope_state.ready_tasks(tasks)])
+
+
 class Slicing(Sandbox):
     def test_picks_the_in_progress_task(self) -> None:
         tasks = tc.parse_tasks(self.ws)

@@ -45,15 +45,10 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ## Required Reads
 
 1. `AGENTS.md`
-2. `memories/MEMORY.md`
-3. `HANDOFF.md`
-4. `plan/SESSION_MANIFEST.md`
-5. `docs/UPGRADE.md`
+2. `HANDOFF.md`
+3. `plan/SESSION_MANIFEST.md`
+4. `docs/UPGRADE.md`
 
-- `docs/UPGRADE.md`
-- `memories/MEMORY.md`
-- `HANDOFF.md`
-- `plan/SESSION_MANIFEST.md`
 ### Separate Folder Setup
 
 For:
@@ -108,6 +103,7 @@ Never overwrite:
 - `memories/MEMORY.md`
 - `DOUBTS.md`
 - `TASKS.yml`
+- `TASKS_ARCHIVE.yml`
 - `GATES.yml`
 - `HANDOFF.md`
 - `CURRENT_STATE.md`
@@ -125,6 +121,7 @@ plan/
 MEMORY.md
 DOUBTS.md
 TASKS.yml
+TASKS_ARCHIVE.yml
 GATES.yml
 HANDOFF.md
 CURRENT_STATE.md
@@ -150,6 +147,9 @@ automation was on before.
 3. For separate setup, update only `loop-engineer/`.
 4. For embedded setup, run `scripts/upgrade_loop_engineer.py` dry-run first.
 5. Apply only after dry-run confirms protected files are untouched.
-6. Run `scripts/migrate_workspace.py` on the product workspace.
+6. Run `scripts/migrate_workspace.py` on the product workspace: the steps an update may run.
+   `loop migrate workspace` shows what turning the separate state files into one record per
+   scope would change, and changes nothing; show that to the owner, and add `--apply` only on
+   their yes (`docs/DATA_LAYOUT.md`).
 7. Run validators, then `/doctor` and `/status`.
-8. Update `memories/MEMORY.md`, `HANDOFF.md`, and `.ai/SESSION_LOG.md`.
+8. Run `loop record handoff`.

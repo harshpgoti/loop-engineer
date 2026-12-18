@@ -7,10 +7,10 @@ runs it. Skills outside the phase stay unread until a phase, the session manifes
 
 ## `/plan-loop`
 
-`scripts/plan_phase.py` writes a `PHASE:` line into `plan/SESSION_MANIFEST.md`.
+`scripts/plan_phase.py` puts a `PHASE:` line in the session manifest, the page a session start prints.
 
 ```text
-session-start
+session-start       upkeep by code, then the manifest
 -> grill            plan uninitialized, or a pivot
 -> resolve-doubts   a blocking doubt is answerable now
 -> council          an open decision records two or more options (Options: A | B)
@@ -18,11 +18,12 @@ session-start
 -> spec-clarify     no feature spec yet, or it has open questions
 -> spec-checklist   before locking feature-plan.md
 -> task-compiler    AC-numbered acceptance, files, max_files / max_loc
--> session-end      converge, memory review, typed memory rotation
+-> session-end      converge, memory review
 ```
 
-Terminus: tasks compiled and a go/no-go. Decisions go through `loop record decision`,
-claims through `loop record evidence`, and reversals through `loop plan-reconcile`.
+Terminus: tasks compiled and a go/no-go. Tasks and gates go through `loop write`, decisions
+through `loop record decision`, claims through `loop record evidence`, and reversals through
+`loop plan-reconcile`.
 
 Key files: `skills/plan-loop/SKILL.md`, `skills/plan-loop/phases/*.md`.
 
@@ -57,8 +58,9 @@ Key files: `skills/develop-product/SKILL.md`, `skills/develop-product/phases/*.m
 ```text
 session-start
 -> needs a decision / contracts / blocking doubts first
--> a work chain, when the user's words route to one: its stages in order, each closed
-   by recorded evidence (`loop skills chain`)
+-> a work chain, when the user's words route to one: its stages in order, each run
+   by its own fresh agent (`agents/<stage>.md`) and closed by recorded evidence
+   (`loop skills chain`)
 -> plan branch while plan gates are blocked
 -> build branch once they pass
 -> session-end
@@ -81,7 +83,8 @@ Key files: `skills/loop-engine/SKILL.md`, `skills/loop-engine/chain.md`.
 
 `/prod-gap` writes launch blockers; `/release-check` a readiness verdict; `/status` a
 snapshot; `/doctor` runtime health; `/sync-loop-state` drift between memory, handoff, tasks
-and gates. They report and name the next command; they do not cascade.
+and gates. Each prints its report; `/prod-gap` also keeps `plan/PROD-GAP.md`, which the
+release phase reads. They report and name the next command; they do not cascade.
 
 ## What keeps the loop honest
 
@@ -90,6 +93,7 @@ and gates. They report and name the next command; they do not cascade.
 | Phase routing from state, not model judgement | `scripts/plan_phase.py`, `scripts/build_phase.py` |
 | Verification ledger and the done gate | `scripts/verification.py` (`loop test`, `loop verify done`) |
 | Executable constraints | `scripts/constraints.py` (`loop check`) |
+| Ledgers written through one checked helper, and kept small by code | `scripts/loop_write.py` (`loop write`, `loop entry`), `scripts/upkeep.py` |
 | A correction seen twice becomes a proven check a person accepts | `scripts/corrections.py`, `scripts/checks.py` (`loop correct`, `loop checks`), `docs/FACTORY.md` |
 | What Loop's own changes did, and the HOLD on a recipe | `scripts/factory.py` (`loop factory`) |
 | Clarification from the plan and the diff | `scripts/plan_check.py` |

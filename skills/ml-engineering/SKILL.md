@@ -1,6 +1,7 @@
 ---
 name: ml-engineering
 description: Designs and validates ML datasets, training, evaluation, model registry, inference, monitoring, and rollback. Use when a product trains, selects, serves, or monitors learned models.
+disable-model-invocation: true
 ---
 
 # ML Engineering
@@ -72,7 +73,7 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 ## Required Reads
 
 1. `AGENTS.md`
-2. `GATES.yml`, `DOUBTS.md`
+2. `loop entry --open` - open doubts and gates not passed
 3. the model registry, eval set, monitoring dashboards
 
 ## Loop

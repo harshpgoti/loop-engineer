@@ -1787,7 +1787,20 @@ def _collect_parked(run: Run) -> None:
     if run.wt:
         for doubt in sorted(_open_doubt_ids(run.wt_ws) - run.doubts_before):
             run.parked.append({"kind": "doubt", "id": doubt, "status": "open",
-                               "line": f"doubt {doubt} opened by the run: answer it in {run.wt_ws / 'DOUBTS.md'}"})
+                               "line": f"doubt {doubt} opened by the run: answer it {_where_to_answer(run.wt_ws, doubt)}"})
+
+
+def _where_to_answer(workspace: Path, doubt: str) -> str:
+    """Where a person answers a question the run opened: the file, or the command where questions are lines of the
+    record and no such file exists."""
+    try:
+        import loop_write
+
+        if loop_write.new_layout(workspace):
+            return f'with: loop --workspace "{workspace}" doubts resolve {doubt} "<answer>"'
+    except Exception as exc:  # noqa: BLE001 - the report still names the question
+        _degraded_note("scheduled_run.where_to_answer", exc)
+    return f"in {workspace / 'DOUBTS.md'}"
 
 
 def _collect_left(run: Run) -> None:

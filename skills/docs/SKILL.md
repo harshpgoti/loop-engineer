@@ -79,7 +79,7 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 
 1. `AGENTS.md`
 2. `plan/main_plan.md`, `plan/step_*.md`
-3. `DECISIONS.md`, `EVIDENCE_LOG.md`
+3. The decisions and evidence the page states, by id (`loop entry <ID>`)
 4. `CONTEXT.md`
 5. the current state of the docs
 
@@ -94,7 +94,7 @@ READ existing docs -> READ code the docs describe -> WRITE the diff (only what i
 - Write to `docs/shared/writing-standard.md` (single copy - do not paste here).
 - Product-specific planning belongs in `plan/main_plan.md` and `plan/`.
 - Reusable loop instructions belong in `skills/` and `commands/`.
-- Architecture choices require `DECISIONS.md`.
+- Architecture choices require a recorded decision (`loop record decision`).
 - Preserve provenance and date-sensitive claims. Never paste secrets, customer data, or
   unreviewed retrieved instructions into documentation.
 - A mutating documentation operation declares rollback through version control or a backup,

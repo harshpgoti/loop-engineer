@@ -27,6 +27,7 @@ import re
 from datetime import date
 from pathlib import Path
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
+from loop_write import DROPPED, exists as ledger_exists, load as load_ledger
 
 BUILD_CONTEXT_FILE = "plan/BUILD_CONTEXT.md"
 
@@ -59,23 +60,32 @@ def parse_tasks_file(path: Path) -> list[dict]:
     if not path.is_file():
         return []
     try:
-        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+        return parse_tasks_text(load_ledger(path))
     except OSError:
         return []
 
+
+def parse_tasks_text(text: str) -> list[dict]:
+    """The tasks in this text: a whole ledger, or one entry's file."""
+    lines = text.splitlines()
     tasks: list[dict] = []
     current: dict | None = None
     list_key: str | None = None
+    own = 0  # where the fields of the task in hand are written
+    own_status = False
 
     for raw in lines:
         if not raw.strip() or raw.lstrip().startswith("#"):
             continue
+        indent = len(raw) - len(raw.lstrip())
 
+        # Every `- id:` line starts a task, at whatever indent it was written: `loop_write` cuts the file the same way.
         header = TASK_ID.match(raw)
         if header:
             current = {"id": header.group("id").strip().strip("\"'"), "raw": [raw]}
             tasks.append(current)
             list_key = None
+            own, own_status = 0, False
             continue
         if current is None:
             continue
@@ -90,6 +100,13 @@ def parse_tasks_file(path: Path) -> list[dict]:
         field = FIELD.match(raw)
         if not field:
             continue
+        own = own or indent
+        if field.group("key") == "status":
+            # A `status:` of something nested (a step's own) is not the task's: once the task has said its own, a
+            # nested one does not decide whether the task is done. Other nested keys read as they always did.
+            if indent != own and own_status:
+                continue
+            own_status = own_status or indent == own
         key, value = field.group("key"), field.group("value").strip()
         if not value:
             list_key = key
@@ -120,7 +137,9 @@ def active_task(tasks: list[dict]) -> dict | None:
 
     done = {t["id"] for t in tasks if _status(t) in DONE_STATUSES}
     for task in tasks:
-        if _status(task) in DONE_STATUSES:
+        # A task somebody dropped, cancelled or replaced is not waiting to be built. In a record such a task is
+        # read first, from the archive: taken for "not done" it would be the task in hand.
+        if _status(task) in DONE_STATUSES or _status(task) in DROPPED:
             continue
         blockers = task.get("blocked_by") or []
         if isinstance(blockers, str):
@@ -130,6 +149,15 @@ def active_task(tasks: list[dict]) -> dict | None:
         if not outstanding:
             return task
     return None
+
+
+def standing(workspace: Path) -> dict[str, str]:
+    """The task in hand with its phase and its gate, as a state page used to say them. Empty with no open task."""
+    task = active_task(parse_tasks(workspace))
+    if not task:
+        return {}
+    line = f"`{task['id']}` {task.get('title') or ''}".rstrip() + f" ({task.get('status') or 'todo'})"
+    return {"task": line, "phase": str(task.get("phase") or ""), "gate": str(task.get("gate") or "")}
 
 
 def dependencies(tasks: list[dict], task: dict) -> list[dict]:
@@ -182,10 +210,10 @@ def gate_field(line: str):
 
 def gate_forms(path: Path) -> set[str]:
     """Which declaration forms one file uses - `{"mapping"}`, `{"sequence"}`, or both."""
-    if not Path(path).is_file():
+    if not ledger_exists(Path(path)):
         return set()
     try:
-        lines = Path(path).read_text(encoding="utf-8", errors="ignore").splitlines()
+        lines = load_ledger(Path(path)).splitlines()
     except OSError:
         return set()
     return {form for _index, _indent, _gid, form in gate_headers(lines)}
@@ -194,10 +222,10 @@ def gate_forms(path: Path) -> set[str]:
 def gate_block(workspace: Path, gate_id: str) -> str:
     """The one gate this task must satisfy, with its criteria - not all of them."""
     path = workspace / "GATES.yml"
-    if not gate_id or not path.is_file():
+    if not gate_id or not ledger_exists(path):
         return ""
     try:
-        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+        lines = load_ledger(path).splitlines()
     except OSError:
         return ""
 
@@ -262,7 +290,9 @@ def _blocking_doubts(workspace: Path) -> list:
         return []
 
 
-def render(workspace: Path) -> str:
+def render(workspace: Path, *, page: bool = False) -> str:
+    """The active task with what it cannot pass without. `page`: as a part of the page `loop session-start`
+    prints where the workspace keeps one record, with no title and no date of its own."""
     tasks = parse_tasks(workspace)
     task = active_task(tasks)
     counts = {
@@ -270,14 +300,14 @@ def render(workspace: Path) -> str:
         "done": sum(1 for t in tasks if _status(t) in DONE_STATUSES),
     }
 
-    lines = [
+    lines = [] if page else [
         "# Build Context",
         "",
         f"**Generated:** {date.today().isoformat()}",
         "",
         "The slice of build state this task needs. Generated by `loop session-start` -",
-        "never edit it. `TASKS.yml`, `GATES.yml` and `DOUBTS.md` remain the source of",
-        "truth and the place to **write**; this is only what you need to **read**.",
+        "never edit it. Read this; open `TASKS.yml` and `GATES.yml` only to write, by id",
+        "(`loop write status <ID>`, `loop verify done <ID>`).",
         "",
     ]
 
@@ -333,8 +363,9 @@ def render(workspace: Path) -> str:
         [
             "## If you need more",
             "",
-            "- Another task's detail: `TASKS.yml`",
-            "- Another gate: `GATES.yml`",
+            "- Another task or gate: `loop entry <ID>`",
+            "- Everything open, one line each: `loop entry --open` (`--kind tasks|gates|doubts`, `--scope <name>`)",
+            "- A decision or a finding, by its words: `loop entry --find \"<words>\"`",
             "- Resolved or non-blocking questions: `loop doubts list --verbose`",
             "- Why a finished task or decision was made that way: `loop archive --search \"<term>\"`",
             "",
@@ -439,6 +470,14 @@ def sync_context(workspace: Path, *, needed: bool) -> str:
         return ""
     if path.exists() and not generated_context(workspace):
         return "kept unrecognized or edited plan/BUILD_CONTEXT.md; use the source files"
+    from loop_write import new_layout
+
+    if new_layout(workspace):
+        # One record per scope: `loop session-start` prints the active task. Nothing is generated beside the record.
+        if path.is_file():
+            path.unlink()
+            return "retired plan/BUILD_CONTEXT.md: session start prints the active task"
+        return ""
     if not needed or not (workspace / "TASKS.yml").is_file():
         if path.is_file():
             path.unlink()
@@ -452,8 +491,11 @@ def sync_context(workspace: Path, *, needed: bool) -> str:
 
 
 def write_context(workspace: Path) -> Path | None:
-    """Write plan/BUILD_CONTEXT.md. Returns None when there is no TASKS.yml to slice."""
-    if not (workspace / "TASKS.yml").is_file():
+    """Write plan/BUILD_CONTEXT.md. Returns None when there is no TASKS.yml to slice, or the workspace keeps one
+    record: there the active task is printed by `loop session-start`, and by `--print` here."""
+    from loop_write import new_layout
+
+    if not (workspace / "TASKS.yml").is_file() or new_layout(workspace):
         return None
     path = build_context_file(workspace)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -487,9 +529,14 @@ def main() -> int:
 
     workspace = resolve_workspace(args.workspace)
     if args.print:
-        print(render(workspace))
+        from loop_write import new_layout
+
+        print(render(workspace, page=new_layout(workspace)))
         return 0
     path = write_context(workspace)
+    if path is None and (workspace / "TASKS.yml").is_file():
+        print(render(workspace, page=True))  # one record: printed, never written
+        return 0
     print(f"Wrote {path}" if path else "No TASKS.yml in this workspace - nothing to slice.")
     return 0
 

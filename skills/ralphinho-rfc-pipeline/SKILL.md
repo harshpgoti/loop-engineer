@@ -1,6 +1,7 @@
 ---
 name: ralphinho-rfc-pipeline
 description: "RFC-driven multi-agent DAG execution with quality gates, work units and a merge queue."
+disable-model-invocation: true
 metadata:
   origin: Loop Engineer
 user-invocable: false

@@ -1,6 +1,7 @@
 ---
 name: codehealth-mcp
 description: "Expose a project's quality signals (lint debt, coverage, churn, dependency freshness) as one queryable code-health snapshot. Use before a release, a refactor, or /prod-gap."
+disable-model-invocation: true
 ---
 
 # Code-Health MCP

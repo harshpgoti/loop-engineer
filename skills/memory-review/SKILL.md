@@ -1,6 +1,7 @@
 ---
 name: memory-review
 description: "Curate bounded memory at closeout: size limits, dedupe, drift detection, and optional approval-gated writes."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain brain-ingest-gate, concept-synthesis and maintain (MIT, Garry Tan)"
 ---
@@ -41,10 +42,10 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 2. `memories/SOUL.md`
 3. `memories/USER.md`
 4. `memories/MEMORY.md`
-5. `DOUBTS.md`
-6. `DECISIONS.md`
-7. `HANDOFF.md`
-8. `plan/MEMORY_REVIEW.md` if it exists
+5. Where the work stands (the manifest's `## Progress`; `HANDOFF.md` in an older workspace)
+   and what is open (`loop entry --open`)
+6. The decisions a bullet cites (`loop entry <ID>`)
+7. `plan/MEMORY_REVIEW.md` if it exists
 
 ## Loop
 
@@ -62,8 +63,8 @@ loop record memory --note "<what a future session must know>"
 
 It bounds the bullet (300 characters) **and** the file: older bullets past the newest
 few are pushed to `plan/archive/MEMORY_LOG.md` during the same write, in full. So
-`memories/MEMORY.md` is inside its 2,200-byte ceiling after every write rather than
-after a later rotation.
+`memories/MEMORY.md` is inside its 2,200-byte ceiling after every write, and nobody
+trims it.
 
 An over-long bullet is refused. That is the signal it is an argument, not a memory -
 `loop record decision` and `loop record evidence` keep those, and the bullet cites them.
@@ -75,8 +76,8 @@ standing guidance goes there and is kept current in place.
 
 Before a new bullet goes in (`loop record memory`, or a closeout proposal):
 
-1. **Exact lookup** - search `memories/MEMORY.md`, `plan/archive/MEMORY_LOG.md` and
-   `DECISIONS.md` for the bullet's key phrase.
+1. **Exact lookup** - search `memories/MEMORY.md` and `plan/archive/MEMORY_LOG.md` for the
+   bullet's key phrase, and the decisions with `loop entry --find "<phrase>" --kind decisions`.
 2. **Aliases** - search again under the subject's other names: its task or decision id,
    the file, an older feature name.
 3. **Read the top hit** in full; a keyword match alone decides nothing.

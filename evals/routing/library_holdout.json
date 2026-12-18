@@ -1,0 +1,1765 @@
+{
+ "suite": "library-triggers-blind",
+ "about": "Requests for the hidden (library) skills, written blind: by an agent that saw each skill's name and description and never its signals, three per skill (a developer's wording, a plain one, an indirect one), plus unrelated requests and trap words. `also_ok` names sibling skills that are an equally right pick. It measures how far words alone reach; scripts/test_library_triggers.py holds it to a floor, not to 100%. Do not tune a signal to one of these phrases: the set is only useful while the signals have not been fitted to it. Synthetic requests only.",
+ "positive": [
+  {
+   "skill": "agent-architecture-audit",
+   "phrase": "Our support chatbot got worse after we added a middleware layer; inspect every layer between the prompt and the rendered reply.",
+   "also_ok": [
+    "agent-introspection-debugging"
+   ]
+  },
+  {
+   "skill": "agent-architecture-audit",
+   "phrase": "The clinic's AI assistant keeps answering from old patient notes and nobody knows which part of it is to blame.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-architecture-audit",
+   "phrase": "The LLM summariser quietly retries three times and the text shown to users differs from what the model returned.",
+   "also_ok": [
+    "agent-introspection-debugging"
+   ]
+  },
+  {
+   "skill": "agent-builder",
+   "phrase": "Scaffold a new LLM assistant for our shop with tool definitions, a provider choice, safety limits and a test set.",
+   "also_ok": [
+    "agent-development"
+   ]
+  },
+  {
+   "skill": "agent-builder",
+   "phrase": "I want to build an AI helper that books clinic appointments for patients by chat; where do we start?",
+   "also_ok": [
+    "agent-development"
+   ]
+  },
+  {
+   "skill": "agent-builder",
+   "phrase": "The new product is a bot that reads invoices and files expense claims on its own.",
+   "also_ok": [
+    "agent-development"
+   ]
+  },
+  {
+   "skill": "agent-development",
+   "phrase": "Our AI assistant product needs coordination, failure recovery and measurement work; pick which of those areas this build must cover.",
+   "also_ok": [
+    "agent-builder"
+   ]
+  },
+  {
+   "skill": "agent-development",
+   "phrase": "We're making an AI assistant product and I don't know which parts of building it we have to think about.",
+   "also_ok": [
+    "agent-builder"
+   ]
+  },
+  {
+   "skill": "agent-development",
+   "phrase": "The support bot project has grown and now needs long-term notes, monitoring and a way to recover from failures.",
+   "also_ok": [
+    "agent-builder",
+    "enterprise-agent-ops"
+   ]
+  },
+  {
+   "skill": "agent-eval",
+   "phrase": "Run both coding assistants on the same twenty repo tasks in separate worktrees and report success rate, cost and time.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-eval",
+   "phrase": "Which of these two AI coding tools actually does better work on our codebase for the money?",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-eval",
+   "phrase": "We switched the assistant's model setting last week and I'm not sure it finishes tasks as often as before.",
+   "also_ok": [
+    "eval-harness",
+    "harness-optimizer"
+   ]
+  },
+  {
+   "skill": "agent-harness-construction",
+   "phrase": "Redesign the functions our LLM assistant can call and trim what each one returns so it finishes more tasks.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-harness-construction",
+   "phrase": "Our AI helper gets confused by the actions we gave it and gives up halfway through jobs.",
+   "also_ok": [
+    "harness-optimizer"
+   ]
+  },
+  {
+   "skill": "agent-harness-construction",
+   "phrase": "The bot has forty overlapping functions and their outputs are giant JSON blobs it can't make sense of.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-introspection-debugging",
+   "phrase": "The AI run called the same file-read tool forty times; capture the trace and find the cause before rerunning.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-introspection-debugging",
+   "phrase": "The AI worker burned through our budget last night and produced nothing; work out what went wrong.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-introspection-debugging",
+   "phrase": "It keeps wandering off the job I gave it and editing unrelated files every time I start it again.",
+   "also_ok": [
+    "agent-architecture-audit"
+   ]
+  },
+  {
+   "skill": "agent-payment-x402",
+   "phrase": "Let our research bot settle HTTP 402 responses from metered APIs itself, with a spending cap per job.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-payment-x402",
+   "phrase": "I want the AI assistant to buy the data it needs by itself without ever holding our company card.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-payment-x402",
+   "phrase": "The scraping bot stops dead whenever a provider asks for a few cents per request.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-self-evaluation",
+   "phrase": "Now score the migration work you just finished on correctness, coverage and clarity, citing evidence for each score.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-self-evaluation",
+   "phrase": "Before I read it, tell me honestly how good that report you just wrote is and where it's weak.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-self-evaluation",
+   "phrase": "You say the big refactor is finished, but how sure are you really and what might you have missed?",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-sort",
+   "phrase": "Go through our installed commands, rules and hooks and split them into always-loaded and load-on-request groups.",
+   "also_ok": []
+  },
+  {
+   "skill": "agent-sort",
+   "phrase": "The assistant starts every session with far too many helpers; decide which ones we truly need every day.",
+   "also_ok": [
+    "context-budget"
+   ]
+  },
+  {
+   "skill": "agent-sort",
+   "phrase": "Half of these slash commands haven't been used in months, yet they are present in every session.",
+   "also_ok": [
+    "context-budget"
+   ]
+  },
+  {
+   "skill": "agentic-engineering",
+   "phrase": "Break this billing rewrite into units an AI can implement, define the checks first, and give cheaper models the simple units.",
+   "also_ok": [
+    "ralphinho-rfc-pipeline"
+   ]
+  },
+  {
+   "skill": "agentic-engineering",
+   "phrase": "I want the AI to do most of the coding on this project while I only check quality and risk.",
+   "also_ok": []
+  },
+  {
+   "skill": "agentic-engineering",
+   "phrase": "We pay premium model prices for trivial edits, and nobody defined what done means before the bots started.",
+   "also_ok": [
+    "eval-harness"
+   ]
+  },
+  {
+   "skill": "agentic-os",
+   "phrase": "Set up a permanent multi-worker assistant with a central router config, specialist workers, and state kept in markdown and JSON files.",
+   "also_ok": [
+    "autonomous-agent-harness"
+   ]
+  },
+  {
+   "skill": "agentic-os",
+   "phrase": "I want my coding assistant to act like a standing back office with several specialists that remember things between days.",
+   "also_ok": [
+    "autonomous-agent-harness"
+   ]
+  },
+  {
+   "skill": "agentic-os",
+   "phrase": "Every morning I re-explain everything to the assistant, and I don't want to run a database just for its state.",
+   "also_ok": [
+    "autonomous-agent-harness",
+    "unified-memory"
+   ]
+  },
+  {
+   "skill": "api-design",
+   "phrase": "Review our orders endpoints for consistent resource names, HTTP verbs, response codes, paging and a versioning scheme.",
+   "also_ok": []
+  },
+  {
+   "skill": "api-design",
+   "phrase": "Partners complain that our booking service's web addresses and responses are inconsistent and hard to guess.",
+   "also_ok": []
+  },
+  {
+   "skill": "api-design",
+   "phrase": "We're about to publish v2 of the clinic endpoints and some of them return 200 with a failure inside the body.",
+   "also_ok": [
+    "error-handling"
+   ]
+  },
+  {
+   "skill": "arena",
+   "phrase": "Implement the search ranking three different ways in separate branches, score them against criteria fixed up front, and keep the winner.",
+   "also_ok": []
+  },
+  {
+   "skill": "arena",
+   "phrase": "I can't decide between two checkout layouts; build both and pick the better one by criteria we agree first.",
+   "also_ok": []
+  },
+  {
+   "skill": "arena",
+   "phrase": "We've argued for a week about caching in the browser versus the server and still can't settle it.",
+   "also_ok": [
+    "recursive-decision-ledger"
+   ]
+  },
+  {
+   "skill": "automation-audit-ops",
+   "phrase": "List every cron job, CI workflow, git hook and script in the repo and flag those failing or without an owner.",
+   "also_ok": []
+  },
+  {
+   "skill": "automation-audit-ops",
+   "phrase": "We have lots of background jobs running and nobody remembers what half of them do or who looks after them.",
+   "also_ok": []
+  },
+  {
+   "skill": "automation-audit-ops",
+   "phrase": "A nightly export has been quietly failing since March and I only found out by accident.",
+   "also_ok": []
+  },
+  {
+   "skill": "autonomous-agent-harness",
+   "phrase": "Give the coding assistant a job queue, lasting notes and timed runs so it works without me prompting it.",
+   "also_ok": [
+    "agentic-os",
+    "continuous-agent-loop"
+   ]
+  },
+  {
+   "skill": "autonomous-agent-harness",
+   "phrase": "I'd like the assistant to keep picking jobs off a list and working on them while I'm away.",
+   "also_ok": [
+    "continuous-agent-loop"
+   ]
+  },
+  {
+   "skill": "autonomous-agent-harness",
+   "phrase": "Every task needs me to open a chat and paste context; it should drive itself, even clicking through desktop apps.",
+   "also_ok": [
+    "agentic-os"
+   ]
+  },
+  {
+   "skill": "bench-history",
+   "phrase": "Save today's toolkit inventory numbers as a dated JSON record and show the change since the previous run.",
+   "also_ok": []
+  },
+  {
+   "skill": "bench-history",
+   "phrase": "Keep a running log of our toolkit's health numbers so we can see whether each release got better or worse.",
+   "also_ok": []
+  },
+  {
+   "skill": "bench-history",
+   "phrase": "I think we had more tests last release than now, but there is no record to compare against.",
+   "also_ok": [
+    "chain-bench"
+   ]
+  },
+  {
+   "skill": "blast-radius",
+   "phrase": "Before merging this edit to the price rounding helper, find every caller it could affect and run code proving it's safe.",
+   "also_ok": []
+  },
+  {
+   "skill": "blast-radius",
+   "phrase": "I'm about to change how discounts are calculated; what else in the shop could that upset?",
+   "also_ok": []
+  },
+  {
+   "skill": "blast-radius",
+   "phrase": "The diff is only four lines, but that function is imported all over the appointments module.",
+   "also_ok": []
+  },
+  {
+   "skill": "chain-bench",
+   "phrase": "Count the skills, commands, plan files and tests in this toolkit and print the totals as Markdown.",
+   "also_ok": [
+    "chain-catalog",
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "chain-bench",
+   "phrase": "How many helpers, commands and tests does our assistant toolkit contain right now?",
+   "also_ok": [
+    "chain-catalog",
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "chain-bench",
+   "phrase": "I need the headline numbers about the toolkit's size for the release notes.",
+   "also_ok": [
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "chain-catalog",
+   "phrase": "Generate a single Markdown reference listing every skill, command, capability, install profile and supported host in the toolkit.",
+   "also_ok": [
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "chain-catalog",
+   "phrase": "Maintainers need one page that lists everything our assistant toolkit offers and what each piece is for.",
+   "also_ok": [
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "chain-catalog",
+   "phrase": "A new maintainer asked where to look up what exists in the toolkit, and we have nothing to point to.",
+   "also_ok": [
+    "chain-meta",
+    "onboard"
+   ]
+  },
+  {
+   "skill": "chain-meta",
+   "phrase": "Without modifying anything, tell me which skills are installed and which worker owns the review stage.",
+   "also_ok": [
+    "roles",
+    "chain-catalog"
+   ]
+  },
+  {
+   "skill": "chain-meta",
+   "phrase": "I have a few questions about how our assistant toolkit itself is organised; just look, don't change anything.",
+   "also_ok": [
+    "chain-catalog"
+   ]
+  },
+  {
+   "skill": "chain-meta",
+   "phrase": "Before I edit the toolkit, tell me what's in it and whether its own consistency checks currently pass.",
+   "also_ok": [
+    "self-audit",
+    "chain-catalog"
+   ]
+  },
+  {
+   "skill": "cicd-release",
+   "phrase": "Set up the build workflow with a container image, a database migration step, staging deploy, smoke tests and rollback.",
+   "also_ok": []
+  },
+  {
+   "skill": "cicd-release",
+   "phrase": "We want to put the clinic app live on Friday; make sure going live is safe and can be undone.",
+   "also_ok": [
+    "operations"
+   ]
+  },
+  {
+   "skill": "cicd-release",
+   "phrase": "Deploys are done by hand from a laptop, and last time the database update only ran halfway.",
+   "also_ok": []
+  },
+  {
+   "skill": "code-simplifier",
+   "phrase": "Flatten the nested conditionals in the invoice calculator and rename the vague variables without changing what it does.",
+   "also_ok": []
+  },
+  {
+   "skill": "code-simplifier",
+   "phrase": "This checkout code works but nobody can follow it; make it easier to read without altering how it behaves.",
+   "also_ok": []
+  },
+  {
+   "skill": "code-simplifier",
+   "phrase": "The reviewer said the function we just shipped is two hundred lines with five levels of nesting.",
+   "also_ok": []
+  },
+  {
+   "skill": "codebase-design",
+   "phrase": "Should the notification code sit behind one narrow interface, and where should the boundary to the SMS provider go?",
+   "also_ok": []
+  },
+  {
+   "skill": "codebase-design",
+   "phrase": "We have a tiny wrapper file that only passes calls straight through; is it worth keeping?",
+   "also_ok": []
+  },
+  {
+   "skill": "codebase-design",
+   "phrase": "Every time we swap the payment provider we end up touching twelve files.",
+   "also_ok": []
+  },
+  {
+   "skill": "codebase-onboarding",
+   "phrase": "Map this unfamiliar repo's structure, entry points and habits, then write a getting-started guide that extends the existing instructions file.",
+   "also_ok": []
+  },
+  {
+   "skill": "codebase-onboarding",
+   "phrase": "I just inherited this inventory system and have no idea how it's put together; walk through it and write me a guide.",
+   "also_ok": []
+  },
+  {
+   "skill": "codebase-onboarding",
+   "phrase": "A contractor handed over the code yesterday with no documentation, and we start work on it Monday.",
+   "also_ok": []
+  },
+  {
+   "skill": "codehealth-mcp",
+   "phrase": "Give me one snapshot of lint warnings, test coverage, file churn and outdated packages for this repo.",
+   "also_ok": []
+  },
+  {
+   "skill": "codehealth-mcp",
+   "phrase": "Before we release, how healthy is the code overall, in a single summary I can query?",
+   "also_ok": []
+  },
+  {
+   "skill": "codehealth-mcp",
+   "phrase": "We're planning a big refactor and I'd like to know which files change most often and are least tested.",
+   "also_ok": []
+  },
+  {
+   "skill": "comment-analyzer",
+   "phrase": "Check whether the docstrings and inline remarks in the scheduling module still match what the code does; report only.",
+   "also_ok": []
+  },
+  {
+   "skill": "comment-analyzer",
+   "phrase": "Some of the notes written inside the code seem wrong or pointless; tell me which ones without editing anything.",
+   "also_ok": []
+  },
+  {
+   "skill": "comment-analyzer",
+   "phrase": "The line above the tax function says it rounds up, but I think the code now rounds down.",
+   "also_ok": []
+  },
+  {
+   "skill": "competitive-platform-analysis",
+   "phrase": "Map the direct, indirect and stand-in rivals to our clinic scheduling product and identify where we can break in.",
+   "also_ok": [
+    "market-research"
+   ]
+  },
+  {
+   "skill": "competitive-platform-analysis",
+   "phrase": "Who else is selling something like our appointment app, and how should we stand apart from them?",
+   "also_ok": [
+    "market-research"
+   ]
+  },
+  {
+   "skill": "competitive-platform-analysis",
+   "phrase": "Clinics tell us they just use a shared spreadsheet and phone calls instead of buying any software.",
+   "also_ok": [
+    "market-research"
+   ]
+  },
+  {
+   "skill": "config-gc",
+   "phrase": "Find environment variables, feature toggles and build settings that no code reads any more and list what can go.",
+   "also_ok": []
+  },
+  {
+   "skill": "config-gc",
+   "phrase": "Our settings files are full of old switches; which ones are safe to delete?",
+   "also_ok": []
+  },
+  {
+   "skill": "config-gc",
+   "phrase": "The env template has ninety entries and I suspect most belong to features we removed last year.",
+   "also_ok": []
+  },
+  {
+   "skill": "context-budget",
+   "phrase": "Measure how many tokens each loaded rule file, tool server and helper costs at session start and rank the savings.",
+   "also_ok": []
+  },
+  {
+   "skill": "context-budget",
+   "phrase": "The assistant runs out of room in the conversation far too quickly; find what's eating the space.",
+   "also_ok": [
+    "agent-sort",
+    "strategic-compact"
+   ]
+  },
+  {
+   "skill": "context-budget",
+   "phrase": "We connected six tool servers and now sessions hit the limit after only a few messages.",
+   "also_ok": []
+  },
+  {
+   "skill": "continuous-agent-loop",
+   "phrase": "Run the build workflow unattended until all tests pass or fifty dollars is spent, whichever comes first.",
+   "also_ok": []
+  },
+  {
+   "skill": "continuous-agent-loop",
+   "phrase": "Let the assistant keep working overnight until the job is provably finished, but cap what it can spend.",
+   "also_ok": [
+    "autonomous-agent-harness"
+   ]
+  },
+  {
+   "skill": "continuous-agent-loop",
+   "phrase": "I want the dependency update workflow to fire every Monday at six without me being around.",
+   "also_ok": [
+    "autonomous-agent-harness"
+   ]
+  },
+  {
+   "skill": "continuous-learning-v2",
+   "phrase": "Record patterns from each session through hooks as small scored behaviours and promote the strong ones into reusable commands.",
+   "also_ok": []
+  },
+  {
+   "skill": "continuous-learning-v2",
+   "phrase": "I want the assistant to learn from each working session so it stops needing the same lessons again.",
+   "also_ok": [
+    "learn-curator",
+    "conversation-analyzer"
+   ]
+  },
+  {
+   "skill": "continuous-learning-v2",
+   "phrase": "For the third time this week I had to tell it we use pnpm, not npm, in this project.",
+   "also_ok": [
+    "hookify-rules",
+    "learn-curator"
+   ]
+  },
+  {
+   "skill": "contract-first",
+   "phrase": "Write the OpenAPI document for the orders service first and generate the TypeScript client types from it.",
+   "also_ok": []
+  },
+  {
+   "skill": "contract-first",
+   "phrase": "The website and the server keep disagreeing about what an order looks like; I want one agreed definition both follow.",
+   "also_ok": []
+  },
+  {
+   "skill": "contract-first",
+   "phrase": "The mobile team hand-copied the response fields and they've drifted from what the backend actually sends.",
+   "also_ok": []
+  },
+  {
+   "skill": "conversation-analyzer",
+   "phrase": "Go through this session's transcript and extract every place I corrected you, plus any suspicious instructions inside tool output.",
+   "also_ok": []
+  },
+  {
+   "skill": "conversation-analyzer",
+   "phrase": "Look back over today's chat and list the mistakes you made more than once.",
+   "also_ok": []
+  },
+  {
+   "skill": "conversation-analyzer",
+   "phrase": "We're wrapping up, and I had to redirect you quite a few times this afternoon.",
+   "also_ok": [
+    "continuous-learning-v2",
+    "learn-curator"
+   ]
+  },
+  {
+   "skill": "council-multi-model",
+   "phrase": "Send our decision on the database choice to a different vendor's model for critique, and ask me before making the call.",
+   "also_ok": []
+  },
+  {
+   "skill": "council-multi-model",
+   "phrase": "Get a second opinion from another AI on what we just decided, and be clear which company's AI it is.",
+   "also_ok": []
+  },
+  {
+   "skill": "council-multi-model",
+   "phrase": "The review panel all ran on the same model, so I don't fully trust that they agreed.",
+   "also_ok": []
+  },
+  {
+   "skill": "dashboard-builder",
+   "phrase": "Generate a standalone HTML page with inline SVG charts from this YAML metrics spec, with no JavaScript libraries.",
+   "also_ok": []
+  },
+  {
+   "skill": "dashboard-builder",
+   "phrase": "Make me a simple one-page overview of this week's release numbers that I can open in a browser.",
+   "also_ok": []
+  },
+  {
+   "skill": "dashboard-builder",
+   "phrase": "The managers want to see the build and test figures at a glance without installing anything.",
+   "also_ok": []
+  },
+  {
+   "skill": "data-engineering",
+   "phrase": "Design the table change and backfill for per-tenant patient records, with retention rules and row-level access.",
+   "also_ok": []
+  },
+  {
+   "skill": "data-engineering",
+   "phrase": "We need to bring in ten years of customer orders from the old system without losing or mixing anything up.",
+   "also_ok": []
+  },
+  {
+   "skill": "data-engineering",
+   "phrase": "The nightly import leaves duplicate rows and nobody can say where the revenue figures come from.",
+   "also_ok": []
+  },
+  {
+   "skill": "dev-team",
+   "phrase": "Have a product manager, an architect, a developer and a tester each independently assess this refund feature design, analysis only.",
+   "also_ok": []
+  },
+  {
+   "skill": "dev-team",
+   "phrase": "Before we build the loyalty points feature, look at the idea from the business, design, coding and testing sides.",
+   "also_ok": []
+  },
+  {
+   "skill": "dev-team",
+   "phrase": "I wrote this feature design alone and worry I've only considered it from a programmer's point of view.",
+   "also_ok": []
+  },
+  {
+   "skill": "dev-tooling",
+   "phrase": "Run the project's configured lint and test commands, then commit with a structured message once they are green.",
+   "also_ok": []
+  },
+  {
+   "skill": "dev-tooling",
+   "phrase": "Do the usual checks on the code and save the work to version control if everything passes.",
+   "also_ok": []
+  },
+  {
+   "skill": "dev-tooling",
+   "phrase": "I've finished editing; do whatever this repo normally runs before changes go in.",
+   "also_ok": [
+    "format"
+   ]
+  },
+  {
+   "skill": "dynamic-workflow-mode",
+   "phrase": "Define the goal, inputs, repeat step, check and handover for our weekly release-notes procedure, and decide if it deserves a reusable command.",
+   "also_ok": []
+  },
+  {
+   "skill": "dynamic-workflow-mode",
+   "phrase": "I do the same six steps every week to prepare the supplier report; give that routine a proper structure.",
+   "also_ok": []
+  },
+  {
+   "skill": "dynamic-workflow-mode",
+   "phrase": "This is the fourth time I've walked you through the same multi-step export by hand.",
+   "also_ok": [
+    "continuous-learning-v2"
+   ]
+  },
+  {
+   "skill": "enterprise-agent-ops",
+   "phrase": "Our cloud-hosted bots run for weeks; add tracing, permission boundaries and a start, pause and retire process.",
+   "also_ok": []
+  },
+  {
+   "skill": "enterprise-agent-ops",
+   "phrase": "We have AI workers running nonstop in the cloud and no way to watch them or shut one down safely.",
+   "also_ok": []
+  },
+  {
+   "skill": "enterprise-agent-ops",
+   "phrase": "One of the always-on assistants had access to production secrets it never needed, and nobody noticed for a month.",
+   "also_ok": []
+  },
+  {
+   "skill": "error-handling",
+   "phrase": "Map internal exceptions and validation failures to one typed failure response so no stack trace ever reaches the client.",
+   "also_ok": [
+    "api-design"
+   ]
+  },
+  {
+   "skill": "error-handling",
+   "phrase": "When something goes wrong, customers see a wall of technical gibberish instead of a helpful message.",
+   "also_ok": []
+  },
+  {
+   "skill": "error-handling",
+   "phrase": "The booking endpoint returned a raw database exception to the mobile app yesterday.",
+   "also_ok": []
+  },
+  {
+   "skill": "eval-harness",
+   "phrase": "Write pass/fail checks for the assistant's review workflow and run them before we change its prompt.",
+   "also_ok": []
+  },
+  {
+   "skill": "eval-harness",
+   "phrase": "Before we rely on the AI workflow, I want proof it does the job correctly, measured the same way each time.",
+   "also_ok": [
+    "harness-optimizer"
+   ]
+  },
+  {
+   "skill": "eval-harness",
+   "phrase": "We're about to rewrite the assistant's instructions and have nothing to tell us if it gets worse.",
+   "also_ok": [
+    "harness-optimizer"
+   ]
+  },
+  {
+   "skill": "fact-check",
+   "phrase": "Verify every statistic and assertion in the investor deck against original sources and mark each as supported or not.",
+   "also_ok": []
+  },
+  {
+   "skill": "fact-check",
+   "phrase": "Make sure everything this brochure says about our clinic's results is actually true before we print it.",
+   "also_ok": []
+  },
+  {
+   "skill": "fact-check",
+   "phrase": "The article quotes a 40 percent drop in waiting times and I don't know where that number came from.",
+   "also_ok": []
+  },
+  {
+   "skill": "feature-workflow",
+   "phrase": "Create a feature document for gift cards, resolve its open questions, then compile it into a task list.",
+   "also_ok": []
+  },
+  {
+   "skill": "feature-workflow",
+   "phrase": "I have a new idea for the shop, a wishlist; write it up properly and take it through to built.",
+   "also_ok": []
+  },
+  {
+   "skill": "feature-workflow",
+   "phrase": "The spec for prescription refills has unanswered questions and no tasks have been cut from it yet.",
+   "also_ok": []
+  },
+  {
+   "skill": "format",
+   "phrase": "Run the repo's code style tool in verify-only mode and list which files it would rewrite.",
+   "also_ok": [
+    "dev-tooling"
+   ]
+  },
+  {
+   "skill": "format",
+   "phrase": "Tidy up the spacing and layout of the code so it all looks consistent.",
+   "also_ok": [
+    "dev-tooling"
+   ]
+  },
+  {
+   "skill": "format",
+   "phrase": "CI rejected my branch because of indentation and trailing whitespace.",
+   "also_ok": [
+    "dev-tooling"
+   ]
+  },
+  {
+   "skill": "frontend-animation",
+   "phrase": "Add a scroll-triggered entrance transition and a rotating 3D product model to the landing page.",
+   "also_ok": []
+  },
+  {
+   "skill": "frontend-animation",
+   "phrase": "The home page feels lifeless; make things glide and fade in nicely as people scroll.",
+   "also_ok": []
+  },
+  {
+   "skill": "frontend-animation",
+   "phrase": "The cart drawer just pops open abruptly and the client calls it jarring.",
+   "also_ok": []
+  },
+  {
+   "skill": "gan-style-harness",
+   "phrase": "Have one worker build the landing page and a separate scorer grade it, repeating until it reaches eight out of ten.",
+   "also_ok": []
+  },
+  {
+   "skill": "gan-style-harness",
+   "phrase": "Build the booking screen by yourself, keep critiquing and improving it, and stop only when it's truly good.",
+   "also_ok": []
+  },
+  {
+   "skill": "gan-style-harness",
+   "phrase": "The AI's first draft is always mediocre and I end up doing the critique rounds by hand.",
+   "also_ok": [
+    "santa-method"
+   ]
+  },
+  {
+   "skill": "gateguard",
+   "phrase": "Add a stop hook that refuses to let the session finish unless tests, lint and the vulnerability scan pass.",
+   "also_ok": [
+    "hookify-rules"
+   ]
+  },
+  {
+   "skill": "gateguard",
+   "phrase": "The assistant keeps saying it's done when the tests are still failing; make that impossible.",
+   "also_ok": [
+    "hookify-rules"
+   ]
+  },
+  {
+   "skill": "gateguard",
+   "phrase": "Twice this week work was declared finished with a broken build.",
+   "also_ok": []
+  },
+  {
+   "skill": "grill",
+   "phrase": "Question me area by area about product, pricing, legal, security and data before we plan, suggesting a default for each.",
+   "also_ok": []
+  },
+  {
+   "skill": "grill",
+   "phrase": "I have a rough idea for a pet clinic app; ask me everything you need to know before planning it.",
+   "also_ok": []
+  },
+  {
+   "skill": "grill",
+   "phrase": "We're about to plan the product, but I haven't thought about pricing, legal matters or who will run it.",
+   "also_ok": []
+  },
+  {
+   "skill": "harness-catalog",
+   "phrase": "Combine the per-tool adapter files into a single table of trust level, how each is invoked and where its skills live.",
+   "also_ok": []
+  },
+  {
+   "skill": "harness-catalog",
+   "phrase": "We support several coding assistants; show me in one place how each one is hooked up.",
+   "also_ok": [
+    "chain-catalog"
+   ]
+  },
+  {
+   "skill": "harness-catalog",
+   "phrase": "I can't remember which of our supported assistants loads helpers on demand and which loads everything.",
+   "also_ok": [
+    "chain-catalog",
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "harness-optimizer",
+   "phrase": "Tune the assistant's setup so it passes our task set on three of three attempts, recording results before and after each tweak.",
+   "also_ok": []
+  },
+  {
+   "skill": "harness-optimizer",
+   "phrase": "Make our AI setup succeed more reliably, changing one thing at a time and measuring whether it helped.",
+   "also_ok": [
+    "eval-harness"
+   ]
+  },
+  {
+   "skill": "harness-optimizer",
+   "phrase": "The assistant solves the same task on one attempt and then fails on the next two.",
+   "also_ok": [
+    "eval-harness",
+    "agent-introspection-debugging"
+   ]
+  },
+  {
+   "skill": "hookify-rules",
+   "phrase": "Write a pre-tool hook that blocks the assistant from running force pushes, install it and prove it triggers.",
+   "also_ok": []
+  },
+  {
+   "skill": "hookify-rules",
+   "phrase": "The assistant keeps deleting my test files; make a permanent rule so it can never do that again.",
+   "also_ok": []
+  },
+  {
+   "skill": "hookify-rules",
+   "phrase": "For the fifth time it committed straight to main even though I told it not to.",
+   "also_ok": [
+    "continuous-learning-v2"
+   ]
+  },
+  {
+   "skill": "implementation-planner",
+   "phrase": "Before touching code for the refund task, list the files to change, the risks, the tests, rollout and rollback.",
+   "also_ok": []
+  },
+  {
+   "skill": "implementation-planner",
+   "phrase": "Don't start coding the reminder feature yet; first tell me how you'd go about it and what could go wrong.",
+   "also_ok": []
+  },
+  {
+   "skill": "implementation-planner",
+   "phrase": "Last time you dived straight in and changed the wrong module, so think it through first this time.",
+   "also_ok": []
+  },
+  {
+   "skill": "inherit-legacy-style",
+   "phrase": "Extract this hand-written codebase's naming and layout habits into a rules file with exemplar files and explicit prohibitions.",
+   "also_ok": []
+  },
+  {
+   "skill": "inherit-legacy-style",
+   "phrase": "New code the AI writes looks nothing like the rest of our old system; make it match our house conventions.",
+   "also_ok": []
+  },
+  {
+   "skill": "inherit-legacy-style",
+   "phrase": "The original developers used Hungarian notation and their own result pattern everywhere, and the assistant ignores both.",
+   "also_ok": []
+  },
+  {
+   "skill": "issue-triage",
+   "phrase": "Read this crash report, trace the probable cause in the code, check the tracker for duplicates and draft a ticket if new.",
+   "also_ok": []
+  },
+  {
+   "skill": "issue-triage",
+   "phrase": "A customer says the app logs her out whenever she opens her invoices; work out whether that's a real fault.",
+   "also_ok": []
+  },
+  {
+   "skill": "issue-triage",
+   "phrase": "Support forwarded twelve complaints this morning and I suspect several describe the same problem.",
+   "also_ok": []
+  },
+  {
+   "skill": "iterative-retrieval",
+   "phrase": "The first vector search returned irrelevant chunks; search again in several passes, rewording the query each time.",
+   "also_ok": []
+  },
+  {
+   "skill": "iterative-retrieval",
+   "phrase": "You searched our help articles once and found nothing useful; keep looking with better search terms.",
+   "also_ok": []
+  },
+  {
+   "skill": "iterative-retrieval",
+   "phrase": "The answer about refund rules is spread across the policy, the FAQ and two old emails.",
+   "also_ok": []
+  },
+  {
+   "skill": "latency-critical-systems",
+   "phrase": "Set a 99th-percentile target for the checkout endpoint, profile the request path, and add a check that fails when it slips.",
+   "also_ok": [
+    "performance-optimizer"
+   ]
+  },
+  {
+   "skill": "latency-critical-systems",
+   "phrase": "We promised pharmacies that every lookup answers within half a second and we're missing that promise.",
+   "also_ok": [
+    "performance-optimizer"
+   ]
+  },
+  {
+   "skill": "latency-critical-systems",
+   "phrase": "Since Tuesday's release, the slowest one percent of search requests take four seconds.",
+   "also_ok": [
+    "performance-optimizer"
+   ]
+  },
+  {
+   "skill": "learn-curator",
+   "phrase": "Review the accumulated session observations and promote the repeated ones into recorded decisions or project conventions.",
+   "also_ok": [
+    "continuous-learning-v2"
+   ]
+  },
+  {
+   "skill": "learn-curator",
+   "phrase": "We've collected a pile of notes about recurring problems; decide which should become standing conventions for the project.",
+   "also_ok": [
+    "continuous-learning-v2"
+   ]
+  },
+  {
+   "skill": "learn-curator",
+   "phrase": "The same three remarks about our date handling appear in the notes from every working session.",
+   "also_ok": [
+    "continuous-learning-v2",
+    "memory-review"
+   ]
+  },
+  {
+   "skill": "living-docs-governance",
+   "phrase": "Compare the README, the architecture decision records and the API spec against the current code and list the mismatches.",
+   "also_ok": []
+  },
+  {
+   "skill": "living-docs-governance",
+   "phrase": "Our written guides no longer match how the system really works; find where they're out of date.",
+   "also_ok": []
+  },
+  {
+   "skill": "living-docs-governance",
+   "phrase": "The runbook told the on-call engineer to restart a service we removed six months ago.",
+   "also_ok": []
+  },
+  {
+   "skill": "loop-design-check",
+   "phrase": "Review this self-correcting retry cycle for metric gaming, missing limits and absent fallback before we freeze the design.",
+   "also_ok": []
+  },
+  {
+   "skill": "loop-design-check",
+   "phrase": "We're setting up a process that checks its own results and repeats; could it fool itself or run forever?",
+   "also_ok": []
+  },
+  {
+   "skill": "loop-design-check",
+   "phrase": "The bot optimises for tickets closed and has begun closing tickets that aren't actually solved.",
+   "also_ok": []
+  },
+  {
+   "skill": "market-research",
+   "phrase": "Estimate the total and reachable demand for a dental-practice billing tool and summarise the ten customer interviews.",
+   "also_ok": []
+  },
+  {
+   "skill": "market-research",
+   "phrase": "How big is the opportunity for a salon booking app, and what do the owners we spoke to actually want?",
+   "also_ok": []
+  },
+  {
+   "skill": "market-research",
+   "phrase": "Investors asked how many clinics could realistically buy this and I had no number to give.",
+   "also_ok": []
+  },
+  {
+   "skill": "memory-review",
+   "phrase": "At wrap-up, dedupe the assistant's stored notes, enforce the size cap, and flag entries that contradict the current code.",
+   "also_ok": []
+  },
+  {
+   "skill": "memory-review",
+   "phrase": "The assistant's saved notes have grown messy and repetitive; clean them up, but ask before you change anything.",
+   "also_ok": []
+  },
+  {
+   "skill": "memory-review",
+   "phrase": "Its saved notes still say we deploy to the old host, which we left in spring.",
+   "also_ok": []
+  },
+  {
+   "skill": "migrate-import",
+   "phrase": "Import the saved notes and custom commands from my previous assistant's workspace folder into this product workspace.",
+   "also_ok": []
+  },
+  {
+   "skill": "migrate-import",
+   "phrase": "I used a different AI coding tool before; bring across what it remembered and the helpers I built.",
+   "also_ok": [
+    "unified-memory"
+   ]
+  },
+  {
+   "skill": "migrate-import",
+   "phrase": "All my saved context and custom helpers still live in the old tool's directory.",
+   "also_ok": []
+  },
+  {
+   "skill": "ml-engineering",
+   "phrase": "Design the training job, evaluation split, model registry and rollback plan for the no-show prediction model.",
+   "also_ok": []
+  },
+  {
+   "skill": "ml-engineering",
+   "phrase": "We want the app to predict which customers will cancel; set up how we teach and check that prediction.",
+   "also_ok": []
+  },
+  {
+   "skill": "ml-engineering",
+   "phrase": "The recommendation scores have been getting less accurate since the autumn catalogue changed.",
+   "also_ok": []
+  },
+  {
+   "skill": "network-architect",
+   "phrase": "Design the subnets, firewall rules, DNS records and load balancer layout for the new production deployment.",
+   "also_ok": []
+  },
+  {
+   "skill": "network-architect",
+   "phrase": "We're moving the clinic system to the cloud; plan how the servers connect and who can reach what.",
+   "also_ok": []
+  },
+  {
+   "skill": "network-architect",
+   "phrase": "The database is reachable from the public internet and staff connect from home without any tunnel.",
+   "also_ok": []
+  },
+  {
+   "skill": "network-config-reviewer",
+   "phrase": "Check this switch's running-config for weak remote-login settings, cleartext passwords and missing time sync, without changing it.",
+   "also_ok": []
+  },
+  {
+   "skill": "network-config-reviewer",
+   "phrase": "Here's the settings file from our office router; is anything in it unsafe?",
+   "also_ok": []
+  },
+  {
+   "skill": "network-config-reviewer",
+   "phrase": "The branch switch still has its community string set to public and uses telnet for management.",
+   "also_ok": []
+  },
+  {
+   "skill": "network-troubleshooter",
+   "phrase": "The API times out from the app subnet; diagnose layer by layer from link to application without changing anything.",
+   "also_ok": []
+  },
+  {
+   "skill": "network-troubleshooter",
+   "phrase": "Staff at the second clinic can't reach the booking system though it works fine at head office.",
+   "also_ok": []
+  },
+  {
+   "skill": "network-troubleshooter",
+   "phrase": "Pings to the reporting server succeed, but the browser just spins when opening it.",
+   "also_ok": []
+  },
+  {
+   "skill": "onboard",
+   "phrase": "Print the contributor guide for this assistant toolkit: what to read first and how to add a skill safely.",
+   "also_ok": []
+  },
+  {
+   "skill": "onboard",
+   "phrase": "It's my first day contributing to this toolkit project; show me the introduction for new maintainers.",
+   "also_ok": []
+  },
+  {
+   "skill": "onboard",
+   "phrase": "I'm back after six months away and have forgotten which parts of the toolkit I shouldn't touch.",
+   "also_ok": [
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "operations",
+   "phrase": "Define uptime targets, alerting, a backup schedule and an incident runbook for the production booking service.",
+   "also_ok": []
+  },
+  {
+   "skill": "operations",
+   "phrase": "If the shop site goes down at night, nobody is told and we have no plan for bringing it back.",
+   "also_ok": []
+  },
+  {
+   "skill": "operations",
+   "phrase": "We've never tested restoring from backup, and the hosting bill doubled last month.",
+   "also_ok": []
+  },
+  {
+   "skill": "parallel-execution-optimizer",
+   "phrase": "These six lint and test steps are independent; decide which can run concurrently without clashing over shared files.",
+   "also_ok": []
+  },
+  {
+   "skill": "parallel-execution-optimizer",
+   "phrase": "The job does eight things one after another; could some of them safely happen at the same time?",
+   "also_ok": []
+  },
+  {
+   "skill": "parallel-execution-optimizer",
+   "phrase": "The whole run takes forty minutes although most of its steps don't depend on each other.",
+   "also_ok": []
+  },
+  {
+   "skill": "performance-optimizer",
+   "phrase": "Profile the product listing render, fix the quadratic loop, and shrink the JavaScript bundle.",
+   "also_ok": []
+  },
+  {
+   "skill": "performance-optimizer",
+   "phrase": "The shop's home page takes ages to appear on phones; make it load faster.",
+   "also_ok": []
+  },
+  {
+   "skill": "performance-optimizer",
+   "phrase": "Our largest-contentful-paint score dropped below target after we added the image carousel.",
+   "also_ok": []
+  },
+  {
+   "skill": "plan-orchestrate",
+   "phrase": "Sequence the work across the patient portal plan and the billing plan, with explicit handovers where one depends on the other.",
+   "also_ok": []
+  },
+  {
+   "skill": "plan-orchestrate",
+   "phrase": "We're building three related products at once; keep their plans moving together in the right order.",
+   "also_ok": []
+  },
+  {
+   "skill": "plan-orchestrate",
+   "phrase": "The mobile app plan is waiting on the login design from the web plan and nobody is tracking it.",
+   "also_ok": [
+    "product-tree"
+   ]
+  },
+  {
+   "skill": "plan-reconcile",
+   "phrase": "We reversed the decision to use GraphQL; update every planning file that still assumes it.",
+   "also_ok": []
+  },
+  {
+   "skill": "plan-reconcile",
+   "phrase": "We changed our minds about offering a free tier; make sure all planning documents tell the new story.",
+   "also_ok": []
+  },
+  {
+   "skill": "plan-reconcile",
+   "phrase": "Half the planning docs still describe the subscription model we dropped last week.",
+   "also_ok": []
+  },
+  {
+   "skill": "pr-test-analyzer",
+   "phrase": "Review the tests in this pull request for weak assertions, shared state between cases and missing edge cases; report only.",
+   "also_ok": []
+  },
+  {
+   "skill": "pr-test-analyzer",
+   "phrase": "We have plenty of tests, but tell me whether they'd actually catch mistakes, without changing them.",
+   "also_ok": []
+  },
+  {
+   "skill": "pr-test-analyzer",
+   "phrase": "Coverage says 95 percent, yet the discount bug slipped straight through.",
+   "also_ok": []
+  },
+  {
+   "skill": "product-tree",
+   "phrase": "Show each sub-product in this workspace with its plan and build status, dependency order and unmet interfaces.",
+   "also_ok": []
+  },
+  {
+   "skill": "product-tree",
+   "phrase": "Give me the overall picture of all the parts of our product and how far along each one is.",
+   "also_ok": []
+  },
+  {
+   "skill": "product-tree",
+   "phrase": "I've lost track of which of the five modules are planned, which are built, and what blocks what.",
+   "also_ok": [
+    "plan-orchestrate"
+   ]
+  },
+  {
+   "skill": "ralphinho-rfc-pipeline",
+   "phrase": "Take this RFC, split it into dependent work units, run them with multiple workers, and merge through a queue with checks.",
+   "also_ok": []
+  },
+  {
+   "skill": "ralphinho-rfc-pipeline",
+   "phrase": "We have a written proposal for the big rewrite; have several AI workers build it piece by piece in dependency order.",
+   "also_ok": [
+    "team-agent-orchestration",
+    "agentic-engineering"
+   ]
+  },
+  {
+   "skill": "ralphinho-rfc-pipeline",
+   "phrase": "The proposal has fourteen parts, some depending on others, and parallel branches keep colliding at merge time.",
+   "also_ok": [
+    "team-agent-orchestration"
+   ]
+  },
+  {
+   "skill": "recursive-decision-ledger",
+   "phrase": "Keep a running record for the hosting-provider choice: past winners, new evidence, options considered and what would change it.",
+   "also_ok": []
+  },
+  {
+   "skill": "recursive-decision-ledger",
+   "phrase": "We keep reopening the same question about which payment provider to use; record it so we stop starting over.",
+   "also_ok": []
+  },
+  {
+   "skill": "recursive-decision-ledger",
+   "phrase": "This is the third session where we've debated the caching library, and I can't recall why we chose it last time.",
+   "also_ok": [
+    "session-recall"
+   ]
+  },
+  {
+   "skill": "refactor-cleaner",
+   "phrase": "Find unused exports, unreferenced packages and unreachable branches, rank them by removal risk, and delete in separate commits.",
+   "also_ok": []
+  },
+  {
+   "skill": "refactor-cleaner",
+   "phrase": "There's a lot of old code nothing uses any more; clear it out carefully.",
+   "also_ok": []
+  },
+  {
+   "skill": "refactor-cleaner",
+   "phrase": "We removed the loyalty feature last year, but its helpers and libraries are still sitting in the repo.",
+   "also_ok": []
+  },
+  {
+   "skill": "reframe",
+   "phrase": "Translate my lay description of this scheduling problem into the proper technical terminology and related disciplines, with references.",
+   "also_ok": []
+  },
+  {
+   "skill": "reframe",
+   "phrase": "I can describe what I'm building only in my own words; tell me what the specialists call it.",
+   "also_ok": []
+  },
+  {
+   "skill": "reframe",
+   "phrase": "I keep searching for a thing that matches drivers to deliveries and find nothing useful.",
+   "also_ok": []
+  },
+  {
+   "skill": "revise-skill",
+   "phrase": "Edit the existing instruction file for our review helper to tighten its steps, then rerun the conformance check.",
+   "also_ok": []
+  },
+  {
+   "skill": "revise-skill",
+   "phrase": "One of the assistant's built-in helpers has unclear instructions; improve the wording and confirm it still passes the rules.",
+   "also_ok": []
+  },
+  {
+   "skill": "revise-skill",
+   "phrase": "The triage helper's instructions still tell it to open tickets for duplicates, which is wrong.",
+   "also_ok": []
+  },
+  {
+   "skill": "roles",
+   "phrase": "Print the responsibility matrix for the workflow's workers: which model each uses, their helpers and who receives their output.",
+   "also_ok": [
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "roles",
+   "phrase": "Who does what in our assistant workflow, and which worker passes work to which?",
+   "also_ok": [
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "roles",
+   "phrase": "I want to add a security reviewer to the workflow and need to see the current responsibilities first.",
+   "also_ok": [
+    "chain-meta",
+    "chain-catalog"
+   ]
+  },
+  {
+   "skill": "safeguard",
+   "phrase": "Review this helper's prompt for places where untrusted web content could be obeyed as instructions.",
+   "also_ok": []
+  },
+  {
+   "skill": "safeguard",
+   "phrase": "Could someone trick our AI helper by hiding commands in a document it reads; check and report.",
+   "also_ok": []
+  },
+  {
+   "skill": "safeguard",
+   "phrase": "The new summariser pastes fetched page text straight into its own instructions.",
+   "also_ok": []
+  },
+  {
+   "skill": "santa-method",
+   "phrase": "Have two independent reviewers each check the release notes, shipping only when both approve and fixing and repeating otherwise.",
+   "also_ok": []
+  },
+  {
+   "skill": "santa-method",
+   "phrase": "This letter to patients must be right; get it checked by two separate reviewers before it goes out.",
+   "also_ok": []
+  },
+  {
+   "skill": "santa-method",
+   "phrase": "A single review missed the wrong dosage figure last time, and we can't afford that again.",
+   "also_ok": [
+    "fact-check"
+   ]
+  },
+  {
+   "skill": "self-audit",
+   "phrase": "Before the toolkit release, verify that skill policy matches capabilities, every command is reachable and install profiles fit their limits.",
+   "also_ok": [
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "self-audit",
+   "phrase": "We're about to release a new version of our assistant toolkit; check that its own house is in order.",
+   "also_ok": [
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "self-audit",
+   "phrase": "I just added a new command and a new worker to the toolkit and I'm not sure everything is wired consistently.",
+   "also_ok": [
+    "chain-meta"
+   ]
+  },
+  {
+   "skill": "session-recall",
+   "phrase": "Search the history of past working sessions for earlier work on the invoice export and print the relevant summaries.",
+   "also_ok": []
+  },
+  {
+   "skill": "session-recall",
+   "phrase": "What did we do last month about the login problem, because I can't remember?",
+   "also_ok": []
+  },
+  {
+   "skill": "session-recall",
+   "phrase": "I'm sure we already tried a fix for this timezone bug in a previous sitting.",
+   "also_ok": []
+  },
+  {
+   "skill": "skill-scout",
+   "phrase": "Before writing a new helper for database migrations, search our pack and public collections for an existing one and vet it.",
+   "also_ok": []
+  },
+  {
+   "skill": "skill-scout",
+   "phrase": "I need the assistant to handle translations; is there already a ready-made helper for that?",
+   "also_ok": []
+  },
+  {
+   "skill": "skill-scout",
+   "phrase": "I'm about to write instructions for accessibility reviews from scratch, which feels like reinventing something.",
+   "also_ok": []
+  },
+  {
+   "skill": "strategic-compact",
+   "phrase": "We've finished the research phase; propose what to keep and what to drop from the context before implementation.",
+   "also_ok": []
+  },
+  {
+   "skill": "strategic-compact",
+   "phrase": "This conversation has grown very long; now that planning is done, suggest what to trim and what to carry forward.",
+   "also_ok": [
+    "context-budget"
+   ]
+  },
+  {
+   "skill": "strategic-compact",
+   "phrase": "Planning is complete and we're about to start coding, with a lot of old exploration still in this chat.",
+   "also_ok": []
+  },
+  {
+   "skill": "team-agent-orchestration",
+   "phrase": "Coordinate five AI workers with assigned tickets, a board of states, separate branches and checks before merging.",
+   "also_ok": []
+  },
+  {
+   "skill": "team-agent-orchestration",
+   "phrase": "I run several AI assistants like a small team; make it clear who owns which job and its status.",
+   "also_ok": []
+  },
+  {
+   "skill": "team-agent-orchestration",
+   "phrase": "Two of the bots edited the same file yesterday because neither knew the other had claimed the ticket.",
+   "also_ok": []
+  },
+  {
+   "skill": "team-builder",
+   "phrase": "Show me the available specialist agents so I can pick several and dispatch them concurrently on this review.",
+   "also_ok": []
+  },
+  {
+   "skill": "team-builder",
+   "phrase": "Let me choose from a menu which AI helpers should work together on this job.",
+   "also_ok": []
+  },
+  {
+   "skill": "team-builder",
+   "phrase": "I'd like the security, database and frontend specialists all examining this change simultaneously.",
+   "also_ok": [
+    "team-agent-orchestration"
+   ]
+  },
+  {
+   "skill": "token-budget-advisor",
+   "phrase": "Before answering, offer me brief, medium or exhaustive versions with rough token counts for each.",
+   "also_ok": []
+  },
+  {
+   "skill": "token-budget-advisor",
+   "phrase": "Your answers are too long; let me pick how detailed each one should be before you write it.",
+   "also_ok": []
+  },
+  {
+   "skill": "token-budget-advisor",
+   "phrase": "I only needed two lines and got three screens of explanation again.",
+   "also_ok": []
+  },
+  {
+   "skill": "tool-orchestrator",
+   "phrase": "For this build phase, decide which supporting abilities we need: isolated execution, document search, reviewer personas or note synthesis.",
+   "also_ok": []
+  },
+  {
+   "skill": "tool-orchestrator",
+   "phrase": "We're starting the next stage of the project; which extra helpers should be switched on for it?",
+   "also_ok": [
+    "agent-sort"
+   ]
+  },
+  {
+   "skill": "tool-orchestrator",
+   "phrase": "We're moving from planning to building and I'm unsure whether this stage needs a sandbox or search over our docs.",
+   "also_ok": []
+  },
+  {
+   "skill": "type-design-analyzer",
+   "phrase": "Rate the Money and Appointment types on how well they hide state and prevent invalid values, without editing them.",
+   "also_ok": []
+  },
+  {
+   "skill": "type-design-analyzer",
+   "phrase": "Could our data definitions let impossible things happen, like a booking that ends before it starts?",
+   "also_ok": []
+  },
+  {
+   "skill": "type-design-analyzer",
+   "phrase": "We're about to publish the SDK and the Order class exposes every field as a public mutable string.",
+   "also_ok": []
+  },
+  {
+   "skill": "unified-memory",
+   "phrase": "Save the current task state to the shared store so the other coding assistant can resume it.",
+   "also_ok": []
+  },
+  {
+   "skill": "unified-memory",
+   "phrase": "I switch between two AI coding tools; make them share what they know about the project.",
+   "also_ok": []
+  },
+  {
+   "skill": "unified-memory",
+   "phrase": "The other assistant got halfway through the migration yesterday and I want you to continue from there.",
+   "also_ok": []
+  }
+ ],
+ "negative": [
+  {
+   "phrase": "Fix the typo in the footer copyright text on the contact page."
+  },
+  {
+   "phrase": "Rename the variable userNme to userName in the signup form component."
+  },
+  {
+   "phrase": "The unit test for the date parser fails on leap years; fix it."
+  },
+  {
+   "phrase": "Change the default page size from 20 to 50 in the settings file."
+  },
+  {
+   "phrase": "Add a phone number field to the patient registration form."
+  },
+  {
+   "phrase": "What does the calculateTotal function in cart.js actually return?"
+  },
+  {
+   "phrase": "Bump the minimum Node version in package.json to 20."
+  },
+  {
+   "phrase": "Make the submit button blue instead of green on the login screen."
+  },
+  {
+   "phrase": "The cancel link on the booking page points to the wrong URL."
+  },
+  {
+   "phrase": "Add a null check before reading the customer's middle name."
+  },
+  {
+   "phrase": "Change the welcome email subject line to say Hello instead of Hi."
+  },
+  {
+   "phrase": "Sort the product list alphabetically by default."
+  },
+  {
+   "phrase": "Where is the tax rate defined in this project?"
+  },
+  {
+   "phrase": "Update the copyright year in the site footer to 2027."
+  },
+  {
+   "phrase": "Add a tooltip explaining the discount code field at checkout."
+  },
+  {
+   "phrase": "The off-by-one bug in the paging helper skips the last item."
+  },
+  {
+   "phrase": "Move the logout button from the sidebar to the top right corner."
+  },
+  {
+   "phrase": "Rename the file helpers.py to string_helpers.py and update its imports."
+  },
+  {
+   "phrase": "Increase the upload size limit from five to ten megabytes."
+  },
+  {
+   "phrase": "Add a confirmation dialog before deleting a saved address."
+  },
+  {
+   "phrase": "Why does this regex not match postcodes with a space?"
+  },
+  {
+   "phrase": "Make the search box placeholder say Search products instead of Search."
+  },
+  {
+   "phrase": "Show the appointment time in 12-hour style on the reminder card."
+  },
+  {
+   "phrase": "Capitalise the first letter of each staff member's name in the list."
+  },
+  {
+   "phrase": "The currency symbol appears after the amount; put it before."
+  },
+  {
+   "phrase": "Add a loading spinner while the invoice list is fetched."
+  },
+  {
+   "phrase": "Explain what this recursive function in the menu builder does."
+  },
+  {
+   "phrase": "Swap the order of the first name and last name inputs."
+  },
+  {
+   "phrase": "Add a unit test for the empty-cart case in the totals function."
+  },
+  {
+   "phrase": "Remove the console.log statement left in the checkout handler."
+  },
+  {
+   "phrase": "The message under the email field is misspelled as adress."
+  },
+  {
+   "phrase": "Hide the delete button for users who are not administrators."
+  },
+  {
+   "phrase": "Add a back link at the top of the order details screen."
+  },
+  {
+   "phrase": "Change the button label from Send to Submit request."
+  },
+  {
+   "phrase": "Make the phone field accept numbers that start with a plus sign."
+  },
+  {
+   "phrase": "Convert this callback in the upload helper to async and await."
+  },
+  {
+   "phrase": "Fix the missing closing bracket on line 40 of the cart template."
+  },
+  {
+   "phrase": "Round the displayed weight to one decimal place on the product card."
+  },
+  {
+   "phrase": "Which file handles the password reset email?"
+  },
+  {
+   "phrase": "Show the rest of the page only after the user accepts the terms."
+  },
+  {
+   "phrase": "Add a column for the pipeline of customers each salesperson is working."
+  },
+  {
+   "phrase": "Add a dropdown listing our network of clinics to the booking form."
+  },
+  {
+   "phrase": "Add a slow day discount toggle for quiet days at the shop."
+  },
+  {
+   "phrase": "Rename the heading schema of the meeting to meeting outline on the agenda page."
+  },
+  {
+   "phrase": "Add a comments box to the staff performance review form."
+  },
+  {
+   "phrase": "Change the title on the team lunch page to Friday team lunch."
+  },
+  {
+   "phrase": "Add the insurance agent's phone number to the policy details screen."
+  },
+  {
+   "phrase": "Fix the label for the car dashboard warning light in the parts catalogue."
+  },
+  {
+   "phrase": "Change the date format on receipts from month-first to day-first."
+  },
+  {
+   "phrase": "Add a note field about the patient's memory problems to the intake form."
+  },
+  {
+   "phrase": "The support agent's name is cut off in the chat header; widen it."
+  },
+  {
+   "phrase": "Rename the Token column to Queue number on the waiting room screen."
+  },
+  {
+   "phrase": "Add a coat hooks category to the hardware shop's filter list."
+  },
+  {
+   "phrase": "Fix the spelling of Harness in the pet accessories category title."
+  },
+  {
+   "phrase": "Change the Model label to Car model on the vehicle listing form."
+  },
+  {
+   "phrase": "Add a budget input so shoppers can filter gifts under a price."
+  },
+  {
+   "phrase": "Make the Loop video checkbox ticked by default in the player settings."
+  },
+  {
+   "phrase": "Rename the Migration section of the bird-watching guide to Seasonal movement."
+  },
+  {
+   "phrase": "The Skills section on the job applicant profile lists items in the wrong order."
+  },
+  {
+   "phrase": "Set the login session timeout to thirty minutes in the app settings."
+  }
+ ]
+}

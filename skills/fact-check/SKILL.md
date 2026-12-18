@@ -1,6 +1,7 @@
 ---
 name: fact-check
 description: "Verify each factual claim in a document, deck or answer against primary sources, grade it, and pass or block it before it is used."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain fact-check and academic-verify (MIT, Garry Tan)"
 user-invocable: false
@@ -25,7 +26,8 @@ source per claim.
 
 1. `AGENTS.md`
 2. The artifact, in full. Never a summary of it.
-3. `EVIDENCE_LOG.md`, `DECISIONS.md`, the plan files it relies on, and its claims ledger if any.
+3. The evidence and decisions it cites, by id (`loop entry <ID>`), the plan files it relies on,
+   and its claims ledger if any.
 
 ## Loop
 

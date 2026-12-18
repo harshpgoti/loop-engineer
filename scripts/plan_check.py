@@ -37,7 +37,10 @@ IGNORED_ENV = {"TASKS_YML", "BUILD_CONTEXT", "SESSION_MANIFEST", "MAIN_PLAN", "H
 
 def _read(path: Path, limit: int = 200_000) -> str:
     try:
-        return path.read_text(encoding="utf-8", errors="ignore")[:limit] if path.is_file() else ""
+        from loop_write import is_ledger, load
+
+        text = load(path)
+        return text if is_ledger(path) else text[:limit]
     except OSError:
         return ""
 

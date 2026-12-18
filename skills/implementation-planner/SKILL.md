@@ -1,6 +1,7 @@
 ---
 name: implementation-planner
 description: "Plans implementation like a senior engineer before coding: reads the active task, identifies files/modules, risks, tests, rollout, and rollback. Use inside /develop-product before editing code."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack architect, the feature playbook and principle-foundational-thinking, redesign-from-first-principles, subtract-before-you-add, build-the-lever, make-operations-idempotent, sequence-verifiable-units and model-the-domain (MIT, Lauren Tan)"
 user-invocable: false
@@ -14,10 +15,9 @@ Prevent sloppy implementation by planning the smallest safe diff.
 
 ## Required Reads
 
-- `TASKS.yml`
-- `GATES.yml`
+- `plan/BUILD_CONTEXT.md` - the active task, its gate and its doubts; without it, `loop entry <ID>`
 - active `plan/step_*.md`
-- `DECISIONS.md`
+- the decisions in the area being changed, by id (`loop entry <ID>`)
 - `CONTEXT.md` - the repo's own names for things; use them
 - `skills/codebase-design/SKILL.md` - module, interface, depth, seam, adapter
 - product repo structure

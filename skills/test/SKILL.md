@@ -32,7 +32,8 @@ python scripts/dev.py test --workspace <ws> --coverage  # coverage variant
 
 ## Output
 
-1. The configured test command's stdout + exit code
+1. A summary of the run (counts, the first failures, the last lines) + exit code; `--full`
+   prints the whole output
 2. A clear "no config" message if `<workspace>/.loop/dev_config.json` does
    not declare a `test.command`
 

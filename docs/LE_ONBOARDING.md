@@ -139,12 +139,12 @@ to validate.
 
 From `AGENTS.md`:
 
-1. **Memory first** - read `DOUBTS.md`, `plan/main_plan.md`, `TASKS.yml`,
-   `GATES.yml`, `HANDOFF.md` first.
+1. **Memory first** - read `CONTEXT.md` and the page `loop session-start`
+   prints first.
 2. **First-run initialization** - if `plan/main_plan.md` is
    `UNINITIALIZED`, `/plan-loop` initializes it.
 3. **Evidence gate** - product/architecture decisions need an
-   `EVIDENCE_LOG.md` entry.
+   `EVIDENCE_LOG.md` entry (`loop record evidence`).
 4. **Rules first, AI second** - deterministic parsers, validators, and
    rules before LLM calls.
 5. **Human approval** - high-risk external actions need explicit
@@ -156,8 +156,8 @@ From `AGENTS.md`:
 8. **Idempotent workflows** - safe retries; audit important transitions.
 9. **Minimal diffs** - match existing conventions; no drive-by refactors.
 10. **Tests required** - no task marked done without relevant tests.
-11. **Handoff required** - update `memories/MEMORY.md`, `DOUBTS.md`,
-    `HANDOFF.md` before ending session.
+11. **Handoff required** - `loop record handoff`, `loop record memory`
+    and `loop doubts add` before ending session.
 12. **Always-on lifecycle** - `loop session-start` / `loop session-end`.
 13. **Run to terminus, not to chunk** - cascade through phases; never
     end a turn telling the user to run the next command.
@@ -199,8 +199,8 @@ The loop is the same whether the contribution is a 5-line fix or a
 - **Replace a verbose description with a one-line activator** that the
   router can match.
 
-If a contribution does not fit any of these, ask in `HANDOFF.md` first
-before writing.
+If a contribution does not fit any of these, ask first
+(`loop doubts add`) before writing.
 
 ## Prompting the Chain
 

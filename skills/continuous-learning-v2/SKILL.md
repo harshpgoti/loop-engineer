@@ -1,6 +1,7 @@
 ---
 name: continuous-learning-v2
 description: "Observe sessions via hooks, create atomic project-scoped instincts with confidence scores, and evolve them into skills, commands, or agents. Use to capture a session's lessons."
+disable-model-invocation: true
 metadata:
   version: 2.1.0
   origin: "Loop Engineer; adapted from gbrain signal-detector (MIT, Garry Tan)"

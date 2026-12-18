@@ -222,14 +222,7 @@ REQUIRED_PATHS = [
     "scripts/validate_outputs.py",
     "templates/starter/plan/main_plan.md",
     "templates/starter/plan/README.md",
-    "templates/starter/DOUBTS.md",
     "templates/starter/TASKS.yml",
-    "templates/starter/GATES.yml",
-    "templates/starter/HANDOFF.md",
-    "templates/starter/CURRENT_STATE.md",
-    "templates/starter/DECISIONS.md",
-    "templates/starter/EVIDENCE_LOG.md",
-    "templates/starter/.ai/SESSION_LOG.md",
     "templates/MEMORY.template.md",
     # /loop-engine work chains: the recipes, their router, the agent-facing procedure and
     # the tests that keep the three from drifting apart.

@@ -34,6 +34,7 @@ SAFE_ENTRIES = (
     "CONTEXT.md",
     "DOUBTS.md",
     "TASKS.yml",
+    "TASKS_ARCHIVE.yml",
     "GATES.yml",
     "DECISIONS.md",
     "EVIDENCE_LOG.md",

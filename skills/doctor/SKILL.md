@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: "Health-check the Loop runtime and the active workspace and write DOCTOR.md with errors and warnings. Use when setup looks broken."
+description: "Health-check the Loop runtime and the active workspace and report errors and warnings. Use when setup looks broken."
 metadata:
   origin: "Loop Engineer; adapted from gbrain skillpack-check, smoke-test and gbrain-advisor (MIT, Garry Tan)"
 ---
@@ -27,12 +27,12 @@ See `docs/shared/approval-criteria.md` (single copy - do not paste here).
 ## Loop
 
 ```text
-CHECK TOOL FILES -> CHECK WORKSPACE -> IMPORT SCRIPTS -> RUN VALIDATORS -> WRITE DOCTOR.md
+CHECK TOOL FILES -> CHECK WORKSPACE -> IMPORT SCRIPTS -> RUN VALIDATORS -> REPORT
 ```
 
 ### Optional script
 
-Use `scripts/doctor.py` first, then explain results to the user.
+Use `scripts/doctor.py` first, then explain results to the user. A workspace that keeps one record prints the report and keeps no file: `--output <file>` keeps a copy. A workspace from before the record keeps `DOCTOR.md` as it did.
 
 ```bash
 python scripts/doctor.py
@@ -66,15 +66,14 @@ continuation failure. Any *fix* it identifies belongs to `/revise-plan`,
 
 Return:
 
-1. `DOCTOR.md` path
+1. The report, and the path of `DOCTOR.md` where one is kept
 2. Overall health status
 3. Errors and warnings
 4. Next recommended command
 
 ### Write
 
-- `DOCTOR.md`
-- optional note in `.ai/SESSION_LOG.md`
+- the report (`DOCTOR.md` where one is kept)
 
 ### Checks
 

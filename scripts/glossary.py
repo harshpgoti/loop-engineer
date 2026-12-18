@@ -61,7 +61,9 @@ def terms(workspace: Path) -> list[Term]:
     if not path.is_file():
         return []
     try:
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        from loop_write import load
+
+        text = load(path)
     except OSError:
         return []
 

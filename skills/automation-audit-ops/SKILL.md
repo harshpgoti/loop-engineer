@@ -1,6 +1,7 @@
 ---
 name: automation-audit-ops
 description: "Audit every automation the chain runs - CI workflows, scheduled jobs, hooks, scripts - for dead, broken or unowned entries."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain cron-scheduler, cron-via-minions and the cron-schedule guide (MIT, Garry Tan)"
 ---

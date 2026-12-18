@@ -1,6 +1,7 @@
 ---
 name: agent-development
 description: Route AI-agent products through architecture, harness design, orchestration, evaluation, recovery, operations, and bounded memory capabilities. Auto-activates through agent-builder; load only the capabilities selected in plan/AUTO_AGENT_SKILLS.md.
+disable-model-invocation: true
 user-invocable: false
 ---
 

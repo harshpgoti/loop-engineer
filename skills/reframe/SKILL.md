@@ -1,6 +1,7 @@
 ---
 name: reframe
 description: "Turn a plain description of what you are building into the field's expert terms, neighbouring fields and a sharper prompt, with verified links."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack reframe and sharpen (MIT, Lauren Tan)"
 user-invocable: false

@@ -1,6 +1,7 @@
 ---
 name: network-architect
 description: "Design deployment network topology - subnets, firewall rules, DNS, load balancers, VPN/zero-trust, ingress, observability. Read-only design; implementation goes through /develop-product."
+disable-model-invocation: true
 ---
 
 # Network Architect

@@ -1,6 +1,7 @@
 ---
 name: token-budget-advisor
 description: "Offer the user a response-depth choice before answering. Use when they ask to control token budget, answer length, or depth - not for auth/session tokens."
+disable-model-invocation: true
 metadata:
   origin: community
 user-invocable: false

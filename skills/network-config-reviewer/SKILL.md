@@ -1,6 +1,7 @@
 ---
 name: network-config-reviewer
 description: "Audit a network device config (Cisco IOS, IOS-XE, NX-OS) for SSH v1, plaintext credentials, SNMP defaults, missing NTP or AAA. Read-only."
+disable-model-invocation: true
 ---
 
 # Network Config Reviewer

@@ -1,6 +1,7 @@
 ---
 name: plan-reconcile
 description: "Reconcile a planning reform - a reversed, withdrawn or reframed decision - across every file that still tells the old story."
+disable-model-invocation: true
 ---
 
 # plan-reconcile

@@ -14,6 +14,31 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import workspace_gc as gc  # noqa: E402
 
 
+class RetiredStarters(unittest.TestCase):
+    """A starter file this version no longer lays may still sit untouched in an older workspace."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ws = Path(self.tmp.name)
+        (self.ws / ".ai").mkdir()
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_the_session_log_nobody_wrote_in_is_retired_and_a_written_one_is_left_without_a_word(self):
+        log = self.ws / ".ai" / "SESSION_LOG.md"
+        log.write_text("# Session Log\n\nAppend-only session notes for the current user's product loop.\n\n## 2026-12-01\n\n- status\n",
+                       encoding="utf-8", newline="\n")
+        self.assertEqual([], gc.retire_generated(self.ws), "no line that reads like a fault at every session start")
+        self.assertTrue(log.is_file())
+        log.write_text("# Session Log\n\nAppend-only session notes for the current user's product loop.\n", encoding="utf-8", newline="\n")
+        self.assertEqual(["retired unused template .ai/SESSION_LOG.md"], gc.retire_generated(self.ws))
+        self.assertFalse(log.exists())
+
+    def test_every_starter_the_cleanup_knows_is_there_or_kept_as_text(self):
+        root = Path(gc.__file__).resolve().parents[1] / "templates"
+        missing = [rel for rel, name in gc._STARTERS.items() if rel not in gc._RETIRED_STARTERS and not (root / name).is_file()]
+        self.assertEqual([], missing)
+
+
 class Prune(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

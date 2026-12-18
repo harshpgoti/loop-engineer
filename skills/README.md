@@ -13,15 +13,15 @@ Adapters for Cursor, Claude Code, Codex, OpenCode, Grok Build, and every other c
 | `develop-product` | Product engineering: frontend, backend, DB, agents, QA, security, compliance, CI/CD |
 | `loop-engine` | All-in-one loop: chooses planning or development based on gates |
 | `prod-gap` | Analyze technical and non-technical product gaps into `plan/PROD-GAP.md` |
-| `status` | Quick workspace/product/gate/task snapshot into `STATUS.md` |
-| `doctor` | Health-check runtime and workspace into `DOCTOR.md` |
-| `sync-loop-state` | Reconcile drift across memory, handoff, tasks, gates, and compact state |
-| `release-check` | Pre-production release readiness check into `RELEASE_CHECK.md` |
+| `status` | Quick workspace/product/gate/task snapshot, printed (`STATUS.md` in an older workspace) |
+| `doctor` | Health-check runtime and workspace, printed (`DOCTOR.md` in an older workspace) |
+| `sync-loop-state` | Reconcile drift across memory, handoff, tasks and gates |
+| `release-check` | Pre-production release readiness check, printed (`RELEASE_CHECK.md` in an older workspace) |
 | `deployment-plan` | Cloud/LLM/deployment plan into `DEPLOYMENT_PLAN.md` |
-| `session-end` | Always-on closeout: memory, handoff and state budget (any tool) |
+| `session-end` | Always-on closeout: memory, handoff and session record (any tool) |
 | `session-recall` | Past session search (included in session-start) |
 | `memory-review` | Memory curation (included in session-end) |
-| `session-start` | Always-on bootstrap: recall and `plan/SESSION_MANIFEST.md` (any tool) |
+| `session-start` | Always-on bootstrap: recall and the session manifest (any tool) |
 | `frontend-animation` | Core frontend design/motion/3D skill with auto-routed Motion, GSAP, and Three.js/R3F references. The router detects the project DESIGN.md (a project-local visual language file) when one is present. |
 | `feature-workflow` | Feature spec folders under `plan/features/` |
 | `spec-clarify` | Structured clarification on active feature |
@@ -89,7 +89,7 @@ large prompt. The generated `plan/AUTO_AGENT_SKILLS.md` names the exact entrypoi
 | `/sync-loop-state` | `skills/sync-loop-state/SKILL.md` |
 | `/release-check` | `skills/release-check/SKILL.md` |
 | `/deployment-plan` | `skills/deployment-plan/SKILL.md` |
-| `/session-start` | `plan/SESSION_MANIFEST.md` |
+| `/session-start` | the session manifest, printed |
 | `/frontend-animation` | `skills/frontend-animation/SKILL.md` |
 | `/feature-new` | `skills/feature-workflow/SKILL.md` |
 | `/spec-clarify` | `skills/plan-loop/phases/spec-clarify.md` |
@@ -109,7 +109,7 @@ Every tool-specific adapter should be thin:
 1. Read `AGENTS.md`.
 2. Read the matching file in `skills/`.
 3. Execute the command.
-4. Update `memories/MEMORY.md`, `DOUBTS.md`, `HANDOFF.md`, and `.ai/SESSION_LOG.md`.
+4. Record with `loop record handoff`, `loop record memory` and `loop doubts add`.
 
 ## Product-Specific Files
 

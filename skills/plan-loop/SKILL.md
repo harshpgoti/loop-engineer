@@ -17,10 +17,11 @@ load the next. Never read all of `phases/` up front, and never stop after one ph
 1. `AGENTS.md`
 2. `plan/SESSION_MANIFEST.md` - the `PHASE:` line, the skills it names, `## Auto-selected`
    and `## Plan bootstrap` when starting from an idea
-3. `memories/MEMORY.md`, `plan/main_plan.md`, `HANDOFF.md`
+3. The manifest's core list (`CONTEXT.md`; `HANDOFF.md` in an older workspace) and its
+   `## Progress`, then `plan/main_plan.md`
 4. The phase file for the current `PHASE:`, and only the skills the manifest lists for it
-5. On demand: `DECISIONS.md` or `EVIDENCE_LOG.md` when checking or recording one;
-   `skills/scope/SKILL.md` when `plan/products/` exists
+5. On demand: a strategy section in `plan/main_plan/`, `memories/`, a decision or finding by id
+   (`loop entry <ID>`), `skills/scope/SKILL.md` when `plan/products/` exists
 
 ## Loop
 
@@ -57,8 +58,9 @@ SESSION-START -> [PHASE -> phase file -> recompute]* -> TERMINUS -> SESSION-END
    `loop plan-reconcile fanout --decision <id>`, update every listed file, then
    `loop plan-reconcile check` to 0 blockers.
 8. Draft `DEPLOYMENT_PLAN.md` only when deployment inputs changed or no draft exists.
-9. Close with `loop session-end --command /plan-loop --summary "<progress>"`; it
-   converges the active feature and updates memory and handoff.
+9. Run `loop record handoff`, then close with
+   `loop session-end --command /plan-loop --summary "<progress>"`; it converges the active
+   feature and curates memory.
 
 Once the plan exists, route corrections to `/revise-plan` instead of re-grilling.
 

@@ -1,6 +1,7 @@
 ---
 name: agentic-os
 description: "Build a persistent multi-agent OS on a harness: kernel architecture, specialist agents, slash commands, file-based memory, scheduled automation, and state without an external database."
+disable-model-invocation: true
 metadata:
   origin: Loop Engineer
 user-invocable: false

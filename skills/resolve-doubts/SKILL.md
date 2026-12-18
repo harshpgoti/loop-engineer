@@ -14,9 +14,10 @@ decisions), and interactive (drives to green).
 
 ## Required Reads
 
-root and `plan/products/*/DOUBTS.md`, `DECISIONS.md`, `EVIDENCE_LOG.md`, `GATES.yml`, `TASKS.yml`,
-`plan/main_plan.md`, active feature’s Spec section / the Clarifications section,
-`plan/PROD-GAP.md` when present. See `skills/plan-loop/phases/resolve-doubts.md`.
+`loop doubts list --all-scopes --verbose`, `loop entry --open --kind gates` for the gates not passed,
+the decisions, evidence and tasks a question names (`loop entry <ID>`), `plan/main_plan.md`,
+active feature’s Spec section / the Clarifications section, `plan/PROD-GAP.md` when
+present. See `skills/plan-loop/phases/resolve-doubts.md`.
 
 ### Wired From
 
@@ -29,7 +30,7 @@ root and `plan/products/*/DOUBTS.md`, `DECISIONS.md`, `EVIDENCE_LOG.md`, `GATES.
 ```text
 GATHER OPEN ITEMS (`loop doubts ask --all-scopes` + specs + blocked gates + weak evidence)
 -> CLASSIFY blocking vs deferrable -> WALK blocking items with the user
--> RECORD resolutions (DOUBTS.md/DECISIONS.md/spec/EVIDENCE) -> RE-CHECK gates
+-> RECORD resolutions (`loop doubts resolve`, `loop record`, the spec) -> RE-CHECK gates
 -> GO / NO-GO
 ```
 

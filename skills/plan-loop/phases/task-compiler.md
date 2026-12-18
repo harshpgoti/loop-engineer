@@ -11,9 +11,8 @@ Turn strategy into small, gated engineering tasks.
 - `plan/main_plan.md`
 - active `plan/step_*.md`
 - active feature’s Spec section, the Plan section, the Tasks section (`.loop/active-feature.json`)
-- `DECISIONS.md`
-- `GATES.yml`
-- `TASKS.yml`
+- What is open (`loop entry --open`), and the decisions, gates and tasks the plan names, by id
+  (`loop entry <ID>`)
 - `templates/acceptance_criteria.template.md`
 - `templates/test_plan.template.md`
 - `templates/feature_tasks.template.md`
@@ -67,7 +66,7 @@ deprecated per `skills/api-design/SKILL.md` instead.
 - Set `files:` to the paths the task should touch, and `max_files` / `max_loc` from the
   plan's estimate. Converge flags a diff over either cap: an oversized change is the
   strongest predictor of an agent pull request that is never merged (arXiv:2601.15195).
-- Risky tasks need a gate in `GATES.yml`.
+- Risky tasks need a gate (`loop write gate`).
 - **Reconcile before compiling.** Run `loop plan-reconcile check`: superseded or
   retired ids cited as live, scope/root mirror divergence, and map-vs-tracker
   mismatches must be fixed or retired (`loop plan-reconcile retire`) first -
@@ -84,18 +83,20 @@ deprecated per `skills/api-design/SKILL.md` instead.
   (`loop doubts add`) and compile that task once it is answered.
 - Write human-readable tasks to the active feature’s Tasks section using `[P]` for parallel-safe items and `files:` paths.
 - Sync the same task ids into `TASKS.yml` - do not maintain two conflicting lists.
+- The command is `loop write task --json <file>`, one JSON object per task with the fields under
+  Task Shape. All are checked before the first is written. A field over its limit is refused:
+  shorten it, and keep the detail in the feature's Tasks section.
 
 ## Output Files
 
 Update or create (touch-only):
 
-- `TASKS.yml`
+- new and changed tasks and gates, with `loop write`
 - active feature’s Tasks section (when `.loop/active-feature.json` exists)
-- `GATES.yml` (changed gates only)
 - `docs/ACCEPTANCE_CRITERIA.md` and `docs/TEST_PLAN.md` - only when
   acceptance/tests changed this run (generated views of `tasks.md`/`TASKS.yml`,
   never a second hand-maintained copy)
-- `HANDOFF.md` (3-5 line pointer)
+- the hand-off, with `loop record handoff`
 
 A one-document feature (`plan/features/NNN-slug.md`) keeps `spec.md`, `clarifications.md`, `spec-checklist.md` and `tasks.md` as its Spec, Clarifications, Spec checklist and Tasks sections.
 
@@ -132,7 +133,7 @@ This is the **planning terminus**: tasks are compiled and the feature is buildab
   go/no-go and the compiled tasks, then run `loop session-end`. Starting the build
   is a scope change the user opts into with `/develop-product` or `/loop-engine`.
 
-Either way, finish the run: update `TASKS.yml`, `HANDOFF.md`, and memory before
-ending. See `docs/CONTINUATION.md`.
+Either way, finish the run: `loop record handoff`, and `loop record memory` when a later
+session must know something, before ending. See `docs/CONTINUATION.md`.
 
 Adapted from pstack/skills/figure-it-out/SKILL.md, pstack/skills/poteto-mode/playbooks/multi-phase-plan.md and pstack/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md, and gbrain/skills/ask-user/SKILL.md and gbrain/skills/resolve-before-asking/SKILL.md (pstack and gbrain, MIT); see THIRD_PARTY_NOTICES.md.

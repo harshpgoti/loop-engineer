@@ -1,6 +1,7 @@
 ---
 name: agent-introspection-debugging
 description: "Diagnose a failed agent run reproducibly - capture, diagnosis, contained recovery, introspection report - instead of retrying."
+disable-model-invocation: true
 metadata:
   origin: Loop Engineer
 user-invocable: false

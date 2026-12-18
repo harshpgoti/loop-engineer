@@ -1,6 +1,6 @@
 ---
 name: status
-description: "Summarise the current workspace, gates, tasks, human blockers and the next recommended command into STATUS.md."
+description: "Summarise the current workspace, gates, tasks, human blockers and the next recommended command in a status report."
 metadata:
   origin: "Loop Engineer; adapted from gbrain briefing and daily-task-prep (MIT, Garry Tan) and pstack ketchup and 07-overnight (MIT, Lauren Tan)"
 ---
@@ -16,28 +16,22 @@ Provide a fast operational snapshot without running a full planning or developme
 In central-tool setup, read command/skill files from `loop-engineer/`, but read and write product-state files in the registered product workspace.
 
 1. `AGENTS.md`
-2. `memories/MEMORY.md`
-3. `DOUBTS.md`
-4. `plan/main_plan.md`
-5. `TASKS.yml`
-6. `GATES.yml`
-7. `CURRENT_STATE.md`
-8. `HANDOFF.md`
-9. `plan/PROD-GAP.md`
-10. The `## Overnight` section `loop status` renders, when scheduled runs exist
-11. The `## Factory` section `loop status` renders, when it has something to show
-12. The `## Queue` section `loop status` renders, when the queue has open items
+2. The manifest's `## Progress`, `loop entry --open`
+3. `plan/main_plan.md`, `plan/PROD-GAP.md`
+4. The `## Overnight` section `loop status` renders, when scheduled runs exist
+5. The `## Factory` section `loop status` renders, when it has something to show
+6. The `## Queue` section `loop status` renders, when the queue has open items
 
 ## Loop
 
 ```text
-READ STATE + RUNS SINCE THE LAST BRIEF -> SUMMARIZE -> WRITE STATUS.md -> UPDATE HANDOFF IF NEEDED
+READ STATE + RUNS SINCE THE LAST BRIEF -> SUMMARIZE -> REPORT (STATUS.md) -> RECORD HANDOFF IF NEEDED
 ```
 
 ### Optional script
 
 Use `scripts/status.py` (`loop status` runs it) for a structured draft, then refine if
-needed. It rewrites `STATUS.md`, including the Overnight section.
+needed. A workspace that keeps one record prints it: `--output <file>` keeps a copy.
 
 ```bash
 python scripts/status.py
@@ -134,7 +128,7 @@ read-only exemption in `docs/CONTINUATION.md`.
 
 Return:
 
-1. `STATUS.md` path
+1. The snapshot, or its `STATUS.md` path
 2. Current workspace and product
 3. Active gate and task
 4. Open human blockers
@@ -145,8 +139,7 @@ Return:
 
 ### Write
 
-- `STATUS.md`
-- optional note in `.ai/SESSION_LOG.md`
+- the snapshot (`STATUS.md` where kept)
 
 ### Closeout
 
@@ -157,6 +150,6 @@ on them.
 "how does Y work?", "what's built vs pending?" - point them at `/ask-loop`
 (`skills/ask-loop/SKILL.md`), which answers from full plan and build context.
 
-If open doubts (`DOUBTS.md`) or blocked pre-development gates remain, point the user at
+If open doubts or blocked pre-development gates remain, point the user at
 `/resolve-doubts` (`skills/plan-loop/phases/resolve-doubts.md`) to clear them interactively
 before starting development.

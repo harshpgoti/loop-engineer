@@ -1,6 +1,7 @@
 ---
 name: context-budget
 description: "Audit context-window consumption across agents, skills, MCP servers, and rules, and rank the token savings. Use when the context window fills too fast."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; context audit adapted from gbrain context-audit and functional-area-resolver (MIT, Garry Tan)"
 user-invocable: false
@@ -72,6 +73,9 @@ Identify the following problem patterns:
 - **Redundant components** — skills that duplicate agent logic, rules that duplicate AGENTS.md
 - **MCP over-subscription** — >10 servers, or servers wrapping CLI tools available for free
 - **AGENTS.md bloat** — verbose explanations, outdated sections, instructions that should be rules
+
+A workspace's own state files are not yours to shrink: upkeep archives what is finished, by code,
+at every session start (`docs/SKILL_CONTRACT.md` -> Ledgers). `loop budget` lists their sizes; report one that is over.
 
 Phase 3 measures size. To judge what the always-loaded files say (contradictions,
 redundancy, staleness, skill-worthiness, clarity) and to compress a long routing table, run

@@ -1,0 +1,209 @@
+{
+ "version": 1,
+ "workspace": "~/AppData/Local/Temp/loop-bench-profile-tiznu6ea/shop-ws",
+ "app": "(the checkout this file is in)",
+ "tokens": "estimate: bytes / 4, rounded up per file",
+ "notes": [
+  "this workspace keeps one record: session start prints its page, with progress and the active task, and the page is not in the lists below. `loop session-start` prints it; count that output",
+  "measured after `loop session-start --command /loop-engine` of this app"
+ ],
+ "session_start": {
+  "core_tokens": 3165,
+  "on_demand_tokens": 21553,
+  "total_tokens": 24718,
+  "core": [
+   {
+    "file": "CONTEXT.md",
+    "bytes": 12657,
+    "tokens": 3165
+   }
+  ],
+  "on_demand": [
+   {
+    "file": "plan/main_plan.md",
+    "bytes": 33265,
+    "tokens": 8317,
+    "when": "planning, or a question about what the product is (its strategy sections are in plan/main_plan/)"
+   },
+   {
+    "file": "memories/MEMORY.md",
+    "bytes": 5997,
+    "tokens": 1500,
+    "when": "before repeating work an earlier session did, or when it may have learned something here"
+   },
+   {
+    "file": "memories/USER.md",
+    "bytes": 83,
+    "tokens": 21,
+    "when": "writing for the user, or choosing how to work with them"
+   },
+   {
+    "file": "memories/SOUL.md",
+    "bytes": 56,
+    "tokens": 14,
+    "when": "writing in the product's voice"
+   },
+   {
+    "file": "TASKS.yml",
+    "bytes": 46802,
+    "tokens": 11701,
+    "when": "by id, through `loop entry <ID>`; a build gets its active task from session start"
+   }
+  ],
+  "printed_bytes": 7875,
+  "printed_tokens": 1969
+ },
+ "build": {
+  "core_tokens": 3165,
+  "on_demand_tokens": 21553,
+  "total_tokens": 24718,
+  "core": [
+   {
+    "file": "CONTEXT.md",
+    "bytes": 12657,
+    "tokens": 3165
+   }
+  ],
+  "on_demand": [
+   {
+    "file": "plan/main_plan.md",
+    "bytes": 33265,
+    "tokens": 8317,
+    "when": "planning, or a question about what the product is (its strategy sections are in plan/main_plan/)"
+   },
+   {
+    "file": "memories/MEMORY.md",
+    "bytes": 5997,
+    "tokens": 1500,
+    "when": "before repeating work an earlier session did, or when it may have learned something here"
+   },
+   {
+    "file": "memories/USER.md",
+    "bytes": 83,
+    "tokens": 21,
+    "when": "writing for the user, or choosing how to work with them"
+   },
+   {
+    "file": "memories/SOUL.md",
+    "bytes": 56,
+    "tokens": 14,
+    "when": "writing in the product's voice"
+   },
+   {
+    "file": "TASKS.yml",
+    "bytes": 46802,
+    "tokens": 11701,
+    "when": "by id, through `loop entry <ID>`; a build gets its active task from session start"
+   }
+  ]
+ },
+ "disk": {
+  "files": 1528,
+  "bytes": 12168462,
+  "links": 0,
+  "unreadable": 0,
+  "folders": [
+   {
+    "name": ".loop",
+    "files": 1402,
+    "bytes": 11543128,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": ".git",
+    "files": 100,
+    "bytes": 221635,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "plan",
+    "files": 9,
+    "bytes": 210694,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "(files in the workspace root)",
+    "files": 6,
+    "bytes": 166399,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "tests",
+    "files": 2,
+    "bytes": 18592,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "memories",
+    "files": 3,
+    "bytes": 6136,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "shop",
+    "files": 6,
+    "bytes": 1878,
+    "links": 0,
+    "unreadable": 0
+   }
+  ],
+  "loop_children": 7,
+  "loop_largest": [
+   {
+    "name": "build-x-20261101",
+    "files": 1396,
+    "bytes": 11530381,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "graph-history.json",
+    "files": 1,
+    "bytes": 10563,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "session.json",
+    "files": 1,
+    "bytes": 858,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "events.jsonl",
+    "files": 1,
+    "bytes": 653,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "fog.json",
+    "files": 1,
+    "bytes": 526,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "active-scope.json",
+    "files": 1,
+    "bytes": 90,
+    "links": 0,
+    "unreadable": 0
+   },
+   {
+    "name": "dev_config.json",
+    "files": 1,
+    "bytes": 57,
+    "links": 0,
+    "unreadable": 0
+   }
+  ]
+ }
+}

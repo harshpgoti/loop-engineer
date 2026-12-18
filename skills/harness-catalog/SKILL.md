@@ -1,6 +1,7 @@
 ---
 name: harness-catalog
 description: "Consolidate the per-agent harness files into one view of trust level, invocation path, skill paths and library mode."
+disable-model-invocation: true
 ---
 
 # Harness Catalog

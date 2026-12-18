@@ -92,8 +92,6 @@ def ensure_memory_layout(workspace: Path, *, minimal: bool = False) -> dict[str,
     actions: dict[str, str] = {}
     mem_dir = memories_dir(workspace)
     mem_dir.mkdir(parents=True, exist_ok=True)
-    (loop_meta_dir(workspace) / "pending" / "memory").mkdir(parents=True, exist_ok=True)
-    (loop_meta_dir(workspace) / "pending" / "skills").mkdir(parents=True, exist_ok=True)
 
     root_memory = workspace / "MEMORY.md"
     canonical_memory = mem_dir / "MEMORY.md"
@@ -181,13 +179,13 @@ def session_bootstrap_paths(workspace: Path, command: str | None = None) -> list
 
     ordered = [
         workspace / "plan" / "SESSION_MANIFEST.md",
-        soul_file(workspace),
-        user_file(workspace),
-        memory_file(workspace),
-        context_file(workspace),
-        workspace / "DOUBTS.md",
-        main_plan_file(workspace),
         workspace / "HANDOFF.md",
+        context_file(workspace),
+        main_plan_file(workspace),
+        memory_file(workspace),
+        user_file(workspace),
+        soul_file(workspace),
+        workspace / "DOUBTS.md",
         workspace / "TASKS.yml",
         workspace / "GATES.yml",
     ]
@@ -206,23 +204,24 @@ def session_bootstrap_paths(workspace: Path, command: str | None = None) -> list
 
 # Manifest tiers: what the agent reads first vs fetches on demand.
 # Research shape (index-and-fetch): startup ships awareness, not contents -
-# a session fixing a bug does not need the PRD, and a planning session does
-# not need the last closeout. Most sessions need the core 7 only.
+# a session fixing a bug does not need the PRD, the plan or the memory log. The manifest,
+# the handoff and the constraints. A workspace that keeps one record has no manifest file
+# and no handoff file: `loop session-start` prints both, and CONTEXT.md is all it reads.
 CORE_BOOTSTRAP_NAMES = (
     "SESSION_MANIFEST.md",
-    "SOUL.md",
-    "USER.md",
-    "MEMORY.md",
-    "CONTEXT.md",
-    "main_plan.md",
     "HANDOFF.md",
+    "CONTEXT.md",
 )
 
 # On-demand file -> when to read it. Everything not core lives here.
 ON_DEMAND_TRIGGERS = {
-    "DOUBTS.md": "planning or building against open questions (builds use BUILD_CONTEXT.md instead)",
-    "TASKS.yml": "planning sessions - builds read the BUILD_CONTEXT.md slice",
-    "GATES.yml": "planning sessions, or checking a gate before a build",
+    "main_plan.md": "planning, or a question about what the product is (its strategy sections are in plan/main_plan/)",
+    "MEMORY.md": "before repeating work an earlier session did, or when it may have learned something here",
+    "USER.md": "writing for the user, or choosing how to work with them",
+    "SOUL.md": "writing in the product's voice",
+    "DOUBTS.md": "by id, through `loop entry <ID>`; open ones through `loop doubts list`",
+    "TASKS.yml": "by id, through `loop entry <ID>`; a build gets its active task from session start",
+    "GATES.yml": "by id, through `loop entry <ID>`, before a build that needs the gate",
     "PLAN_SCALE.md": "planning a product whose size is still unknown",
     "IDEA.md": "recovering the original product idea",
     "PRODUCT_MAP.md": "platform-scale planning",

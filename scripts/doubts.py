@@ -25,7 +25,9 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+import loop_write
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
+from loop_write import exclusive, load as load_ledger, save as save_ledger
 
 OPEN = "open"
 RESOLVED = "resolved"
@@ -74,6 +76,7 @@ class Doubt:
     issues: list[str] = field(default_factory=list)
     scope: str = "platform"
     source: Path | None = None
+    task: str = ""  # the task it is written on, in a workspace that keeps one record
 
     @property
     def owner(self) -> str:
@@ -123,10 +126,10 @@ def _supersessions_in(path: Path) -> dict[str, str]:
     decisions do not answer a question - they remove the reason it was ever asked,
     and there was no way to say so where code could see it.
     """
-    if not path.is_file():
+    if not loop_write.exists(path):
         return {}
     try:
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = load_ledger(path)
     except OSError:
         return {}
 
@@ -238,11 +241,11 @@ def selected_scope(workspace: Path) -> str | None:
 
 
 def _parse_file(workspace: Path, path: Path, source_scope: str) -> list[Doubt]:
-    """Every entry in one canonical DOUBTS.md file."""
-    if not path.is_file():
+    """Every entry in one canonical DOUBTS.md file, or every question of one scope's record."""
+    if not loop_write.exists(path):
         return []
     try:
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = load_ledger(path)
     except OSError:
         return []
 
@@ -316,6 +319,8 @@ def _parse_file(workspace: Path, path: Path, source_scope: str) -> list[Doubt]:
             current.depends_on = [m.upper() for m in ID_IN_TEXT.findall(value.upper())]
         elif key == "ask" or key.startswith("ask "):
             current.ask = value
+        elif key == "task":
+            current.task = value
         elif key.startswith(("options", "alternatives")):
             # `- **Options:** Postgres | DynamoDB` - two or more live options make the
             # decision contested, which is what routes planning to council.
@@ -602,6 +607,7 @@ def has_blocking(
 # ---------------------------------------------------------------------------
 
 
+@exclusive("DOUBTS.md")
 def set_status(
     workspace: Path,
     doubt_id: str,
@@ -630,9 +636,16 @@ def set_status(
     if not matches:
         return False
     path = matches[0].source or doubts_file(workspace)
-    if not path.is_file():
+    if not loop_write.exists(path):
         return False
-    lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    if loop_write.in_record(path):
+        # One line, changed where it sits: on its task, or in the scope's own list.
+        body = answer.strip()
+        if decision_ref:
+            body = f"{body} -> {decision_ref}" if body else f"see {decision_ref}"
+        said = {"answer": f"{body} ({date.today().isoformat()})"} if body else {}
+        return loop_write.set_note(path, doubt_id, status, **said)
+    lines = load_ledger(path).splitlines()
 
     start = None
     for index, line in enumerate(lines):
@@ -668,7 +681,7 @@ def set_status(
             body = f"{body} → `{decision_ref}`" if body else f"See `{decision_ref}`"
         lines.insert(end, f"- **{label} ({stamp}):** {body}")
 
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    save_ledger(path, "\n".join(lines) + "\n")
     return True
 
 
@@ -705,6 +718,7 @@ def defer(
     )
 
 
+@exclusive("DOUBTS.md")
 def add(
     workspace: Path,
     *,
@@ -719,8 +733,20 @@ def add(
     doubt_id: str | None = None,
     prefix: str = "DQ",
     scope: str | None = None,
+    task: str | None = None,
 ) -> str | None:
-    """Append a schema-shaped doubt. Returns None when an identical one exists."""
+    """Append a schema-shaped doubt. Returns None when an identical one exists.
+
+    In a workspace that keeps one record the question is one line, on `task` (an open task's id; "-" for the
+    scope's own list; left out, the one task in progress).
+    """
+    in_record = loop_write.uses_record(loop_write.ledger_path(workspace, "DOUBTS.md", scope))
+    if in_record:
+        # A question blocks the scope it is asked of, and that scope's readers look in its own record. So with no
+        # task named it stays there, and one written on another scope's task is that scope's question: checked and
+        # numbered among that scope's.
+        where, on = loop_write.place(workspace, "DOUBTS.md", task, scope, own=True)
+        scope = None if where.parent.resolve() == Path(workspace).resolve() else where.parent.name
     existing = parse(workspace, scope=scope)
     for item in existing:
         if item.question and item.question.strip().lower() == question.strip().lower():
@@ -728,13 +754,20 @@ def add(
         if doubt_id and item.id.lower() == doubt_id.lower():
             return None
 
+    # In a record the number is free in the whole workspace: two sub-products do not both get `DQ-005`.
     numbers = [
         int(match.group(1))
-        for item in existing
+        for item in (parse(workspace, all_scopes=True) if in_record else existing)
         if (match := re.search(r"(\d+)$", item.id))
         and item.id.upper().startswith(prefix.upper())
     ]
     identifier = doubt_id or f"{prefix}-{max(numbers, default=0) + 1:03d}"
+    if in_record:
+        went = loop_write.add_note(
+            where, identifier, question.strip() or title, day=date.today().isoformat(), task=on,
+            blocking="yes" if blocking else "no", why=why, default=default, after=", ".join(depends_on or []),
+            ask=ask, options=" | ".join(options or []))
+        return identifier if went else None
     entry = [
         "",
         f"### {identifier}: {title}",
@@ -760,8 +793,8 @@ def add(
             raise ValueError(f"unknown doubt scope: {scope}")
         path = targets[0]
     path.parent.mkdir(parents=True, exist_ok=True)
-    existing_text = path.read_text(encoding="utf-8", errors="ignore") if path.exists() else "# Doubts\n"
-    path.write_text(existing_text.rstrip() + "\n" + "\n".join(entry) + "\n", encoding="utf-8")
+    existing_text = load_ledger(path).rstrip() if path.exists() else "# Doubts"
+    save_ledger(path, existing_text + "\n" + "\n".join(entry) + "\n")
     return identifier
 
 
@@ -942,6 +975,8 @@ def main() -> int:
     add_p.add_argument("--ask", default="", help="Who holds the answer, when it is not the user.")
     add_p.add_argument("--non-blocking", action="store_true")
     add_p.add_argument("--options", default="", help="Live options separated by |. Two or more route planning to council.")
+    add_p.add_argument("--task", default=None, help="The open task the question is about. Left out: the one task in progress.")
+    add_p.add_argument("--product", action="store_true", help="The question is about the product, not one task.")
 
     args = parser.parse_args()
     workspace = resolve_workspace(args.workspace)
@@ -978,6 +1013,7 @@ def main() -> int:
             ask=args.ask,
             options=[o.strip() for o in args.options.split("|") if o.strip()],
             scope=effective_scope,
+            task="-" if args.product else args.task,
         )
         if new_id is None:
             print("A doubt with that question is already recorded - nothing added.")
@@ -1070,4 +1106,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    from loop_write import Busy, WriteError
+
+    try:
+        raise SystemExit(main())
+    except (Busy, WriteError) as exc:
+        print(f"refused: {exc}")
+        raise SystemExit(1) from None

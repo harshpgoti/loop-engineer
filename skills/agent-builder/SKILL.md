@@ -1,6 +1,7 @@
 ---
 name: agent-builder
 description: "Design and scaffold an AI agent as the product: architecture, tool and skill conventions, model provider, guardrails, evals. Auto-activates during /plan-loop on agent signals."
+disable-model-invocation: true
 ---
 
 # Agent builder
@@ -32,7 +33,7 @@ See `docs/shared/stop-rollback.md` (single copy - do not paste here).
 3. `skills/research-search/SKILL.md`
 4. `plan/AUTO_AGENT_SKILLS.md` (if present)
 5. `agent/AGENT_ARCHITECTURE.md` (if present)
-6. `DECISIONS.md`
+6. The agent decisions already recorded, by id (`loop entry <ID>`)
 
 ## Loop
 
@@ -44,13 +45,13 @@ DETECT -> PLAN -> SCAFFOLD -> DESIGN HARNESS -> ORCHESTRATE -> EVALUATE -> AUDIT
 2. If `agent/AGENT_ARCHITECTURE.md` does not exist yet, run `loop agent scaffold` - creates `agent/AGENT_ARCHITECTURE.md`, `agent/skills/`, `agent/tools/`, `agent/evals/` from `templates/agent_architecture.template.md` and `templates/agent_skill.template.md`.
 3. Execute the ordered capability chain in `plan/AUTO_AGENT_SKILLS.md`; load only selected capability guidance from `skills/agent-development/references/capability-catalog.md`.
 4. Fill `agent/AGENT_ARCHITECTURE.md`: agent type (single/multi/workflow), trigger, tools, memory, guardrails, model provider, eval plan. Reuse anything already answered in `DECISIONS.md` - don't re-ask.
-5. Choose the agent product's model provider and model - record the choice in `agent/AGENT_ARCHITECTURE.md` and `DECISIONS.md`. This is a product decision; the coding agent's own model runs the loop.
+5. Choose the agent product's model provider and model - record the choice in `agent/AGENT_ARCHITECTURE.md` and with `loop record decision`. This is a product decision; the coding agent's own model runs the loop.
 6. For each distinct capability the agent needs, author a skill under `agent/skills/<name>/SKILL.md` (copy `agent/skills/_template/SKILL.md`). One skill = one trigger + one job - don't build a mega-skill.
 7. For any tool the agent can call, document it under `agent/tools/` with its JSON schema and whether it is destructive. Destructive/high-risk tools require human approval per **AGENTS.md rule 5** - say so explicitly.
-8. When a design choice is non-obvious (an eval methodology, a safety pattern, a memory architecture), ground it with `skills/research-search/SKILL.md` (arXiv / Research Square) and cite the source in `EVIDENCE_LOG.md` - don't assert it from vibes.
+8. When a design choice is non-obvious (an eval methodology, a safety pattern, a memory architecture), ground it with `skills/research-search/SKILL.md` (arXiv / Research Square) and record the source with `loop record evidence` - don't assert it from vibes.
 9. Optionally research comparable skill patterns in the agent skill hubs listed in `tools/registry.md` via `WebFetch` - **read-only reference, never vendor or install their packages.** Loop Engineer's own agent-skill format (SKILL.md frontmatter) is deliberately a portable shape so patterns transfer without a dependency.
 10. Wire evals with `skills/eval-loop/SKILL.md` - golden cases under `agent/evals/`, tied into `skills/qa-validation/SKILL.md` - an agent PR should not merge on code review alone if agent *behavior* is what changed.
-11. Update `TASKS.yml`, `DECISIONS.md`, `HANDOFF.md` with what was decided/built.
+11. Record what was decided and built: `loop write task`, `loop record decision`, `loop record handoff`.
 
 ### Rules
 
@@ -61,7 +62,7 @@ DETECT -> PLAN -> SCAFFOLD -> DESIGN HARNESS -> ORCHESTRATE -> EVALUATE -> AUDIT
 - **Same skill format Loop Engineer itself uses** (SKILL.md frontmatter: `name` + `description`) - the agent being built should be able to author, discover, and load its own skills the same way this repo does.
 - **Tests required** - an agent's tool-calling behavior is code; it needs the same test/eval bar as everything else in AGENTS.md rule 10.
 - Reuse `agent/AGENT_ARCHITECTURE.md` / `DECISIONS.md` answers instead of re-asking.
-- Ground non-obvious architecture/eval/safety claims via `skills/research-search/SKILL.md` and cite in `EVIDENCE_LOG.md`.
+- Ground non-obvious architecture/eval/safety claims via `skills/research-search/SKILL.md` and `loop record evidence`.
 
 ### One-shot commands
 
@@ -82,7 +83,7 @@ Also runs directly on `/agent-builder`.
 1. `plan/AUTO_AGENT_SKILLS.md` (if present)
 2. `skills/agent-development/SKILL.md`
 3. `agent/AGENT_ARCHITECTURE.md` (if present - reuse decisions already recorded)
-4. `DECISIONS.md`
+4. The agent decisions already recorded, by id (`loop entry <ID>`)
 5. `skills/research-search/SKILL.md`
 6. `skills/qa-validation/SKILL.md`
 

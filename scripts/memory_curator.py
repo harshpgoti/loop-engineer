@@ -300,11 +300,19 @@ def propose_closeout_entries(workspace: Path, memory_text: str) -> list[str]:
         for item in list_pending(workspace)
         if item.get("kind") == "memory"
     }
+    import loop_write
+
     for rel in ("DECISIONS.md", "HANDOFF.md"):
         path = workspace / rel
-        if not path.exists():
+        if not loop_write.exists(path):  # the file, or the lines the workspace's one record holds under this name
             continue
-        raw = path.read_text(encoding="utf-8", errors="ignore").splitlines()[-30:]
+        if rel == "DECISIONS.md" and loop_write.in_record(path):
+            # One record: a decision is a line that says its topic and what was decided. Read as the entry an older
+            # file held, its date, its status and its words would be proposed as one muddled sentence with no topic.
+            recent = [note for note in loop_write.notes(path) if note.id and not note.archived][-10:]
+            raw = [line for note in recent for line in (f"- {note.claim}", "")]
+        else:
+            raw = loop_write.load(path).splitlines()[-30:]
         # Group consecutive bullets: one decision's fields (`- **Decision:**`,
         # `- **Scope:**`, ...) arrive as adjacent lines and only make sense
         # together. A lone line is its own group.

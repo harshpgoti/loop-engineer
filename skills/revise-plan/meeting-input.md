@@ -13,8 +13,8 @@ the plan changes before that.
 - Attendees are a claim by the source: invited is not the same as present. Record them as
   roles ("the investor", "the co-founder", "customer A"), never names.
 - Dedupe on a hash of the raw bytes as received (sha256 of the file or the pasted text,
-  taken before redaction). The evidence entry carries that hash. If `EVIDENCE_LOG.md`
-  already cites it, the meeting was taken in before: finish what that run left
+  taken before redaction). The evidence entry carries that hash. If an evidence entry
+  already cites it (`loop entry --find "<hash>" --kind evidence`), the meeting was taken in before: finish what that run left
   unapplied, and duplicate nothing.
 - Say which branch you are on. **Transcript**: verbatim text with speakers. **Notes-only**:
   summaries or bullet notes. Notes-only input never produces quotes, speaker attributions
@@ -49,7 +49,7 @@ Extract only what the source grounds:
 | Meeting content | Proposal | Lands through |
 |---|---|---|
 | A decision: who decided what, and why | decision | `loop record decision`, then the normal Loop |
-| A commitment: owner role, deliverable, due date or `unscheduled` | task | a `TASKS.yml` entry |
+| A commitment: owner role, deliverable, due date or `unscheduled` | task | `loop write task` |
 | An open question or a risk | doubt | `loop doubts add` |
 | A fact that supports or contradicts a plan claim | evidence | `loop record evidence` |
 | A correction to the plan | revision | the normal Loop via `skills/revise-plan/routing.md` |

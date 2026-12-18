@@ -16,8 +16,8 @@ into every `SKILL.md` (which bloats harness context on every run).
 
 - High-risk external action (publish, deploy, spend, destructive, privileged)
   without plan-granted approval (`AGENTS.md` #5). Prepare, name risk, wait.
-- Human-owned blocker (sign-off, credential, stakeholder call). Record in
-  `DOUBTS.md` + `HANDOFF.md`; do not invent.
+- Human-owned blocker (sign-off, credential, stakeholder call). Record it with
+  `loop doubts add` and `loop record handoff`; do not invent.
 - Goal-direction change. Halt; user re-plans.
 
 ## Rollback path

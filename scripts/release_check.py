@@ -9,7 +9,17 @@ from pathlib import Path
 from degraded import note as _degraded_note  # noqa: E402 - loud fallbacks
 
 from source_tree_scan import scan_source_tree
-from workspace_utils import bullet, extract_line, load_template, read_text, render_template as render, resolve_workspace
+from workspace_utils import (
+    append_session_log,
+    bullet,
+    extract_line,
+    keep_report,
+    load_template,
+    print_report,
+    read_text,
+    render_template as render,
+    resolve_workspace,
+)
 
 
 # A reader that *decides* on a file gets all of it. These budgets exist for text
@@ -33,7 +43,7 @@ def assess(workspace: Path) -> dict:
     """What blocks release, what merely warns, and what already passes.
 
     Split out of `analyze` so readiness can be *reported* without rendering and
-    writing RELEASE_CHECK.md. Release state was previously invisible until the very
+    writing the report. Release state was previously invisible until the very
     end of a build, which is the pattern that gets found reactively - during the
     release, when unpicking is most expensive.
     """
@@ -41,7 +51,8 @@ def assess(workspace: Path) -> dict:
 
     main_plan = read_text(main_plan_file(workspace))
     gates = read_text(workspace / "GATES.yml", FULL_FILE)
-    prod_gap = read_text(workspace / "plan" / "PROD-GAP.md")
+    gap_name = "plan/PROD-GAP.md"
+    prod_gap = read_text(workspace / gap_name)
     test_plan = read_text(workspace / "docs" / "TEST_PLAN.md")
     current_state = read_text(workspace / "CURRENT_STATE.md")
 
@@ -76,7 +87,7 @@ def assess(workspace: Path) -> dict:
         warnings.append("Security gate `G-SECURITY-01` is not marked passed.")
 
     if "## P0 Gaps" in prod_gap and "- None" not in prod_gap:
-        warnings.append("Review P0 gaps in `plan/PROD-GAP.md` before release.")
+        warnings.append(f"Review P0 gaps in `{gap_name}` before release.")
 
     # A platform is not releasable while a sub-product it maps is unplanned or
     # contradicts the master plan.
@@ -112,7 +123,7 @@ def assess(workspace: Path) -> dict:
         "findings": findings,
         "main_plan": main_plan,
         "current_state": current_state,
-        "prod_gap": prod_gap,
+        "prod_gap": f"See `{gap_name}`." if prod_gap else "",
     }
 
 
@@ -127,36 +138,39 @@ def analyze(workspace: Path) -> str:
         {
             "UPDATED_DATE": date.today().isoformat(),
             "PRODUCT_NAME": extract_line(main_plan, "- **Name", "Uninitialized"),
-            "PHASE": extract_line(current_state, "**Phase", "Unknown"),
+            "PHASE": _phase(workspace, current_state),
             "RELEASE_STATUS": status,
             "BLOCKERS": bullet(blockers),
             "WARNINGS": bullet(warnings),
             "PASSED": bullet(passed),
-            "PROD_GAP_EXCERPT": prod_gap or "_No plan/PROD-GAP.md yet. Run `/prod-gap`._",
+            "PROD_GAP_EXCERPT": prod_gap or "_No gap report yet. Run `/prod-gap`._",
             "NEXT_COMMAND": "/prod-gap" if blockers else "/develop-product",
         },
     )
 
 
+def _phase(workspace: Path, current_state: str) -> str:
+    """The phase a state page names, or, where the workspace keeps one record and no such page, the task in hand's."""
+    said = extract_line(current_state, "**Phase", "Unknown")
+    if said != "Unknown":
+        return said
+    from loop_write import in_record
+    from task_context import standing
+
+    return (standing(workspace).get("phase") if in_record(workspace / "TASKS.yml") else "") or "Unknown"
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Write RELEASE_CHECK.md for a product workspace.")
+    parser = argparse.ArgumentParser(description="Print the release check of a product workspace.")
     parser.add_argument("--workspace", default=None, help="Product workspace path.")
+    parser.add_argument("--output", default=None, help="Also write the whole report to this file.")
     args = parser.parse_args()
 
     workspace = resolve_workspace(args.workspace)
-    output = workspace / "RELEASE_CHECK.md"
-    output.write_text(analyze(workspace), encoding="utf-8")
-
-    log_path = workspace / ".ai" / "SESSION_LOG.md"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    with log_path.open("a", encoding="utf-8") as handle:
-        handle.write(
-            "\n"
-            f"## {date.today().isoformat()} - Release check\n\n"
-            f"- Updated `{output.name}`.\n"
-        )
-
-    print(f"Wrote {output}")
+    report = analyze(workspace)
+    output = keep_report(workspace, "RELEASE_CHECK.md", report, args.output)
+    append_session_log(workspace, "Release check", ["Updated `RELEASE_CHECK.md`."])
+    print_report(output, report, "Product", "Blockers", "Warnings")
     return 0
 
 

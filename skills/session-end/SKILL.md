@@ -27,14 +27,16 @@ Every `/plan-loop`, `/develop-product`, `/loop-engine` closeout - always run thi
    `--stage` only when the user explicitly asks for approval-gated writes)
 2. RUN `session-start` if the session was long or the context is heavy
 3. RECORD a one-line summary (`loop session-end --summary`) in the session history
-4. UPDATE `HANDOFF.md` with the next concrete action
+4. RECORD the hand-off with the next concrete action (`skills/handoff/SKILL.md`)
 
 ### Agent (mandatory)
 
-After updating `HANDOFF.md` (the discipline is `skills/handoff/SKILL.md`), `DOUBTS.md`,
-and `memories/MEMORY.md`:
+Record first, then close, in one call:
 
 ```bash
+loop record handoff --command "<active-command>" --changed "<what changed>" --blocks "<what waits, on whom>" --next "<next action>"
+loop record memory --note "<what a later session must know>"   # only when there is something
+loop doubts add "<title>" "<question>" --default "<answer>"    # each question left open
 loop session-end --command "<active-command>" --summary "<one-line progress>"
 ```
 
@@ -55,12 +57,9 @@ loop session-end --stage
 
 ### What session-end does
 
-1. **Enforces the state budget** (`loop budget`) - every canonical state file has a
-   declared byte ceiling in `scripts/state_budget.py`. Dated ledgers (`HANDOFF.md`,
-   `CURRENT_STATE.md`) rotate their oldest entries to `plan/archive/` with a pointer;
-   entry-shaped files (`DECISIONS.md`, `EVIDENCE_LOG.md`, `TASKS.yml`, `DOUBTS.md`) are
-   reported for `loop archive`, which stays deliberate because *settled* is a judgement.
-   Nothing is ever summarized - whole blocks move, so the full text is always one file away.
+1. Keeps the state files small by code: what is finished moves whole to `plan/archive/`,
+   here or at the next start. No agent compacts, trims or summarises a state file
+   (`docs/SKILL_CONTRACT.md` -> Ledgers).
 2. Curates memory (dedupe, trim, closeout proposals)
 3. Mines the session transcript for corrections, repeated mistakes, and injection attempts (`skills/conversation-analyzer/SKILL.md`), promoting eligible observations to staged records (`skills/learn-curator/SKILL.md`) when `.loop/learning/` has candidates
 4. Records the memory-review line (usage vs limits) in the `session.ended` event + session metadata - no review file
@@ -108,7 +107,7 @@ identifiers - not in a path, a sample payload, or a quoted error.
 ## Output
 
 1. `session.ended` event appended (summary, memory-review line, actions)
-2. `HANDOFF.md` updated
+2. `HANDOFF.md` rewritten: next action, standing rules, last three entries
 3. Memory applied directly (or staged with `--stage`)
 4. Next command
 

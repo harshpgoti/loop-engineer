@@ -1,6 +1,7 @@
 ---
 name: latency-critical-systems
 description: "Set p99 budgets and apply hot-path profiling, batching, caching, and regression detection. Use when a product has a user-visible latency SLO or a performance regression."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack benchmark-checklist (MIT, Lauren Tan)"
 ---
@@ -98,7 +99,7 @@ Return:
 ## Required Reads
 
 1. `AGENTS.md`
-2. `GATES.yml`, `DOUBTS.md`
+2. `loop entry --open` - open doubts and gates not passed
 3. the current profile (if any) and the latency budget
 4. the load model (requests/sec, concurrency, payload size)
 

@@ -1,6 +1,7 @@
 ---
 name: santa-method
 description: "Adversarial verification: two independent reviewers must both pass the output before it ships, iterating until they converge."
+disable-model-invocation: true
 metadata:
   origin: "Ronald Skelton - Founder, RapportScore.ai"
 user-invocable: false

@@ -4,8 +4,9 @@ Single copy. It stood in three near-identical tables inside `plan-loop`,
 `develop-product` and `loop-engine`, all loaded on every run although the block it
 answers is absent on most.
 
-`plan/SESSION_MANIFEST.md` carries a `## Needs a decision` block when something in the
-workspace has gone out of date. It is absent when there is nothing to do. When it is
+The session manifest - the page `loop session-start` prints, or `plan/SESSION_MANIFEST.md`
+in a workspace from before the record - carries a `## Needs a decision` block when something
+in the workspace has gone out of date. It is absent when there is nothing to do. When it is
 present, work it before planning or building on top of it:
 
 | Condition | Response |

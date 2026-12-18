@@ -151,7 +151,9 @@ class EndToEnd(_Product):
         self.assertEqual(sorted(trail["brief"]), [".loop/run-brief/AGENTS.md", ".loop/run-brief/unattended.md"])
         self.assertTrue(all(trail["brief"].values()), self.context())
         self.assertEqual(self.step("session-start")["code"], 0, self.context())
-        self.assertTrue(trail["seen"]["plan/SESSION_MANIFEST.md"], "the runner has session guidance")
+        self.assertIn("Before `loop session-end`", self.step("session-start")["out"],
+                      "the runner has session guidance: session start prints its page")
+        self.assertFalse(trail["seen"]["plan/SESSION_MANIFEST.md"], "and keeps no manifest file")
         self.assertFalse(trail["seen"]["skills/README.md"], "no empty skill catalogue is needed")
         self.assertFalse(trail["seen"][".loop/dev_config.json"], "the dev config is not copied into the worktree")
         self.assertEqual(self.step("test")["code"], 0, self.context())

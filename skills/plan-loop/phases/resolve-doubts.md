@@ -31,11 +31,13 @@ so an unrelated sibling cannot stop the current build.
 
 ## Read First
 
-1. Root `DOUBTS.md` plus `plan/products/*/DOUBTS.md` (canonical trackers)
+1. `loop doubts list --all-scopes --verbose` - every open question with its owning scope. Its
+   trackers are the root `DOUBTS.md` and `plan/products/*/DOUBTS.md`
 2. `plan/contracts/` and `loop scope check`, when the doubt crosses sub-products
-2. `DECISIONS.md`, `EVIDENCE_LOG.md`
-3. `GATES.yml` (pre-development gates and their unmet criteria)
-4. `TASKS.yml`, `plan/main_plan.md`, active `plan/step_*.md`
+3. `loop entry --open --kind gates` - the pre-development gates not passed; `loop entry <gate>`
+   prints the criteria it still misses
+4. The decisions, evidence and tasks a question names, by id; `plan/main_plan.md`, active
+   `plan/step_*.md`
 5. `.loop/active-feature.json` -> active feature’s Spec section, the Clarifications section
 6. `plan/PROD-GAP.md` and the manifest's `## Recall` when present
 
@@ -106,6 +108,7 @@ so an unrelated sibling cannot stop the current build.
    Apply the default without asking when it is plainly safe and reversible, and say
    that you did. For research-grounded questions use `skills/research-search/SKILL.md`
    (`loop research "<query>"`) and cite in `EVIDENCE_LOG.md`.
+   - The citation is one command: `loop record evidence`
 5. **Record every resolution at its source - with the command, not by hand:**
 
    ```bash
@@ -115,12 +118,13 @@ so an unrelated sibling cannot stop the current build.
 
    That rewrites the status *and* records the answer beside it, so the count every
    other command reads actually goes down. Then:
-   - `DECISIONS.md`: add durable decisions (strategy/architecture/scope)
+   - `loop record decision` for durable decisions (strategy/architecture/scope)
    - update the relevant Spec section, step plan or `plan/main_plan.md`
-   - `EVIDENCE_LOG.md`: sourced answers
+   - `loop record evidence` for sourced answers
 6. **Re-check gates.** For any `GATES.yml` gate whose criteria are now met, set
    its `status` to `pass` (or `ready`) with a one-line `note:` of what satisfied
    it. Never mark a gate passed whose criteria are still unmet.
+   - The command: `loop write status <gate> passed --note "<what satisfied it>"`
 7. **User unavailable / undecidable:**
    `loop doubts defer <id> "<risk note>" --all-scopes`, naming
    what it blocks. Do **not** loop or invent an answer - report it as a remaining

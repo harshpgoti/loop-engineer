@@ -1,6 +1,7 @@
 ---
 name: dashboard-builder
 description: "Generate a dependency-free HTML dashboard with inline SVG from a YAML spec. Use for 'render the metrics', a status page, or a release dashboard."
+disable-model-invocation: true
 ---
 
 # Dashboard Builder
@@ -102,7 +103,7 @@ dashboard:
       source: python -m unittest discover -s scripts -p "test_*.py"
     - title: "Open doubts"
       type: counter
-      source: grep -c "^- \[" DOUBTS.md
+      source: loop doubts counts
     - title: "Drift"
       type: table
       source: scripts/living_docs_audit.py

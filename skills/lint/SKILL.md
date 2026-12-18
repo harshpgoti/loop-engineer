@@ -32,7 +32,8 @@ python scripts/dev.py lint --workspace <ws> --fix     # auto-fix (if configured)
 
 ## Output
 
-1. The configured lint command's stdout + exit code
+1. A summary of long output (the first findings, the last lines) + exit code; `--full`
+   prints all of it
 2. A clear "no config" message if `<workspace>/.loop/dev_config.json` does
    not declare a `lint.command`
 

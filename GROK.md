@@ -17,4 +17,3 @@ loop session-end --tool grok
 - It also auto-reads Claude Code skills, plugins, and `CLAUDE.md`, so `loop team-init`
   reaches it through that channel too. Use `loop skills install --host grok` for a
   Grok-only install.
-- Closeout additionally appends to `.ai/SESSION_LOG.md`.

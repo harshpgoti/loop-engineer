@@ -24,9 +24,9 @@ from workspace_utils import resolve_workspace
 FULL_FILE = 2_000_000
 
 def read_text(path: Path, limit: int = 8000) -> str:
-    if not path.exists():
-        return ""
-    return path.read_text(encoding="utf-8", errors="ignore")[:limit]
+    from loop_write import exists, load
+
+    return load(path)[:limit] if exists(path) else ""
 
 
 def extract_task_ids(tasks_yml: str) -> set[str]:

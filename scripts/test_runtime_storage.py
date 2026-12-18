@@ -31,8 +31,9 @@ class RuntimeStorage(unittest.TestCase):
         self.enterContext(patch("providers.load", return_value=({}, "")))
 
     def start(self):
-        life.session_start(self.ws, command="/ask-loop", skip_recall=True)
-        return (self.ws / "plan/SESSION_MANIFEST.md").read_text(encoding="utf-8")
+        result = life.session_start(self.ws, command="/ask-loop", skip_recall=True)
+        # The manifest: the page session start prints, or the file a workspace from before the one record keeps.
+        return result.get("page") or (self.ws / "plan/SESSION_MANIFEST.md").read_text(encoding="utf-8")
 
     def test_gate_survives_restart_and_never_purges_a_legacy_checkout(self):
         old = self.state / "old-project"

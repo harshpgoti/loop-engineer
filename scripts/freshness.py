@@ -67,10 +67,12 @@ def normalize(text: str) -> str:
 
 def content_hash(path: Path) -> str | None:
     """Hash of a source file's semantic content, or None when it does not exist."""
-    if not path.is_file():
-        return None
     try:
-        return sha256(normalize(path.read_text(encoding="utf-8", errors="ignore")).encode("utf-8")).hexdigest()[:16]
+        from loop_write import exists, load
+
+        if not exists(path):
+            return None
+        return sha256(normalize(load(path)).encode("utf-8")).hexdigest()[:16]
     except OSError:
         return None
 

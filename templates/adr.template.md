@@ -28,4 +28,4 @@ TBD
 
 ## Evidence
 
-Link relevant `EVIDENCE_LOG.md` entries.
+Cite the evidence entries it rests on, by id.

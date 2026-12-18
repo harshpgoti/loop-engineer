@@ -77,10 +77,18 @@ class TestSharedReportHelpers(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
+            (workspace / "HANDOFF.md").write_text("# Handoff\n", encoding="utf-8")  # a workspace from before the one record
             wu.append_session_log(workspace, "Status snapshot", ["Updated `STATUS.md`."])
             text = (workspace / ".ai" / "SESSION_LOG.md").read_text(encoding="utf-8")
             self.assertIn(" - Status snapshot", text)
             self.assertIn("- Updated `STATUS.md`.", text)
+
+    def test_a_workspace_that_keeps_one_record_keeps_no_session_log(self) -> None:
+        import workspace_utils as wu
+
+        with tempfile.TemporaryDirectory() as tmp:
+            wu.append_session_log(Path(tmp), "Status snapshot", ["Updated `STATUS.md`."])
+            self.assertEqual([], list(Path(tmp).iterdir()))
 
 
 class TestFindLocalWorkspace(LoopHomeSandbox):
@@ -440,12 +448,13 @@ class TestWorkspaceHygiene(unittest.TestCase):
             with (ws / "DOCTOR.md").open("a", encoding="utf-8") as report:
                 report.write("Checked manually")
             for _ in range(2):
-                session_start(ws, command="/ask-loop", skip_recall=True)
+                started = session_start(ws, command="/ask-loop", skip_recall=True)
                 for path in ("COMPACT.md", "DOCTOR.md", "memories/USER.md", "plan/AUTO_SKILLS.md", "plan/AUTO_CUSTOM.md"):
                     self.assertTrue((ws / path).exists(), path)
                 for path in ("memories/SOUL.md", "skills/README.md", "CONTEXT.md", "STATUS.md", ".loop/pending"):
                     self.assertFalse((ws / path).exists(), path)
-                self.assertNotIn("AUTO_SKILLS.md", (ws / "plan/SESSION_MANIFEST.md").read_text(encoding="utf-8"))
+                self.assertNotIn("AUTO_SKILLS.md", started["page"], "the manifest: printed, where no older file is kept")
+                self.assertFalse((ws / "plan/SESSION_MANIFEST.md").exists())
 
     def test_start_prunes_retired_meta_keys(self) -> None:
         import json
@@ -483,6 +492,7 @@ class TestWorkspaceHygiene(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             ws = Path(tmp)
+            (ws / "HANDOFF.md").write_text("# Handoff\n", encoding="utf-8")  # a workspace from before the one record
             old_max, wu.SESSION_LOG_MAX_LINES = wu.SESSION_LOG_MAX_LINES, 10
             try:
                 for i in range(8):

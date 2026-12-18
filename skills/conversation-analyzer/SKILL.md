@@ -1,6 +1,7 @@
 ---
 name: conversation-analyzer
 description: "Mine a session transcript for corrections, repeated mistakes, and prompt-injection attempts. Use at session-end to feed continuous-learning-v2 and learn-curator."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack automate-me and reflect (MIT, Lauren Tan) and gbrain eiirp and skill-autobench (MIT, Garry Tan)"
 ---

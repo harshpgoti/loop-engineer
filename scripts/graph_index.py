@@ -210,12 +210,12 @@ def kind_of(node_id: str) -> str | None:
     return None
 
 
-def _read(path: Path, limit: int | None = 200_000) -> str:
-    if not path.is_file():
-        return ""
+def _read(path: Path) -> str:
+    """The whole file, always: an id past a cut is an id that does not exist to the graph."""
     try:
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        return text if limit is None else text[:limit]
+        from loop_write import exists, load
+
+        return load(path) if exists(path) else ""
     except OSError:
         return ""
 
@@ -248,11 +248,28 @@ def _sections(text: str) -> list[tuple[str, str]]:
     return out
 
 
+def _own_text(task: dict, one_record: bool) -> str:
+    """A task's own lines. In a record a decision, a question or a finding written on the task is an entry of its
+    own, read under its own id: what such a line names (the decision it replaces) is not something the task cites."""
+    raw = "\n".join(task.get("raw", []))
+    if not one_record:
+        return raw
+    import task_file as tf
+
+    text = raw + "\n"
+    depth = tf.field_depth(text)
+    for kind in tf.NOTE_LISTS:
+        text = tf.put_items(text, kind, depth, [])
+    return text
+
+
 def _from_tasks(workspace: Path, nodes: dict, edges: list) -> None:
     try:
+        from loop_write import in_record
         from task_context import parse_tasks
     except ImportError:
         return
+    one_record = in_record(Path(workspace) / "TASKS.yml")
     for task in parse_tasks(workspace):
         node_id = task["id"]
         status = str(task.get("status", "")).lower()
@@ -271,7 +288,7 @@ def _from_tasks(workspace: Path, nodes: dict, edges: list) -> None:
         if gate:
             edges.append([node_id, "gate", gate])
         # A task body often cites the doubt or evidence that motivated it.
-        for ref in _refs("\n".join(task.get("raw", [])), exclude=node_id):
+        for ref in _refs(_own_text(task, one_record), exclude=node_id):
             if kind_of(ref) in (DOUBT, EVIDENCE, DECISION):
                 edges.append([node_id, "cites", ref])
 
@@ -370,7 +387,7 @@ def _from_architecture(workspace: Path, nodes: dict, edges: list) -> None:
 
     for folder in sorted(set(folders), key=lambda d: d.as_posix()):
         for doc in ([folder] if folder.is_file() else [folder / "architecture.md", folder / "overview.md"]):
-            for node_id, body in _sections(_read(doc, 60_000)):
+            for node_id, body in _sections(_read(doc)):
                 if kind_of(node_id) != DECISION or node_id in nodes:
                     continue
                 nodes[node_id] = {
@@ -388,7 +405,7 @@ def _from_architecture(workspace: Path, nodes: dict, edges: list) -> None:
 def _from_evidence(workspace: Path, nodes: dict, edges: list) -> None:
     # Evidence logs are append-only and can exceed the bounded plan-document read.
     # Truncating here creates false dangling references for valid late entries.
-    for node_id, body in _sections(_read(workspace / "EVIDENCE_LOG.md", limit=None)):
+    for node_id, body in _sections(_read(workspace / "EVIDENCE_LOG.md")):
         if kind_of(node_id) != EVIDENCE:
             continue
         nodes[node_id] = {
@@ -399,6 +416,19 @@ def _from_evidence(workspace: Path, nodes: dict, edges: list) -> None:
         }
 
 
+def _own_progress(path: Path) -> str:
+    """Where a scope says it stands, in a record: its own `progress`, `next` and `blocker`. What a task says about
+    itself is read with the task, so one stale citation there is one finding and not two."""
+    import task_file as tf
+    from loop_write import record
+
+    try:
+        text = record(path).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return ""
+    return "\n".join(filter(None, (tf.scalar(text, key) for key in tf.SCALARS)))
+
+
 def _from_live_plan(workspace: Path, nodes: dict, edges: list) -> None:
     """The live plan and handoff as citing nodes.
 
@@ -407,10 +437,11 @@ def _from_live_plan(workspace: Path, nodes: dict, edges: list) -> None:
     is driven off liveness, so a missing edge here means over-archiving - the failure
     direction that loses information.
     """
+    from loop_write import in_record
     from memory_paths import main_plan_file
 
     for node_id, path in (("PLAN", main_plan_file(workspace)), ("HANDOFF", workspace / "HANDOFF.md")):
-        text = _read(path)
+        text = _own_progress(path) if node_id == "HANDOFF" and in_record(path) else _read(path)
         if not text.strip():
             continue
         nodes[node_id] = {"kind": "plan", "label": path.name, "status": "live", "done": False}
@@ -504,8 +535,7 @@ def _related_ids(workspace: Path) -> set[str]:
 
         for scope in sp.list_scopes(workspace):
             for name in ("DECISIONS.md", "DOUBTS.md", "EVIDENCE_LOG.md", "GATES.yml", "TASKS.yml"):
-                limit = None if name == "EVIDENCE_LOG.md" else 60_000
-                text = _read(scope.path / name, limit)
+                text = _read(scope.path / name)
                 found.update(node_id for node_id, _body in _sections(text))
                 found.update(_refs(text))
     except (ImportError, OSError):
@@ -527,10 +557,9 @@ def _related_ids(workspace: Path) -> set[str]:
         if not other:
             continue
         for name in ("DECISIONS.md", "DOUBTS.md", "EVIDENCE_LOG.md", "GATES.yml", "TASKS.yml"):
-            limit = None if name == "EVIDENCE_LOG.md" else 60_000
-            for node_id, _body in _sections(_read(Path(other) / name, limit)):
-                found.add(node_id)
-            found.update(_refs(_read(Path(other) / name, limit)))
+            text = _read(Path(other) / name)
+            found.update(node_id for node_id, _body in _sections(text))
+            found.update(_refs(text))
 
     return found
 

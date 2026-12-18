@@ -26,13 +26,14 @@ Per-source result count and paper list (title, authors, published date, URL). No
 ## Required Reads
 ### Handoff
 
-Add cited sources to `EVIDENCE_LOG.md` when the result informs a product, architecture, or agent-design decision.
+Record cited sources with `loop record evidence` when the result informs a product, architecture, or agent-design decision.
 
 ## Loop
 
 1. READ the user's claim that needs evidence
 2. SEARCH arXiv / Research Square / PubMed / SSRN via the script
-3. SCAN the abstracts for relevance
+3. SCAN the abstracts for relevance. Reading pages or many results: send a subagent that
+   returns notes with source URLs, so the pages stay out of this context
 4. EMIT a cited result with the source URLs
 
 ### Command
@@ -91,14 +92,17 @@ See `docs/shared/recording.md` - `loop record decision` / `loop record evidence`
 write the claim inline and the detail to `plan/archive/`. Never hand-append to
 `DECISIONS.md` or `EVIDENCE_LOG.md`.
 
+In a workspace that keeps one record the claim is the entry, one line, and `--detail` is not kept.
+
 Importable: `scripts/research_search.py` exposes `search(query, sources=None, limit=10) -> dict[str, (ok, papers, message)]`.
 
 ### Rules
 
 - Cite the returned `url` (arXiv abstract page, PubMed record, or DOI link) in `EVIDENCE_LOG.md` - never just the search query.
+  - It goes in `loop record evidence --detail`.
 - Treat SSRN results as unverified until a human opens the link; do not report SSRN paper titles you have not actually seen.
 - Prefer arXiv/PubMed/Research Square for anything with a DOI, arXiv ID, or PMID; only fall back to a general web search when no source has coverage.
-- **Healthcare claims are clinical-safety claims.** A preprint (arXiv, Research Square) is not evidence of clinical validity. For any claim that touches diagnosis, triage, treatment, or patient-facing guidance, prefer PubMed records of peer-reviewed work, record the study design (RCT, cohort, cross-sectional, case report), and mark preprint-only evidence as low-confidence in `EVIDENCE_LOG.md`.
+- **Healthcare claims are clinical-safety claims.** A preprint (arXiv, Research Square) is not evidence of clinical validity. For any claim that touches diagnosis, triage, treatment, or patient-facing guidance, prefer PubMed records of peer-reviewed work, record the study design (RCT, cohort, cross-sectional, case report), and mark preprint-only evidence as low-confidence (`loop record evidence --confidence low`).
 - This is a read-only literature lookup, not a citation-formating or PDF-fetching tool - fetch the actual PDF/abstract with `WebFetch` only if the content itself is needed.
 - Record query, source, retrieval date, identifier, claim supported, and confidence so the
   search can be reproduced and aged. Search snippets are discovery evidence, not claim evidence.

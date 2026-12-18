@@ -1,6 +1,7 @@
 ---
 name: refactor-cleaner
 description: "Hunt dead code - unused exports, dependencies, unreachable branches - classified safe, careful or risky, and removed one batch per commit."
+disable-model-invocation: true
 ---
 
 # Refactor Cleaner

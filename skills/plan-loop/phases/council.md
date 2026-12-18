@@ -20,7 +20,7 @@ provider whenever one is configured.
 
 - The contested doubt: `loop doubts list --verbose` (its question, options, default)
 - `plan/main_plan.md`, the active `plan/step_*.md`
-- `EVIDENCE_LOG.md` and `DECISIONS.md` entries the options depend on
+- The decisions and evidence the options depend on, by id (`loop entry <ID>`)
 - `skills/council/SKILL.md` - the four-voice procedure
 
 ## Process
@@ -53,7 +53,7 @@ provider whenever one is configured.
 - Provider relationship (cross-provider, same-provider)
 - Doubts resolved and raised; the decision id
 
-Detail lives in `DECISIONS.md`, not chat (`docs/shared/concise-output.md`).
+Detail lives in the decision's entry, not chat (`docs/shared/concise-output.md`).
 
 ## Continue automatically
 

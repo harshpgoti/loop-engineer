@@ -1,7 +1,132 @@
-version: 1
-project: Loop Engineering OS
-updated: 2026-06-30
-
+# loop:tasks v1 - the one record of this scope
+# Written by `loop write`, `loop record`, `loop doubts` and `loop verify done`; `loop entry <ID>` prints one.
+next: Run /plan-loop. The product is not initialized, so do not scaffold a product repo yet
+gates:
+  G-TEMPLATE-01:
+    name: Template publishable
+    phase: template
+    criteria:
+      - python scripts/validate_template.py passes
+      - no product-specific data is committed
+      - plan/main_plan.md remains UNINITIALIZED
+    status: blocked
+  G-INIT-01:
+    name: Product initialized
+    phase: init
+    criteria:
+      - plan/main_plan.md is not UNINITIALIZED
+      - product name, target user, problem, and first step are defined
+      - plan/step_01_<slug>.md exists
+      - open questions are doubts, or there are none
+    status: blocked
+  G-DISCOVERY-01:
+    name: User/customer discovery minimum
+    phase: plan
+    criteria:
+      - target user and buyer are identified
+      - discovery method is defined
+      - key assumptions are logged
+    status: blocked
+  G-DISCOVERY-02:
+    name: Fact-check product-critical claims
+    phase: plan
+    criteria:
+      - product-critical market, user, technical, or regulatory claims are sourced
+      - unsupported assumptions are marked as assumptions or rejected
+    status: blocked
+  G-ARCH-01:
+    name: Architecture ready
+    phase: plan
+    criteria:
+      - first step PRD exists
+      - architecture decisions are recorded (loop record decision)
+      - product repo strategy is decided
+    status: blocked
+  G-COUNCIL-01:
+    name: Product council and task compilation complete
+    phase: plan
+    criteria:
+      - product council verdict is recorded
+      - tasks are compiled into TASKS.yml
+      - acceptance criteria and test plan exist or are explicitly deferred
+    status: blocked
+  G-SENSITIVE-DATA:
+    name: Sensitive data processing
+    phase: compliance
+    criteria:
+      - sensitive data categories are identified
+      - logging, fixtures, prompts, and storage rules are defined
+      - required legal/compliance review is documented if needed
+    status: blocked
+    note: Use synthetic data until this gate passes.
+  G-PLATFORM-01:
+    name: Platform core
+    phase: step2
+    criteria:
+      - auth + org RBAC + audit_events
+      - file upload encrypted
+      - llm gateway with schema validation
+    status: blocked
+  G-MODULE-01:
+    name: First product step
+    phase: step2
+    criteria:
+      - first step implemented
+      - acceptance criteria pass
+      - relevant tests pass
+    status: blocked
+  G-UI-01:
+    name: Product UI
+    phase: step2
+    criteria:
+      - core product screens are implemented
+      - key user flow has a smoke test
+      - playwright smoke pass
+    status: blocked
+  G-QA-01:
+    name: QA bar
+    phase: step2
+    criteria:
+      - backend pytest green
+      - frontend vitest + playwright green
+      - contract tests on API schemas
+    status: blocked
+  G-SECURITY-01:
+    name: Security scans
+    phase: step2
+    criteria:
+      - gitleaks, bandit, semgrep, trivy clean or waived with ticket
+      - IDOR/tenant isolation tests pass
+    status: blocked
+  G-COMPLIANCE-01:
+    name: Risk/compliance packet draft
+    phase: step2
+    criteria:
+      - product-specific risk checklist completed
+      - data flow diagram if data is collected
+      - counsel-needed items listed if applicable
+    status: blocked
+  G-RELEASE-01:
+    name: Staging deploy
+    phase: step2
+    criteria:
+      - CI green on main
+      - staging deploy + smoke
+      - rollback tested
+    status: blocked
+  G-PILOT-01:
+    name: Pilot ready
+    phase: step2
+    criteria:
+      - synthetic E2E demo
+      - onboarding doc
+      - ROI dashboard with demo data
+      - design partner identified
+    status: blocked
+doubts:
+  - DQ-001 | 2026-06-30 | open | What product should this loop plan and build?; blocking=yes; why=plan/main_plan.md, the tasks, the gates and the stack depend on the product; default=Do not invent a product. Prepare generic templates only
+  - DQ-002 | 2026-06-30 | open | What is the smallest useful first product step or module?; why=/plan-loop creates plan/step_01_<slug>.md from it; default=Leave the step file uncreated
+  - DQ-003 | 2026-06-30 | open | Will this product handle secrets, regulated data, payment data, financial data, children's data or other sensitive data?; why=gates, logs, test data, storage and deployment posture depend on it; default=Treat data as sensitive and use synthetic fixtures only
 tasks:
   - id: TASK-001
     title: Initialize product plan
@@ -13,8 +138,7 @@ tasks:
     acceptance:
       - plan/main_plan.md has product name, user, problem, first step, constraints
       - plan/step_01_<slug>.md exists
-      - DOUBTS.md updated with unresolved questions
-
+      - every open question is a doubt (loop doubts add)
   - id: TASK-002
     title: Fact-check product assumptions
     phase: plan
@@ -22,8 +146,7 @@ tasks:
     status: pending
     priority: P0
     acceptance:
-      - EVIDENCE_LOG.md has sourced entries for product-critical claims
-
+      - product-critical claims have sourced findings (loop record evidence)
   - id: TASK-003
     title: Draft risk and compliance checklist
     phase: plan
@@ -33,7 +156,6 @@ tasks:
     acceptance:
       - Sensitive data categories identified
       - Compliance/security gates updated
-
   - id: TASK-004
     title: Draft PRD and architecture plan for first product step
     phase: plan
@@ -42,7 +164,6 @@ tasks:
     priority: P0
     acceptance:
       - Active step file includes PRD, acceptance criteria, architecture, and build tasks
-
   - id: TASK-004B
     title: Run product council and compile tasks
     phase: plan
@@ -51,10 +172,9 @@ tasks:
     priority: P0
     blocked_by: [TASK-004]
     acceptance:
-      - Product council verdict recorded in HANDOFF.md or DECISIONS.md
+      - Product council verdict recorded as a decision (loop record decision)
       - TASKS.yml has buildable tasks
       - docs/ACCEPTANCE_CRITERIA.md and docs/TEST_PLAN.md exist when useful
-
   - id: TASK-005
     title: Create or connect product repo
     phase: step2
@@ -65,9 +185,8 @@ tasks:
       - TASK-004
       - G-INIT-01
     acceptance:
-      - Product repo strategy recorded in DECISIONS.md
-      - Linked in CURRENT_STATE.md
-
+      - Product repo strategy recorded as a decision
+      - Linked in plan/main_plan.md
   - id: TASK-006
     title: Build first product foundation
     phase: step2
@@ -75,7 +194,6 @@ tasks:
     status: blocked
     priority: P0
     blocked_by: [TASK-005]
-
   - id: TASK-007
     title: Implement first product step
     phase: step2
@@ -83,7 +201,6 @@ tasks:
     status: blocked
     priority: P0
     blocked_by: [TASK-006]
-
   - id: TASK-008
     title: Build product UI
     phase: step2
@@ -91,7 +208,6 @@ tasks:
     status: blocked
     priority: P1
     blocked_by: [TASK-007]
-
   - id: TASK-009
     title: Security scans and risk/compliance packet
     phase: step2
@@ -99,7 +215,6 @@ tasks:
     status: blocked
     priority: P1
     blocked_by: [TASK-007]
-
   - id: TASK-010
     title: Staging deploy and pilot/user onboarding
     phase: step2
@@ -107,7 +222,6 @@ tasks:
     status: blocked
     priority: P2
     blocked_by: [TASK-008, TASK-009]
-
   - id: TEMPLATE-001
     title: Validate template before publishing
     phase: template

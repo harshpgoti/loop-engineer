@@ -19,10 +19,13 @@ import state_archive  # noqa: E402
 
 
 class WriteShape(unittest.TestCase):
+    """The separate files of a workspace from before the one record. `test_record_layout.py` has the record's own."""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.ws = Path(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
+        (self.ws / "HANDOFF.md").write_text("# Handoff\n", encoding="utf-8")
 
     def test_the_claim_is_inline_and_the_argument_is_not(self):
         records.add_decision(
@@ -85,6 +88,7 @@ class NothingLeftToCompact(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.ws = Path(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
+        (self.ws / "HANDOFF.md").write_text("# Handoff\n", encoding="utf-8")  # a workspace from before the one record
 
     def test_a_hundred_written_decisions_stay_under_the_read_ceiling(self):
         for i in range(1, 101):

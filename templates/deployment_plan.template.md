@@ -58,7 +58,7 @@ These items were already discussed or recorded. The loop reused them for this de
 
 ## Open Questions For User
 
-Answer these if still unresolved. If already answered elsewhere, confirm or update `DECISIONS.md`.
+Answer these if still unresolved. If already answered elsewhere, confirm it, or record the new answer with `loop record decision --supersedes <ID>`.
 
 {{OPEN_QUESTIONS}}
 

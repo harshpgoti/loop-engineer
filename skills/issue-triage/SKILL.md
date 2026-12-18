@@ -1,6 +1,7 @@
 ---
 name: issue-triage
 description: "Triage a bug or user report: read the evidence, trace the likely cause, classify, dedupe against the tracker, and draft only clear new bugs."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from pstack benny triage-issue-reports, reproduce-and-fix-issues and the configuration.example budgets (MIT, Lauren Tan)"
 user-invocable: false
@@ -17,7 +18,7 @@ new bug. It writes no fix itself. No ticket beats a guessed or duplicate one.
 
 1. `AGENTS.md` - #5 approval for every tracker write, #6 personal data in reports
 2. The report, every reply on it, and every attachment
-3. `DECISIONS.md` - settled behaviour, which separates a bug from a feature
+3. Decisions - settled behaviour, which separates a bug from a feature
 4. `plan/TRIAGE.md` and `plan/triage/` - earlier verdicts, the first dedupe source
 5. `skills/diagnose-loop/repro-and-verify.md` - before any fix, and for an existing fix
 

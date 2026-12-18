@@ -1,8 +1,9 @@
 # Main Plan - {{PRODUCT_NAME}}
 
-> Budget: <= 60 lines for a new plan. Single source for product strategy,
-> stack, and deployment. Step/feature files link here - never copy from here.
-> See `docs/shared/concise-output.md`.
+> Budget: <= 60 lines for a new plan. Single source for the product, its stack and its
+> deployment: only what every planning session needs. Strategy sections (market, customers,
+> pricing, go-to-market) go in `plan/main_plan/<nn-slug>.md`, read on demand. Step/feature
+> files and `CONTEXT.md` link here - never copy from here. See `docs/shared/concise-output.md`.
 
 Status: **INITIALIZED**
 
@@ -58,6 +59,10 @@ Captured during `/plan-loop`. Reused by `/deployment-plan` unless the user chang
 
 {{PRODUCT_THESIS}}
 
+## Read on demand (`plan/main_plan/`)
+
+- None yet. One line for each strategy section held there.
+
 ## Step Plan Index
 
 | Step | File | Status |
@@ -92,15 +97,15 @@ Run `loop plan-loop scale -- --write` after capturing the user's idea.
 | Sensitive data policy | {{SENSITIVE_DATA_POLICY}} |
 | Next command | `/plan-loop` |
 
-## Open Strategy Questions
+## Open Questions
 
-Questions you can state. See `DOUBTS.md`.
+Questions you can state are doubts: `loop doubts list` prints them.
 
 ## Not yet specified
 
 Decisions you can see coming but cannot yet phrase as a question. The test is whether you can
 **state** it precisely now, not whether you can answer it - sharp enough to state means it
-belongs in `DOUBTS.md` instead. Write each as loosely as the view allows.
+is a doubt instead (`loop doubts add`). Write each as loosely as the view allows.
 
 Fog is meant to clear. A patch that sits unchanged is either a question you can now state
 (`loop fog promote <n>`) or work you have quietly decided not to do - move that below.

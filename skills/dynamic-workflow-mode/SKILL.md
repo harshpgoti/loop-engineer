@@ -1,6 +1,7 @@
 ---
 name: dynamic-workflow-mode
 description: "Design a task-local harness for a recurring multi-step task using {Objective, Inputs, Loop, Eval, Handoff}, and decide whether it stays inline or becomes a skill."
+disable-model-invocation: true
 ---
 
 # Dynamic Workflow Mode

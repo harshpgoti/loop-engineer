@@ -18,7 +18,7 @@ Use during `/plan-loop` to capture deployment choices early.
 
 ## Reuse Rule
 
-If the user already answered in `DECISIONS.md`, resolved `DOUBTS.md`, or an earlier `/plan-loop` session:
+If a recorded decision, a resolved doubt or an earlier `/plan-loop` session already answers it:
 
 1. Copy the same answer into `plan/main_plan.md` → **Deployment & Infrastructure**
 2. Inform the user which decisions were reused
@@ -27,6 +27,6 @@ If the user already answered in `DECISIONS.md`, resolved `DOUBTS.md`, or an earl
 ## Write Targets
 
 - `plan/main_plan.md` → **Deployment & Infrastructure**
-- `DECISIONS.md` for durable architecture/deployment decisions
-- `DOUBTS.md` for unresolved items
+- `loop record decision` for durable architecture/deployment decisions
+- `loop doubts add` for unresolved items
 - `DEPLOYMENT_PLAN.md` draft via `python scripts/deployment_plan.py --source plan`

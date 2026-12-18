@@ -1,6 +1,7 @@
 ---
 name: bench-history
 description: "Append each /chain-bench run to benchmarks/YYYY-MM-DD.json and emit the trend delta. Use to track chain health across releases and spot regressions."
+disable-model-invocation: true
 ---
 
 # Bench History

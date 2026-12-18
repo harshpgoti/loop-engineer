@@ -12,10 +12,9 @@ Inherits `docs/SKILL_CONTRACT.md` and `docs/shared/concise-output.md`
 pointers; touch-only writes). Stop/rollback: see
 `docs/shared/stop-rollback.md`.
 
-`/plan-loop` builds a plan once, phase by phase, with progressive disclosure (load only the
-active phase). `/spec-clarify` fills gaps in one unfinished feature spec via structured Q&A.
-Neither fits the moment after a plan already exists and the user just wants to correct or add
-one fact - they don't know or care which of a dozen files holds it.
+`/plan-loop` builds a plan once, phase by phase. `/spec-clarify` fills gaps in one unfinished
+feature spec. Neither fits the moment after a plan exists and the user just wants to correct or
+add one fact - they don't know or care which of a dozen files holds it.
 
 `/revise-plan` is that entry point. Its only trick is: **load the entire plan surface every
 time, never progressively**. The command's whole value is that the agent - not the user -
@@ -48,15 +47,15 @@ net-new scope rather than correcting existing scope is `/feature-new`, not this.
 locked-area stop is step 6; the pivot stop is under Scope boundary.
 ## Required Reads
 
-The whole plan surface, always - no progressive disclosure.
+The whole plan surface, always - no progressive disclosure. Ledgers by entry.
 
-1. `plan/main_plan.md`
+1. `plan/main_plan.md`, `plan/main_plan/`
 2. Every `plan/step_*.md`
 3. If platform scale: `plan/PRODUCT_MAP.md`, `plan/ULTRAPLAN_STATUS.md`, root-owned `plan/steps/*/`, and every scope-owned `plan/products/*/` pack plus its `steps/` and `features/`
 4. `.loop/active-feature.json` -> active feature's Spec section, the Clarifications section, the Plan section, the Tasks section
-5. `DECISIONS.md`, `DOUBTS.md`, `EVIDENCE_LOG.md`
-6. `TASKS.yml`, `GATES.yml`
-7. `DEPLOYMENT_PLAN.md`, `CURRENT_STATE.md`, `HANDOFF.md`
+5. `loop entry --open`, and each entry the statement touches: `loop entry --find "<words>"`,
+   then `loop entry <ID>`
+6. `DEPLOYMENT_PLAN.md`, the manifest's `## Progress`
 
 Routing on partial context is the failure this command exists to prevent.
 
@@ -65,7 +64,7 @@ Routing on partial context is the failure this command exists to prevent.
 ```text
 READ FULL PLAN CONTEXT -> ASSIMILATE PARENT CONTEXT/FINDINGS
 -> PARSE STATEMENT INTO FACTS -> ROUTE EACH FACT TO ITS FILE -> CHECK GATE/BUILD LOCK -> APPLY EDIT(S)
--> LOG DECISIONS.md -> UPDATE TASKS.yml IF NEEDED -> CONVERGE -> UPDATE HANDOFF/MEMORY
+-> RECORD DECISION -> WRITE TASKS IF NEEDED -> CONVERGE -> RECORD HANDOFF
 ```
 
 1. `loop session-start --command /revise-plan --text "<user statement>"`.
@@ -91,17 +90,19 @@ READ FULL PLAN CONTEXT -> ASSIMILATE PARENT CONTEXT/FINDINGS
    to `blocked` with a one-line `note:` - never leave a stale "passed" gate beside a plan
    it no longer matches.
 
+   The commands: `loop write task --json -`, `loop write status <gate> blocked --note "<why>"`.
+
    One-document features keep `tasks.md` as their Tasks section.
-4. Log the revision in `DECISIONS.md` under `## Revision Log`: date, what changed, why in
-   the user's own words, files touched, and whether it reopened a gate or made tasks.
+4. `loop record decision --supersedes <ID>`: what changed, why in the user's own words,
+   files touched, and whether it reopened a gate or made tasks.
 5. If the fact resolves an open `DOUBTS.md` question, close it with the command so the
    count every other command reads actually moves - never hand-edit the status:
 
    ```bash
    loop doubts resolve DQ-007 "<the answer this fact gives>" --decision D-014
    ```
-6. Update `memories/MEMORY.md` and `HANDOFF.md` with what changed and any new outstanding
-    tasks. Run `loop plan-reconcile check`: blockers must read 0 before the run is done.
+6. `loop record handoff` with what changed and any new outstanding tasks. Run
+    `loop plan-reconcile check`: blockers must read 0 before the run is done.
 7. `loop session-end --command /revise-plan --summary "<what changed>"`. Closeout
     automatically runs feature convergence when active and re-syncs the product tree.
 
@@ -109,7 +110,7 @@ READ FULL PLAN CONTEXT -> ASSIMILATE PARENT CONTEXT/FINDINGS
 
 `/revise-plan <free-form correction or addition>`, or plain language once
 `plan/main_plan.md` is past `Status: INITIALIZED` and the user is correcting rather than
-starting a new planning session. The frontmatter description carries the trigger phrases.
+starting a new planning session.
 
 ### Routing table
 
@@ -122,14 +123,14 @@ claim follows `skills/revise-plan/wrong-claim.md`; meeting, call or voice notes 
 If the user's statement is a **question** about the existing plan/build ("why did we pick
 X?", "how does auth work?", "what's built so far?") rather than a correction or addition,
 that's `/ask-loop` (`skills/ask-loop/SKILL.md`) - the read-only mirror of this command. Route
-there instead of editing. Only stay in `/revise-plan` when something should actually change.
+there instead of editing.
 
 ## Output
 
 1. Which facts changed, in which files - paths and ids, no pasted paragraphs
-2. Any `GATES.yml` entry walked back to `blocked`, and why
-3. Any `TASKS.yml` entries this revision created or changed, with ids
-4. Any `DOUBTS.md` entry resolved (`DQ-xxx`)
+2. Any gate walked back to `blocked`, and why
+3. Any tasks this revision created or changed, with ids
+4. Any doubt resolved (`DQ-xxx`)
 5. What remains to reconcile already-built work with the revised plan
 6. Next command - usually whatever `HANDOFF.md` pointed at, or `/develop-product` if the
    revision made tasks

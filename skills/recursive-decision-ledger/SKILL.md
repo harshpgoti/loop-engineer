@@ -1,6 +1,7 @@
 ---
 name: recursive-decision-ledger
 description: "Keep a ledger for a decision revisited across sessions: prior winners, fresh evidence, search space, promotion gates."
+disable-model-invocation: true
 ---
 
 # Recursive Decision Ledger
@@ -53,7 +54,7 @@ either refines the prior winner or replaces it through a promotion gate.
 ## Loop
 
 ```text
-READ the existing ledger -> DETERMINE outcome (reaffirm | promote | supersede) -> APPEND one line -> MIRROR to DECISIONS.md and/or ADR
+READ the existing ledger -> DETERMINE outcome (reaffirm | promote | supersede) -> APPEND one line -> `loop record decision` and/or ADR
 ```
 
 ### File Layout
@@ -153,7 +154,7 @@ not split it across multiple lines.
 
 If the outcome is `promote` or `supersede`:
 
-- update `DECISIONS.md` with the new choice, the old one, and a `Supersedes:` line;
+- `loop record decision --supersedes <ID>` with the new choice and the old one;
 - write or update the ADR (see `architecture-decision-records`);
 - the prior winner's status moves to `superseded` everywhere it appears.
 
@@ -163,8 +164,7 @@ re-examined and held.
 ## Output
 
 A single line appended to `<workspace>/.loop/ledger/decisions.jsonl` and
-a one-line update to `<workspace>/DECISIONS.md` (when the outcome is
-promote or supersede).
+a recorded decision (when the outcome is promote or supersede).
 
 ## Continuation
 

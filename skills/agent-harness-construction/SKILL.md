@@ -1,6 +1,7 @@
 ---
 name: agent-harness-construction
 description: "Design an agent's action space, tool definitions and observation format for higher completion rates."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain google-loops (MIT, Garry Tan)"
 user-invocable: false

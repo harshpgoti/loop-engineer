@@ -288,7 +288,7 @@ What a run may do: `skills/loop-engine/unattended.md`.
   target and the command a person runs attended, which asks for the worker-merge approval.
   The note approves nothing, and a retried merge finds the same note instead of parking
   another.
-- `loop status` renders an `## Overnight` section in `STATUS.md`: done, waiting on you,
+- `loop status` prints an `## Overnight` section: done, waiting on you,
   failed, lost, refused, still running, breakers tripped and cost, since the last morning
   brief. A `## Queue` section follows when an item is open or a customer bug waits, then a
   `## Factory` section when it has something to show: Loop changes merged, reverts, HOLDs,
@@ -317,8 +317,8 @@ They are not unattended runs: closing the session ends them.
 ```text
 /loop 2h /plan-loop - Step 1 task from HANDOFF.md
 /loop 1h /develop-product - Step 2 task from HANDOFF.md (after G-ARCH-01)
-/loop 30m Check GitHub Actions + update HANDOFF if red
-/loop 4h /session-start - refresh plan/SESSION_MANIFEST.md during long sessions
+/loop 30m Check GitHub Actions + loop record handoff if red
+/loop 4h /session-start - print the session manifest again during long sessions
 ```
 
 Under context pressure, or before a tool switch, run `/session-start` first.
@@ -326,12 +326,13 @@ Under context pressure, or before a tool switch, run `/session-start` first.
 ## Tool switch protocol
 
 1. Commit WIP locally with `/commit`, naming each path with `--path`, or stash it.
-2. Update `HANDOFF.md` with exact file paths and next command.
+2. Run `loop record handoff` with exact file paths and the next command.
 3. In the new tool, type `/plan-loop`, `/develop-product`, or `/loop-engine`.
-4. The adapter should read `AGENTS.md`, `skills/`, memory files, and `HANDOFF.md` automatically.
+4. The adapter should read `AGENTS.md`, then what the session page names, automatically.
 
 ## Overnight consolidation
 
-A job that refreshes `plan/SESSION_MANIFEST.md`, runs `/memory-review` and reconciles `DOUBTS.md`
-against `DECISIONS.md` is an ordinary job; add it only if your workflow needs it. Do not
+Archiving and trimming need no job: every session start does them by code
+(`docs/SESSION_LIFECYCLE.md`). One that runs `/memory-review` and checks open doubts against
+recorded decisions is an ordinary job; add it only if your workflow needs it. Do not
 schedule it with `--stage`: staged writes pile up unapproved and go stale.

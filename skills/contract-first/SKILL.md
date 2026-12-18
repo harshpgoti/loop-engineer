@@ -1,6 +1,7 @@
 ---
 name: contract-first
 description: "Design each cross-boundary contract as one canonical artifact - OpenAPI, AsyncAPI, Protobuf, JSON Schema - and generate consumer types from it."
+disable-model-invocation: true
 ---
 
 # Contract First
@@ -104,8 +105,8 @@ A contract change is a breaking change. The discipline:
 3. Bump the version. A backward-incompatible change bumps the major
    version; the old version is kept running until consumers migrate.
 4. Mirror the change as an ADR (see `architecture-decision-records`).
-5. Notify the consumers. The notification is a TODO in their TASKS.yml
-   or a doubt in their DOUBTS.md.
+5. Notify the consumers: a task or a doubt in their scope
+   (`loop write task --scope <slug>`, `loop doubts add --scope <slug>`).
 
 A change that does not go through all five steps is a change that drifts
 the contract.
@@ -158,4 +159,4 @@ IDENTIFY OWNERS -> DESCRIBE CONSUMER JOBS -> PICK ARTIFACT FORMAT -> GENERATE CO
 ## Continuation
 
 A contract change is a breaking change. Bump the version; regenerate types;
-mirror the change as an ADR; notify consumers via `TASKS.yml` or `DOUBTS.md`.
+mirror the change as an ADR; notify consumers with a task or a doubt.

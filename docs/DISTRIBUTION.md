@@ -118,6 +118,13 @@ are installed is declared per harness as `library_mode` in `harnesses/<name>.jso
 | `short` | Codex, Cursor, Cline, Grok, OpenCode, ZCode | Every router; library ones carry a one-line description |
 | `index` | universal, when installed on its own | Core routers only; library skills are reached through the session manifest and `loop skills find` |
 
+A plugin host lists each `SKILL.md` as it is, with no router between. So every library
+skill carries `disable-model-invocation: true` itself: in Claude Code its description costs
+no context, `/name` still works (unless the skill is `user-invocable: false`), and the
+agent reaches it by path from the manifest or `loop skills find`. `loop skills check`
+fails when a skill's flag and tier disagree. Chat and Projects have no `loop`, so there a
+library skill loads only when you name it.
+
 A directory shared by several harnesses gets the mode all of them can read. Slash-command
 namespaces (OpenCode, Cline, ZCode) always receive every command. A mode is only marked
 `hidden` for a harness whose flag has been checked against its documentation.
@@ -141,7 +148,7 @@ next hour). Modes (`LOOP_AUTO_UPDATE` env → `~/.loop-engineer/data/auto_update
 
 - `pull` — fast-forward the app when its checkout is clean; refresh routers if
   commands changed. If the checkout is dirty or can't fast-forward, it leaves a
-  one-line notice in `plan/SESSION_MANIFEST.md` instead of touching anything.
+  one-line notice in the session manifest instead of touching anything.
 - `check` — only notice available updates; never modify files.
 - `off` — never touch the app.
 
@@ -193,6 +200,10 @@ What the plugin carries besides the skills:
   Codex and the Grok CLI read `hooks/hooks.json`; Cursor and Grok Build read
   `hooks/hooks-cursor.json`. With no Python the hook prints nothing and the
   session goes on.
+- `agents/<stage>.md`: one subagent per work-chain stage (implement, diagnose, test,
+  review, security, deploy-prep), with its own tools and effort. The main thread only
+  briefs them and keeps their result (`skills/loop-engine/chain.md`). A host that does not
+  load plugin agents starts a general subagent with the same file as its brief.
 - No `bin/` folder: claude.ai and Cowork refuse to install a plugin that has one.
   The hook names the full command instead (`loop` if it is on PATH, otherwise
   this copy's `scripts/loop_cli.py` run by the session's Python).

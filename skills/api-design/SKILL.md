@@ -1,6 +1,7 @@
 ---
 name: api-design
 description: "REST/HTTP conventions: resource naming, method semantics, status codes, error envelopes, rate-limit headers, pagination, versioning. Use when designing, reviewing, or migrating an API surface."
+disable-model-invocation: true
 metadata:
   origin: "Loop Engineer; adapted from gbrain webhook-transforms (MIT, Garry Tan)"
 ---
@@ -25,7 +26,7 @@ choice, not here.
 - **Stack traces in production responses.** A 500 body with a Python traceback is
   information disclosure. The body is the error envelope; the trace is in the logs.
 - **Mixing pagination strategies.** Cursor on some endpoints, offset on others, with
-  no product reason. Pick one; record the choice in `DECISIONS.md`.
+  no product reason. Pick one; record the choice with `loop record decision`.
 - **Versioned via query string.** `?v=1` is invisible to caching and proxies. Use the
   path.
 - **Returning all data when the client asked for a slice.** A 10,000-row response to
@@ -46,13 +47,13 @@ choice, not here.
 
 1. `AGENTS.md`
 2. `plan/main_plan.md` (existing API surface)
-3. `DECISIONS.md` (any recorded deviation from conventions)
+3. Any recorded deviation from conventions (`loop entry --find "<words>" --kind decisions`, then `loop entry <ID>`)
 4. `codebase-design` if the surface is part of a product
 
 ## Loop
 
 ```text
-READ EXISTING SURFACE -> CHECK DEVIATIONS FROM DECISIONS.MD -> APPLY CONVENTIONS -> WRITE API SPEC
+READ EXISTING SURFACE -> CHECK RECORDED DEVIATIONS -> APPLY CONVENTIONS -> WRITE API SPEC
 ```
 
 The conventions themselves are `skills/api-design/conventions.md` - read that file when applying or reviewing a surface.
@@ -102,5 +103,5 @@ shapes, and a lint pass over status codes, envelope shape, and pagination consis
 ## Continuation
 
 A non-conforming surface is a `DECISIONS.md` candidate, not a silent exception. If the
-chain makes the surface conform, no ADR is needed; if it intentionally deviates, write
-a one-line `DECISIONS.md` entry citing the reason.
+chain makes the surface conform, no ADR is needed; if it intentionally deviates, run
+`loop record decision` with the reason.
