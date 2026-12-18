@@ -233,7 +233,8 @@ class Converting(Base):
         before = files_of(self.ws)
         report = self.convert()
         bundle = Path(report["backup"])
-        self.assertEqual(self.backups, bundle.parent)
+        # Resolved on both sides: a temp folder is often not spelled as it resolves (C:/Users/RUNNER~1 on CI).
+        self.assertEqual(self.backups.resolve(), bundle.parent.resolve())
         self.assertFalse(bundle.resolve().is_relative_to(self.ws.resolve()))
         with zipfile.ZipFile(bundle) as held:
             names = set(held.namelist())
