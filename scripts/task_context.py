@@ -66,7 +66,7 @@ def parse_tasks_file(path: Path) -> list[dict]:
 
 
 def parse_tasks_text(text: str) -> list[dict]:
-    """The tasks in this text: a whole ledger, or one entry's file."""
+    """The tasks in this text: a whole record or ledger, or one entry of it."""
     lines = text.splitlines()
     tasks: list[dict] = []
     current: dict | None = None

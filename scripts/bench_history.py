@@ -41,6 +41,13 @@ def _run_chain_bench(workspace: Path) -> dict[str, Any] | None:
         return None
 
 
+def _is_snapshot(data: Any) -> bool:
+    """A chain-bench snapshot: it says when it was taken. The folder holds other JSON too (the token benchmark's
+    results, `benchmarks/token_*.json` and `workspace_*.json`), and none of that is history."""
+    stamp = data.get("timestamp") if isinstance(data, dict) else None
+    return isinstance(stamp, (int, float)) and not isinstance(stamp, bool)
+
+
 def _load_history(bench_dir: Path) -> list[dict[str, Any]]:
     history: list[dict[str, Any]] = []
     for p in sorted(bench_dir.glob("*.json")):
@@ -48,10 +55,7 @@ def _load_history(bench_dir: Path) -> list[dict[str, Any]]:
             data = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        if isinstance(data, list):
-            history.extend(data)
-        elif isinstance(data, dict):
-            history.append(data)
+        history.extend(row for row in (data if isinstance(data, list) else [data]) if _is_snapshot(row))
     return history
 
 
@@ -65,10 +69,7 @@ def _append(bench_dir: Path, snapshot: dict[str, Any], kind: str = "dev") -> Pat
             existing = json.loads(out.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             existing = []
-        if isinstance(existing, list):
-            history = existing
-        elif isinstance(existing, dict):
-            history = [existing]
+        history = [row for row in (existing if isinstance(existing, list) else [existing]) if _is_snapshot(row)]
     snapshot_with_kind = {**snapshot, "kind": kind}
     history.append(snapshot_with_kind)
     out.write_text(json.dumps(history, indent=2), encoding="utf-8")
@@ -94,24 +95,14 @@ def _diff(bench_dir: Path, since_days: int) -> str:
         "| Signal | Baseline | Latest | Delta |",
         "|---|---|---|---|",
     ]
-    b_signals = baseline["signals"]
-    l_signals = latest["signals"]
-    for key in ("skills_total", "commands_total"):
-        # skills_total/commands_total are at top-level in baseline
-        b_top = b_signals.get("skills", {}).get("skills_total", 0) if "skills" in b_signals else 0
-        l_top = l_signals.get("skills", {}).get("skills_total", 0) if "skills" in l_signals else 0
-        delta = l_top - b_top
-        lines.append(f"| skills_total | {b_top} | {l_top} | {delta:+d} |")
-    for key in ("commands_total",):
-        b_top = b_signals.get("commands", {}).get("commands_total", 0) if "commands" in b_signals else 0
-        l_top = l_signals.get("commands", {}).get("commands_total", 0) if "commands" in l_signals else 0
-        delta = l_top - b_top
-        lines.append(f"| commands_total | {b_top} | {l_top} | {delta:+d} |")
-    for key in ("roles_total",):
-        b_top = b_signals.get("roles", {}).get("roles_total", 0) if "roles" in b_signals else 0
-        l_top = l_signals.get("roles", {}).get("roles_total", 0) if "roles" in l_signals else 0
-        delta = l_top - b_top
-        lines.append(f"| roles_total | {b_top} | {l_top} | {delta:+d} |")
+    # chain_bench.py writes the counts at the top of a snapshot; an older one kept them under "signals".
+    b_signals = baseline.get("signals") or baseline
+    l_signals = latest.get("signals") or latest
+    for group in ("skills", "commands", "roles"):
+        key = f"{group}_total"
+        b_top = (b_signals.get(group) or {}).get(key, 0)
+        l_top = (l_signals.get(group) or {}).get(key, 0)
+        lines.append(f"| {key} | {b_top} | {l_top} | {l_top - b_top:+d} |")
     return "\n".join(lines) + "\n"
 
 

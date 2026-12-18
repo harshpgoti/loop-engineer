@@ -22,11 +22,12 @@ output, or the runner's `LOOP_SCRATCH` when unattended.
 ## Required Reads
 
 1. `AGENTS.md`
-2. `plan/SESSION_MANIFEST.md` - `PHASE:` or `BUILD PHASE:`, or `CHAIN:` and `STAGE:`
-   with the `## Chain` block; verification state, `## Auto-selected`
-3. The manifest's core list: `HANDOFF.md`, `CONTEXT.md`, `.loop/views/OPEN_ITEMS.md` and the
-   active task's entry. `plan/main_plan.md`, `memories/` and the ledgers wait for their trigger;
-   in a chain the stage agents read them
+2. The session manifest - the page `loop session-start` prints, or `plan/SESSION_MANIFEST.md`
+   in a workspace from before the record: `PHASE:` or `BUILD PHASE:`, or `CHAIN:` and
+   `STAGE:` with the `## Chain` block; verification state, `## Auto-selected`
+3. The manifest's core list: `CONTEXT.md`, and `HANDOFF.md` where the workspace has one.
+   `plan/main_plan.md`, `memories/` and the ledgers wait for their trigger; in a chain the
+   stage agents read them
 4. The branch router the table below selects: `skills/plan-loop/SKILL.md` or
    `skills/develop-product/SKILL.md`
 
@@ -46,11 +47,12 @@ SESSION-START -> ROUTE -> [chain stage -> exit evidence -> loop skills chain]* -
    For a new plan, read `## Plan bootstrap` in the manifest.
 
    Print the required files in that same command, and open no source file yet: in a chain
-   the stage agent reads it, not you.
+   the stage agent reads it, not you. The manifest is a file only in a workspace from before
+   the record; elsewhere session start has printed it.
 
    ```bash
-   loop session-start --command /loop-engine --tool <tool> --text "<words>" && cat plan/SESSION_MANIFEST.md <app>/AGENTS.md <app>/skills/loop-engine/chain.md
-   grep -q "^## Needs a decision" plan/SESSION_MANIFEST.md && cat <app>/docs/shared/needs-a-decision.md && loop evidence | head -30
+   loop session-start --command /loop-engine --tool <tool> --text "<words>" && cat <app>/AGENTS.md <app>/skills/loop-engine/chain.md && cat plan/SESSION_MANIFEST.md 2>/dev/null
+   if grep -qs "^## Needs a decision" plan/SESSION_MANIFEST.md; then cat <app>/docs/shared/needs-a-decision.md; loop evidence | head -30; fi
    ```
 2. Route on the first row that matches, then keep executing:
 

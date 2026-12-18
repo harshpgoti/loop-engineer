@@ -73,7 +73,7 @@ close, the reply.
 ```text
 Read <app>/AGENTS.md and <the stage's skill files, and its phase file in plan mode> before anything else.
 Stage <stage>, chain <id>. Workspace <path>. Loop command: <loop, or the full command>.
-Acceptance: <the task's entry file, plan/CHAIN_SPEC.md, or the request in the user's words>
+Acceptance: <the task's id (`loop entry <ID>` prints it), plan/CHAIN_SPEC.md, or the request in the user's words>
 Files: <paths already known, never their contents>
 Evidence so far: <stage: id, ...>. Closes when: <the table row>
 ```

@@ -122,7 +122,6 @@ SOURCE_PATTERNS = (
     "plan/products/**/*",
     "plan/steps/**/*",
     "plan/contracts/**/*",
-    "plan/entries/*/*",
     ".loop/active-feature.json",
 )
 
