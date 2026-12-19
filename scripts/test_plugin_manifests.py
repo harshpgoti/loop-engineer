@@ -66,7 +66,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(entry(".claude-plugin/marketplace.json")["source"], "./")
         self.assertEqual(entry(".cursor-plugin/marketplace.json")["source"], "./")
         codex = entry(".agents/plugins/marketplace.json")
-        self.assertEqual(codex["source"], {"source": "url", "url": "./"})
+        self.assertEqual(codex["source"], {"source": "local", "path": "./"})
         self.assertEqual(codex["policy"]["installation"], "AVAILABLE")
         self.assertTrue(codex["policy"]["authentication"] and codex["category"])
         for rel in PLUGIN_MANIFESTS:
