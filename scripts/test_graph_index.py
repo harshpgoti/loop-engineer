@@ -218,6 +218,40 @@ class Queries(Sandbox):
         )
         self.assertIn(["DQ-003", "cites", "E-999"], self.graph()["dangling"])
 
+    def adr(self, name: str, text: str) -> None:
+        path = self.ws / "docs" / "adr" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def cite(self, *ids: str) -> dict:
+        (self.ws / "DOUBTS.md").write_text(
+            DOUBTS + f"\n### DQ-003: Cites\n- **Status:** open\n- **Question:** See {', '.join(ids)}.\n", encoding="utf-8"
+        )
+        return self.graph()
+
+    def test_an_adr_file_is_a_decision(self) -> None:
+        """Both titles in use: `# ADR-0001: ...`, and the `# 0002. ...` the ADR skill writes, numbered by its file."""
+        self.adr("0001-revisions.md", "# ADR-0001: Service revisions\n\nRests on E-001.\n")
+        self.adr("0002-postgres.md", "# 0002. Use Postgres\n\n## Context\n\nSee ADR-0009.\n")
+        self.adr("README.md", "# Architecture decisions\n\n| ADR-0003 | planned |\n")
+        graph = self.cite("ADR-0001", "ADR-0002", "ADR-0003")
+        self.assertEqual([["DQ-003", "cites", "ADR-0003"]], graph["dangling"], "a row in the index is not the decision")
+        self.assertEqual((gi.DECISION, "Service revisions", "docs/adr/0001-revisions.md"),
+                         tuple(graph["nodes"]["ADR-0001"][k] for k in ("kind", "label", "source")))
+        self.assertEqual("Use Postgres", graph["nodes"]["ADR-0002"]["label"])
+        self.assertIn(["ADR-0001", "cites", "E-001"], graph["edges"])
+
+    def test_a_sub_product_that_only_mentions_an_id_does_not_define_it(self) -> None:
+        scope = self.ws / "plan" / "products" / "auth"
+        scope.mkdir(parents=True)
+        (scope / "TASKS.yml").write_text(
+            "version: 1\ntasks:\n  - id: TASK-A-01\n    title: Follows D-404\n    gate: G-404\n    status: todo\n", encoding="utf-8")
+        (scope / "GATES.yml").write_text("gates:\n  G-A-01:\n    name: Auth\n    status: blocked\n", encoding="utf-8")
+        (scope / "DECISIONS.md").write_text("# Decisions\n\n### D-A-01: Tokens\n\nRests on E-404.\n", encoding="utf-8")
+        graph = self.cite("TASK-A-01", "G-A-01", "D-A-01", "D-404", "E-404", "G-404")
+        self.assertEqual({"TASK-A-01", "G-A-01", "D-A-01"}, {dst for src, _, dst in graph["external"] if src == "DQ-003"})
+        self.assertEqual({"D-404", "E-404", "G-404"}, {dst for src, _, dst in graph["dangling"] if src == "DQ-003"})
+
     def test_subgraph_defaults_to_one_hop(self) -> None:
         """RepoGraph measured 2-hop context as worse than 1-hop; take it deliberately."""
         view = gi.subgraph(self.graph(), "TASK-002")

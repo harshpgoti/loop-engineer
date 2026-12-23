@@ -179,6 +179,26 @@ class HeaderIdempotency(unittest.TestCase):
         self.assertEqual(1, normalize_header(stacked).count("# Memory"))
         self.assertIn("Real content here.", normalize_header(stacked))
 
+    def test_a_header_below_other_text_is_the_header(self):
+        """A second one was put on top, and the closeout then refused its own output at every session end."""
+        text = "Kept by hand.\n\nRead this first.\n\n# Memory\n\n- A fact.\n"
+        self.assertEqual(text, normalize_header(text))
+        ws = make_workspace({"memories/MEMORY.md": text})
+        said = "\n".join(apply_report(ws, {**propose_updates(ws), "closeout_proposals": ["Decided on the contract: capture retention is seven years for every tenant."]}))
+        self.assertNotIn("withheld", said)
+        out = memory_file(ws).read_text(encoding="utf-8")
+        self.assertTrue(out.startswith("Kept by hand."))
+        self.assertEqual(1, out.count("# Memory"))
+        self.assertIn("retention is seven years", out)
+
+    def test_a_header_inside_a_section_sign_file_is_not_stacked(self):
+        ws = make_workspace({"memories/MEMORY.md": "Kept by hand.\n\n# Memory\n\nA fact.\n§\nAnother fact.\n"})
+        out = closeout(ws, 2)
+        self.assertTrue(out.startswith("# Memory"))
+        self.assertEqual(1, out.count("# Memory"))
+        for kept in ("Kept by hand.", "A fact.", "Another fact."):
+            self.assertIn(kept, out)
+
     def test_join_never_stacks(self):
         ws = make_workspace(
             {"memories/MEMORY.md": "# Memory\n\n# Memory\n\nReal content here.\n"}

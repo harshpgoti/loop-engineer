@@ -1513,6 +1513,8 @@ def main(argv: list[str] | None = None) -> int:
         pending = [row for row in available if row[0] > current or (row[0] == LAYOUT_VERSION and stray)]
         if not pending:
             print(f"Workspace `{workspace}` is up to date (version {current}).")
+            if args.loop_scan:
+                print_listing(loop_listing(workspace), 10_000 if args.full else 10)
             _say_convertible(workspace, bare)
             return 0
         print(f"Workspace `{workspace}` version {current}; pending migrations: {len(pending)}")

@@ -758,6 +758,19 @@ class CommandLine(Base):
         code, said = self.run_main()
         self.assertIn("up to date (version 10)", said)
 
+    def test_loop_scan_lists_loop_whether_or_not_a_conversion_waits(self):
+        (self.ws / ".loop" / "left-behind").mkdir(parents=True)
+        (self.ws / ".loop" / "left-behind" / "notes.txt").write_text("x", encoding="utf-8")
+        for _ in ("a conversion waits", "nothing waits"):
+            before = files_of(self.ws)
+            code, said = self.run_main("--dry-run", "--loop-scan", "--full")
+            self.assertEqual(0, code)
+            self.assertIn("  .loop/left-behind", said)
+            self.assertEqual(before, files_of(self.ws), "listing changes nothing")
+            self.run_main("--apply", "--backup-dir", str(self.backups))
+        self.assertIn("up to date (version 10)", said)
+        self.assertNotIn(".loop - ", self.run_main("--dry-run")[1], "only when asked: it is slow on a large one")
+
     def test_a_stopped_run_says_why_and_fails(self):
         with mock.patch.object(mw, "_differences", return_value=["question DQ-001 would read differently"]):
             code, said = self.run_main("--apply", "--backup-dir", str(self.backups))

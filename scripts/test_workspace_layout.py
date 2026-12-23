@@ -11,6 +11,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import loop_home
 import migrate_legacy_layout as mll
@@ -160,7 +161,14 @@ class TestRegisteredWorkspaceResolution(unittest.TestCase):
         self.assertEqual(root.resolve(), wu.resolve_workspace(str(root)))
 
     def test_no_detection_defaults_to_cwd(self) -> None:
-        self.assertEqual(Path.cwd().resolve(), wu.resolve_workspace())
+        # An empty folder: the checkout the suite runs from can have a workspace of its own.
+        root = Path(tempfile.mkdtemp(prefix="loop-no-workspace-")).resolve()
+        self.addCleanup(shutil.rmtree, root, True)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(root)
+        with mock.patch.dict(os.environ):
+            os.environ.pop("LOOP_WORKSPACE", None)
+            self.assertEqual(root, wu.resolve_workspace())
 
 class TestMigrateLegacyLayout(unittest.TestCase):
     def setUp(self) -> None:

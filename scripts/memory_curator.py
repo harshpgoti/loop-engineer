@@ -46,7 +46,9 @@ def _header_lines(text: str, header: str = "# Memory") -> int:
 
 
 def normalize_header(text: str, header: str = "# Memory") -> str:
-    """Collapse stacked duplicate headers to exactly one leading header.
+    """Collapse stacked duplicate headers to exactly one, and add it on top where there is none.
+
+    A header below other text is the file's header and stays where it was written.
 
     Repeated closeouts used to prepend "# Memory\\n\\n" without stripping the
     existing one, so headers accumulated (7x observed). Any standalone header
@@ -65,7 +67,7 @@ def normalize_header(text: str, header: str = "# Memory") -> str:
     rest = "\n".join(kept).strip()
     if not rest:
         return header + "\n\n"
-    if rest.startswith(header):
+    if seen_header or rest.startswith(header):
         return rest + "\n"
     return header + "\n\n" + rest + "\n"
 
@@ -119,6 +121,7 @@ def join_entries(entries: list[str]) -> str:
         body = entry.strip()
         while body.startswith("# Memory"):
             body = body[len("# Memory"):].strip().lstrip("\n").strip()
+        body = "\n".join(line for line in body.splitlines() if line.strip() != "# Memory").strip()
         if body:
             cleaned.append(body)
     if not cleaned:

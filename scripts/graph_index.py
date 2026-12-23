@@ -402,6 +402,34 @@ def _from_architecture(workspace: Path, nodes: dict, edges: list) -> None:
                         edges.append([node_id, "cites", ref])
 
 
+ADR_FILE = re.compile(r"^(?:ADR-)?(\d+)\b", re.I)
+ADR_TITLE = re.compile(r"^#\s+(?:(ADR(?:-[A-Z0-9]+)+)|\d+)\s*[-:.]*\s*(.*)$")
+
+
+def _from_adrs(workspace: Path, nodes: dict, edges: list) -> None:
+    """`docs/adr/NNNN-<slug>.md`, one decision a file: the id its title gives, else ADR- and the file's number."""
+    folder = workspace / "docs" / "adr"
+    for doc in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+        number = ADR_FILE.match(doc.name)
+        if not number:
+            continue
+        text = _read(doc)
+        title = next(filter(None, map(ADR_TITLE.match, text.splitlines())), None)
+        node_id = (title and title.group(1)) or f"ADR-{number.group(1)}"
+        if node_id in nodes:
+            continue
+        nodes[node_id] = {
+            "kind": DECISION,
+            "label": title.group(2).strip() if title else doc.stem,
+            "status": "recorded",
+            "done": True,
+            "source": doc.relative_to(workspace).as_posix(),
+        }
+        for ref in _refs(text, exclude=node_id):
+            if kind_of(ref) == EVIDENCE:
+                edges.append([node_id, "cites", ref])
+
+
 def _from_evidence(workspace: Path, nodes: dict, edges: list) -> None:
     # Evidence logs are append-only and can exceed the bounded plan-document read.
     # Truncating here creates false dangling references for valid late entries.
@@ -475,6 +503,7 @@ SOURCES = (
     _from_doubts,
     _from_decisions,
     _from_architecture,
+    _from_adrs,
     _from_evidence,
     _from_live_plan,
     _from_map,
@@ -523,6 +552,20 @@ def build(workspace: Path) -> dict:
     }
 
 
+def _defined_ids(root: Path) -> set[str]:
+    """The ids this folder's files define. One they only mention is not among them: counting it hid broken links."""
+    nodes: dict[str, dict] = {}
+    for source in SOURCES:
+        try:
+            source(root, nodes, [])
+        except Exception:
+            continue  # as in build: a malformed file must never break the index
+    found = {node_id for node_id in nodes if kind_of(node_id)}
+    for name in ("DECISIONS.md", "DOUBTS.md", "EVIDENCE_LOG.md", "GATES.yml", "TASKS.yml"):
+        found.update(node_id for node_id, _body in _sections(_read(root / name)))
+    return found
+
+
 def _related_ids(workspace: Path) -> set[str]:
     """Node IDs defined in the parent product or in any sub-product."""
     found: set[str] = set()
@@ -534,10 +577,7 @@ def _related_ids(workspace: Path) -> set[str]:
         import scope_paths as sp
 
         for scope in sp.list_scopes(workspace):
-            for name in ("DECISIONS.md", "DOUBTS.md", "EVIDENCE_LOG.md", "GATES.yml", "TASKS.yml"):
-                text = _read(scope.path / name)
-                found.update(node_id for node_id, _body in _sections(text))
-                found.update(_refs(text))
+            found.update(_defined_ids(scope.path))
     except (ImportError, OSError):
         pass
 
@@ -556,10 +596,7 @@ def _related_ids(workspace: Path) -> set[str]:
     for other in neighbours:
         if not other:
             continue
-        for name in ("DECISIONS.md", "DOUBTS.md", "EVIDENCE_LOG.md", "GATES.yml", "TASKS.yml"):
-            text = _read(Path(other) / name)
-            found.update(node_id for node_id, _body in _sections(text))
-            found.update(_refs(text))
+        found.update(_defined_ids(Path(other)))
 
     return found
 
